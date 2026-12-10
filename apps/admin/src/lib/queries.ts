@@ -6,12 +6,8 @@ import {
   type AdminAccountList,
   adminAccountListSchema,
   type AdminActionResult,
-  type AdminArea,
-  adminAreaSchema,
   type AdminCategory,
   adminCategorySchema,
-  type AdminCity,
-  adminCitySchema,
   type AdminOverview,
   adminOverviewSchema,
   type AdminPaymentPage,
@@ -168,13 +164,9 @@ export function usePlans() {
   return useQuery({ queryKey: ['plans'], enabled: on, queryFn: () => adminApi.get<AdminPlanList>('/admin/plans', { schema: adminPlanListSchema }) });
 }
 
-export function usePlaces() {
+export function useCategories() {
   const on = useOn();
-  return {
-    cities: useQuery({ queryKey: ['cities'], enabled: on, queryFn: () => adminApi.get<{ cities: AdminCity[] }>('/admin/cities', { schema: listOf('cities', adminCitySchema) }), select: (d) => d.cities }),
-    areas: useQuery({ queryKey: ['areas'], enabled: on, queryFn: () => adminApi.get<{ areas: AdminArea[] }>('/admin/areas', { schema: listOf('areas', adminAreaSchema) }), select: (d) => d.areas }),
-    categories: useQuery({ queryKey: ['admin-categories'], enabled: on, queryFn: () => adminApi.get<{ categories: AdminCategory[] }>('/admin/categories', { schema: listOf('categories', adminCategorySchema) }), select: (d) => d.categories }),
-  };
+  return useQuery({ queryKey: ['admin-categories'], enabled: on, queryFn: () => adminApi.get<{ categories: AdminCategory[] }>('/admin/categories', { schema: listOf('categories', adminCategorySchema) }), select: (d) => d.categories });
 }
 
 export function useAccounts() {

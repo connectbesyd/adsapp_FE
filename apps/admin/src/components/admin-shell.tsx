@@ -11,7 +11,7 @@ import {
   Gauge,
   LifeBuoy,
   type LucideIcon,
-  MapPinned,
+  Tags,
   Menu,
   Receipt,
   Search,
@@ -72,8 +72,8 @@ const GROUPS: { label: string; items: Item[] }[] = [
   {
     label: 'Setup',
     items: [
-      { href: '/plans', label: 'Plans & settings', icon: Settings2 },
-      { href: '/places', label: 'Areas & categories', icon: MapPinned },
+      { href: '/plans', label: 'Packages & settings', icon: Settings2 },
+      { href: '/categories', label: 'Categories', icon: Tags },
       { href: '/accounts', label: 'Admin accounts', icon: UserCog, roles: ['super_admin', 'admin', 'manager'] },
       { href: '/activity', label: 'Activity log', icon: Activity },
     ],

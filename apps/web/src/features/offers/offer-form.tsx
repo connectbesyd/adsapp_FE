@@ -1,6 +1,6 @@
 'use client';
 
-import { couponInputSchema, type CouponInput, type DiscountType, type Item, offerInputSchema, type OfferInput, type OwnerOffer } from '@adsapp/shared';
+import { couponInputSchema, type CouponInput, type DiscountType, type Item, OFFER_PHOTOS, offerInputSchema, type OfferInput, type OwnerOffer } from '@adsapp/shared';
 import { Button, Card, Field, Input, Notice, PrefixInput, Segmented, Switch, Textarea } from '@adsapp/ui';
 import { Lock } from 'lucide-react';
 import { useState } from 'react';
@@ -55,7 +55,8 @@ export function OfferForm({
   onSave: (v: OfferSave, publish: boolean) => Promise<void>;
 }) {
   const locked = offer?.locked ?? false;
-  const [poster, setPoster] = useState<UploadedImage | null>(offer?.poster ?? null);
+  // 1 to 3 photos, the first is the cover (S-08). Older drafts may only have a poster.
+  const [photos, setPhotos] = useState<UploadedImage[]>(offer?.images.length ? offer.images : offer?.poster ? [offer.poster] : []);
   const form = useForm<FormValues>({
     defaultValues: {
       title: offer?.title ?? '',
@@ -81,7 +82,7 @@ export function OfferForm({
     const num = (s: string) => (s.trim() === '' ? null : Number(s));
     const body: OfferInput = {
       title: v.title,
-      poster: poster?.key ?? null,
+      images: photos.map((p) => p.key),
       discountType: v.discountType,
       discountValue: v.discountType === 'flat' ? (num(v.discountValue) == null ? null : Math.round(num(v.discountValue)! * 100)) : v.discountType === 'percent' ? num(v.discountValue) : null,
       buyQty: v.discountType === 'buy_x_get_y' ? num(v.buyQty) : null,
@@ -120,7 +121,7 @@ export function OfferForm({
       try {
         await onSave(built, publish);
       } catch (e) {
-        applyServerError(form, e, { OFFER_LOCKED: 'Someone claimed this coupon, so the discount, terms and dates are locked. You can still raise the coupon limit.' });
+        applyServerError(form, e, { OFFER_IMAGE_REQUIRED: 'Add at least one photo of the offer.', OFFER_LOCKED: 'Someone claimed this coupon, so the discount, terms and dates are locked. You can still raise the coupon limit.' });
       }
     });
 
@@ -129,11 +130,31 @@ export function OfferForm({
       <PageHeader title={offer ? 'Edit offer' : 'New offer'} back={{ href: '/shop/offers', label: 'Back to offers' }} />
       {locked && (
         <Notice tone="warning" icon={<Lock className="size-5" />} title="Coupon claimed — terms are locked">
-          The discount, terms, dates and coupon expiry can't change now. You can still edit the title and photo, and raise the coupon limit.
+          The discount, terms, dates and coupon expiry can't change now. You can still edit the title and photos, and raise the coupon limit.
         </Notice>
       )}
-      <Card className="grid gap-5 p-4 sm:p-6 md:grid-cols-[220px_minmax(0,1fr)]">
-        <ImageField label="Offer photo" hint="JPG, PNG or WebP. Shown in a 4:5 frame." aspect="portrait" camera value={poster} onChange={setPoster} upload={upload} />
+      <Card className="grid gap-5 p-4 sm:p-6 md:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">
+            Photos ({photos.length} of {OFFER_PHOTOS.MAX}) <span className="text-danger">*</span>
+          </span>
+          <div className="grid grid-cols-3 gap-2">
+            {photos.map((p, i) => (
+              <ImageField
+                key={p.key}
+                label={i === 0 ? 'Cover' : `Photo ${i + 1}`}
+                aspect="portrait"
+                value={p}
+                onChange={(v) => setPhotos((all) => (v ? all.map((x, j) => (j === i ? v : x)) : all.filter((_, j) => j !== i)))}
+                upload={upload}
+              />
+            ))}
+            {photos.length < OFFER_PHOTOS.MAX && (
+              <ImageField label={photos.length === 0 ? 'Cover' : 'Add'} aspect="portrait" camera value={null} onChange={(v) => v && setPhotos((all) => [...all, v])} upload={upload} />
+            )}
+          </div>
+          <span className="text-sm text-muted">1 to 3 photos, JPG, PNG or WebP, shown in a 4:5 frame. The first is the cover.</span>
+        </div>
         <div className="flex flex-col gap-4">
           <Field label="Title" required error={formState.errors.title?.message}>
             {(p) => <Input {...p} maxLength={100} placeholder="Festive sale: 50% off men's wear" {...register('title', { required: 'Give the offer a title' })} />}

@@ -2,7 +2,7 @@
 
 import { type AppNotification, type NotificationType } from '@adsapp/shared';
 import { Button, Card, cn, EmptyState, ErrorState, Skeleton, Tabs } from '@adsapp/ui';
-import { Bell, Flag, LifeBuoy, Package, Store, TicketPercent } from 'lucide-react';
+import { Bell, CalendarCheck, CalendarClock, Coins, Flag, Image, LifeBuoy, Package, PartyPopper, Store, TicketPercent, UserCheck, Video } from 'lucide-react';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { ago } from '@/lib/format';
@@ -15,6 +15,13 @@ const ICONS: Record<NotificationType, typeof Bell> = {
   shop_status: Store,
   report_outcome: Flag,
   ticket_reply: LifeBuoy,
+  event_update: PartyPopper,
+  new_appointment: CalendarClock,
+  appointment_update: CalendarCheck,
+  video_update: Video,
+  creator_update: UserCheck,
+  banner_update: Image,
+  coins_update: Coins,
   system: Bell,
 };
 
@@ -74,7 +81,7 @@ export function NotificationsView({
       ) : (
         <Card className="flex flex-col divide-y divide-line overflow-hidden">
           {notifications.map((n) => {
-            const Icon = ICONS[n.type];
+            const Icon = ICONS[n.type] ?? Bell;
             const body = (
               <>
                 <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', n.read ? 'bg-canvas text-muted' : 'bg-primary-soft text-primary-ink')}>

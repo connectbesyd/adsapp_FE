@@ -58,7 +58,7 @@ export function ItemsView({
         <Notice
           tone="warning"
           title="Items are for shops that take home-delivery orders"
-          action={isOwner && <Link href="/shop/billing" className="font-semibold underline">Get the Delivery add-on</Link>}
+          action={isOwner && <Link href="/shop/billing" className="font-semibold underline">See packages with Delivery</Link>}
         >
           Your items are kept but hidden from customers and can't be edited until delivery is on. Describe items in your offers instead.
         </Notice>

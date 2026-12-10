@@ -1,10 +1,10 @@
-import { type PlanList, type PublicPlan } from '@adsapp/shared';
+import { type PlanList, type PublicPackage } from '@adsapp/shared';
 import { Badge, Card, cn } from '@adsapp/ui';
 import { BadgeCheck, Bell, ChartLine, Check, QrCode, Store, Timer } from 'lucide-react';
 import Link from 'next/link';
 import { rupees } from '@/lib/format';
 
-/** "List your business" landing (S-01): why, how, plans, then sign-up. */
+/** "List your business" landing (S-01): why, how, packages, then sign-up. */
 export function BusinessView({ plans }: { plans: PlanList | null }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
@@ -46,15 +46,11 @@ export function BusinessView({ plans }: { plans: PlanList | null }) {
 
       {plans && (
         <section className="flex flex-col gap-4">
-          <h2 className="px-4 text-xl font-semibold sm:px-0">Plans</h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            {plans.plans.map((p) => (
-              <PlanCard key={p.code} plan={p} highlight={p.code === 'premium'} />
-            ))}
-          </div>
-          <p className="px-4 text-sm text-muted sm:px-0">
-            Prices are per month plus {plans.gstPercent}% GST. Home delivery orders need the Delivery add-on ({rupees(plans.deliveryAddon.priceMonthly)}/month + GST), available on every plan.
+          <h2 className="px-4 text-xl font-semibold sm:px-0">Packages</h2>
+          <p className="px-4 text-[15px] text-muted sm:px-0">
+            Pick one package. Prices are per month plus {plans.gstPercent}% GST. Appointments (token booking) and home-delivery orders come in the packages that include them.
           </p>
+          <PackageGroups plans={plans} />
         </section>
       )}
 
@@ -75,26 +71,67 @@ export function BusinessView({ plans }: { plans: PlanList | null }) {
   );
 }
 
-export function PlanCard({ plan, highlight, current, action }: { plan: PublicPlan; highlight?: boolean; current?: boolean; action?: React.ReactNode }) {
+/** The packages on sale, grouped under their plan level (lowest first). */
+export function PackageGroups({
+  plans,
+  current,
+  action,
+}: {
+  plans: PlanList;
+  /** The shop's package code (billing screen). */
+  current?: string;
+  action?: (p: PublicPackage) => React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      {plans.plans.map((level) => {
+        const packages = plans.packages.filter((p) => p.planCode === level.code);
+        if (packages.length === 0) return null;
+        return (
+          <div key={level.code} className="flex flex-col gap-3">
+            <h3 className="px-4 text-lg font-semibold sm:px-0">{level.name}</h3>
+            <div className="grid gap-4 md:grid-cols-3">
+              {packages.map((p) => (
+                <PackageCard key={p.code} pkg={p} current={p.code === current} highlight={p.priorityRanking && p.code !== current} action={action?.(p)} />
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function PackageCard({ pkg, highlight, current, action }: { pkg: PublicPackage; highlight?: boolean; current?: boolean; action?: React.ReactNode }) {
   const features = [
-    plan.maxOffers ? `${plan.maxOffers} live offer posts` : 'Shop listing only',
-    plan.maxCoupons ? `${plan.maxCoupons} coupons at a time` : null,
-    plan.maxBanners ? `${plan.maxBanners} offer banners in the area` : null,
-    plan.notifyFollowers ? 'Followers notified of new offers' : null,
-    plan.allInsights ? 'All insights charts' : 'Visitors and followers charts',
-    plan.maxStaff ? `Owner + ${plan.maxStaff} staff login` : 'Owner login',
-    plan.priorityRanking ? 'Priority in the feed' : null,
-    'Delivery add-on available',
-  ].filter(Boolean);
+    pkg.maxOffers ? `${pkg.maxOffers} live offer posts` : 'Shop listing only',
+    pkg.maxCoupons ? `${pkg.maxCoupons} coupons at a time` : null,
+    pkg.maxBanners ? `${pkg.maxBanners} offer banners in the area` : null,
+    pkg.maxShopVideos ? `${pkg.maxShopVideos} shop ${pkg.maxShopVideos === 1 ? 'video' : 'videos'}` : null,
+    pkg.notifyFollowers ? 'Followers notified of new offers' : null,
+    pkg.allInsights ? 'All insights charts' : 'Visitors and followers charts',
+    pkg.maxStaff ? `Owner + ${pkg.maxStaff} staff ${pkg.maxStaff === 1 ? 'login' : 'logins'}` : 'Owner login',
+    pkg.priorityRanking ? 'Priority in the feed' : null,
+    pkg.includesAppointments ? 'Appointments: customers book a token' : null,
+    pkg.includesDelivery ? 'Home-delivery orders and store items' : null,
+    pkg.includesDelivery && pkg.whatsappCreditsMonthly ? `${pkg.whatsappCreditsMonthly} WhatsApp order alerts a month` : null,
+  ].filter((f): f is string => Boolean(f));
+  const free = pkg.planCode === 'free';
   return (
     <Card className={cn('flex flex-col gap-4 p-5', highlight && 'ring-2 ring-primary')}>
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold">{plan.name}</h3>
-        {current ? <Badge tone="success">Current plan</Badge> : highlight && <Badge tone="primary">Most reach</Badge>}
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="text-lg font-semibold">{pkg.name}</h4>
+        {current ? <Badge tone="success">Current</Badge> : highlight && <Badge tone="primary">Most reach</Badge>}
       </div>
       <p>
-        <span className="text-3xl font-semibold">{plan.priceMonthly ? rupees(plan.priceMonthly) : '₹0'}</span>
-        <span className="text-muted"> / month{plan.priceMonthly ? ' + GST' : ''}</span>
+        {free || pkg.priceMonthly > 0 ? (
+          <>
+            <span className="text-3xl font-semibold">{pkg.priceMonthly ? rupees(pkg.priceMonthly) : '₹0'}</span>
+            <span className="text-muted"> / month{pkg.priceMonthly ? ' + GST' : ''}</span>
+          </>
+        ) : (
+          <span className="text-lg font-semibold text-muted">Price coming soon</span>
+        )}
       </p>
       <ul className="flex flex-col gap-2 text-[15px]">
         {features.map((f) => (

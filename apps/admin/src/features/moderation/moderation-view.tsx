@@ -17,6 +17,12 @@ export const REASON_TEXT: Record<ReportReason, string> = {
   banned_items: 'Banned or wrong items',
   offensive: 'Offensive',
   duplicate: 'Duplicate',
+  spam: 'Spam',
+  misleading: 'Fake or misleading',
+  wrong_place_or_date: 'Wrong place or date',
+  not_my_video: 'Reposted without permission',
+  copyright: 'Copyright',
+  unsafe_work: 'Unsafe or illegal work',
   other: 'Other',
 };
 

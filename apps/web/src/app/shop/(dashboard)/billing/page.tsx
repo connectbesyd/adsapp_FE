@@ -16,8 +16,8 @@ export default function BillingPage() {
   const actions = useBillingActions();
   const owner = useUserSession().user;
 
-  async function pay(what: Parameters<typeof actions.checkout>[0]) {
-    const checkout = await actions.checkout(what);
+  async function pay(packageCode: string) {
+    const checkout = await actions.checkout(packageCode);
     try {
       const proof = await payWithRazorpay(checkout, { name: owner?.name, email: owner?.email, contact: owner?.phone });
       await actions.verify(proof);
@@ -37,10 +37,8 @@ export default function BillingPage() {
       plans={plans.data}
       payments={payments.data?.payments ?? []}
       onOpenInvoice={(id) => void actions.openInvoice(id).catch(() => toast.error("The invoice couldn't open"))}
-      onSubscribe={(plan) => pay({ plan })}
-      onBuyAddon={() => pay('addon')}
+      onSubscribe={pay}
       onCancelPlan={actions.cancelPlan}
-      onCancelAddon={actions.cancelAddon}
     />
   );
 }

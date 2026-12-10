@@ -1,4 +1,4 @@
-import { type ShopStatus, type SubscriptionStatus } from '@adsapp/shared';
+import { PLAN_LEVEL_NAMES, type PlanCode, type ShopStatus, type SubscriptionStatus } from '@adsapp/shared';
 import { Badge, type BadgeTone } from '@adsapp/ui';
 
 const SHOP: Record<ShopStatus, [string, BadgeTone]> = {
@@ -27,6 +27,6 @@ export function SubscriptionBadge({ status }: { status: SubscriptionStatus }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
-export function PlanBadge({ plan }: { plan: 'free' | 'basic' | 'premium' }) {
-  return <Badge tone={plan === 'premium' ? 'solid' : plan === 'basic' ? 'primary' : 'neutral'}>{plan[0]!.toUpperCase() + plan.slice(1)}</Badge>;
+export function PlanBadge({ plan }: { plan: PlanCode }) {
+  return <Badge tone={plan === 'premium' ? 'solid' : plan === 'free' ? 'neutral' : 'primary'}>{PLAN_LEVEL_NAMES[plan]}</Badge>;
 }

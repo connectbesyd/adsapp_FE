@@ -165,7 +165,7 @@ function AboutSection({ shop }: { shop: PublicShop }) {
       )}
       <section className="flex flex-col gap-1">
         <h3 className="font-semibold">Address</h3>
-        <p className="text-[15px]">{[shop.addressLine, shop.landmark, shop.areaName, shop.pincode].filter(Boolean).join(', ')}</p>
+        <p className="text-[15px]">{[shop.addressLine, shop.landmark, shop.place?.name, shop.pincode].filter(Boolean).join(', ')}</p>
         {shop.location && (
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${shop.location.lat},${shop.location.lng}`}

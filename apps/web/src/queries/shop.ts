@@ -23,7 +23,6 @@ import {
   ownerOfferSchema,
   type OwnerShop,
   ownerShopSchema,
-  type PaidPlanCode,
   type PlanList,
   planListSchema,
   type RecentRedemptions,
@@ -280,8 +279,8 @@ export function useBillingActions() {
     void qc.invalidateQueries({ queryKey: ['delivery'] });
   };
   return {
-    checkout: (what: { plan: PaidPlanCode } | 'addon') =>
-      what === 'addon' ? client.post<Checkout>('/shop/billing/delivery-addon', {}, { schema: checkoutSchema }) : client.post<Checkout>('/shop/billing/subscribe', what, { schema: checkoutSchema }),
+    /** One package per shop; the server decides upgrade (now) or downgrade (at the month end). */
+    checkout: (packageCode: string) => client.post<Checkout>('/shop/billing/subscribe', { package: packageCode }, { schema: checkoutSchema }),
     /** The server checks the signature and reads the subscription back from Razorpay. */
     verify: async (v: VerifyPaymentInput) => {
       await client.post<BillingOverview>('/shop/billing/verify', v, { schema: billingOverviewSchema });
@@ -289,10 +288,6 @@ export function useBillingActions() {
     },
     cancelPlan: async () => {
       await client.post('/shop/billing/cancel', {});
-      done();
-    },
-    cancelAddon: async () => {
-      await client.post('/shop/billing/delivery-addon/cancel', {});
       done();
     },
     /** GST invoice (HTML, needs the token): opened as a blob in a new tab. */

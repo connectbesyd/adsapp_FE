@@ -10,32 +10,33 @@ import { toast } from 'sonner';
 import { FormError } from '@/components/form-error';
 import { adminApi } from '@/lib/api';
 import { applyServerError } from '@/lib/forms';
-import { useShops } from '@/lib/queries';
+import { usePlans, useShops } from '@/lib/queries';
 import { useDebounced } from '@/lib/use-debounced';
 
 /**
- * Super admin: give a plan or the Delivery add-on without Razorpay (A-06),
- * e.g. while KYC is pending. No auto-renewal; logged.
+ * Super admin: give a package without Razorpay (A-06), e.g. while KYC is
+ * pending. Any package except Free; no auto-renewal; logged.
  */
 export function GrantSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [search, setSearch] = useState('');
   const shops = useShops({ q: useDebounced(search, 300) });
+  const plans = usePlans();
+  const packages = (plans.data?.packages ?? []).filter((p) => p.code !== 'free');
   const qc = useQueryClient();
   const form = useForm<GrantSubscriptionInput>({
     resolver: standardSchemaResolver(grantSubscriptionSchema),
-    defaultValues: { shopId: '', kind: 'plan', plan: 'basic', days: 30, reason: '' },
+    defaultValues: { shopId: '', package: 'basic', days: 30, reason: '' },
   });
-  const { register, handleSubmit, formState, watch } = form;
-  const kind = watch('kind');
+  const { register, handleSubmit, formState } = form;
 
   return (
-    <Sheet open={open} onClose={onClose} title="Give a plan or add-on" description="No payment and no auto-renewal. It shows on the shop's billing page.">
+    <Sheet open={open} onClose={onClose} title="Give a package" description="No payment and no auto-renewal. It shows on the shop's billing page.">
       <form
         noValidate
         className="flex flex-col gap-4"
         onSubmit={handleSubmit(async (v) => {
           try {
-            await adminApi.post('/admin/subscriptions/grant', kind === 'plan' ? v : { ...v, plan: undefined });
+            await adminApi.post('/admin/subscriptions/grant', v);
             toast.success('Granted');
             void qc.invalidateQueries({ queryKey: ['subscriptions'] });
             form.reset();
@@ -60,26 +61,18 @@ export function GrantSheet({ open, onClose }: { open: boolean; onClose: () => vo
             </Select>
           )}
         </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="What">
-            {(p) => (
-              <Select {...p} {...register('kind')}>
-                <option value="plan">Plan</option>
-                <option value="delivery_addon">Delivery add-on</option>
-              </Select>
-            )}
-          </Field>
-          {kind === 'plan' && (
-            <Field label="Plan" error={formState.errors.plan?.message}>
-              {(p) => (
-                <Select {...p} {...register('plan')}>
-                  <option value="basic">Basic</option>
-                  <option value="premium">Premium</option>
-                </Select>
-              )}
-            </Field>
+        <Field label="Package" error={formState.errors.package?.message}>
+          {(p) => (
+            <Select {...p} {...register('package')}>
+              {packages.map((pk) => (
+                <option key={pk.code} value={pk.code}>
+                  {pk.name}
+                  {pk.isActive ? '' : ' (off sale)'}
+                </option>
+              ))}
+            </Select>
           )}
-        </div>
+        </Field>
         <Field label="Days (1–366)" error={formState.errors.days?.message}>
           {(p) => <Input {...p} type="number" min={1} max={366} {...register('days', { valueAsNumber: true })} />}
         </Field>

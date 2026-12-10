@@ -24,7 +24,7 @@ docs/PRD.md   frontend spec: screens, API calls, server errors, build plan
 
 `@adsapp/shared` is linked from the backend repo (`link:../../../addsapp_BE/packages/shared`), so the two repos must sit side by side. Build it in the backend first (`pnpm --filter @adsapp/shared build`). For CI and deploy, see PRD §10.
 
-Each screen is a **view** (`src/features/**`, props in, UI out) plus a **page** (`src/app/**`) that loads data with TanStack Query (`src/queries/*` in web, `src/lib/queries.ts` in admin). The typed fixtures in `src/fixtures` were used to design the views before the API was connected; tests can reuse them.
+Each screen is a **view** (`src/features/**`, props in, UI out) plus a **page** (`src/app/**`) that loads data with TanStack Query (`src/queries/*` in web, `src/lib/queries.ts` in admin).
 
 ## Run it
 

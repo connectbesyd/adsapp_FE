@@ -17,7 +17,7 @@ function toPreview(shop: OwnerShop): PublicShop {
     name: shop.name,
     description: shop.description,
     category: shop.category ? { slug: shop.category.slug, name: shop.category.name } : null,
-    areaName: shop.area?.name ?? null,
+    place: shop.place,
     logo: shop.logo,
     signboardPhoto: shop.signboardPhoto,
     bannerImage: shop.bannerImage,
@@ -33,8 +33,11 @@ function toPreview(shop: OwnerShop): PublicShop {
     followerCount: 0,
     isFollowing: null,
     delivery: null,
+    takesAppointments: false,
     offers: [],
     items: [],
+    itemsHasMore: false,
+    events: [],
   };
 }
 

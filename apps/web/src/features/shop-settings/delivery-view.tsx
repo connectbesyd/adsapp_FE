@@ -24,9 +24,9 @@ interface FormValues {
 }
 
 /**
- * Delivery settings (§4): open only with an active Delivery add-on; without
- * it they are kept but paused. The server refuses saves without the add-on
- * (DELIVERY_ADDON_REQUIRED).
+ * Delivery settings (§4): open only while the shop's package includes
+ * Delivery (the API still calls it `addon`); without it they are kept but
+ * paused. The server refuses saves without it (DELIVERY_ADDON_REQUIRED).
  */
 export function DeliveryView({ settings, onSave }: { settings: DeliverySettings; onSave: (v: ShopDeliveryInput) => Promise<void> }) {
   const { addon } = settings;
@@ -86,21 +86,21 @@ export function DeliveryView({ settings, onSave }: { settings: DeliverySettings;
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 font-semibold">
-            Delivery add-on {addon.active ? <Badge tone="success">Active</Badge> : <Badge tone="neutral">Not active</Badge>}
+            Delivery {addon.active ? <Badge tone="success">Active</Badge> : <Badge tone="neutral">Not active</Badge>}
           </p>
           <p className="text-sm text-muted">
-            {addon.active && addon.activeUntil ? `Paid until ${date(addon.activeUntil)}.` : addon.availableOnPlan ? 'Buy it to take home-delivery orders and list items.' : "Your plan can't buy the add-on."}
+            {addon.active && addon.activeUntil ? `Paid until ${date(addon.activeUntil)}.` : addon.availableOnPlan ? 'Take home-delivery orders and list items with a package that includes Delivery.' : 'Home-delivery orders come with packages that include Delivery.'}
           </p>
         </div>
         {!addon.active && (
           <Link href="/shop/billing" className="inline-flex h-11 items-center rounded-control bg-primary px-4 font-semibold text-white hover:bg-primary-hover">
-            {addon.availableOnPlan ? 'Buy the Delivery add-on' : 'See plans'}
+            See packages
           </Link>
         )}
         {addon.active && <Badge tone={settings.live ? 'success' : 'warning'}>{settings.live ? 'Taking orders' : 'Paused'}</Badge>}
       </Card>
 
-      {!addon.active && settings.radiusM !== null && <Notice tone="info">Your delivery settings are kept and come back when the add-on is active.</Notice>}
+      {!addon.active && settings.radiusM !== null && <Notice tone="info">Your delivery settings are kept and come back when your package includes Delivery again.</Notice>}
 
       <form noValidate onSubmit={submit}>
         <fieldset disabled={!addon.active} className="flex flex-col gap-4 sm:gap-6 disabled:opacity-60">

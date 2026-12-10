@@ -1,7 +1,7 @@
 'use client';
 
-import { maskEmail, maskPhone, type AdminRole, type AdminShopDetail, type AdminShopSummary, type Category, type NewShops, type ShopStatus } from '@adsapp/shared';
-import { Badge, Card, CardHeader, EmptyState, Img, Input, KeyValue, Select } from '@adsapp/ui';
+import { maskEmail, maskPhone, PLAN_CODES, PLAN_LEVEL_NAMES, type AdminRole, type AdminShopDetail, type AdminShopSummary, type Category, type NewShops, type PlanCode, type ShopStatus } from '@adsapp/shared';
+import { Badge, Card, CardHeader, Checkbox, EmptyState, Img, Input, KeyValue, Select } from '@adsapp/ui';
 import { MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { type Column, DataTable, FilterBar } from '@/components/data-table';
@@ -38,7 +38,7 @@ function NewShopCard({ shop, role, onMove }: { shop: AdminShopSummary; role: Adm
           <PlanBadge plan={shop.planCode} />
         </div>
         <p className="text-sm text-muted">
-          {shop.category?.name ?? 'No category'} · {shop.area?.name ?? 'No area'} · owner {shop.owner.name ?? '—'} ({contact(role, shop)})
+          {shop.category?.name ?? 'No category'} · {placeLine(shop)} · owner {shop.owner.name ?? '—'} ({contact(role, shop)})
         </p>
         <p className="text-sm">
           {shop.status === 'going_live' && shop.goLiveAt ? <strong className="text-warning">Goes live at {time(shop.goLiveAt)}</strong> : shop.wentLiveAt ? <>Live since <When>{ago(shop.wentLiveAt)}</When></> : null}
@@ -76,8 +76,11 @@ export function NewShopsView({ data, role, onMove }: { data: NewShops; role: Adm
 export interface ShopFilters {
   q: string;
   status: '' | ShopStatus;
-  plan: '' | 'free' | 'basic' | 'premium';
-  areaId: string;
+  plan: '' | PlanCode;
+  /** A 6-digit pincode, or a district name. */
+  place: string;
+  /** 'true' = only shops whose pin looks wrong for their pincode. */
+  pincodeSuspect: '' | 'true';
   categoryId: string;
 }
 
@@ -87,7 +90,6 @@ export function ShopsView({
   role,
   filters,
   onFilters,
-  areas,
   categories,
   state,
   hasMore,
@@ -99,7 +101,6 @@ export function ShopsView({
   role: AdminRole;
   filters: ShopFilters;
   onFilters: (f: ShopFilters) => void;
-  areas: { id: string; name: string }[];
   categories: Pick<Category, 'id' | 'name'>[];
   state: 'loading' | 'error' | 'ready';
   hasMore: boolean;
@@ -108,7 +109,7 @@ export function ShopsView({
   onOpen: (s: AdminShopSummary) => void;
 }) {
   const columns: Column<AdminShopSummary>[] = [
-    { key: 'name', header: 'Shop', cell: (s) => <div className="flex flex-col"><span className="font-semibold">{s.name}</span><span className="text-xs text-muted">{s.category?.name ?? '—'} · {s.area?.name ?? '—'}</span></div> },
+    { key: 'name', header: 'Shop', cell: (s) => <div className="flex flex-col"><span className="font-semibold">{s.name}</span><span className="text-xs text-muted">{s.category?.name ?? '—'} · {placeLine(s)}</span></div> },
     { key: 'owner', header: 'Owner', cell: (s) => <div className="flex flex-col"><span>{s.owner.name ?? '—'}</span><span className="text-xs text-muted">{contact(role, s)}</span></div> },
     { key: 'status', header: 'Status', cell: (s) => <div className="flex flex-col gap-1"><ShopStatusBadge status={s.status} />{s.statusReason && <span className="max-w-48 text-xs text-muted">{s.statusReason}</span>}</div> },
     { key: 'plan', header: 'Plan', cell: (s) => <PlanBadge plan={s.planCode} /> },
@@ -127,14 +128,10 @@ export function ShopsView({
         </Select>
         <Select aria-label="Plan" className="h-10 w-36" value={filters.plan} onChange={(e) => onFilters({ ...filters, plan: e.target.value as ShopFilters['plan'] })}>
           <option value="">Any plan</option>
-          <option value="free">Free</option>
-          <option value="basic">Basic</option>
-          <option value="premium">Premium</option>
+          {PLAN_CODES.map((p) => <option key={p} value={p}>{PLAN_LEVEL_NAMES[p]}</option>)}
         </Select>
-        <Select aria-label="Area" className="h-10 w-40" value={filters.areaId} onChange={(e) => onFilters({ ...filters, areaId: e.target.value })}>
-          <option value="">Any area</option>
-          {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </Select>
+        <Input aria-label="Pincode or district" placeholder="Pincode or district (full name)" value={filters.place} onChange={(e) => onFilters({ ...filters, place: e.target.value })} className="h-10 w-56" />
+        <Checkbox label="Pin looks wrong" checked={filters.pincodeSuspect === 'true'} onChange={(e) => onFilters({ ...filters, pincodeSuspect: e.target.checked ? 'true' : '' })} />
         <Select aria-label="Category" className="h-10 w-48" value={filters.categoryId} onChange={(e) => onFilters({ ...filters, categoryId: e.target.value })}>
           <option value="">Any category</option>
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -150,7 +147,7 @@ export function ShopDetailView({ shop, role, onMove }: { shop: AdminShopDetail; 
   const map = mapLink(shop);
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={shop.name} subtitle={`${shop.category?.name ?? '—'} · ${shop.area?.name ?? '—'}`} back={{ href: '/shops', label: 'Back to shops' }} actions={<><ShopStatusBadge status={shop.status} /><PlanBadge plan={shop.planCode} /></>} />
+      <PageHeader title={shop.name} subtitle={`${shop.category?.name ?? '—'} · ${placeLine(shop)}`} back={{ href: '/shops', label: 'Back to shops' }} actions={<><ShopStatusBadge status={shop.status} /><PlanBadge plan={shop.planCode} /></>} />
       {shop.statusReason && <Card className="bg-danger-soft p-4 text-danger">Reason: {shop.statusReason}</Card>}
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="flex flex-wrap gap-3 text-sm">
@@ -199,7 +196,7 @@ export function ShopDetailView({ shop, role, onMove }: { shop: AdminShopDetail; 
             <CardHeader title="Subscriptions" />
             {shop.subscriptions.length === 0 ? <p className="text-sm text-muted">None.</p> : shop.subscriptions.map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-2 text-sm">
-                <span>{s.kind === 'plan' ? `${s.planCode} plan` : 'Delivery add-on'} · {rupees(s.amount)}</span>
+                <span>{s.packageName ?? (s.planCode ? `${PLAN_LEVEL_NAMES[s.planCode]} plan` : 'Package')}{s.manual ? ' (given)' : ''} · {rupees(s.amount)}</span>
                 <SubscriptionBadge status={s.status} />
               </div>
             ))}
@@ -211,3 +208,9 @@ export function ShopDetailView({ shop, role, onMove }: { shop: AdminShopDetail; 
 }
 
 
+
+/** Locality, district and pincode; flags a pin that looks wrong for its pincode. */
+function placeLine(s: AdminShopSummary): string {
+  if (!s.place) return 'No pincode';
+  return `${s.place.name}, ${s.place.district} ${s.place.pincode}${s.pincodeSuspect ? ' (pin looks wrong)' : ''}`;
+}

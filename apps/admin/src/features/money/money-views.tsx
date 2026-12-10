@@ -111,7 +111,7 @@ export function PaymentsView({
   const [amount, setAmount] = useState('');
   const columns: Column<AdminPayment>[] = [
     { key: 'd', header: 'Date', cell: (p) => dateTime(p.paidAt ?? p.createdAt) },
-    { key: 'shop', header: 'Shop', cell: (p) => <span className="font-semibold">{p.shop.name}</span> },
+    { key: 'shop', header: 'Paid by', cell: (p) => <PayerCell p={p} /> },
     { key: 'what', header: 'For', cell: (p) => p.description },
     { key: 'amt', header: 'Amount', align: 'right', cell: (p) => <div className="flex flex-col"><span>{rupees(p.amount)}</span><span className="text-xs text-muted">GST {rupees(p.gstAmount)}</span></div> },
     { key: 'st', header: 'Status', cell: (p) => <div className="flex flex-col gap-1"><Badge tone={PAY_TONE[p.status]}>{p.status.replace('_', ' ')}</Badge>{p.failureReason && <span className="text-xs text-danger">{p.failureReason}</span>}</div> },
@@ -134,7 +134,7 @@ export function PaymentsView({
           setRefunding(null);
           setAmount('');
         }}
-        title={refunding ? `${moneyVerb(role, 'Refund')}: ${refunding.shop.name}` : ''}
+        title={refunding ? `${moneyVerb(role, 'Refund')}: ${payerName(refunding)}` : ''}
         body={refunding ? `Paid ${rupees(refunding.amount)}, already refunded ${rupees(refunding.refundedAmount)}.${role === 'super_admin' ? '' : ' This goes to the super admin for approval.'}` : undefined}
         confirmLabel={role === 'super_admin' ? 'Refund' : 'Send request'}
         onConfirm={(reason) => onRefund(refunding!, amount ? Math.round(Number(amount) * 100) : undefined, reason)}
@@ -271,6 +271,21 @@ export function ApprovalsView({ approvals, status, onStatus, role, onDecide }: {
         ))
       )}
       <ReasonDialog open={deciding !== null} onClose={() => setDeciding(null)} title={deciding?.approve ? 'Approve this request?' : 'Reject this request?'} body={deciding?.approve ? 'It happens now (a refund goes to Razorpay).' : undefined} confirmLabel={deciding?.approve ? 'Approve' : 'Reject'} tone={deciding?.approve ? 'primary' : 'danger'} required={false} onConfirm={(note) => onDecide(deciding!.a, deciding!.approve, note)} />
+    </div>
+  );
+}
+
+/** Shop payments have a shop; event payments are paid by a person (U-31). */
+function payerName(p: AdminPayment): string {
+  return p.shop?.name ?? p.payer?.name ?? 'A customer';
+}
+
+function PayerCell({ p }: { p: AdminPayment }) {
+  if (p.shop) return <span className="font-semibold">{p.shop.name}</span>;
+  return (
+    <div className="flex flex-col">
+      <span className="font-semibold">{p.payer?.name ?? 'Customer'}</span>
+      <span className="text-xs text-muted">{p.purpose === 'event' ? (p.eventId ? 'Event post' : 'Event post (deleted)') : p.purpose.replace('_', ' ')}</span>
     </div>
   );
 }

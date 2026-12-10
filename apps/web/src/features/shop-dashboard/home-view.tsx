@@ -43,11 +43,11 @@ export function ShopHomeView({
             <EmptyState
               icon={<ShoppingBag className="size-6" />}
               title="Not taking orders"
-              body={shop.deliveryAddonActive ? 'Switch delivery on to take home-delivery orders.' : 'Home-delivery orders need the Delivery add-on.'}
+              body={shop.deliveryAddonActive ? 'Switch delivery on to take home-delivery orders.' : 'Home-delivery orders need a package with Delivery.'}
               action={
                 role === 'owner' && (
                   <Link href={shop.deliveryAddonActive ? '/shop/delivery' : '/shop/billing'} className="font-semibold text-primary-ink hover:underline">
-                    {shop.deliveryAddonActive ? 'Delivery settings' : 'Get the Delivery add-on'}
+                    {shop.deliveryAddonActive ? 'Delivery settings' : 'See packages'}
                   </Link>
                 )
               }
@@ -82,7 +82,7 @@ export function ShopHomeView({
               <CardHeader title="Your plan" action={<Badge tone="primary">{shop.planCode[0]!.toUpperCase() + shop.planCode.slice(1)}</Badge>} />
               <p className="text-sm text-muted">
                 {shop.planCode === 'free' ? 'Offers and coupons need a paid plan.' : 'See your limits and invoices.'}
-                {shop.deliveryAddonActive && ' Delivery add-on active.'}
+                {shop.deliveryAddonActive && ' Delivery is on.'}
               </p>
               <Link href="/shop/billing" className="text-sm font-semibold text-primary-ink hover:underline">
                 {shop.planCode === 'free' ? 'Upgrade' : 'Plan & billing'} →

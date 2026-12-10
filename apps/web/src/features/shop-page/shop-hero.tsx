@@ -48,7 +48,7 @@ export function ShopHero({
               <h1 className="text-2xl leading-tight font-semibold sm:text-[28px]">{shop.name}</h1>
               <p className="flex flex-wrap items-center gap-2 text-[15px] text-muted">
                 {shop.category?.name ?? 'Shop'}
-                {shop.areaName && <span>· {shop.areaName}</span>}
+                {shop.place && <span>· {shop.place.name}</span>}
                 <Badge tone={shop.isOpenNow ? 'success' : 'danger'}>
                   {shop.isOpenNow ? 'Open now' : 'Closed'}
                 </Badge>

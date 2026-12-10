@@ -6,7 +6,7 @@ import { ShopPageClient } from './shop-page-client';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const shop = await getShop((await params).slug);
   const image = shop.bannerImage ?? shop.signboardPhoto ?? shop.logo;
-  const description = shop.description ?? `${shop.category?.name ?? 'Shop'} in ${shop.areaName ?? 'your area'} on Adsapp. ${shop.offers.length} live offers.`;
+  const description = shop.description ?? `${shop.category?.name ?? 'Shop'} in ${shop.place ? `${shop.place.name}, ${shop.place.district}` : 'your area'} on Adsapp. ${shop.offers.length} live offers.`;
   return {
     title: shop.name,
     description,
