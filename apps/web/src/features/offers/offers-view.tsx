@@ -1,0 +1,168 @@
+'use client';
+
+import { errorMessage, isApiError } from '@adsapp/api';
+import { type OfferState, type OfferStatsList, type OwnerOffer } from '@adsapp/shared';
+import { Badge, type BadgeTone, Button, Card, ConfirmDialog, EmptyState, Img, Notice, Tabs, UsageMeter } from '@adsapp/ui';
+import { BarChart3, Pencil, Plus, TicketPercent } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { PageHeader } from '@/components/page-header';
+import { date } from '@/lib/format';
+
+const STATE: Record<OfferState, { label: string; tone: BadgeTone }> = {
+  draft: { label: 'Draft', tone: 'neutral' },
+  scheduled: { label: 'Scheduled', tone: 'primary' },
+  live: { label: 'Live', tone: 'success' },
+  paused: { label: 'Paused', tone: 'warning' },
+  expired: { label: 'Expired', tone: 'neutral' },
+  ended: { label: 'Ended', tone: 'neutral' },
+  removed: { label: 'Removed by Adsapp', tone: 'danger' },
+};
+
+type Group = 'live' | 'drafts' | 'paused' | 'ended';
+const GROUPS: Record<Group, OfferState[]> = {
+  live: ['live', 'scheduled'],
+  drafts: ['draft'],
+  paused: ['paused'],
+  ended: ['expired', 'ended', 'removed'],
+};
+
+type Action = 'publish' | 'pause' | 'end';
+
+/** Offers and coupons (S-05, S-08, S-09, S-15). Limits are enforced by the server. */
+export function OffersView({
+  offers,
+  stats,
+  usage,
+  onAction,
+  onUpgrade,
+}: {
+  offers: OwnerOffer[];
+  stats: OfferStatsList | null;
+  /** Owner only (billing); staff see no meter. */
+  usage: { offers: { used: number; limit: number }; coupons: { used: number; limit: number } } | null;
+  onAction: (offer: OwnerOffer, action: Action) => Promise<void>;
+  onUpgrade: () => void;
+}) {
+  const [group, setGroup] = useState<Group>('live');
+  const [ending, setEnding] = useState<OwnerOffer | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; upgrade: boolean } | null>(null);
+  const shown = offers.filter((o) => GROUPS[group].includes(o.state));
+  const statsById = new Map(stats?.offers.map((s) => [s.offerId, s]));
+
+  async function act(o: OwnerOffer, a: Action) {
+    setBusy(o.id + a);
+    setError(null);
+    try {
+      await onAction(o, a);
+    } catch (e) {
+      setError({ message: errorMessage(e), upgrade: isApiError(e, 'PLAN_LIMIT_REACHED') });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <PageHeader title="Offers & coupons" actions={<Link href="/shop/offers/new" className="inline-flex h-11 items-center gap-2 rounded-control bg-primary px-4 font-semibold text-white hover:bg-primary-hover"><Plus className="size-4" aria-hidden />New offer</Link>} />
+      {usage && (
+        <Card className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+          <UsageMeter label="Live offers" used={usage.offers.used} limit={usage.offers.limit} />
+          <UsageMeter label="Coupons switched on" used={usage.coupons.used} limit={usage.coupons.limit} />
+        </Card>
+      )}
+      {error && (
+        <Notice tone="danger" action={error.upgrade && <Button size="sm" onClick={onUpgrade}>Upgrade</Button>}>
+          {error.message}
+        </Notice>
+      )}
+      <Card className="px-4 pt-1 sm:px-5">
+        <Tabs<Group>
+          label="Offers"
+          className="border-none"
+          value={group}
+          onChange={setGroup}
+          items={(Object.keys(GROUPS) as Group[]).map((g) => ({ value: g, label: { live: 'Live', drafts: 'Drafts', paused: 'Paused', ended: 'Ended' }[g], count: offers.filter((o) => GROUPS[g].includes(o.state)).length }))}
+        />
+      </Card>
+      {shown.length === 0 ? (
+        <Card>
+          <EmptyState icon={<TicketPercent className="size-6" />} title="Nothing here" body={group === 'live' ? 'Publish an offer and your followers hear about it.' : undefined} />
+        </Card>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {shown.map((o) => {
+            const s = statsById.get(o.id);
+            return (
+              <li key={o.id}>
+                <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:p-5">
+                  {o.poster ? (
+                    <Img src={o.poster.sizes.sm} alt="" className="aspect-[4/5] w-24 shrink-0 rounded-[8px] object-cover" />
+                  ) : (
+                    <span className="flex aspect-[4/5] w-24 shrink-0 items-center justify-center rounded-[8px] bg-canvas text-xs text-muted">No photo</span>
+                  )}
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone={STATE[o.state].tone}>{STATE[o.state].label}</Badge>
+                      <Badge tone="solid">{o.discountLabel}</Badge>
+                    </div>
+                    <p className="font-semibold">{o.title}</p>
+                    <p className="text-sm text-muted">
+                      {date(o.validFrom, false)} – {date(o.validTo)}
+                    </p>
+                    {o.statusReason && <p className="text-sm text-danger">{o.statusReason}</p>}
+                    {o.coupon && (
+                      <p className="text-sm text-primary-ink">
+                        Coupon {o.coupon.isActive ? 'on' : 'off'} · {o.coupon.claimedCount}/{o.coupon.totalLimit} claimed · {o.coupon.redeemedCount} redeemed
+                      </p>
+                    )}
+                    {s && (
+                      <p className="flex items-center gap-1.5 text-sm text-muted">
+                        <BarChart3 className="size-4" aria-hidden /> {s.views} views · {s.couponClicks} coupon taps · {s.orders} orders (30 days)
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-start gap-2 sm:flex-col sm:items-stretch">
+                    {o.state !== 'removed' && (
+                      <Link href={`/shop/offers/${o.id}`} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-line px-3 text-sm font-semibold hover:bg-subtle">
+                        <Pencil className="size-3.5" aria-hidden /> Edit
+                      </Link>
+                    )}
+                    {(o.state === 'draft' || o.state === 'paused') && (
+                      <Button size="sm" loading={busy === o.id + 'publish'} onClick={() => void act(o, 'publish')}>
+                        Publish
+                      </Button>
+                    )}
+                    {(o.state === 'live' || o.state === 'scheduled') && (
+                      <Button size="sm" variant="soft" loading={busy === o.id + 'pause'} onClick={() => void act(o, 'pause')}>
+                        Pause
+                      </Button>
+                    )}
+                    {['live', 'scheduled', 'paused'].includes(o.state) && (
+                      <Button size="sm" variant="ghost" onClick={() => setEnding(o)}>
+                        End
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <ConfirmDialog
+        open={ending !== null}
+        onClose={() => setEnding(null)}
+        title="End this offer?"
+        body="It comes down now and can't be published again. Coupons already claimed stay valid until they expire."
+        confirmLabel="End offer"
+        tone="danger"
+        loading={busy !== null}
+        onConfirm={() => {
+          if (ending) void act(ending, 'end').then(() => setEnding(null));
+        }}
+      />
+    </div>
+  );
+}

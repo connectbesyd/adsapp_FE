@@ -1,0 +1,107 @@
+import { Loader2 } from 'lucide-react';
+import { type ButtonHTMLAttributes, type ReactNode, forwardRef } from 'react';
+import { cn } from './cn';
+
+const variants = {
+  primary: 'bg-primary text-white hover:bg-primary-hover disabled:bg-primary/50',
+  soft: 'bg-primary-soft text-primary-ink hover:bg-[#d9e2ff] disabled:opacity-60',
+  outline: 'border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-60',
+  ghost: 'text-ink hover:bg-subtle disabled:opacity-60',
+  danger: 'bg-danger text-white hover:bg-[#ad2227] disabled:opacity-60',
+  'danger-soft': 'bg-danger-soft text-danger hover:bg-[#fbd9d9] disabled:opacity-60',
+  accent: 'bg-accent-strong text-white hover:bg-[#bd1788] disabled:opacity-60',
+} as const;
+
+const sizes = {
+  sm: 'h-9 px-3 text-sm gap-1.5 rounded-[10px]',
+  md: 'h-11 px-4 text-[15px] gap-2 rounded-control',
+  lg: 'h-12 px-5 text-base gap-2 rounded-control',
+} as const;
+
+export type ButtonVariant = keyof typeof variants;
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: keyof typeof sizes;
+  loading?: boolean;
+  block?: boolean;
+  leftIcon?: ReactNode;
+  rightIcon?: ReactNode;
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variant = 'primary',
+    size = 'md',
+    loading = false,
+    block = false,
+    leftIcon,
+    rightIcon,
+    className,
+    children,
+    disabled,
+    type = 'button',
+    ...rest
+  },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center font-semibold whitespace-nowrap transition-colors select-none disabled:cursor-not-allowed',
+        variants[variant],
+        sizes[size],
+        block && 'w-full',
+        className,
+      )}
+      {...rest}
+    >
+      {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : leftIcon}
+      {children}
+      {!loading && rightIcon}
+    </button>
+  );
+});
+
+export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Required: icon buttons have no visible text. */
+  label: string;
+  tone?: 'grey' | 'plain' | 'soft' | 'accent' | 'primary';
+  size?: 'sm' | 'md';
+}
+
+const tones = {
+  grey: 'bg-canvas text-ink hover:bg-[#e7e7e7]',
+  plain: 'text-ink hover:bg-subtle',
+  soft: 'bg-primary-soft text-primary-ink hover:bg-[#d9e2ff]',
+  accent: 'bg-accent-strong text-white hover:bg-[#bd1788]',
+  primary: 'bg-primary text-white hover:bg-primary-hover',
+} as const;
+
+/** Round 44 px button, like the heart and share buttons in the prototype. */
+export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
+  { label, tone = 'grey', size = 'md', className, children, type = 'button', ...rest },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      aria-label={label}
+      title={label}
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        size === 'md' ? 'size-11' : 'size-9',
+        tones[tone],
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+});

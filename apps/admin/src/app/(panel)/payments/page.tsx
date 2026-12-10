@@ -1,0 +1,28 @@
+'use client';
+
+import { type PaymentStatus } from '@adsapp/shared';
+import { useState } from 'react';
+import { PaymentsView } from '@/features/money/money-views';
+import { adminApi } from '@/lib/api';
+import { useAct, usePayments } from '@/lib/queries';
+import { useAdminRole } from '@/lib/session';
+
+/** Payments (A-07). */
+export default function PaymentsPage() {
+  const [status, setStatus] = useState<'' | PaymentStatus>('');
+  const q = usePayments(status);
+  const role = useAdminRole()!;
+  const act = useAct();
+  return (
+    <PaymentsView
+      payments={q.data?.pages.flatMap((p) => p.payments) ?? []}
+      role={role}
+      status={status}
+      onStatus={setStatus}
+      state={q.isPending ? 'loading' : q.isError ? 'error' : 'ready'}
+      hasMore={!!q.hasNextPage}
+      onLoadMore={() => void q.fetchNextPage()}
+      onRefund={async (p, amount, reason) => void (await act(() => adminApi.post(`/admin/payments/${p.id}/refund`, { amount, reason }), ['payments', 'approvals'], 'Refund sent to Razorpay'))}
+    />
+  );
+}

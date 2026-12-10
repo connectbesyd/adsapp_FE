@@ -1,0 +1,209 @@
+'use client';
+
+import {
+  type ActivityLogPage,
+  activityLogPageSchema,
+  type AdminAccountList,
+  adminAccountListSchema,
+  type AdminActionResult,
+  type AdminArea,
+  adminAreaSchema,
+  type AdminCategory,
+  adminCategorySchema,
+  type AdminCity,
+  adminCitySchema,
+  type AdminOverview,
+  adminOverviewSchema,
+  type AdminPaymentPage,
+  adminPaymentPageSchema,
+  type AdminPlanList,
+  adminPlanListSchema,
+  type AdminShopDetail,
+  adminShopDetailSchema,
+  type AdminShopPage,
+  adminShopPageSchema,
+  type AdminSubscriptionPage,
+  adminSubscriptionPageSchema,
+  type AdminTicket,
+  type AdminTicketPage,
+  adminTicketPageSchema,
+  adminTicketSchema,
+  type AdminUserDetail,
+  adminUserDetailSchema,
+  type AdminUserPage,
+  adminUserPageSchema,
+  type ApprovalList,
+  approvalListSchema,
+  type LookupResult,
+  lookupResultSchema,
+  type ModerationQueue,
+  moderationQueueSchema,
+  type NewShops,
+  newShopsSchema,
+  type RevenueReport,
+  revenueReportSchema,
+} from '@adsapp/shared';
+import { type Query } from '@adsapp/api';
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { adminApi } from './api';
+import { listOf } from './schemas';
+import { useAdminSession } from './session';
+
+/** Admin data waits for the admin session; every route is role-checked by the API. */
+function useOn() {
+  const s = useAdminSession();
+  return s.status === 'authenticated';
+}
+
+const clean = (q: Record<string, unknown>): Query => Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '' && v !== undefined && v !== null)) as Query;
+
+export function useOverview() {
+  const on = useOn();
+  return useQuery({ queryKey: ['overview'], enabled: on, queryFn: () => adminApi.get<AdminOverview>('/admin/overview', { schema: adminOverviewSchema }), refetchInterval: 60_000 });
+}
+
+export function useNewShops() {
+  const on = useOn();
+  return useQuery({ queryKey: ['new-shops'], enabled: on, queryFn: () => adminApi.get<NewShops>('/admin/shops/new', { schema: newShopsSchema }), refetchInterval: 60_000 });
+}
+
+export function useShops(q: Record<string, string>) {
+  const on = useOn();
+  return useInfiniteQuery({
+    queryKey: ['shops', q],
+    enabled: on,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => adminApi.get<AdminShopPage>('/admin/shops', { query: clean({ ...q, cursor: pageParam }), schema: adminShopPageSchema }),
+    getNextPageParam: (l) => l.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useShop(id: string) {
+  const on = useOn();
+  return useQuery({ queryKey: ['shop', id], enabled: on, queryFn: () => adminApi.get<AdminShopDetail>(`/admin/shops/${id}`, { schema: adminShopDetailSchema }) });
+}
+
+export function useModeration(view: 'open' | 'handled') {
+  const on = useOn();
+  return useQuery({ queryKey: ['moderation', view], enabled: on, queryFn: () => adminApi.get<ModerationQueue>('/admin/moderation', { query: { view }, schema: moderationQueueSchema }) });
+}
+
+export function useUsers(q: Record<string, string>) {
+  const on = useOn();
+  return useInfiniteQuery({
+    queryKey: ['users', q],
+    enabled: on,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => adminApi.get<AdminUserPage>('/admin/users', { query: clean({ ...q, cursor: pageParam }), schema: adminUserPageSchema }),
+    getNextPageParam: (l) => l.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useUser(id: string) {
+  const on = useOn();
+  return useQuery({ queryKey: ['user', id], enabled: on, queryFn: () => adminApi.get<AdminUserDetail>(`/admin/users/${id}`, { schema: adminUserDetailSchema }) });
+}
+
+export function useLookup(q: string) {
+  const on = useOn();
+  return useQuery({ queryKey: ['lookup', q], enabled: on && q.length > 0, queryFn: () => adminApi.get<LookupResult>('/admin/lookup', { query: { q }, schema: lookupResultSchema }) });
+}
+
+export function useTickets(q: Record<string, string>) {
+  const on = useOn();
+  return useQuery({ queryKey: ['tickets', q], enabled: on, queryFn: () => adminApi.get<AdminTicketPage>('/admin/tickets', { query: clean(q), schema: adminTicketPageSchema }), placeholderData: keepPreviousData });
+}
+
+export function useTicket(id: string) {
+  const on = useOn();
+  return useQuery({ queryKey: ['ticket', id], enabled: on, queryFn: () => adminApi.get<AdminTicket>(`/admin/tickets/${id}`, { schema: adminTicketSchema }) });
+}
+
+export function useSubscriptions(view: string) {
+  const on = useOn();
+  return useInfiniteQuery({
+    queryKey: ['subscriptions', view],
+    enabled: on,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => adminApi.get<AdminSubscriptionPage>('/admin/subscriptions', { query: clean({ view, cursor: pageParam }), schema: adminSubscriptionPageSchema }),
+    getNextPageParam: (l) => l.nextCursor ?? undefined,
+  });
+}
+
+export function usePayments(status: string) {
+  const on = useOn();
+  return useInfiniteQuery({
+    queryKey: ['payments', status],
+    enabled: on,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => adminApi.get<AdminPaymentPage>('/admin/payments', { query: clean({ status, cursor: pageParam }), schema: adminPaymentPageSchema }),
+    getNextPageParam: (l) => l.nextCursor ?? undefined,
+  });
+}
+
+export function useRevenue(q: { groupBy: string; from: string; to: string }) {
+  const on = useOn();
+  return useQuery({ queryKey: ['revenue', q], enabled: on, queryFn: () => adminApi.get<RevenueReport>('/admin/revenue', { query: clean(q), schema: revenueReportSchema }), placeholderData: keepPreviousData });
+}
+
+/** CSV export needs the bearer token, so it's fetched and saved as a file. */
+export async function downloadRevenueCsv(q: { groupBy: string; from: string; to: string }) {
+  const csv = await adminApi.get<string>('/admin/revenue', { query: clean({ ...q, format: 'csv' }) });
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `adsapp-revenue-${q.groupBy}-${q.from}-${q.to}.csv` });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function useApprovals(status: string) {
+  const on = useOn();
+  return useQuery({ queryKey: ['approvals', status], enabled: on, queryFn: () => adminApi.get<ApprovalList>('/admin/approvals', { query: { status }, schema: approvalListSchema }) });
+}
+
+export function usePlans() {
+  const on = useOn();
+  return useQuery({ queryKey: ['plans'], enabled: on, queryFn: () => adminApi.get<AdminPlanList>('/admin/plans', { schema: adminPlanListSchema }) });
+}
+
+export function usePlaces() {
+  const on = useOn();
+  return {
+    cities: useQuery({ queryKey: ['cities'], enabled: on, queryFn: () => adminApi.get<{ cities: AdminCity[] }>('/admin/cities', { schema: listOf('cities', adminCitySchema) }), select: (d) => d.cities }),
+    areas: useQuery({ queryKey: ['areas'], enabled: on, queryFn: () => adminApi.get<{ areas: AdminArea[] }>('/admin/areas', { schema: listOf('areas', adminAreaSchema) }), select: (d) => d.areas }),
+    categories: useQuery({ queryKey: ['admin-categories'], enabled: on, queryFn: () => adminApi.get<{ categories: AdminCategory[] }>('/admin/categories', { schema: listOf('categories', adminCategorySchema) }), select: (d) => d.categories }),
+  };
+}
+
+export function useAccounts() {
+  const on = useOn();
+  return useQuery({ queryKey: ['accounts'], enabled: on, queryFn: () => adminApi.get<AdminAccountList>('/admin/accounts', { schema: adminAccountListSchema }) });
+}
+
+export function useActivity(q: Record<string, string>) {
+  const on = useOn();
+  return useInfiniteQuery({
+    queryKey: ['activity', q],
+    enabled: on,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => adminApi.get<ActivityLogPage>('/admin/activity-log', { query: clean({ ...q, cursor: pageParam }), schema: activityLogPageSchema }),
+    getNextPageParam: (l) => l.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Run a mutation, refresh what it touched, and say what happened. */
+export function useAct() {
+  const qc = useQueryClient();
+  return async function act<T>(fn: () => Promise<T>, invalidate: string[], done?: string): Promise<T> {
+    const r = await fn();
+    await Promise.all(invalidate.map((k) => qc.invalidateQueries({ queryKey: [k] })));
+    const res = r as Partial<AdminActionResult> | undefined;
+    if (res && res.status === 'requested') toast.info('Sent to the super admin for approval');
+    else if (done) toast.success(done);
+    return r;
+  };
+}
+

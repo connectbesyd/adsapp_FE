@@ -1,0 +1,96 @@
+'use client';
+
+import { type ShopRequiredField, type ShopStatusCard } from '@adsapp/shared';
+import { Card, Notice } from '@adsapp/ui';
+import { CheckCircle2, CircleDashed, Clock, PauseCircle, ShieldAlert } from 'lucide-react';
+import Link from 'next/link';
+import { formatCountdown } from '@/components/form-error';
+import { ShareButton } from '@/components/share-button';
+import { time } from '@/lib/format';
+import { useCountdown } from '@/lib/use-countdown';
+
+export const MISSING_TEXT: Record<ShopRequiredField, { label: string; step: number }> = {
+  name: { label: 'Shop name', step: 1 },
+  category: { label: 'Category', step: 1 },
+  location: { label: 'Location on the map', step: 2 },
+  timings: { label: 'Opening hours', step: 4 },
+  whatsapp: { label: 'WhatsApp number', step: 4 },
+};
+
+/** The one status card (S-03). Everything here comes from GET /shop/status. */
+export function StatusCard({ card, shopSlug, shopName }: { card: ShopStatusCard; shopSlug: string; shopName: string }) {
+  const goLiveAt = card.goLiveAt ? new Date(card.goLiveAt).getTime() : null;
+  const left = useCountdown(goLiveAt);
+
+  switch (card.status) {
+    case 'setting_up':
+      return (
+        <Card className="flex flex-col gap-4 p-5">
+          <div className="flex items-center gap-3">
+            <CircleDashed className="size-8 text-muted" aria-hidden />
+            <div>
+              <h2 className="text-lg font-semibold">Finish setting up your shop</h2>
+              <p className="text-muted">Customers can't see it yet.</p>
+            </div>
+          </div>
+          {card.missing.length > 0 && (
+            <ul className="flex flex-col gap-1.5">
+              {card.missing.map((m) => (
+                <li key={m}>
+                  <Link href={`/shop/setup/${MISSING_TEXT[m].step}`} className="text-[15px] font-medium text-primary-ink hover:underline">
+                    Add {MISSING_TEXT[m].label.toLowerCase()} →
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link href={`/shop/setup/${Math.min(card.wizardStep + 1, 5)}`} className="inline-flex h-11 items-center justify-center self-start rounded-control bg-primary px-5 font-semibold text-white hover:bg-primary-hover">
+            Continue setup
+          </Link>
+        </Card>
+      );
+    case 'going_live':
+      return (
+        <Card className="flex flex-col gap-3 bg-warning-soft p-5">
+          <div className="flex items-center gap-3">
+            <Clock className="size-8 text-warning" aria-hidden />
+            <div>
+              <h2 className="text-lg font-semibold">Your shop goes live at {card.goLiveAt ? time(card.goLiveAt) : 'soon'}</h2>
+              <p className="text-ink">
+                {left > 0 ? <>In <strong className="font-mono">{formatCountdown(left)}</strong>. </> : 'Any moment now. '}
+                Add offers, coupons and items now — they go live with the shop.
+              </p>
+            </div>
+          </div>
+        </Card>
+      );
+    case 'live':
+      return (
+        <Card className="flex flex-wrap items-center gap-4 p-5">
+          <CheckCircle2 className="size-8 text-success" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-semibold">Your shop is live</h2>
+            <p className="text-muted">People nearby can find it, follow it and see your offers.</p>
+          </div>
+          <div className="flex gap-2">
+            <Link href={`/s/${shopSlug}`} className="inline-flex h-11 items-center rounded-control border border-line px-4 font-semibold hover:bg-subtle">
+              View shop page
+            </Link>
+            <ShareButton variant="button" title={shopName} text={`${shopName} is on Adsapp`} path={`/s/${shopSlug}`} />
+          </div>
+        </Card>
+      );
+    case 'paused':
+      return (
+        <Notice tone="danger" icon={<PauseCircle className="size-6" />} title="Your shop is paused" action={<Link href="/shop/help" className="font-semibold underline">Contact support</Link>}>
+          {card.statusReason ?? 'Adsapp paused your shop.'} Customers can't see it until it is restored.
+        </Notice>
+      );
+    case 'suspended':
+      return (
+        <Notice tone="danger" icon={<ShieldAlert className="size-6" />} title="Your shop is suspended" action={<Link href="/shop/help" className="font-semibold underline">Appeal</Link>}>
+          {card.statusReason ?? 'Adsapp suspended your shop.'} Contact support if you think this is a mistake.
+        </Notice>
+      );
+  }
+}

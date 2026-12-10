@@ -1,0 +1,95 @@
+const IST = 'Asia/Kolkata';
+
+/** ₹ amount from paise with Indian grouping: 5000 → "₹50", 1626536 → "₹16,265.36". */
+export function rupees(paise: number): string {
+  const r = paise / 100;
+  const decimals = Number.isInteger(r) ? 0 : 2;
+  return `₹${r.toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: 2 })}`;
+}
+
+/** "14 Nov at 10:20 AM" (India time), like the prototype's card dates. */
+export function dateTime(iso: string): string {
+  const d = new Date(iso);
+  const date = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: IST });
+  const time = d.toLocaleTimeString('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: IST,
+  });
+  return `${date} at ${time.toUpperCase()}`;
+}
+
+/** "21 Nov 2026". */
+export function date(iso: string, withYear = true): string {
+  return new Date(iso).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: withYear ? 'numeric' : undefined,
+    timeZone: IST,
+  });
+}
+
+/** "10:20 AM". */
+export function time(iso: string): string {
+  return new Date(iso)
+    .toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST })
+    .toUpperCase();
+}
+
+/** "09:00" → "9 AM", "21:30" → "9:30 PM". */
+export function clock(hhmm: string): string {
+  const [h = 0, m = 0] = hhmm.split(':').map(Number);
+  if (h === 24) return 'midnight';
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return m ? `${hour}:${String(m).padStart(2, '0')} ${suffix}` : `${hour} ${suffix}`;
+}
+
+/** "Ends today", "Ends in 3 days", "Ended". */
+export function endsIn(iso: string, now = Date.now()): string {
+  const ms = new Date(iso).getTime() - now;
+  if (ms <= 0) return 'Ended';
+  const days = Math.floor(ms / 86_400_000);
+  if (days === 0) return 'Ends today';
+  if (days === 1) return 'Ends tomorrow';
+  return `Ends in ${days} days`;
+}
+
+/** "Just now", "5 min ago", "3 h ago", or a date. */
+export function ago(iso: string, now = Date.now()): string {
+  const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+  if (s < 60) return 'Just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86_400) return `${Math.floor(s / 3600)} h ago`;
+  return date(iso, false);
+}
+
+/** 350 → "350 m", 2400 → "2.4 km". */
+export function distance(metres: number): string {
+  if (metres < 1000) return `${Math.max(50, Math.round(metres / 50) * 50)} m`;
+  const km = metres / 1000;
+  return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
+}
+
+/** Great-circle distance in metres (the feed's distance is rounded for caching; PRD §2.3). */
+export function haversine(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6_371_000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** "+919876543210" → "+91 98765 43210". */
+export function phone(e164: string | null | undefined): string {
+  if (!e164) return '';
+  const m = /^\+91(\d{5})(\d{5})$/.exec(e164);
+  return m ? `+91 ${m[1]} ${m[2]}` : e164;
+}
+
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
+}

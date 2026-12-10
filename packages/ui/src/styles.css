@@ -1,0 +1,94 @@
+/*
+ * Adsapp design tokens (PRD §4). Apps import this after `tailwindcss`:
+ *   @import 'tailwindcss';
+ *   @import '@adsapp/ui/styles.css';
+ *   @source '../../../packages/ui/src';
+ */
+
+@theme {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary: #3862fd;
+  --color-primary-hover: #2a50e6;
+  --color-primary-soft: #e6ecff;
+  --color-primary-ink: #2f55e4;
+
+  /* Decoration only: white text on it fails contrast. */
+  --color-accent: #ff5bd4;
+  --color-accent-strong: #d61f9b;
+  --color-accent-soft: #ffe3f7;
+  --color-accent-ink: #a3127a;
+
+  --color-canvas: #f1f1f1;
+  --color-surface: #ffffff;
+  --color-ink: #111111;
+  --color-muted: #6b6b6b;
+  --color-line: #e6e6e6;
+  --color-subtle: #f6f6f6;
+
+  --color-success: #0b7a37;
+  --color-success-soft: #e3f6ea;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
+  --color-danger: #c62a2f;
+  --color-danger-soft: #fde8e8;
+
+  --radius-card: 10px;
+  --radius-control: 12px;
+
+  --shadow-sheet: 0 -8px 32px rgb(17 17 17 / 0.12);
+  --shadow-pop: 0 8px 28px rgb(17 17 17 / 0.12);
+
+  --animate-sheet-up: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 160ms ease-out;
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+  :focus-visible {
+    @apply outline-primary outline-2 outline-offset-2;
+  }
+  dialog::backdrop {
+    background: rgb(17 17 17 / 0.45);
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

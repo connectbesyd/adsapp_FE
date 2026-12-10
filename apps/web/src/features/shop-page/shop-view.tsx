@@ -1,0 +1,182 @@
+'use client';
+
+import { type PublicItem, type PublicOffer, type PublicShop } from '@adsapp/shared';
+import { Card, ConfirmDialog, EmptyState, Img, Tabs } from '@adsapp/ui';
+import { Bike, ShoppingBag, TicketPercent } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { OfferTile } from '@/components/offer-tile';
+import { cartCount, cartStore, cartSubtotal, useCart } from '@/lib/cart';
+import { haversine, rupees } from '@/lib/format';
+import { useBrowseLocation } from '@/lib/location';
+import { ItemsSection } from './items-section';
+import { ShopHero } from './shop-hero';
+import { TimingsTable } from './timings';
+
+type Tab = 'offers' | 'items' | 'about';
+
+export interface ShopViewProps {
+  shop: PublicShop;
+  following: boolean;
+  followBusy: boolean;
+  onFollow: () => void;
+  onReport: () => void;
+  onGetCoupon: (offer: PublicOffer) => void;
+  claimingId: string | null;
+  onItemTap?: (item: PublicItem) => void;
+}
+
+/** Public shop page (U-08, U-09). Data comes from GET /browse/shops/:slug. */
+export function ShopView(p: ShopViewProps) {
+  const { shop } = p;
+  const { location } = useBrowseLocation();
+  const cart = useCart();
+  const [tab, setTab] = useState<Tab>(shop.offers.length ? 'offers' : 'items');
+  const [pending, setPending] = useState<PublicItem | null>(null);
+  const canOrder = shop.delivery !== null;
+  const distanceM = location && shop.location ? haversine(location, shop.location) : null;
+  const ref = { shopId: shop.id, shopSlug: shop.slug, shopName: shop.name };
+
+  function addToCart(item: PublicItem, replace = false) {
+    if (!replace && !cartStore.canAdd(shop.id)) {
+      setPending(item);
+      return;
+    }
+    cartStore.add(
+      ref,
+      { itemId: item.id, name: item.name, price: item.offerPrice ?? item.price, photoUrl: item.photo?.sizes.sm ?? null },
+      replace,
+    );
+  }
+
+  const inThisCart = cart?.shopId === shop.id ? cart : null;
+
+  return (
+    <div className="flex flex-col gap-4 sm:gap-8">
+      <ShopHero
+        shop={shop}
+        distanceM={distanceM}
+        following={p.following}
+        followBusy={p.followBusy}
+        onFollow={p.onFollow}
+        onReport={p.onReport}
+      />
+
+      {shop.delivery && (
+        <Card className="flex items-start gap-3 p-4 sm:p-[18px]">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
+            <Bike className="size-5" aria-hidden />
+          </span>
+          <div className="flex flex-col gap-0.5 text-[15px]">
+            <p className="font-semibold">
+              Home delivery{' '}
+              <span className={shop.delivery.deliversNow ? 'text-success' : 'text-danger'}>
+                · {shop.delivery.deliversNow ? 'Delivering now' : 'Not delivering now'}
+              </span>
+            </p>
+            <p className="text-muted">
+              {[
+                shop.delivery.timeMinMinutes && `${shop.delivery.timeMinMinutes}–${shop.delivery.timeMaxMinutes} min`,
+                shop.delivery.fee ? `${rupees(shop.delivery.fee)} delivery` : 'Free delivery',
+                shop.delivery.freeDeliveryAbove && `free above ${rupees(shop.delivery.freeDeliveryAbove)}`,
+                shop.delivery.minOrderValue && `minimum ${rupees(shop.delivery.minOrderValue)}`,
+                `up to ${(shop.delivery.radiusM / 1000).toFixed(0)} km`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            <p className="text-sm text-muted">Cash on delivery</p>
+          </div>
+        </Card>
+      )}
+
+      <Card className="flex flex-col gap-4 p-4 sm:p-[18px]">
+        <Tabs<Tab>
+          label="Shop sections"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: 'offers', label: 'Offers', count: shop.offers.length },
+            { value: 'items', label: 'Items', count: shop.items.length },
+            { value: 'about', label: 'About' },
+          ]}
+        />
+        {tab === 'offers' &&
+          (shop.offers.length === 0 ? (
+            <EmptyState icon={<TicketPercent className="size-6" />} title="No live offers right now" body="Follow the shop to hear about its next offer." />
+          ) : (
+            <div className="flex flex-col gap-3">
+              {shop.offers.map((o) => (
+                <OfferTile key={o.id} offer={o} shopSlug={shop.slug} onGetCoupon={p.onGetCoupon} claiming={p.claimingId === o.coupon?.id} />
+              ))}
+            </div>
+          ))}
+        {tab === 'items' && (
+          <ItemsSection items={shop.items} canOrder={canOrder} onAdd={(i) => addToCart(i)} onItemTap={p.onItemTap} />
+        )}
+        {tab === 'about' && <AboutSection shop={shop} />}
+      </Card>
+
+      {inThisCart && (
+        <div className="sticky bottom-20 z-20 md:bottom-4">
+          <Link
+            href="/cart"
+            className="flex h-14 items-center justify-between gap-3 rounded-control bg-primary px-5 text-white shadow-pop hover:bg-primary-hover"
+          >
+            <span className="flex items-center gap-2 font-semibold">
+              <ShoppingBag className="size-5" aria-hidden />
+              {cartCount(inThisCart)} in cart · {rupees(cartSubtotal(inThisCart))}
+            </span>
+            <span className="font-semibold">View cart →</span>
+          </Link>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={pending !== null}
+        onClose={() => setPending(null)}
+        title="Start a new cart?"
+        body={`Your cart has items from ${cart?.shopName ?? 'another shop'}. An order can only be from one shop.`}
+        confirmLabel="Start new cart"
+        onConfirm={() => {
+          if (pending) addToCart(pending, true);
+          setPending(null);
+        }}
+      />
+    </div>
+  );
+}
+
+function AboutSection({ shop }: { shop: PublicShop }) {
+  return (
+    <div className="flex flex-col gap-6">
+      {shop.photos.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {shop.photos.map((ph) => (
+            <Img key={ph.key} src={ph.url} alt="" className="aspect-[4/3] w-full rounded-[8px] object-cover" loading="lazy" />
+          ))}
+        </div>
+      )}
+      {shop.timings && (
+        <section className="flex flex-col gap-2">
+          <h3 className="font-semibold">Opening hours</h3>
+          <TimingsTable timings={shop.timings} />
+        </section>
+      )}
+      <section className="flex flex-col gap-1">
+        <h3 className="font-semibold">Address</h3>
+        <p className="text-[15px]">{[shop.addressLine, shop.landmark, shop.areaName, shop.pincode].filter(Boolean).join(', ')}</p>
+        {shop.location && (
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${shop.location.lat},${shop.location.lng}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-1 font-semibold text-primary-ink hover:underline"
+          >
+            Open in Google Maps
+          </a>
+        )}
+      </section>
+    </div>
+  );
+}

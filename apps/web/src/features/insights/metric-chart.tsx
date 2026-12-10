@@ -1,0 +1,109 @@
+'use client';
+
+import { type InsightMetric } from '@adsapp/shared';
+import { Card, cn } from '@adsapp/ui';
+import { ArrowDownRight, ArrowUpRight, Lock, Minus } from 'lucide-react';
+import Link from 'next/link';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+
+const SERIES = '#3862FD';
+const GRID = '#E6E6E6';
+const MUTED = '#6B6B6B';
+
+const shortDate = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+
+/** "+12.5% vs previous 30 days" — direction carried by icon and words, not color alone. */
+function Change({ pct, range }: { pct: number | null; range: number }) {
+  if (pct == null) return <span className="text-sm text-muted">No data for the previous {range} days</span>;
+  const Icon = pct > 0 ? ArrowUpRight : pct < 0 ? ArrowDownRight : Minus;
+  return (
+    <span className={cn('inline-flex items-center gap-1 text-sm', pct > 0 ? 'text-success' : pct < 0 ? 'text-danger' : 'text-muted')}>
+      <Icon className="size-4" aria-hidden />
+      {pct > 0 ? 'Up' : pct < 0 ? 'Down' : 'No change,'} {pct !== 0 && `${Math.abs(pct)}%`} vs previous {range} days
+    </span>
+  );
+}
+
+/**
+ * One metric (S-14): hero total, change, and a single-series daily chart
+ * with a crosshair tooltip. Single series → the title names it, no legend.
+ */
+export function MetricChart({ title, metric, range, showTable }: { title: string; metric: InsightMetric; range: number; showTable: boolean }) {
+  return (
+    <Card className="flex flex-col gap-3 p-4 sm:p-5">
+      <div className="flex flex-col gap-0.5">
+        <h3 className="text-sm font-semibold text-muted">{title}</h3>
+        <p className="text-[28px] leading-tight font-semibold">{metric.total.toLocaleString('en-IN')}</p>
+        <Change pct={metric.changePercent} range={range} />
+      </div>
+      {showTable ? (
+        <div className="max-h-56 overflow-auto rounded-[8px] border border-line">
+          <table className="w-full text-sm">
+            <caption className="sr-only">{title} per day</caption>
+            <thead className="sticky top-0 bg-subtle text-left">
+              <tr>
+                <th className="px-3 py-1.5 font-semibold">Day</th>
+                <th className="px-3 py-1.5 text-right font-semibold">{title}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...metric.series].reverse().map((p) => (
+                <tr key={p.date} className="border-t border-line">
+                  <td className="px-3 py-1.5">{shortDate(p.date)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{p.value.toLocaleString('en-IN')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="h-40" role="img" aria-label={`${title}: ${metric.total} in the last ${range} days`}>
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={metric.series} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
+              <defs>
+                <linearGradient id={`fill-${title.replace(/\W/g, "")}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={SERIES} stopOpacity={0.18} />
+                  <stop offset="100%" stopColor={SERIES} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} stroke={GRID} />
+              <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fill: MUTED, fontSize: 12 }} tickLine={false} axisLine={{ stroke: GRID }} minTickGap={28} />
+              <YAxis allowDecimals={false} tick={{ fill: MUTED, fontSize: 12 }} tickLine={false} axisLine={false} width={36} />
+              <Tooltip
+                cursor={{ stroke: MUTED, strokeWidth: 1 }}
+                content={({ active, payload }) => {
+                  const p = payload?.[0]?.payload as { date: string; value: number } | undefined;
+                  if (!active || !p) return null;
+                  return (
+                    <div className="rounded-[8px] border border-line bg-surface px-3 py-2 shadow-pop">
+                      <p className="text-base font-semibold tabular-nums">{p.value.toLocaleString('en-IN')}</p>
+                      <p className="flex items-center gap-1.5 text-xs text-muted">
+                        <span className="inline-block h-0.5 w-3 rounded-full" style={{ background: SERIES }} aria-hidden />
+                        {title} · {shortDate(p.date)}
+                      </p>
+                    </div>
+                  );
+                }}
+              />
+              <Area type="monotone" dataKey="value" stroke={SERIES} strokeWidth={2} fill={`url(#fill-${title.replace(/\W/g, "")})`} activeDot={{ r: 4, stroke: '#fff', strokeWidth: 2 }} isAnimationActive={false} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** Free plan: this chart needs a paid plan (S-14). */
+export function LockedMetric({ title }: { title: string }) {
+  return (
+    <Card className="flex min-h-56 flex-col items-center justify-center gap-2 p-5 text-center">
+      <Lock className="size-6 text-muted" aria-hidden />
+      <p className="font-semibold">{title}</p>
+      <p className="text-sm text-muted">Available on Basic and Premium.</p>
+      <Link href="/shop/billing" className="text-sm font-semibold text-primary-ink hover:underline">
+        Upgrade
+      </Link>
+    </Card>
+  );
+}
