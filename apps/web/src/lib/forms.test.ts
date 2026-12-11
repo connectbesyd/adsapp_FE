@@ -45,6 +45,6 @@ describe('applyServerError', () => {
   it('falls back to the shared message table', () => {
     const form = setup();
     act(() => applyServerError(form.current, new ApiError(403, { code: 'PLAN_LIMIT_REACHED', message: 'x', details: { resource: 'coupon', limit: 3, plan: 'basic' } })));
-    expect(form.current.formState.errors.root?.server?.message).toBe('Your Basic plan allows 3 coupons. Upgrade to add more.');
+    expect(form.current.formState.errors.root?.server?.message).toBe('Your package allows 3 coupons. Choose a bigger package to add more.');
   });
 });

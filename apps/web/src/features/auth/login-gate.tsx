@@ -1,7 +1,7 @@
 'use client';
 
 import { Sheet } from '@adsapp/ui';
-import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useUserSession } from '@/lib/session';
 import { LoginFlow } from './login-flow';
 
@@ -27,10 +27,19 @@ export function LoginGateProvider({ children }: { children: ReactNode }) {
     setOpen(true);
   }, []);
 
+  // A tap while the boot refresh is still running (status 'unknown') waits
+  // for it: a logged-in user's action runs once the session is back, and only
+  // a real guest gets the login sheet (test report T-1).
+  const waiting = useRef<{ action?: () => void; why?: string } | null>(null);
+
   const requireLogin = useCallback(
     (action?: () => void, why?: string) => {
       if (session.status === 'authenticated') {
         action?.();
+        return;
+      }
+      if (session.status === 'unknown') {
+        waiting.current = { action, why };
         return;
       }
       pending.current = action ?? null;
@@ -38,6 +47,18 @@ export function LoginGateProvider({ children }: { children: ReactNode }) {
     },
     [session.status, openLogin],
   );
+
+  useEffect(() => {
+    const w = waiting.current;
+    if (!w || session.status === 'unknown') return;
+    waiting.current = null;
+    if (session.status === 'authenticated') {
+      w.action?.();
+    } else {
+      pending.current = w.action ?? null;
+      openLogin(w.why);
+    }
+  }, [session.status, openLogin]);
 
   function close() {
     pending.current = null;

@@ -37,7 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Header unread={counts.unread} />
       </Suspense>
       <MobileTopBar unread={counts.unread} />
-      <div className="mx-auto grid max-w-[1364px] gap-8 px-0 pt-0 sm:px-4 md:grid-cols-[72px_minmax(0,1fr)] md:px-6 md:pt-2.5 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[275px_minmax(0,1fr)_322px]">
+      <div className="mx-auto grid max-w-[1364px] gap-8 px-3 pt-3 sm:px-4 sm:pt-0 md:grid-cols-[72px_minmax(0,1fr)] md:px-6 md:pt-2.5 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[275px_minmax(0,1fr)_322px]">
         <aside className="hidden md:block">
           <div className="sticky top-[106px] lg:hidden">
             <SideNav counts={counts} compact />

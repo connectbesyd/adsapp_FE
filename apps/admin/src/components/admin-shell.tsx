@@ -1,13 +1,15 @@
 'use client';
 
 import { type AdminRole } from '@adsapp/shared';
-import { Badge, cn, CountBadge } from '@adsapp/ui';
+import { Badge, cn, CountBadge, ThemeSetting } from '@adsapp/ui';
 import {
   Activity,
   BadgeCheck,
+  Clapperboard,
   ChartColumn,
   CreditCard,
   Flag,
+  GalleryHorizontal,
   Gauge,
   LifeBuoy,
   type LucideIcon,
@@ -50,12 +52,14 @@ const GROUPS: { label: string; items: Item[] }[] = [
       { href: '/shops/new', label: 'New shops', icon: Sparkles },
       { href: '/shops', label: 'Shops', icon: Store },
       { href: '/moderation', label: 'Reports', icon: Flag, badge: 'reports' },
+      { href: '/banners', label: 'Area banners', icon: GalleryHorizontal },
     ],
   },
   {
     label: 'People',
     items: [
       { href: '/users', label: 'Users', icon: Users },
+      { href: '/creators', label: 'Creators', icon: Clapperboard, roles: ['super_admin', 'admin', 'manager'] },
       { href: '/lookup', label: 'Look-up', icon: Search },
       { href: '/tickets', label: 'Tickets', icon: LifeBuoy, badge: 'tickets' },
     ],
@@ -135,6 +139,10 @@ export function AdminShell({
         <Badge tone="primary" className="mt-1">
           {ROLE_LABEL[role]}
         </Badge>
+      </div>
+      <div className="flex flex-col gap-1.5 px-3 pt-1">
+        <p className="text-xs font-semibold tracking-wide text-muted uppercase">Appearance</p>
+        <ThemeSetting compact />
       </div>
       <button type="button" onClick={onLogout} className="rounded-[10px] px-3 py-2 text-left text-sm font-semibold text-danger hover:bg-danger-soft">
         Log out

@@ -81,6 +81,7 @@ export default function ShopDashboardLayout({ children }: { children: ReactNode 
         status={shop.data.statusCard.status}
         userName={session.name}
         newOrders={counts.data?.placed ?? 0}
+        hasDelivery={shop.data.deliveryAddonActive}
         onLogout={() =>
           void session.client!.session.logout().finally(() => {
             qc.clear();

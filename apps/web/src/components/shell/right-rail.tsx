@@ -19,13 +19,12 @@ export function RightRail({
   following: Set<string>;
   onFollow: (shop: ShopCard) => void;
 }) {
+  // Nothing to suggest: no card, rather than a lone "Discover more" button (UX P2-11).
+  if (shops.length === 0) return null;
   return (
     <Card className="p-[18px]">
       <h2 className="mb-3 text-lg font-semibold">Find what you love</h2>
-      {shops.length === 0 ? (
-        <p className="py-4 text-sm text-muted">Set your location to see shops near you.</p>
-      ) : (
-        <ul className="flex flex-col">
+      <ul className="flex flex-col">
           {shops.slice(0, 5).map((shop) => {
             const isFollowing = following.has(shop.id);
             return (
@@ -33,7 +32,7 @@ export function RightRail({
                 <Link href={`/s/${shop.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
                   <Avatar src={shop.logo?.sizes.sm} name={shop.name} size="md" />
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate font-semibold">{shop.name}</span>
+                    <span className="line-clamp-2 break-words font-semibold">{shop.name}</span>
                     <span className="truncate text-sm text-muted">
                       {shop.category?.name ?? 'Shop'} · {distance(shop.distanceM)}
                     </span>
@@ -51,12 +50,11 @@ export function RightRail({
             );
           })}
         </ul>
-      )}
       <Link
         href="/shops"
-        className="mt-4 flex h-12 items-center justify-center rounded-control bg-primary-soft font-semibold text-primary-ink hover:bg-[#d9e2ff]"
+        className="mt-2 flex min-h-11 items-center justify-center rounded-control text-sm font-semibold text-primary-ink hover:bg-subtle"
       >
-        Discover more
+        See all shops nearby
       </Link>
     </Card>
   );

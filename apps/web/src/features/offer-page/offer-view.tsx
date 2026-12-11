@@ -4,13 +4,16 @@ import { type OfferPage } from '@adsapp/shared';
 import { Avatar, Badge, Button, Card, IconButton } from '@adsapp/ui';
 import { CalendarClock, Check, ChevronRight, Flag, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
-import { PhotoFrame } from '@/components/offer-card';
+import { LikeButton } from '@/components/like-button';
+import { offerPhotos, PhotoFrame } from '@/components/photo-frame';
 import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
 import { date, distance, endsIn, haversine } from '@/lib/format';
 import { useBrowseLocation } from '@/lib/location';
+import { CouponArt } from '@/features/coupons/coupon-art';
+import { useLike } from '@/queries/actions';
 
-/** A shared offer link (U-19): photo, discount, terms, dates, coupon (U-14), shop. */
+/** A shared offer link (U-19): photos, like (U-29), discount, terms, dates, coupon (U-14), shop. */
 export function OfferView({
   offer,
   claiming,
@@ -26,52 +29,85 @@ export function OfferView({
   const { shop, coupon } = offer;
   const d = location && shop.location ? haversine(location, shop.location) : null;
   const path = `/s/${shop.slug}/offers/${offer.id}`;
+  const like = useLike('offers', offer.id, { liked: offer.liked, likeCount: offer.likeCount });
 
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
       <Card className="flex flex-col gap-4 p-4 sm:p-[18px]">
-        <Link href={`/s/${shop.slug}`} className="flex items-center gap-3 rounded-control hover:bg-subtle">
+        <Link
+          href={`/s/${shop.slug}`}
+          className="rounded-control hover:bg-subtle flex items-center gap-3"
+        >
           <Avatar src={shop.logo?.sizes.sm} name={shop.name} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[17px] font-semibold">{shop.name}</p>
-            <p className="text-sm text-muted">
+            <p className="line-clamp-2 break-words text-[17px] font-semibold">{shop.name}</p>
+            <p className="text-muted text-sm">
               {d != null && `${distance(d)} · `}
-              <span className={shop.isOpenNow ? 'text-success' : 'text-danger'}>{shop.isOpenNow ? 'Open now' : 'Closed'}</span>
+              <span className={shop.isOpenNow ? 'text-success' : 'text-danger'}>
+                {shop.isOpenNow ? 'Open now' : 'Closed'}
+              </span>
             </p>
           </div>
-          <ChevronRight className="size-5 text-muted" aria-hidden />
+          <ChevronRight className="text-muted size-5" aria-hidden />
         </Link>
 
         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <PhotoFrame photos={offer.poster ? [offer.poster] : []} alt={offer.title} className="self-start" />
+          {offer.kind === 'coupon' ? (
+            <CouponArt
+              design={offer.couponDesign}
+              discountLabel={offer.discountLabel}
+              title={offer.title}
+              shopName={shop.name}
+              className="self-start"
+            />
+          ) : (
+            <PhotoFrame
+              photos={offerPhotos(offer)}
+              alt={offer.title}
+              className="self-start"
+              onDoubleTap={like.like}
+            />
+          )}
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Badge tone="solid" className="h-7 self-start px-3 text-sm">
                 {offer.discountLabel}
               </Badge>
               <h1 className="text-2xl leading-snug font-semibold">{offer.title}</h1>
-              <p className="flex items-center gap-2 text-[15px] text-muted">
+              <p className="text-muted flex items-center gap-2 text-[15px]">
                 <CalendarClock className="size-4" aria-hidden />
-                {date(offer.validFrom, false)} – {date(offer.validTo)} · <When>{endsIn(offer.validTo)}</When>
+                {date(offer.validFrom, false)} – {date(offer.validTo)} ·{' '}
+                <When>{endsIn(offer.validTo)}</When>
               </p>
             </div>
 
             {coupon && (
-              <div className="flex flex-col gap-3 rounded-card bg-primary-soft p-4">
-                <p className="flex items-center gap-2 font-semibold text-primary-ink">
+              <div className="rounded-card bg-primary-soft flex flex-col gap-3 p-4">
+                <p className="text-primary-ink flex items-center gap-2 font-semibold">
                   <TicketPercent className="size-5" aria-hidden />
                   Coupon · {coupon.remaining} left · use by {date(coupon.expiresAt, false)}
                 </p>
                 {coupon.claimed ? (
-                  <Link href="/wallet" className="flex h-12 items-center justify-center gap-2 rounded-control bg-success-soft font-semibold text-success">
+                  <Link
+                    href="/wallet"
+                    className="rounded-control bg-success-soft text-success flex h-12 items-center justify-center gap-2 font-semibold"
+                  >
                     <Check className="size-5" aria-hidden /> In your wallet — show it at the shop
                   </Link>
                 ) : (
-                  <Button size="lg" block loading={claiming} disabled={coupon.remaining <= 0} onClick={onGetCoupon}>
+                  <Button
+                    size="lg"
+                    block
+                    loading={claiming}
+                    disabled={coupon.remaining <= 0}
+                    onClick={onGetCoupon}
+                  >
                     {coupon.remaining <= 0 ? 'All coupons claimed' : 'Get coupon'}
                   </Button>
                 )}
-                <p className="text-sm text-primary-ink/90">One per person. Show the code or QR at the counter.</p>
+                <p className="text-primary-ink/90 text-sm">
+                  One per person. Show the code or QR at the counter.
+                </p>
               </div>
             )}
 
@@ -93,13 +129,25 @@ export function OfferView({
             {offer.terms && (
               <section className="flex flex-col gap-1.5">
                 <h2 className="font-semibold">Terms</h2>
-                <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink">{offer.terms}</p>
+                <p className="text-ink text-[15px] leading-relaxed whitespace-pre-line">
+                  {offer.terms}
+                </p>
               </section>
             )}
 
             <div className="mt-auto flex items-center gap-2.5">
-              <ShareButton variant="button" title={offer.title} text={`${offer.discountLabel} at ${shop.name} on Adsapp`} path={path} />
-              <IconButton label="Report this offer" className="ml-auto" onClick={onReport}>
+              <LikeButton liked={like.liked} likeCount={like.likeCount} onToggle={like.toggle} />
+              <ShareButton
+                variant="button"
+                title={offer.title}
+                text={`${offer.discountLabel} at ${shop.name} on Adsapp`}
+                path={path}
+              />
+              <IconButton
+                label={offer.kind === 'coupon' ? 'Report this coupon' : 'Report this offer'}
+                className="ml-auto"
+                onClick={onReport}
+              >
                 <Flag className="size-5" />
               </IconButton>
             </div>

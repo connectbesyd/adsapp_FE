@@ -1,0 +1,104 @@
+'use client';
+
+import { type Place, placeLabel } from '@adsapp/shared';
+import { Chip, Field, Input, Spinner } from '@adsapp/ui';
+import { MapPin, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { usePlaces } from '@/queries/community';
+
+/** The value after `ms` of no change (search boxes). */
+export function useDebounced<T>(value: T, ms = 300): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => setV(value), ms);
+    return () => window.clearTimeout(id);
+  }, [value, ms]);
+  return v;
+}
+
+/**
+ * Places by pincode (U-38): pincodes with live shops, named from India Post.
+ * Near a point they show as chips; typing a locality or a pincode searches
+ * all of India. Works without GPS or a maps key.
+ */
+export function PlaceSearch({
+  near,
+  onPick,
+  label = 'Search by area or PIN code',
+}: {
+  near: { lat: number; lng: number } | null;
+  onPick: (place: Place) => void;
+  label?: string;
+}) {
+  const [q, setQ] = useState('');
+  const debounced = useDebounced(q);
+  const searching = debounced.trim().length >= 2;
+  const places = usePlaces(near, debounced);
+  const items = places.data?.items ?? [];
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Field label={label} hint={q.trim().length === 1 ? 'Type at least 2 letters or digits.' : undefined}>
+        {(p) => (
+          <div className="relative">
+            <Search className="text-muted pointer-events-none absolute top-3 left-3.5 size-5" aria-hidden />
+            <Input
+              {...p}
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Edappally, 682024…"
+              autoComplete="off"
+              enterKeyHint="search"
+              className="pl-11"
+            />
+          </div>
+        )}
+      </Field>
+
+      {places.isFetching && items.length === 0 ? (
+        <Spinner className="py-2" />
+      ) : places.isError ? (
+        <p className="text-danger text-sm">Places couldn't load. Check your connection.</p>
+      ) : searching ? (
+        items.length === 0 ? (
+          <p className="text-muted text-sm">No place with live shops matches “{debounced.trim()}”.</p>
+        ) : (
+          <ul className="flex flex-col" aria-label="Matching places">
+            {items.map((p) => (
+              <li key={p.pincode}>
+                <button
+                  type="button"
+                  onClick={() => onPick(p)}
+                  className="hover:bg-subtle rounded-control flex min-h-12 w-full items-center gap-3 px-2 text-left"
+                >
+                  <span className="bg-accent-soft text-accent-ink flex size-9 shrink-0 items-center justify-center rounded-full">
+                    <MapPin className="size-4" aria-hidden />
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-semibold">{placeLabel(p)}</span>
+                    <span className="text-muted text-sm">
+                      {p.pincode} · {p.state} · {p.shopCount.toLocaleString('en-IN')} {p.shopCount === 1 ? 'shop' : 'shops'}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : items.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-muted text-sm font-semibold">Places near you</p>
+          <div className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
+            {items.map((p) => (
+              <Chip key={p.pincode} onClick={() => onPick(p)} icon={<MapPin className="size-3.5" aria-hidden />}>
+                {p.name}
+                {p.distanceKm != null && <span className="text-muted font-normal">· {p.distanceKm < 1 ? '<1' : Math.round(p.distanceKm)} km</span>}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Card, cn, EmptyState, ErrorState, Skeleton } from '@adsapp/ui';
+import Link from 'next/link';
 import { type ReactNode } from 'react';
 
 export interface Column<T> {
@@ -20,6 +21,7 @@ export function DataTable<T>({
   empty = 'Nothing here.',
   onRetry,
   onRowClick,
+  rowHref,
   hasMore,
   loadingMore,
   onLoadMore,
@@ -32,6 +34,11 @@ export function DataTable<T>({
   empty?: string;
   onRetry?: () => void;
   onRowClick?: (row: T) => void;
+  /**
+   * Each row opens this page. The first cell becomes a real link stretched
+   * over the row, so keyboards and "open in new tab" work (UX P1-11).
+   */
+  rowHref?: (row: T) => string;
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
@@ -75,19 +82,34 @@ export function DataTable<T>({
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr
-                key={rowKey(r)}
-                onClick={onRowClick ? () => onRowClick(r) : undefined}
-                className={cn('border-t border-line align-top', onRowClick && 'cursor-pointer hover:bg-subtle')}
-              >
-                {columns.map((c) => (
-                  <td key={c.key} className={cn('px-4 py-3', c.align === 'right' && 'text-right tabular-nums', c.className)}>
-                    {c.cell(r)}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {rows.map((r) => {
+              const href = rowHref?.(r);
+              return (
+                <tr
+                  key={rowKey(r)}
+                  onClick={onRowClick ? () => onRowClick(r) : undefined}
+                  onKeyDown={onRowClick ? (e) => e.key === 'Enter' && onRowClick(r) : undefined}
+                  tabIndex={onRowClick && !href ? 0 : undefined}
+                  className={cn(
+                    'border-t border-line align-top',
+                    (onRowClick || href) && 'cursor-pointer hover:bg-subtle',
+                    href && 'relative has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-primary',
+                  )}
+                >
+                  {columns.map((c, i) => (
+                    <td key={c.key} className={cn('px-4 py-3', c.align === 'right' && 'text-right tabular-nums', c.className)}>
+                      {href && i === 0 ? (
+                        <Link href={href} className="block after:absolute after:inset-0 focus-visible:outline-none">
+                          {c.cell(r)}
+                        </Link>
+                      ) : (
+                        c.cell(r)
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

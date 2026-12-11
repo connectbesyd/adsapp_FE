@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { cn } from './cn';
 
 export interface TabItem<T extends string> {
@@ -23,11 +23,28 @@ export function Tabs<T extends string>({
   className?: string;
   label: string;
 }) {
+  // A right-edge fade while more tabs are off-screen, so the row reads as scrollable (UX P2-7).
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    check();
+    el.addEventListener('scroll', check, { passive: true });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener('scroll', check);
+      ro?.disconnect();
+    };
+  }, [items.length]);
   return (
     <div
+      ref={ref}
       role="tablist"
       aria-label={label}
-      className={cn('scrollbar-none flex gap-1 overflow-x-auto border-b border-line', className)}
+      className={cn('scrollbar-none flex gap-1 overflow-x-auto border-b border-line', more && 'scroll-fade', className)}
     >
       {items.map((item) => {
         const selected = item.value === value;
@@ -93,8 +110,8 @@ export function Segmented<T extends string | number>({
           <label
             key={String(o.value)}
             className={cn(
-              'inline-flex cursor-pointer items-center justify-center rounded-[9px] font-semibold transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary/40',
-              size === 'md' ? 'h-9 min-w-11 px-3 text-sm' : 'h-8 min-w-9 px-2.5 text-[13px]',
+              'inline-flex cursor-pointer items-center justify-center rounded-[9px] font-semibold whitespace-nowrap transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary/40',
+              size === 'md' ? 'h-9 pointer-coarse:h-11 min-w-11 px-3 text-sm' : 'h-8 pointer-coarse:h-10 min-w-9 px-2.5 text-[13px]',
               checked ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
             )}
           >
@@ -133,7 +150,7 @@ export function Chip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors',
+        'inline-flex h-9 pointer-coarse:h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors',
         selected
           ? 'border-primary bg-primary-soft text-primary-ink'
           : 'border-line bg-surface text-ink hover:bg-subtle',
@@ -166,18 +183,20 @@ export function Progress({ value, label }: { value: number; label: string }) {
 /** "3 of 20 live offers" meter on billing and plan prompts. */
 export function UsageMeter({ used, limit, label }: { used: number; limit: number; label: string }) {
   const pct = limit > 0 ? (used / limit) * 100 : 100;
-  const full = limit === 0 || used >= limit;
+  // Using every slot is normal (warning); only going past the limit is a problem (danger). UX P1-6.
+  const over = used > limit;
+  const atLimit = !over && limit > 0 && used === limit;
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between text-sm">
         <span className="font-medium text-ink">{label}</span>
-        <span className={cn('font-semibold', full ? 'text-danger' : 'text-muted')}>
+        <span className={cn('font-semibold tabular-nums', over ? 'text-danger' : atLimit ? 'text-warning' : 'text-muted')}>
           {used} of {limit}
         </span>
       </div>
       <div className="h-2 w-full overflow-hidden rounded-full bg-canvas">
         <div
-          className={cn('h-full rounded-full', full ? 'bg-danger' : 'bg-primary')}
+          className={cn('h-full rounded-full', over ? 'bg-danger' : atLimit ? 'bg-warning' : 'bg-primary')}
           style={{ width: `${Math.min(100, pct)}%` }}
         />
       </div>

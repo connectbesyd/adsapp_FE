@@ -5,7 +5,8 @@ import { Button, Card, EmptyState, Field, IconButton, Img, Notice, PrefixInput, 
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { Home, Minus, Package, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { Controller, useForm } from 'react-hook-form';
+import { useEffect } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
@@ -66,6 +67,13 @@ export function CartView({
     },
   });
   const { control, register, handleSubmit, formState, setError } = form;
+  // Saved locations usually arrive after the first render: pick the default
+  // then, unless the customer already chose one (test report T-2).
+  const preferred = addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id ?? '';
+  const chosen = useWatch({ control, name: 'addressId' });
+  useEffect(() => {
+    if (preferred && !addresses.some((a) => a.id === chosen)) form.setValue('addressId', preferred, { shouldValidate: formState.isSubmitted });
+  }, [preferred, chosen, addresses, form, formState.isSubmitted]);
   const estimate = estimateTotals(cart, delivery);
   const totals = serverTotals ?? estimate;
 
@@ -124,7 +132,7 @@ export function CartView({
               </span>
             )}
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{l.name}</p>
+              <p className="line-clamp-2 break-words font-semibold">{l.name}</p>
               <p className="text-sm text-muted">{rupees(l.price)} each</p>
             </div>
             <div className="flex items-center gap-1" role="group" aria-label={`Quantity of ${l.name}`}>

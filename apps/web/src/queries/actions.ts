@@ -1,18 +1,28 @@
 'use client';
 
 import { errorMessage, isApiError } from '@adsapp/api';
-import { type FollowState, followStateSchema, type WalletCoupon, walletCouponSchema } from '@adsapp/shared';
+import {
+  type FollowState,
+  followStateSchema,
+  type LikeState,
+  likeStateSchema,
+  type WalletCoupon,
+  walletCouponSchema,
+} from '@adsapp/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useLoginGate } from '@/features/auth/login-gate';
+import { unlockSound } from '@/features/coupons/scratch-sound';
+import { showScratch } from '@/features/coupons/scratch-store';
 import { userApi } from '@/lib/api';
 import { track } from '@/lib/track';
 
 /**
  * Get coupon (U-14): login at the moment of value, then the server decides
- * (one per person, sold out, expired, own shop).
+ * (one per person, sold out, expired, own shop). A claimed coupon opens the
+ * scratch card, where the customer scratches to see the code.
  */
 export function useClaimCoupon() {
   const { requireLogin } = useLoginGate();
@@ -22,16 +32,18 @@ export function useClaimCoupon() {
 
   function claim(c: { couponId: string; offerId: string; shopId: string }) {
     track('coupon_click', c.shopId, c.offerId);
+    // Inside the tap: lets iPhones play the dispenser sound when the sheet opens.
+    unlockSound();
     requireLogin(() => {
       setClaimingId(c.couponId);
       userApi
         .post<WalletCoupon>(`/coupons/${c.couponId}/claim`, {}, { schema: walletCouponSchema })
-        .then((w) => {
-          toast.success(`Coupon ${w.code} is in your wallet`, { action: { label: 'Open wallet', onClick: () => router.push('/wallet') } });
-        })
+        .then((w) => showScratch(w))
         .catch((e: unknown) => {
           if (isApiError(e, 'ALREADY_CLAIMED')) {
-            toast.info(errorMessage(e), { action: { label: 'Open wallet', onClick: () => router.push('/wallet') } });
+            toast.info(errorMessage(e), {
+              action: { label: 'Open wallet', onClick: () => router.push('/wallet') },
+            });
           } else toast.error(errorMessage(e));
         })
         .finally(() => {
@@ -74,4 +86,67 @@ export function useFollow() {
   }
 
   return { toggle, busyId };
+}
+
+/**
+ * Like / unlike an offer or event (U-29). The heart turns at once; the
+ * server's answer (liked + count) then replaces it, and a refusal (own shop,
+ * ended post, too many taps) puts it back. Guests log in first.
+ */
+/** How long after a like answer older page data is ignored. */
+const LIKE_SETTLE_MS = 5_000;
+
+export function useLike(
+  kind: 'offers' | 'events',
+  id: string,
+  initial: { liked: boolean | null; likeCount: number },
+) {
+  const { requireLogin } = useLoginGate();
+  const [state, setState] = useState<LikeState>({
+    liked: initial.liked ?? false,
+    likeCount: initial.likeCount,
+  });
+  const busy = useRef(false);
+  /** When the server last answered a like or unlike (its answer is the truth). */
+  const answeredAt = useRef(0);
+
+  // A refetched page brings the server's numbers. Right after a like, a page
+  // fetched before it (e.g. the refetch that logging in starts) can arrive
+  // late with the old numbers, so those are skipped for a few seconds.
+  useEffect(() => {
+    if (busy.current || Date.now() - answeredAt.current < LIKE_SETTLE_MS) return;
+    setState({ liked: initial.liked ?? false, likeCount: initial.likeCount });
+  }, [initial.liked, initial.likeCount]);
+
+  function send(like: boolean) {
+    if (busy.current) return;
+    busy.current = true;
+    const before = state;
+    setState({ liked: like, likeCount: Math.max(0, before.likeCount + (like ? 1 : -1)) });
+    const req = like
+      ? userApi.put<LikeState>(`/${kind}/${id}/like`, {}, { schema: likeStateSchema })
+      : userApi.delete<LikeState>(`/${kind}/${id}/like`, { schema: likeStateSchema });
+    req
+      .then((s) => {
+        answeredAt.current = Date.now();
+        setState(s);
+      })
+      .catch((e: unknown) => {
+        setState(before);
+        toast.error(errorMessage(e));
+      })
+      .finally(() => {
+        busy.current = false;
+      });
+  }
+
+  const reason = kind === 'offers' ? 'Log in to like offers.' : 'Log in to like events.';
+  return {
+    liked: state.liked,
+    likeCount: state.likeCount,
+    /** The heart: like or unlike. */
+    toggle: () => requireLogin(() => send(!state.liked), reason),
+    /** Double-tap on the photo: only ever likes. */
+    like: () => requireLogin(() => (state.liked ? undefined : send(true)), reason),
+  };
 }

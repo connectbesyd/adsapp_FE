@@ -9,6 +9,7 @@ import { ReasonDialog } from '@/components/reason-dialog';
 import { ShopStatusBadge } from '@/components/status';
 import { When } from '@/components/when';
 import { ago, dateTime } from '@/lib/format';
+import { ReportTabs } from './report-tabs';
 
 export const REASON_TEXT: Record<ReportReason, string> = {
   fake_shop: 'Fake shop',
@@ -25,6 +26,9 @@ export const REASON_TEXT: Record<ReportReason, string> = {
   unsafe_work: 'Unsafe or illegal work',
   other: 'Other',
 };
+
+/** Content `remove_content` can take down. Reel requests are removed elsewhere (creator programme). */
+const REMOVABLE: string[] = ['offer', 'coupon', 'item'];
 
 const ACTIONS: { action: ModerationAction; label: string; managersOnly: boolean; tone: 'primary' | 'danger' }[] = [
   { action: 'dismiss', label: 'Dismiss', managersOnly: true, tone: 'primary' },
@@ -59,6 +63,7 @@ export function ModerationView({
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Reports" subtitle="A report never pauses a shop by itself. Check, then decide." />
+      <ReportTabs />
       <Card className="px-4 pt-1">
         <Tabs label="Reports" className="border-none" value={view} onChange={onViewChange} items={[{ value: 'open', label: 'Open' }, { value: 'handled', label: 'Handled' }]} />
       </Card>
@@ -68,7 +73,7 @@ export function ModerationView({
         </Card>
       ) : (
         groups.map((g) => {
-          const contentTargets = g.reports.filter((r) => r.targetType !== 'shop' && r.targetTitle);
+          const contentTargets = g.reports.filter((r) => REMOVABLE.includes(r.targetType) && r.targetTitle);
           return (
             <Card key={g.shop.id} className="flex flex-col gap-4 p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -163,7 +168,7 @@ export function ModerationView({
             <Select value={content} onChange={(e) => setContent(e.target.value)}>
               <option value="">Pick a reported offer, coupon or item</option>
               {acting.group.reports
-                .filter((r) => r.targetType !== 'shop' && r.targetTitle)
+                .filter((r) => REMOVABLE.includes(r.targetType) && r.targetTitle)
                 .map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.targetType}: {r.targetTitle}

@@ -9,7 +9,7 @@ import {
 import { cn } from './cn';
 
 const control =
-  'w-full rounded-control border border-line bg-surface px-3.5 text-[15px] text-ink placeholder:text-muted/80 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-subtle disabled:text-muted aria-invalid:border-danger aria-invalid:ring-danger/15';
+  'w-full rounded-control border border-line-strong bg-surface px-3.5 text-[15px] text-ink placeholder:text-muted transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-subtle disabled:text-muted aria-invalid:border-danger aria-invalid:ring-danger/15';
 
 export interface FieldProps {
   label?: ReactNode;
@@ -88,6 +88,26 @@ export const PrefixInput = forwardRef<
   );
 });
 
+/** Mirror of PrefixInput: "%", "min", "km", "credits" after the number. */
+export const SuffixInput = forwardRef<
+  HTMLInputElement,
+  InputHTMLAttributes<HTMLInputElement> & { suffix: string }
+>(function SuffixInput({ suffix, className, ...rest }, ref) {
+  return (
+    <div className="relative">
+      <input
+        ref={ref}
+        className={cn(control, 'h-11', className)}
+        style={{ paddingRight: `${suffix.length * 0.6 + 1.6}rem` }}
+        {...rest}
+      />
+      <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-[15px] text-muted">
+        {suffix}
+      </span>
+    </div>
+  );
+});
+
 export const Textarea = forwardRef<
   HTMLTextAreaElement,
   TextareaHTMLAttributes<HTMLTextAreaElement>
@@ -98,7 +118,8 @@ export const Textarea = forwardRef<
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
   function Select({ className, children, ...rest }, ref) {
     return (
-      <select ref={ref} className={cn(control, 'h-11 appearance-none pr-9', className)} {...rest}>
+      // `appearance-none` hides the native arrow, so `select-chevron` draws one (UX P1-12).
+      <select ref={ref} className={cn(control, 'select-chevron h-11 appearance-none pr-9', className)} {...rest}>
         {children}
       </select>
     );
@@ -165,7 +186,7 @@ export function Switch({ checked, onChange, label, description, disabled }: Swit
         onClick={() => onChange(!checked)}
         className={cn(
           'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-50',
-          checked ? 'bg-primary' : 'bg-[#cfcfcf]',
+          checked ? 'bg-primary' : 'bg-line-strong',
         )}
       >
         <span

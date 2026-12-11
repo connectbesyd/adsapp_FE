@@ -24,7 +24,7 @@ export interface UserFilters {
 }
 
 /** Users (A-12). Support sees masked contacts — the API sends them masked. */
-export function UsersView({ users, filters, onFilters, state, hasMore, onLoadMore, onRetry, onOpen }: { users: AdminUserSummary[]; filters: UserFilters; onFilters: (f: UserFilters) => void; state: 'loading' | 'error' | 'ready'; hasMore: boolean; onLoadMore: () => void; onRetry: () => void; onOpen: (u: AdminUserSummary) => void }) {
+export function UsersView({ users, filters, onFilters, state, hasMore, onLoadMore, onRetry }: { users: AdminUserSummary[]; filters: UserFilters; onFilters: (f: UserFilters) => void; state: 'loading' | 'error' | 'ready'; hasMore: boolean; onLoadMore: () => void; onRetry: () => void }) {
   const columns: Column<AdminUserSummary>[] = [
     { key: 'name', header: 'Name', cell: (u) => <span className="font-semibold">{u.name ?? '—'}</span> },
     { key: 'contact', header: 'Contact', cell: (u) => <div className="flex flex-col"><span>{phone(u.phone) || '—'}</span><span className="text-xs text-muted">{u.email ?? ''}</span></div> },
@@ -50,7 +50,7 @@ export function UsersView({ users, filters, onFilters, state, hasMore, onLoadMor
           <option value="deleted">Deleted</option>
         </Select>
       </FilterBar>
-      <DataTable columns={columns} rows={users} rowKey={(u) => u.id} state={state} onRetry={onRetry} hasMore={hasMore} onLoadMore={onLoadMore} onRowClick={onOpen} empty="No users match." caption="Users" />
+      <DataTable columns={columns} rows={users} rowKey={(u) => u.id} rowHref={(u) => `/users/${u.id}`} state={state} onRetry={onRetry} hasMore={hasMore} onLoadMore={onLoadMore} empty="No users match." caption="Users" />
     </div>
   );
 }
@@ -139,7 +139,7 @@ export function LookupView({ q, onSearch, result, state }: { q: string; onSearch
 const TICKET_TONE: Record<TicketStatus, BadgeTone> = { open: 'warning', in_progress: 'primary', resolved: 'success' };
 
 /** Tickets (A-14). */
-export function AdminTicketsView({ tickets, status, onStatus, assigned, onAssigned, state, onOpen }: { tickets: AdminTicketSummary[]; status: '' | TicketStatus; onStatus: (s: '' | TicketStatus) => void; assigned: '' | 'me' | 'unassigned'; onAssigned: (a: '' | 'me' | 'unassigned') => void; state: 'loading' | 'error' | 'ready'; onOpen: (t: AdminTicketSummary) => void }) {
+export function AdminTicketsView({ tickets, status, onStatus, assigned, onAssigned, state }: { tickets: AdminTicketSummary[]; status: '' | TicketStatus; onStatus: (s: '' | TicketStatus) => void; assigned: '' | 'me' | 'unassigned'; onAssigned: (a: '' | 'me' | 'unassigned') => void; state: 'loading' | 'error' | 'ready' }) {
   const columns: Column<AdminTicketSummary>[] = [
     { key: 'n', header: '#', cell: (t) => <span className="tabular-nums">{t.number}</span> },
     { key: 's', header: 'Subject', cell: (t) => <div className="flex flex-col"><span className="font-semibold">{t.subject}</span><span className="text-xs text-muted">{t.createdBy.name ?? '—'} ({t.createdBy.role}){t.shop ? ` · ${t.shop.name}` : ''}</span></div> },
@@ -163,7 +163,7 @@ export function AdminTicketsView({ tickets, status, onStatus, assigned, onAssign
           <option value="unassigned">Unassigned</option>
         </Select>
       </FilterBar>
-      <DataTable columns={columns} rows={tickets} rowKey={(t) => t.id} state={state} onRowClick={onOpen} empty="No tickets." caption="Tickets" />
+      <DataTable columns={columns} rows={tickets} rowKey={(t) => t.id} rowHref={(t) => `/tickets/${t.id}`} state={state} empty="No tickets." caption="Tickets" />
     </div>
   );
 }

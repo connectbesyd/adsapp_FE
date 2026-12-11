@@ -22,6 +22,8 @@ const RESOURCE_NAMES: Record<string, string> = {
   staff: 'staff logins',
   banner: 'banners',
   shop_video: 'shop videos',
+  appointment_queue: 'appointment queues (doctors, chairs or counters)',
+  item: 'items',
 };
 
 const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
@@ -60,8 +62,7 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
 
   SHOP_NOT_SET_UP: () => 'Finish setting up your shop first.',
   SHOP_ALREADY_EXISTS: () => 'You already have a shop on Adsapp.',
-  OUTSIDE_SERVICE_AREA: () =>
-    "Adsapp isn't available at this location yet. Move the pin inside a service area.",
+  OUTSIDE_SERVICE_AREA: () => 'This place is outside India. Move the pin.',
   SHOP_INCOMPLETE: () => 'A few details are still missing before you can publish.',
   SHOP_ALREADY_PUBLISHED: () => 'Your shop is already published.',
   SHOP_SUSPENDED: () => 'Your shop is suspended. Contact support to appeal.',
@@ -75,17 +76,15 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
 
   PLAN_LIMIT_REACHED: (e) => {
     const limit = e.detail<number>('limit');
-    const plan = e.detail<string>('plan');
     const resource = RESOURCE_NAMES[e.detail<string>('resource') ?? ''] ?? 'of these';
-    return limit != null && plan
-      ? `Your ${plan[0]!.toUpperCase()}${plan.slice(1)} plan allows ${limit} ${resource}. Upgrade to add more.`
-      : 'Your plan limit is reached. Upgrade to add more.';
+    return limit != null
+      ? `Your package allows ${limit} ${resource}. Choose a bigger package to add more.`
+      : 'Your package limit is reached. Choose a bigger package to add more.';
   },
   ITEMS_NEED_ORDERS: (e) => {
     const reason = e.detail<string>('reason');
     if (reason === 'delivery_off') return 'Switch delivery on to add or edit store items.';
-    if (reason === 'plan') return "Your plan can't take orders. Contact support.";
-    return 'Store items need the Delivery add-on.';
+    return 'Store items need a package with Delivery.';
   },
   OFFER_LOCKED: () =>
     'Someone already claimed this coupon, so the discount, terms and dates are locked.',
@@ -98,7 +97,7 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   ALREADY_REDEEMED: () => 'This coupon was already redeemed.',
   NOT_YOUR_COUPON: () => "This code isn't a coupon from your shop.",
   COUPON_EXPIRED: () => 'This coupon has expired.',
-  DELIVERY_ADDON_REQUIRED: () => 'Delivery settings open once you buy the Delivery add-on.',
+  DELIVERY_ADDON_REQUIRED: () => 'Delivery settings open with a package that includes Delivery.',
 
   LOCATION_LIMIT_REACHED: () => 'You can save up to 10 locations. Delete one to add another.',
   ACCOUNT_DELETE_BLOCKED: () =>
@@ -108,11 +107,10 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   ROLE_NOT_ALLOWED: () => "Your role can't manage this account.",
   SETUP_LINK_INVALID: () => 'This link has expired or was already used. Ask for a new one.',
 
-  PAYMENTS_UNAVAILABLE: () => 'Online payment isn’t set up yet. Contact support to upgrade.',
+  PAYMENTS_UNAVAILABLE: () => 'Online payment isn’t switched on yet.',
   PAYMENT_INVALID: () => "We couldn't confirm that payment. You haven't been charged twice.",
   ALREADY_SUBSCRIBED: () => 'You already have this.',
   PLAN_UNAVAILABLE: () => "This plan can't be bought right now.",
-  ADDON_NEEDS_PLAN: () => "Your plan can't buy the Delivery add-on.",
   NO_SUBSCRIPTION: () => 'There is nothing to cancel.',
   REFUND_INVALID: () => 'That refund amount is more than what is left of the payment.',
 
@@ -138,9 +136,122 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   OWN_SHOP_ORDER: () => "You can't order from your own shop.",
   ORDER_STATE_INVALID: () => 'This order has already moved on. Refreshing it.',
 
+  ORDER_TOO_LARGE: (e) => {
+    const max = e.detail<number>('maxTotal');
+    return max != null
+      ? `One order can be up to ₹${formatRupees(max)}. Split it into smaller orders.`
+      : 'This order is too large. Split it into smaller orders.';
+  },
+
   ALREADY_REPORTED: () => 'You already reported this recently. Our team is checking it.',
   REPORTING_DISABLED: () => "You can't send reports any more.",
   APPROVAL_DECIDED: () => 'This request was already decided.',
+  SUBSCRIPTION_CHANGED: () =>
+    'This request no longer fits: the subscription ended or changed. Nothing was changed.',
+
+  BAD_REQUEST: () => "That request wasn't understood. Please try again.",
+  CONFLICT: () => 'This changed while you were looking. Refresh and try again.',
+  TOKEN_EXPIRED: () => 'Your session ended. Please log in again.',
+  CAPTCHA_REQUIRED: () => 'Please complete the check to show you are not a robot.',
+  PASSWORD_CHANGE_REQUIRED: () => 'Set a new password to continue.',
+  ITEMS_LIMIT_REACHED: (e) => {
+    const limit = e.detail<number>('limit');
+    return limit != null
+      ? `A shop can have up to ${limit.toLocaleString('en-IN')} items. Delete or reuse an item to add another.`
+      : 'Your shop has the most items allowed.';
+  },
+  OFFER_IMAGE_REQUIRED: () => 'Add at least one photo to the offer.',
+  COUPON_REQUIRED: () => 'Set how many coupons to give before publishing.',
+  BANNER_STATE_INVALID: () => "That can't be done to this banner in its current state.",
+  CHECKOUT_IN_PROGRESS: () => 'A payment is already open for your shop. Finish or close it first.',
+  CHECKOUT_ALREADY_PAID: () => 'This is already paid.',
+
+  EVENT_IMAGE_REQUIRED: () => 'Add 1 to 3 photos of the event.',
+  EVENT_LOCKED: () => "This event is paid for, so its date, time and place can't change.",
+  EVENT_STATE_INVALID: () => "That can't be done to this event in its current state.",
+  EVENT_DATES_INVALID: (e) => {
+    const days = e.detail<number>('maxDays');
+    return days != null
+      ? `The event must end in the future and at most ${days} days from today.`
+      : 'Check the dates: the event must end in the future.';
+  },
+  EVENT_POSTING_BLOCKED: () => 'Adsapp stopped this account from posting events. Contact support.',
+
+  APPOINTMENTS_UNAVAILABLE: (e) => {
+    switch (e.detail<string>('reason')) {
+      case 'package':
+        return 'Bookings need a package with Appointments.';
+      case 'off':
+        return "This shop isn't taking bookings right now.";
+      case 'no_sessions':
+        return "This shop hasn't set any booking sessions yet.";
+      case 'shop_not_live':
+        return "This shop isn't live on Adsapp right now.";
+      default:
+        return "This shop isn't taking bookings right now.";
+    }
+  },
+  SESSION_FULL: () => 'Every token in this session is taken. Pick another session.',
+  SESSION_UNAVAILABLE: (e) =>
+    e.detail<string>('reason') === 'queue_unavailable'
+      ? "This doctor or counter isn't taking bookings right now. Pick another."
+      : "This session can't be booked: it's closed, over, or outside the booking days.",
+  APPOINTMENT_LIMIT: (e) => {
+    const limit = e.detail<number>('limit');
+    if (limit == null) return 'You already hold the most tokens allowed at this shop.';
+    return e.detail<string>('scope') === 'day'
+      ? `You can hold ${limit} tokens at this shop on one day.`
+      : `You already hold ${limit} upcoming tokens here. Cancel one to book another.`;
+  },
+  APPOINTMENT_STATE_INVALID: () => 'This token has already moved on. Refreshing it.',
+  OWN_SHOP_APPOINTMENT: () => "You can't book a token at your own shop.",
+  QUEUE_HAS_BOOKINGS: (e) => {
+    const n = e.detail<number>('upcoming');
+    return `${n ? `${n} upcoming ${n === 1 ? 'token' : 'tokens'}` : 'Upcoming tokens'} still in this queue. Close its days on the token board first; the customers will be told.`;
+  },
+
+  VIDEO_LINK_INVALID: () => 'Paste a YouTube Shorts link (youtube.com/shorts/… or youtu.be/…).',
+  VIDEO_UNAVAILABLE: () =>
+    "YouTube says this video is private, removed or can't be shown on other sites.",
+  VIDEO_ALREADY_POSTED: () => 'This video is already on Adsapp.',
+  VIDEO_POSTING_BLOCKED: () => 'Adsapp stopped this account from posting videos. Contact support.',
+  VIDEO_NOT_FROM_CHANNEL: (e) => {
+    const ch = e.detail<string>('channel');
+    return ch
+      ? `Post videos from your approved channel (${ch}).`
+      : 'Post videos from your approved channel.';
+  },
+
+  CREATOR_REQUIRED: () => 'This is for approved Adsapp creators.',
+  CREATOR_MIN_SUBSCRIBERS: (e) => {
+    const min = e.detail<number>('minimum');
+    return min != null
+      ? `Your channel needs at least ${min.toLocaleString('en-IN')} subscribers to apply.`
+      : "Your channel doesn't have enough subscribers yet.";
+  },
+  CREATOR_REAPPLY_WAIT: (e) => {
+    const at = e.detail<string>('reapplyAt');
+    return at
+      ? `You can apply again from ${new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}.`
+      : 'You can apply again a little later.';
+  },
+  CREATOR_BLOCKED: () => "This account can't join the creator programme. Contact support.",
+  CREATOR_APPLICATION_EXISTS: () => 'You already applied, or you are already a creator.',
+  CHANNEL_ALREADY_CREATOR: () => 'This channel already belongs to another creator.',
+  CODE_INVALID: () => "That creator code isn't valid.",
+  CODE_ALREADY_USED: () => 'This account already used a creator code.',
+  CODE_WINDOW_CLOSED: () => 'Creator codes are only for new accounts.',
+  CODE_ENTRY_LOCKED: (e) => `Too many wrong codes. Try again in ${wait(e)}.`,
+  REEL_REQUEST_LIMIT: (e) => {
+    const limit = e.detail<number>('limit');
+    return limit != null
+      ? `You can have up to ${limit} open reel requests.`
+      : 'You have the most open reel requests allowed.';
+  },
+
+  WHATSAPP_NUMBER_NOT_VERIFIED: () => 'Verify the alert number with its WhatsApp code first.',
+  WHATSAPP_PACK_UNAVAILABLE: () => "This credit pack isn't on sale right now.",
+  WHATSAPP_PACK_EXISTS: () => 'A pack with that code already exists.',
 };
 
 /** User-facing text for any error thrown by the API client (or anything else). */

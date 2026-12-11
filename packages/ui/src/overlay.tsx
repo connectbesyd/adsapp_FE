@@ -136,7 +136,7 @@ export function ConfirmDialog({
             aria-busy={loading || undefined}
             className={cn(
               'h-11 flex-1 rounded-control font-semibold text-white disabled:opacity-60',
-              tone === 'danger' ? 'bg-danger hover:bg-[#ad2227]' : 'bg-primary hover:bg-primary-hover',
+              tone === 'danger' ? 'bg-danger-strong hover:bg-danger-hover' : 'bg-primary hover:bg-primary-hover',
             )}
           >
             {loading ? 'Please wait…' : confirmLabel}

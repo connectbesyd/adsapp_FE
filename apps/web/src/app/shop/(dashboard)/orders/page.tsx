@@ -14,13 +14,15 @@ export default function ShopOrdersPage() {
   const status = tab === 'placed' ? 'placed' : tab === 'active' ? 'active' : filters.status;
   const q = useShopOrders({ status, from: tab === 'history' ? filters.from : undefined, to: tab === 'history' ? filters.to : undefined });
   const move = useMoveOrder();
+  const counts = q.data?.pages[0]?.counts;
   const sound = useSoundOn();
   return (
     <ShopOrdersView
       tab={tab}
       onTabChange={setTab}
-      orders={q.data?.pages.flatMap((p) => p.orders) ?? []}
-      counts={q.data?.pages[0]?.counts ?? { placed: 0, active: 0 }}
+      // The API's `active` includes new (placed) orders; "In progress" shows only accepted ones onwards (test report T-7).
+      orders={(q.data?.pages.flatMap((p) => p.orders) ?? []).filter((o) => tab !== 'active' || o.status !== 'placed')}
+      counts={counts ? { placed: counts.placed, active: Math.max(0, counts.active - counts.placed) } : { placed: 0, active: 0 }}
       state={stateOf(q)}
       filters={filters}
       onFiltersChange={setFilters}

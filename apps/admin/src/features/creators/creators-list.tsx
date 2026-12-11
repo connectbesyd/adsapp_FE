@@ -1,0 +1,227 @@
+'use client';
+
+import { type AdminCreator, type AdminCreatorPage, adminCreatorPageSchema } from '@adsapp/shared';
+import {
+  Badge,
+  type BadgeTone,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  Spinner,
+  Tabs,
+} from '@adsapp/ui';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { Clapperboard, ExternalLink } from 'lucide-react';
+import { useState } from 'react';
+import { ReasonDialog } from '@/components/reason-dialog';
+import { adminApi } from '@/lib/api';
+import { date } from '@/lib/format';
+import { useAct } from '@/lib/queries';
+import { useAdminSession } from '@/lib/session';
+import { useDebounced } from '@/lib/use-debounced';
+
+type Status = 'active' | 'revoked' | 'blocked';
+type Action =
+  | { kind: 'status'; action: 'revoke' | 'block' | 'restore' }
+  | { kind: 'code'; action: 'off' | 'on' | 'replace' };
+
+const TABS: { value: Status; label: string }[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'revoked', label: 'Revoked' },
+  { value: 'blocked', label: 'Blocked' },
+];
+const TONE: Record<AdminCreator['status'], BadgeTone> = {
+  active: 'success',
+  revoked: 'warning',
+  blocked: 'danger',
+  deleted: 'neutral',
+};
+const LABEL: Record<Action['action'], string> = {
+  revoke: 'Revoke',
+  block: 'Block',
+  restore: 'Restore',
+  off: 'Code off',
+  on: 'Code on',
+  replace: 'New code',
+};
+const EXPLAIN: Record<Action['action'], string> = {
+  revoke: 'Their code stops, their reels leave the feed and they can’t post. They may apply again.',
+  block: 'Like revoke, and they can never apply again.',
+  restore: 'They become an active creator again.',
+  off: 'New sign-ups can’t use the code. Reels stay.',
+  on: 'The code works again.',
+  replace: 'The old code stops at once and they get a new number.',
+};
+
+/** Approved creators (CR-16): code, points, sign-ups, reels; revoke, block, restore; code off/on/replace. */
+export function CreatorsList() {
+  const on = useAdminSession().status === 'authenticated';
+  const [status, setStatus] = useState<Status>('active');
+  const [text, setText] = useState('');
+  const q = useDebounced(text.trim(), 300);
+  const list = useInfiniteQuery({
+    queryKey: ['creators', status, q],
+    enabled: on,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      adminApi.get<AdminCreatorPage>('/admin/creators', {
+        query: {
+          status,
+          ...(q.length >= 2 ? { q } : {}),
+          ...(pageParam ? { cursor: pageParam } : {}),
+        },
+        schema: adminCreatorPageSchema,
+      }),
+    getNextPageParam: (l) => l.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+  const act = useAct();
+  const [acting, setActing] = useState<{ creator: AdminCreator; act: Action } | null>(null);
+  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+
+  const actions = (c: AdminCreator): Action[] => {
+    const out: Action[] = [];
+    if (c.status === 'active')
+      out.push({ kind: 'status', action: 'revoke' }, { kind: 'status', action: 'block' });
+    if (c.status === 'revoked' || c.status === 'blocked')
+      out.push({ kind: 'status', action: 'restore' });
+    if (c.status === 'active' && c.code) {
+      out.push(
+        c.code.status === 'active'
+          ? { kind: 'code', action: 'off' }
+          : { kind: 'code', action: 'on' },
+      );
+      out.push({ kind: 'code', action: 'replace' });
+    }
+    return out;
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card className="flex flex-wrap items-center gap-3 px-4 pt-1 pb-3 sm:pb-1">
+        <Tabs
+          label="Creator status"
+          className="border-none"
+          value={status}
+          onChange={setStatus}
+          items={TABS}
+        />
+        <Input
+          aria-label="Search name, channel or code"
+          placeholder="Search name, channel or code"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          className="sm:ml-auto sm:max-w-72"
+        />
+      </Card>
+      {list.isPending ? (
+        <div className="flex justify-center py-16">
+          <Spinner />
+        </div>
+      ) : list.isError ? (
+        <Card>
+          <ErrorState onRetry={() => void list.refetch()} />
+        </Card>
+      ) : items.length === 0 ? (
+        <Card>
+          <EmptyState icon={<Clapperboard className="size-6" />} title="No creators here" />
+        </Card>
+      ) : (
+        <ul className="grid gap-3 lg:grid-cols-2">
+          {items.map((c) => (
+            <li key={c.id}>
+              <Card className="flex h-full flex-col gap-2 p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold">{c.name ?? 'Deleted account'}</p>
+                  <Badge tone={TONE[c.status]}>{c.status}</Badge>
+                  {c.code && (
+                    <Badge tone={c.code.status === 'active' ? 'primary' : 'neutral'}>
+                      <span className="font-mono">{c.code.code}</span>
+                      {c.code.status !== 'active' && ` · ${c.code.status}`}
+                    </Badge>
+                  )}
+                </div>
+                {c.channelUrl && (
+                  <a
+                    href={c.channelUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary-ink inline-flex w-fit items-center gap-1 text-sm font-semibold hover:underline"
+                  >
+                    {c.channelHandle} <ExternalLink className="size-3.5" aria-hidden />
+                  </a>
+                )}
+                <p className="text-muted text-sm">
+                  {c.home ? `${c.home.name}, ${c.home.district}` : 'No home'} · approved{' '}
+                  {date(c.approvedAt)}
+                </p>
+                <p className="text-sm tabular-nums">
+                  {c.points} points · {c.signups7Days} sign-ups in 7 days · {c.signups30Days} in 30
+                  · {c.liveReels} live reels
+                </p>
+                <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                  {actions(c).map((a) => (
+                    <Button
+                      key={a.action}
+                      size="sm"
+                      variant={
+                        a.action === 'restore' || a.action === 'on'
+                          ? 'primary'
+                          : a.action === 'block' || a.action === 'revoke'
+                            ? 'danger-soft'
+                            : 'outline'
+                      }
+                      onClick={() => setActing({ creator: c, act: a })}
+                    >
+                      {LABEL[a.action]}
+                    </Button>
+                  ))}
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+      {list.hasNextPage && (
+        <Button
+          variant="outline"
+          className="self-center"
+          loading={list.isFetchingNextPage}
+          onClick={() => void list.fetchNextPage()}
+        >
+          Load more
+        </Button>
+      )}
+      <ReasonDialog
+        open={acting !== null}
+        onClose={() => setActing(null)}
+        title={
+          acting
+            ? `${LABEL[acting.act.action]}: ${acting.creator.name ?? acting.creator.channelHandle ?? ''}`
+            : ''
+        }
+        body={
+          acting
+            ? `${EXPLAIN[acting.act.action]} The creator is told; your reason is logged.`
+            : undefined
+        }
+        tone={
+          acting?.act.action === 'restore' || acting?.act.action === 'on' ? 'primary' : 'danger'
+        }
+        confirmLabel={acting ? LABEL[acting.act.action] : 'Confirm'}
+        onConfirm={async (reason) => {
+          if (!acting) return;
+          const { creator, act: a } = acting;
+          const path =
+            a.kind === 'status'
+              ? `/admin/creators/${creator.id}/${a.action}`
+              : `/admin/creators/${creator.id}/code/${a.action}`;
+          await act(() => adminApi.post(path, { reason }), ['creators'], 'Done');
+          setActing(null);
+        }}
+      />
+    </div>
+  );
+}

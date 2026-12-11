@@ -1,5 +1,8 @@
 'use client';
 
+import { Skeleton } from '@adsapp/ui';
+import { PlaceChips } from '@/components/place-chips';
+import { OfferCardSkeleton } from '@/components/offer-card';
 import { useFeedFilters } from '@/features/feed/feed-filters';
 import { HomeView } from '@/features/feed/home-view';
 import { useBrowseLocation } from '@/lib/location';
@@ -15,8 +18,19 @@ export default function HomePage() {
   const feed = useFeed(location, radiusKm, filters);
   const { claim, claimingId } = useClaimCoupon();
 
+  // Before the stored location is read (first render), show the page's shape, not "Choose location".
+  if (!ready)
+    return (
+      <div className="flex flex-col gap-4 sm:gap-8" aria-busy="true">
+        <Skeleton className="aspect-[8/3] w-full" />
+        <OfferCardSkeleton />
+      </div>
+    );
+
   return (
-    <HomeView
+    <div className="flex flex-col gap-3 sm:gap-4">
+      {location && <PlaceChips className="pt-3 sm:pt-0" />}
+      <HomeView
       origin={ready ? location : null}
       banners={banners.data?.banners ?? []}
       categories={categories.data ?? []}
@@ -30,6 +44,7 @@ export default function HomePage() {
       onFiltersChange={setFilters}
       onGetCoupon={(item) => item.coupon && claim({ couponId: item.coupon.id, offerId: item.offer.id, shopId: item.shop.id })}
       claimingId={claimingId}
-    />
+      />
+    </div>
   );
 }

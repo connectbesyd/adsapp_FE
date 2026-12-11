@@ -65,6 +65,8 @@ function SideNavLink({ item, counts, compact }: { item: NavItem; counts: ShellCo
 }
 
 function BusinessCard() {
+  const session = useUserSession();
+  const owner = session.user?.role === 'owner';
   return (
     <Card className="p-[18px]">
       <Link
@@ -76,15 +78,15 @@ function BusinessCard() {
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-base font-semibold whitespace-nowrap">List your business</span>
-          <span className="text-sm text-white/85">Grow your business</span>
+          <span className="text-sm text-white/85">Free to start · 2 min</span>
         </span>
         <ChevronRight className="size-4 shrink-0" aria-hidden />
       </Link>
       <Link
-        href="/shop"
+        href={owner ? '/shop' : '/shop/login'}
         className="mt-2 flex min-h-11 items-center justify-center rounded-control px-3 text-sm font-semibold text-primary-ink hover:bg-subtle"
       >
-        Open my shop dashboard
+        {owner ? 'Open my shop dashboard' : 'Already listed? Log in'}
       </Link>
     </Card>
   );

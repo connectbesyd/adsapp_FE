@@ -1,6 +1,6 @@
 'use client';
 
-import { Spinner } from '@adsapp/ui';
+import { Card, ErrorState, Spinner } from '@adsapp/ui';
 import { toast } from 'sonner';
 import { ItemsView } from '@/features/items/items-view';
 import { uploadCatalogMedia, useItemActions, useItems, useShopCtx } from '@/queries/shop';
@@ -11,10 +11,14 @@ export default function ItemsPage() {
   const items = useItems();
   const { save, importRows } = useItemActions();
   if (items.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
+  if (items.isError) return <Card><ErrorState onRetry={items.refetch} /></Card>;
   return (
     <ItemsView
       items={items.data?.items ?? []}
       itemsEnabled={items.data?.itemsEnabled ?? false}
+      total={items.data?.total ?? 0}
+      limit={items.data?.limit ?? 0}
+      more={{ hasMore: items.hasMore, loading: items.loadingMore, onLoad: items.loadMore }}
       isOwner={role === 'owner'}
       upload={(f, p) => uploadCatalogMedia(client, 'item', f, p)}
       onSave={async (v, id) => {

@@ -40,7 +40,7 @@ export function PlansView({
         return (
           <section key={level.code} className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">{level.name}</h2>
-            <div className="grid gap-4 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3 [&>*]:min-w-0">
               {packages.map((p) => (
                 <PackageEditor key={p.id} pkg={p} editable={editable} onSave={(patch) => onSavePackage(p.code, patch)} />
               ))}
@@ -70,7 +70,7 @@ function LevelNames({ plans, editable, onSave }: { plans: AdminPlan[]; editable:
         })}
       >
         <CardHeader title="Plan levels" action={<span className="text-sm text-muted">Names only: they group the packages</span>} />
-        <fieldset disabled={!editable} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <fieldset disabled={!editable} className="min-w-0 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((p) => (
             <Field key={p.code} label={p.code}>
               {(f) => <Input {...f} maxLength={40} {...form.register(p.code)} />}
@@ -88,7 +88,7 @@ function LevelNames({ plans, editable, onSave }: { plans: AdminPlan[]; editable:
   );
 }
 
-type NumberKey = 'maxOffers' | 'maxCoupons' | 'maxBanners' | 'maxStaff' | 'maxShopVideos' | 'whatsappCreditsMonthly' | 'sortOrder';
+type NumberKey = 'maxOffers' | 'maxCoupons' | 'maxBanners' | 'maxStaff' | 'maxShopVideos' | 'maxAppointmentQueues' | 'whatsappCreditsMonthly' | 'sortOrder';
 type FlagKey = 'priorityRanking' | 'notifyFollowers' | 'allInsights' | 'isActive';
 
 const NUMBERS: { key: NumberKey; label: string }[] = [
@@ -97,6 +97,7 @@ const NUMBERS: { key: NumberKey; label: string }[] = [
   { key: 'maxBanners', label: 'Area banners' },
   { key: 'maxStaff', label: 'Staff logins' },
   { key: 'maxShopVideos', label: 'Shop videos' },
+  { key: 'maxAppointmentQueues', label: 'Appointment queues (doctors, chairs)' },
   { key: 'whatsappCreditsMonthly', label: 'WhatsApp alerts / month' },
   { key: 'sortOrder', label: 'Order on screen' },
 ];
@@ -113,6 +114,7 @@ function lockedField(pkg: AdminPackage, key: NumberKey | 'price'): string | null
   if (free && (key === 'price' || key === 'maxOffers' || key === 'maxCoupons' || key === 'maxBanners')) return 'Free stays ₹0 with no offers, coupons or banners';
   if (key === 'maxBanners' && pkg.planCode !== 'premium') return 'Banners are for Premium packages only';
   if (key === 'whatsappCreditsMonthly' && !pkg.includesDelivery) return 'Only for packages with Delivery';
+  if (key === 'maxAppointmentQueues' && !pkg.includesAppointments) return 'Only for packages with Appointments';
   return null;
 }
 
@@ -159,11 +161,11 @@ function PackageEditor({ pkg, editable, onSave }: { pkg: AdminPackage; editable:
           }
         />
         <p className="-mt-2 text-xs text-muted">
-          <code>{pkg.code}</code>
+          <code className="break-all">{pkg.code}</code>
           {includes ? ` · includes ${includes}` : ''}
         </p>
-        <fieldset disabled={!editable} className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-3">
+        <fieldset disabled={!editable} className="min-w-0 flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 [&>*]:min-w-0">
             <Field label="Name" error={form.formState.errors.name?.message as string | undefined}>
               {(p) => <Input {...p} maxLength={60} {...form.register('name')} />}
             </Field>
@@ -294,7 +296,7 @@ function SettingsEditor({ settings, editable, onSave }: { settings: PlatformSett
         })}
       >
         <CardHeader title="Platform settings" />
-        <fieldset disabled={!editable} className="flex flex-col gap-5">
+        <fieldset disabled={!editable} className="min-w-0 flex flex-col gap-5">
           {SETTING_GROUPS.map((g) => (
             <div key={g.title} className="flex flex-col gap-3">
               <h3 className="text-sm font-semibold text-muted">{g.title}</h3>

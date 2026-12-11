@@ -1,6 +1,6 @@
 'use client';
 
-import { Spinner } from '@adsapp/ui';
+import { Card, ErrorState, Spinner } from '@adsapp/ui';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { OffersView } from '@/features/offers/offers-view';
@@ -15,9 +15,11 @@ export default function ShopOffersPage() {
   const billing = useBilling(role === 'owner');
   const { act } = useOfferActions();
   if (offers.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
+  if (offers.isError) return <Card><ErrorState onRetry={offers.refetch} /></Card>;
   return (
     <OffersView
       offers={offers.data?.offers ?? []}
+      more={{ hasMore: offers.hasMore, loading: offers.loadingMore, onLoad: offers.loadMore }}
       stats={stats.data ?? null}
       usage={billing.data ? { offers: billing.data.usage.offers, coupons: billing.data.usage.coupons } : null}
       onAction={async (o, a) => {

@@ -102,7 +102,7 @@ describe('errorMessage', () => {
           details: { resource: 'offer', limit: 20, plan: 'basic' },
         }),
       ),
-    ).toBe('Your Basic plan allows 20 live offers. Upgrade to add more.');
+    ).toBe('Your package allows 20 live offers. Choose a bigger package to add more.');
     expect(
       errorMessage(
         new ApiError(400, { code: 'OTP_INVALID', message: 'x', details: { attemptsLeft: 1 } }),
@@ -111,7 +111,7 @@ describe('errorMessage', () => {
   });
 
   it("falls back to the server's message for codes without copy", () => {
-    expect(errorMessage(new ApiError(400, { code: 'BAD_REQUEST', message: 'Bad thing' }))).toBe(
+    expect(errorMessage(new ApiError(400, { code: 'SOME_NEW_CODE' as 'BAD_REQUEST', message: 'Bad thing' }))).toBe(
       'Bad thing',
     );
   });

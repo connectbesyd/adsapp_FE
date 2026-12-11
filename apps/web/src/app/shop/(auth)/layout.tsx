@@ -9,7 +9,7 @@ export default function ShopAuthLayout({ children }: { children: ReactNode }) {
         <Brand />
         <span className="text-sm font-semibold text-muted">For shops</span>
       </header>
-      <main id="main" className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center py-6 sm:py-12">
+      <main id="main" className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-3 py-6 sm:px-0 sm:py-12">
         {children}
       </main>
     </div>

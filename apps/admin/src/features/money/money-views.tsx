@@ -1,6 +1,6 @@
 'use client';
 
-import { type AdminPayment, type AdminRole, type AdminSubscription, type Approval, type PaymentStatus, type RevenueReport } from '@adsapp/shared';
+import { type AdminPayment, type AdminRole, type AdminSubscription, type Approval, type PaymentStatus, type RevenueReport, revenueReportSchema } from '@adsapp/shared';
 import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, Select, Tabs } from '@adsapp/ui';
 import { Download } from 'lucide-react';
 import { useState } from 'react';
@@ -146,8 +146,10 @@ export function PaymentsView({
 }
 
 export type GroupBy = RevenueReport['groupBy'];
+/** Options come from the shared schema (places by pincode: district and state, no areas). */
+const GROUP_LABEL: Record<GroupBy, string> = { day: 'Day', month: 'Month', plan: 'Package', district: 'District', state: 'State' };
 
-/** Revenue (A-08): net per day, month, plan or area, with CSV export (not for support). */
+/** Revenue (A-08): net per day, month, package, district or state, with CSV export (not for support). */
 export function RevenueView({
   report,
   groupBy,
@@ -178,10 +180,9 @@ export function RevenueView({
       <FilterBar>
         <label className="flex flex-col gap-1 text-sm font-medium">Group by
           <Select className="h-10 w-36" value={groupBy} onChange={(e) => onGroupBy(e.target.value as GroupBy)}>
-            <option value="day">Day</option>
-            <option value="month">Month</option>
-            <option value="plan">Plan</option>
-            <option value="area">Area</option>
+            {revenueReportSchema.shape.groupBy.options.map((g) => (
+              <option key={g} value={g}>{GROUP_LABEL[g]}</option>
+            ))}
           </Select>
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">From<Input type="date" className="h-10" value={from} onChange={(e) => onRange(e.target.value, to)} /></label>
@@ -209,11 +210,11 @@ export function RevenueView({
           <div className="h-72" role="img" aria-label={`Net revenue by ${groupBy}, total ${rupees(t.net)}`}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={report.rows} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
-                <CartesianGrid vertical={false} stroke="#E6E6E6" />
-                <XAxis dataKey="label" tickFormatter={(l: string) => (groupBy === 'day' ? l.slice(5) : l)} tick={{ fill: '#6B6B6B', fontSize: 12 }} tickLine={false} axisLine={{ stroke: '#E6E6E6' }} />
-                <YAxis tickFormatter={(v: number) => `₹${Math.round(v / 100).toLocaleString('en-IN')}`} tick={{ fill: '#6B6B6B', fontSize: 12 }} tickLine={false} axisLine={false} width={72} />
+                <CartesianGrid vertical={false} stroke="var(--color-line)" />
+                <XAxis dataKey="label" tickFormatter={(l: string) => (groupBy === 'day' ? l.slice(5) : l)} tick={{ fill: 'var(--color-muted)', fontSize: 12 }} tickLine={false} axisLine={{ stroke: 'var(--color-line)' }} />
+                <YAxis tickFormatter={(v: number) => `₹${Math.round(v / 100).toLocaleString('en-IN')}`} tick={{ fill: 'var(--color-muted)', fontSize: 12 }} tickLine={false} axisLine={false} width={72} />
                 <Tooltip
-                  cursor={{ fill: 'rgb(17 17 17 / 0.04)' }}
+                  cursor={{ fill: 'var(--color-subtle)' }}
                   content={({ active, payload }) => {
                     const r = payload?.[0]?.payload as RevenueReport['rows'][number] | undefined;
                     if (!active || !r) return null;
@@ -285,7 +286,7 @@ function PayerCell({ p }: { p: AdminPayment }) {
   return (
     <div className="flex flex-col">
       <span className="font-semibold">{p.payer?.name ?? 'Customer'}</span>
-      <span className="text-xs text-muted">{p.purpose === 'event' ? (p.eventId ? 'Event post' : 'Event post (deleted)') : p.purpose.replace('_', ' ')}</span>
+      <span className="text-xs text-muted">{p.purpose === 'event' ? (p.eventId ? 'Event post' : 'Event post (deleted)') : p.purpose === 'whatsapp_recharge' ? 'WhatsApp credits' : p.purpose.replace('_', ' ')}</span>
     </div>
   );
 }

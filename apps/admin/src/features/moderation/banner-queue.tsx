@@ -1,0 +1,151 @@
+'use client';
+
+import { type AdminBanner, type AdminBannerPage, adminBannerPageSchema, type AdminRole, BANNER_ACTIONS, type BannerAction, type BannerStatus } from '@adsapp/shared';
+import { Badge, type BadgeTone, Button, Card, EmptyState, ErrorState, Img, Spinner, Tabs } from '@adsapp/ui';
+import { errorMessage } from '@adsapp/api';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { GalleryHorizontal } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { PageHeader } from '@/components/page-header';
+import { ReasonDialog } from '@/components/reason-dialog';
+import { When } from '@/components/when';
+import { adminApi } from '@/lib/api';
+import { ago, date, dateTime } from '@/lib/format';
+import { useAct } from '@/lib/queries';
+import { useAdminSession } from '@/lib/session';
+
+const TABS: { value: BannerStatus; label: string }[] = [
+  { value: 'pending_review', label: 'Waiting' },
+  { value: 'active', label: 'Approved' },
+  { value: 'paused', label: 'Paused' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'removed', label: 'Removed' },
+];
+
+const STATE: Record<AdminBanner['state'], { label: string; tone: BadgeTone }> = {
+  pending_review: { label: 'Waiting for review', tone: 'warning' },
+  active: { label: 'Showing', tone: 'success' },
+  scheduled: { label: 'Approved · starts later', tone: 'primary' },
+  paused: { label: 'Paused', tone: 'warning' },
+  rejected: { label: 'Rejected', tone: 'danger' },
+  removed: { label: 'Removed', tone: 'neutral' },
+  ended: { label: 'Ended', tone: 'neutral' },
+};
+
+const LABEL: Record<BannerAction, string> = { approve: 'Approve', reject: 'Reject', pause: 'Pause', restore: 'Restore', remove: 'Remove' };
+const DONE: Record<BannerAction, string> = { approve: 'Approved', reject: 'Rejected', pause: 'Paused', restore: 'Restored', remove: 'Removed' };
+const needsReason = (a: BannerAction) => a !== 'approve' && a !== 'restore';
+
+/**
+ * Area banner review (A-11c): new and edited banners wait here, oldest first.
+ * Managers and above approve, reject, pause, restore or remove (a reason
+ * except to approve or restore); the owner is told. Support only looks.
+ */
+export function BannerQueue({ role }: { role: AdminRole }) {
+  const on = useAdminSession().status === 'authenticated';
+  const [status, setStatus] = useState<BannerStatus>('pending_review');
+  const q = useInfiniteQuery({
+    queryKey: ['banners', status],
+    enabled: on,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => adminApi.get<AdminBannerPage>('/admin/banners', { query: { status, ...(pageParam ? { cursor: pageParam } : {}) }, schema: adminBannerPageSchema }),
+    getNextPageParam: (l) => l.nextCursor ?? undefined,
+  });
+  const act = useAct();
+  const [acting, setActing] = useState<{ banner: AdminBanner; action: BannerAction } | null>(null);
+  const canAct = role !== 'support';
+  const banners = q.data?.pages.flatMap((p) => p.items) ?? [];
+
+  async function run(b: AdminBanner, action: BannerAction, reason?: string) {
+    await act(() => adminApi.post(`/admin/banners/${b.id}/action`, { action, ...(reason ? { reason } : {}) }), ['banners', 'overview'], DONE[action]);
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Area banners" subtitle="Every new or edited banner waits here before it shows. Check the picture, the shop and the dates." />
+      <Card className="overflow-x-auto px-4 pt-1">
+        <Tabs label="Banner status" className="border-none" value={status} onChange={setStatus} items={TABS} />
+      </Card>
+      {q.isPending ? (
+        <div className="flex justify-center py-16">
+          <Spinner />
+        </div>
+      ) : q.isError ? (
+        <Card>
+          <ErrorState onRetry={() => void q.refetch()} />
+        </Card>
+      ) : banners.length === 0 ? (
+        <Card>
+          <EmptyState icon={<GalleryHorizontal className="size-6" />} title={status === 'pending_review' ? 'Nothing waiting for review' : 'No banners here'} />
+        </Card>
+      ) : (
+        <ul className="grid gap-4 xl:grid-cols-2">
+          {banners.map((b) => (
+            <li key={b.id}>
+              <Card className="flex h-full flex-col overflow-hidden">
+                <a href={b.image.sizes.lg} target="_blank" rel="noopener noreferrer" aria-label="Open the banner picture">
+                  <Img src={b.image.sizes.md} alt="" className="aspect-[8/3] w-full object-cover" />
+                </a>
+                <div className="flex flex-1 flex-col gap-2 p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={STATE[b.state].tone}>{STATE[b.state].label}</Badge>
+                    {!b.shop.premium && <Badge tone="danger">Not on Premium now</Badge>}
+                  </div>
+                  <p className="text-sm">
+                    <Link href={`/shops/${b.shop.id}`} className="font-semibold hover:underline">
+                      {b.shop.name}
+                    </Link>{' '}
+                    <span className="text-muted">
+                      · {b.shop.packageName} · {b.shop.status}
+                    </span>
+                  </p>
+                  <p className="text-muted text-sm">
+                    Runs {date(b.startsAt, false)} – {date(b.endsAt)} · {b.offer ? `opens “${b.offer.title}”` : 'opens the shop page'}
+                  </p>
+                  <p className="text-muted text-sm">
+                    Sent <When>{ago(b.createdAt)}</When>
+                    {b.reviewedAt && ` · reviewed ${dateTime(b.reviewedAt)}${b.reviewedBy?.name ? ` by ${b.reviewedBy.name}` : ''}`}
+                  </p>
+                  {b.statusReason && <p className="text-danger text-sm">Reason: {b.statusReason}</p>}
+                  {canAct && (
+                    <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                      {(Object.keys(BANNER_ACTIONS) as BannerAction[])
+                        .filter((a) => (BANNER_ACTIONS[a].from as readonly string[]).includes(b.status))
+                        .map((a) => (
+                          <Button
+                            key={a}
+                            size="sm"
+                            variant={a === 'approve' || a === 'restore' ? 'primary' : a === 'remove' || a === 'reject' ? 'danger-soft' : 'outline'}
+                            onClick={() => (needsReason(a) ? setActing({ banner: b, action: a }) : void run(b, a).catch((e: unknown) => toast.error(errorMessage(e))))}
+                          >
+                            {LABEL[a]}
+                          </Button>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+      {q.hasNextPage && (
+        <Button variant="outline" className="self-center" loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
+          Load more
+        </Button>
+      )}
+      <ReasonDialog
+        open={acting !== null}
+        onClose={() => setActing(null)}
+        title={acting ? `${LABEL[acting.action]} banner: ${acting.banner.shop.name}` : ''}
+        body="The owner sees your reason."
+        confirmLabel={acting ? LABEL[acting.action] : 'Confirm'}
+        onConfirm={async (reason) => {
+          if (acting) await run(acting.banner, acting.action, reason);
+        }}
+      />
+    </div>
+  );
+}

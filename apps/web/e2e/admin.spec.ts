@@ -11,7 +11,7 @@ test.describe('admin (A-01, A-02)', () => {
     await page.getByLabel('Email').fill('nobody@adsapp.local');
     await page.getByLabel('Password').fill('definitely-wrong-password');
     await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByText(/Wrong login ID or password|Too many wrong passwords/)).toBeVisible();
+    await expect(page.getByText(/Wrong email or password|Too many wrong passwords/)).toBeVisible();
   });
 
   test('an invalid invite link is refused by the server', async ({ page }) => {

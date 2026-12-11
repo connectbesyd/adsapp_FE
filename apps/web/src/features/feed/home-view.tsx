@@ -2,12 +2,15 @@
 
 import { type BannerList, type Category, type FeedItem } from '@adsapp/shared';
 import { Button, Card, Chip, EmptyState, ErrorState, Segmented, Tabs } from '@adsapp/ui';
-import { Clock3, SearchX } from 'lucide-react';
+import { Clock3, Search, SearchX } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useRef } from 'react';
 import { OfferCard, OfferCardSkeleton } from '@/components/offer-card';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { haversine } from '@/lib/format';
 import { BannerCarousel } from './banner-carousel';
 import { CategoryStrip } from './category-strip';
+import { QuickLinks } from './quick-links';
 import { type FeedFilters, type FeedSort, type FeedType } from './feed-filters';
 
 export interface HomeViewProps {
@@ -40,7 +43,16 @@ export function HomeView(p: HomeViewProps) {
 
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
+      {/* Phones have no search box in the header: a tappable field that opens /search (UX P0-3). */}
+      <Link
+        href="/search"
+        className="mt-3 flex h-12 items-center gap-3 rounded-full border border-line-strong bg-surface px-4 text-muted md:hidden"
+      >
+        <Search className="size-5 shrink-0" aria-hidden />
+        <span>Search offers and shops</span>
+      </Link>
       <BannerCarousel banners={p.banners} />
+      <QuickLinks />
       <CategoryStrip
         categories={p.categories}
         selected={p.filters.category}
@@ -69,6 +81,7 @@ export function HomeView(p: HomeViewProps) {
               value={p.filters.sort}
               onChange={(sort) => p.onFiltersChange({ sort })}
               options={[
+                { value: 'popular', label: 'Popular' },
                 { value: 'distance', label: 'Nearest' },
                 { value: 'newest', label: 'Newest' },
               ]}
@@ -109,23 +122,53 @@ export function HomeView(p: HomeViewProps) {
           </Card>
         ) : (
           <>
-            {p.items.map((item) => (
+            {p.items.map((item, i) => (
               <OfferCard
                 key={item.offer.id}
+                priority={i === 0}
                 item={item}
                 distanceM={haversine(p.origin!, item.shop.location)}
                 onGetCoupon={p.onGetCoupon}
                 claiming={p.claimingId === item.coupon?.id}
               />
             ))}
-            {p.hasMore && (
-              <Button variant="outline" size="lg" loading={p.loadingMore} onClick={p.onLoadMore}>
-                Show more offers
-              </Button>
-            )}
+            {p.hasMore && <LoadMore loading={p.loadingMore} onLoadMore={p.onLoadMore} />}
           </>
         )}
       </section>
     </div>
+  );
+}
+
+/** How many pages load on their own when scrolled to; after that the button stays (saves data on 2G). */
+const AUTO_PAGES = 3;
+
+/** "Show more offers", which also loads by itself for the first few pages (UX P2-5). */
+function LoadMore({ loading, onLoadMore }: { loading: boolean; onLoadMore: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const auto = useRef(0);
+  const latest = useRef(onLoadMore);
+  useEffect(() => {
+    latest.current = onLoadMore;
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || loading || auto.current >= AUTO_PAGES || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting) || auto.current >= AUTO_PAGES) return;
+        auto.current += 1;
+        io.disconnect();
+        latest.current();
+      },
+      { rootMargin: '400px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [loading]);
+  return (
+    <Button ref={ref} variant="outline" size="lg" loading={loading} onClick={onLoadMore}>
+      Show more offers
+    </Button>
   );
 }

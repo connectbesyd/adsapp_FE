@@ -1,13 +1,14 @@
 'use client';
 
-import { type OwnerShop, type Redemption, type ShopOrderSummary, type ShopRole } from '@adsapp/shared';
-import { Badge, Card, CardHeader, EmptyState } from '@adsapp/ui';
-import { ChevronRight, Package, Plus, QrCode, ShoppingBag, TicketPercent, Users } from 'lucide-react';
+import { type OwnerShop, type Redemption, ShopPermission, shopRoleCan, type ShopOrderSummary, type ShopRole } from '@adsapp/shared';
+import { Badge, Card, CardHeader, cn, Notice } from '@adsapp/ui';
+import { BarChart3, ChevronRight, Package, Plus, QrCode, ShoppingBag, Store, TicketPercent, Users } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode } from 'react';
 import { OrderStatusChip } from '@/components/orders';
 import { PageHeader } from '@/components/page-header';
 import { plural, rupees, time } from '@/lib/format';
+import { When } from '@/components/when';
 import { StatusCard } from './status-card';
 
 /** Dashboard home (PRD §7): status, today's orders and redemptions, plan, quick links. */
@@ -24,59 +25,91 @@ export function ShopHomeView({
   newOrders: number;
   redemptionsToday: Redemption[];
 }) {
+  // Shops without Delivery (and nothing left to finish) see no order tiles or order list (UX P1-4).
+  const takesOrders = shop.deliveryLive || newOrders > 0 || (activeOrders?.length ?? 0) > 0;
+  const canPost = shopRoleCan(role, ShopPermission.MANAGE_CATALOG);
+  const canRedeem = shopRoleCan(role, ShopPermission.REDEEM_COUPONS);
+  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
+
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title={shop.name} subtitle="Here's your shop today." />
+      {/* The shop's name is already in the top bar; the page is about today. */}
+      <PageHeader title="Today" subtitle={<When>{today}</When>} />
       <StatusCard card={shop.statusCard} shopSlug={shop.slug} shopName={shop.name} />
 
-      <div className="grid grid-cols-2 gap-3 px-4 sm:px-0 lg:grid-cols-4">
-        <Stat icon={<ShoppingBag className="size-5" />} label="New orders" value={newOrders} href={shop.deliveryLive ? '/shop/orders' : undefined} />
-        <Stat icon={<Package className="size-5" />} label="Orders in progress" value={activeOrders?.length ?? 0} />
-        <Stat icon={<QrCode className="size-5" />} label="Coupons redeemed today" value={redemptionsToday.length} href="/shop/redeem" />
+      {(canPost || canRedeem) && (
+        <div className="flex gap-3">
+          {canPost && (
+            <Link href="/shop/offers/new" className="flex h-12 flex-1 items-center justify-center gap-2 rounded-control bg-primary px-4 font-semibold text-white hover:bg-primary-hover">
+              <Plus className="size-5" aria-hidden />
+              <span className="whitespace-nowrap">New offer</span>
+            </Link>
+          )}
+          {canRedeem && (
+            <Link href="/shop/redeem" className="flex h-12 flex-1 items-center justify-center gap-2 rounded-control bg-primary-soft px-4 font-semibold text-primary-ink hover:bg-primary-soft-hover">
+              <QrCode className="size-5" aria-hidden />
+              <span className="whitespace-nowrap">
+                Redeem<span className="hidden min-[400px]:inline"> coupon</span>
+              </span>
+            </Link>
+          )}
+        </div>
+      )}
+
+      {!takesOrders && role === 'owner' && (
+        <Notice
+          tone="info"
+          action={
+            <Link href={shop.deliveryAddonActive ? '/shop/delivery' : '/shop/billing'} className="font-semibold whitespace-nowrap text-primary-ink hover:underline">
+              {shop.deliveryAddonActive ? 'Delivery settings' : 'See packages'}
+            </Link>
+          }
+        >
+          {shop.deliveryAddonActive ? 'Switch delivery on to take home-delivery orders.' : 'Take home-delivery orders with a Delivery package.'}
+        </Notice>
+      )}
+
+      <div className={cn('grid grid-cols-2 gap-3', takesOrders && 'lg:grid-cols-4')}>
+        {takesOrders && (
+          <>
+            <Stat icon={<ShoppingBag className="size-5" />} label="New orders" value={newOrders} href="/shop/orders" />
+            <Stat icon={<Package className="size-5" />} label="Orders in progress" value={activeOrders?.length ?? 0} href="/shop/orders" />
+          </>
+        )}
+        <Stat icon={<QrCode className="size-5" />} label="Coupons redeemed today" value={redemptionsToday.length} href={canRedeem ? '/shop/redeem' : undefined} />
         <Stat icon={<Users className="size-5" />} label="Followers" value={shop.followerCount} />
       </div>
 
-      <div className="grid gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <Card className="flex flex-col gap-3 p-4 sm:p-5">
-          <CardHeader title="Orders in progress" action={<Link href="/shop/orders" className="text-sm font-semibold text-primary-ink hover:underline">All orders</Link>} />
-          {!shop.deliveryLive ? (
-            <EmptyState
-              icon={<ShoppingBag className="size-6" />}
-              title="Not taking orders"
-              body={shop.deliveryAddonActive ? 'Switch delivery on to take home-delivery orders.' : 'Home-delivery orders need a package with Delivery.'}
-              action={
-                role === 'owner' && (
-                  <Link href={shop.deliveryAddonActive ? '/shop/delivery' : '/shop/billing'} className="font-semibold text-primary-ink hover:underline">
-                    {shop.deliveryAddonActive ? 'Delivery settings' : 'See packages'}
-                  </Link>
-                )
-              }
-            />
-          ) : activeOrders && activeOrders.length > 0 ? (
-            <ul className="flex flex-col divide-y divide-line">
-              {activeOrders.map((o) => (
-                <li key={o.id}>
-                  <Link href={`/shop/orders/${o.id}`} className="flex items-center gap-3 py-3 hover:bg-subtle">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold">
-                        #{o.number} · {o.customer.name ?? 'Customer'}
-                      </p>
-                      <p className="text-sm text-muted">
-                        {plural(o.itemCount, 'item')} · {rupees(o.total)} · {time(o.createdAt)}
-                      </p>
-                    </div>
-                    <OrderStatusChip status={o.status} shopSide />
-                    <ChevronRight className="size-4 text-muted" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="py-6 text-center text-muted">No orders in progress.</p>
-          )}
-        </Card>
+      <div className={cn('grid gap-4 sm:gap-6', takesOrders && 'xl:grid-cols-[minmax(0,1fr)_340px]')}>
+        {takesOrders && (
+          <Card className="flex flex-col gap-3 p-4 sm:p-5">
+            <CardHeader title="Orders in progress" action={<Link href="/shop/orders" className="text-sm font-semibold text-primary-ink hover:underline">All orders</Link>} />
+            {activeOrders && activeOrders.length > 0 ? (
+              <ul className="flex flex-col divide-y divide-line">
+                {activeOrders.map((o) => (
+                  <li key={o.id}>
+                    <Link href={`/shop/orders/${o.id}`} className="flex items-center gap-3 py-3 hover:bg-subtle">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold">
+                          #{o.number} · {o.customer.name ?? 'Customer'}
+                        </p>
+                        <p className="text-sm text-muted">
+                          {plural(o.itemCount, 'item')} · {rupees(o.total)} · {time(o.createdAt)}
+                        </p>
+                      </div>
+                      <OrderStatusChip status={o.status} shopSide />
+                      <ChevronRight className="size-4 text-muted" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="py-6 text-center text-muted">No orders in progress.</p>
+            )}
+          </Card>
+        )}
 
-        <div className="flex flex-col gap-4 sm:gap-6">
+        <div className={cn('grid gap-4 sm:gap-6', !takesOrders && 'md:grid-cols-2')}>
           {role === 'owner' && (
             <Card className="flex flex-col gap-2 p-4 sm:p-5">
               <CardHeader title="Your plan" action={<Badge tone="primary">{shop.planCode[0]!.toUpperCase() + shop.planCode.slice(1)}</Badge>} />
@@ -90,9 +123,9 @@ export function ShopHomeView({
             </Card>
           )}
           <Card className="flex flex-col gap-1 p-2">
-            <QuickLink href="/shop/offers/new" icon={<Plus className="size-5" />}>New offer</QuickLink>
-            <QuickLink href="/shop/redeem" icon={<QrCode className="size-5" />}>Redeem a coupon</QuickLink>
-            <QuickLink href="/shop/offers" icon={<TicketPercent className="size-5" />}>Offers & coupons</QuickLink>
+            {canPost && <QuickLink href="/shop/offers" icon={<TicketPercent className="size-5" />}>Offers & coupons</QuickLink>}
+            {shopRoleCan(role, ShopPermission.VIEW_INSIGHTS) && <QuickLink href="/shop/insights" icon={<BarChart3 className="size-5" />}>Insights</QuickLink>}
+            <QuickLink href={`/s/${shop.slug}`} icon={<Store className="size-5" />}>See your shop page</QuickLink>
           </Card>
         </div>
       </div>
@@ -102,12 +135,14 @@ export function ShopHomeView({
 
 function Stat({ icon, label, value, href }: { icon: ReactNode; label: string; value: number; href?: string }) {
   const body = (
-    <Card className="flex h-full flex-col gap-2 p-4">
-      <span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-primary-ink" aria-hidden>
-        {icon}
+    <Card className="flex h-full flex-col gap-1 p-4">
+      <span className="flex items-start justify-between gap-2">
+        <span className="text-sm text-muted">{label}</span>
+        <span className="shrink-0 text-primary-ink" aria-hidden>
+          {icon}
+        </span>
       </span>
-      <span className="text-2xl font-semibold">{value.toLocaleString('en-IN')}</span>
-      <span className="text-sm text-muted">{label}</span>
+      <span className="text-2xl font-semibold tabular-nums">{value.toLocaleString('en-IN')}</span>
     </Card>
   );
   return href ? (

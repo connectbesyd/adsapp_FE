@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { type ShopFilters, ShopsView } from '@/features/shops/shops-views';
 import { useCategories, useShops } from '@/lib/queries';
@@ -9,7 +9,6 @@ import { useDebounced } from '@/lib/use-debounced';
 
 /** Shops directory (A-05). */
 export default function ShopsPage() {
-  const router = useRouter();
   const params = useSearchParams();
   const role = useAdminRole()!;
   const [filters, setFilters] = useState<ShopFilters>({ q: '', status: (params.get('status') as ShopFilters['status']) ?? '', plan: '', place: '', pincodeSuspect: (params.get('pincodeSuspect') as ShopFilters['pincodeSuspect']) ?? '', categoryId: '' });
@@ -27,7 +26,6 @@ export default function ShopsPage() {
       hasMore={!!q.hasNextPage}
       onLoadMore={() => void q.fetchNextPage()}
       onRetry={() => void q.refetch()}
-      onOpen={(s) => router.push(`/shops/${s.id}`)}
     />
   );
 }

@@ -6,41 +6,55 @@
  */
 
 @theme {
-  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-poppins), var(--font-ml, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
 
   --color-primary: #3862fd;
   --color-primary-hover: #2a50e6;
   --color-primary-soft: #e6ecff;
   --color-primary-ink: #2f55e4;
+  --color-primary-soft-hover: #d9e2ff;
 
   /* Decoration only: white text on it fails contrast. */
   --color-accent: #ff5bd4;
   --color-accent-strong: #d61f9b;
   --color-accent-soft: #ffe3f7;
   --color-accent-ink: #a3127a;
+  --color-accent-hover: #bd1788;
 
   --color-canvas: #f1f1f1;
   --color-surface: #ffffff;
   --color-ink: #111111;
   --color-muted: #6b6b6b;
   --color-line: #e6e6e6;
+  /* Control edges and the switch-off track: 3.45:1 on white (WCAG 1.4.11). Keep `line` for dividers and card edges. */
+  --color-line-strong: #8a8a8a;
   --color-subtle: #f6f6f6;
+  /* Hover on canvas-grey controls, and loading skeletons. */
+  --color-canvas-hover: #e7e7e7;
+  --color-skeleton: #e4e4e4;
 
   --color-success: #0b7a37;
   --color-success-soft: #e3f6ea;
+  --color-success-soft-hover: #d2f0dd;
   --color-warning: #b45309;
   --color-warning-soft: #fef3c7;
   --color-danger: #c62a2f;
   --color-danger-soft: #fde8e8;
+  --color-danger-soft-hover: #fbd9d9;
+  /* Fill behind white text (danger buttons). Same as `danger` in light; stays dark in dark mode. */
+  --color-danger-strong: #c62a2f;
+  --color-danger-hover: #ad2227;
 
   --radius-card: 10px;
   --radius-control: 12px;
 
-  --shadow-sheet: 0 -8px 32px rgb(17 17 17 / 0.12);
-  --shadow-pop: 0 8px 28px rgb(17 17 17 / 0.12);
+  --shadow-sheet: 0 -8px 32px rgb(17 17 17 / var(--shadow-strength, 0.12));
+  --shadow-pop: 0 8px 28px rgb(17 17 17 / var(--shadow-strength, 0.12));
 
   --animate-sheet-up: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-fade-in: fade-in 160ms ease-out;
+  /* The heart after a double-tap like (U-29). */
+  --animate-like-burst: like-burst 700ms ease-out forwards;
 
   @keyframes sheet-up {
     from {
@@ -60,6 +74,67 @@
       opacity: 1;
     }
   }
+  @keyframes like-burst {
+    0% {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    25% {
+      transform: scale(1.1);
+      opacity: 0.95;
+    }
+    70% {
+      transform: scale(1);
+      opacity: 0.95;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+}
+
+/* `dark:` utilities follow the app's theme setting, not only the device. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * Dark theme (set by ThemeScript / ThemeSetting). Only the tokens change; components keep their
+ * classes. Text colours are lifted so they keep 4.5:1 on `surface`; fills behind white text
+ * (primary, danger-strong, accent-strong) stay as they are.
+ */
+@layer base {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --color-primary-hover: #4b72ff;
+    --color-primary-soft: #1f2b57;
+    --color-primary-ink: #9db2ff;
+    --color-primary-soft-hover: #283669;
+
+    --color-accent-soft: #3b1634;
+    --color-accent-ink: #ff94e2;
+
+    --color-canvas: #0f1013;
+    --color-surface: #1a1b20;
+    --color-ink: #f1f1f3;
+    --color-muted: #a3a4ad;
+    --color-line: #2d2e35;
+    --color-line-strong: #70717b;
+    --color-subtle: #23242a;
+    --color-canvas-hover: #2a2b31;
+    --color-skeleton: #26272d;
+
+    --color-success: #4ccf7f;
+    --color-success-soft: #12301e;
+    --color-success-soft-hover: #183d27;
+    --color-warning: #f5b544;
+    --color-warning-soft: #36280b;
+    --color-danger: #ff7b7b;
+    --color-danger-soft: #3a1719;
+    --color-danger-soft-hover: #4a1d20;
+
+    --shadow-strength: 0.5;
+  }
 }
 
 @layer base {
@@ -72,9 +147,27 @@
   :focus-visible {
     @apply outline-primary outline-2 outline-offset-2;
   }
+  /* Malayalam needs more room between lines than Poppins' Latin. */
+  :lang(ml),
+  .ml {
+    line-height: 1.6;
+  }
   dialog::backdrop {
     background: rgb(17 17 17 / 0.45);
   }
+}
+
+/* The arrow on `<Select>` (it uses appearance-none). Grey #6b6b6b works on light and dark fills. */
+@utility select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6b6b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+}
+
+/* A right-edge fade on sideways-scrolling rows (tabs, chips, categories) so they read as scrollable. */
+@utility scroll-fade {
+  mask-image: linear-gradient(to right, #000 85%, transparent);
 }
 
 @utility scrollbar-none {

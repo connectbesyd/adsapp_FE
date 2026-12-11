@@ -36,7 +36,7 @@ export function SearchView({
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader title={tooShort ? 'Search' : `Results for “${q}”`} />
-      <SearchBox className="px-4 md:hidden" autoFocus={tooShort} />
+      <SearchBox className="px-4 md:hidden" autoFocus={tooShort} tone="onCanvas" />
       {tooShort ? (
         <Card>
           <EmptyState title="Search for a shop, offer or item" body="Type at least 2 letters, like “saree” or “cake”." />

@@ -7,7 +7,7 @@ import { Bike, CalendarClock, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
-import { PackageGroups } from '@/features/business/business-view';
+import { PackagePicker } from '@/features/business/package-picker';
 import { date, rupees } from '@/lib/format';
 
 /**
@@ -61,7 +61,7 @@ export function BillingView({
     if (!p.buyable) return null;
     if (!billing.paymentsEnabled) {
       return (
-        <Link href="/shop/help" className="flex h-11 items-center justify-center rounded-control bg-primary-soft font-semibold text-primary-ink hover:bg-[#d9e2ff]">
+        <Link href="/shop/help" className="flex h-11 items-center justify-center rounded-control bg-primary-soft font-semibold text-primary-ink hover:bg-primary-soft-hover">
           Contact support to switch
         </Link>
       );
@@ -112,8 +112,8 @@ export function BillingView({
       </Card>
 
       <section className="flex flex-col gap-3">
-        <h2 className="px-4 text-lg font-semibold sm:px-0">Packages</h2>
-        <PackageGroups plans={plans} current={billing.package.code} action={action} />
+        <h2 className="text-lg font-semibold">Packages</h2>
+        <PackagePicker plans={plans} current={billing.package.code} action={action} />
       </section>
 
       <Card className="flex flex-col gap-3 p-4 sm:p-6">

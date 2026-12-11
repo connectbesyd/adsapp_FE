@@ -11,18 +11,26 @@ type Sort = 'offers' | 'price-asc' | 'price-desc' | 'discount';
 /**
  * Store items (U-09): offer items first (as the server sends them), filter
  * by category and price, sort by price or discount. "Add" shows only when
- * the shop delivers (`canOrder`); the server re-checks on checkout.
+ * the shop delivers (`canOrder`); the server re-checks on checkout. Items
+ * come 50 a page; filters and sorting apply to the items loaded so far.
  */
 export function ItemsSection({
   items,
   canOrder,
   onAdd,
   onItemTap,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
 }: {
   items: PublicItem[];
   canOrder: boolean;
   onAdd: (item: PublicItem) => void;
   onItemTap?: (item: PublicItem) => void;
+  /** The server has more than the items loaded so far (50 a page). */
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
 }) {
   const [category, setCategory] = useState<string | null>(null);
   const [offersOnly, setOffersOnly] = useState(false);
@@ -124,6 +132,14 @@ export function ItemsSection({
             </li>
           ))}
         </ul>
+      )}
+      {hasMore && (
+        <div className="flex flex-col items-center gap-1.5">
+          <Button variant="outline" loading={loadingMore} onClick={onLoadMore}>
+            Show more items
+          </Button>
+          {(category || offersOnly || maxPrice != null || sort !== 'offers') && <p className="text-sm text-muted">Filters and sorting cover the items loaded so far.</p>}
+        </div>
       )}
     </div>
   );

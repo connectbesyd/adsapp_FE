@@ -39,8 +39,8 @@ const TINTS = [
   'bg-[#ffe3f7] text-[#a3127a]',
   'bg-[#fff4cc] text-[#8a6100]',
   'bg-[#efe3ff] text-[#6d28d9]',
-  'bg-[#e6ecff] text-[#2f55e4]',
-  'bg-[#e3f6ea] text-[#0b7a37]',
+  'bg-[#e6ecff] text-primary-ink',
+  'bg-success-soft text-[#0b7a37]',
   'bg-[#e0f4f7] text-[#0e7490]',
 ];
 

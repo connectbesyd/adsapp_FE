@@ -1,7 +1,7 @@
 'use client';
 
 import { DEFAULT_SHOP_TIMINGS, type ShopTimings, WEEKDAYS, type Weekday } from '@adsapp/shared';
-import { Button, cn } from '@adsapp/ui';
+import { Button, TimeSelect } from '@adsapp/ui';
 import { Copy, Plus, X } from 'lucide-react';
 import { type FieldErrors } from 'react-hook-form';
 
@@ -55,23 +55,27 @@ export function TimingsEditor({
               ) : (
                 value[day].map((r, i) => (
                   <div key={i} className="flex items-center gap-2">
-                    <input
-                      type="time"
+                    {/* 12-hour pickers, like "9 AM – 9 PM" on the shop page (UX P1-15). */}
+                    <TimeSelect
                       aria-label={`${DAY[day]} opens`}
+                      aria-invalid={message ? true : undefined}
+                      step={30}
                       value={r.open}
-                      onChange={(e) => set(day, value[day].map((x, j) => (j === i ? { ...x, open: e.target.value } : x)))}
-                      className={cn('h-11 rounded-control border border-line px-3', message && 'border-danger')}
+                      onChange={(t) => set(day, value[day].map((x, j) => (j === i ? { ...x, open: t } : x)))}
+                      className="w-auto min-w-32"
                     />
                     <span className="text-muted">to</span>
-                    <input
-                      type="time"
+                    <TimeSelect
                       aria-label={`${DAY[day]} closes`}
+                      aria-invalid={message ? true : undefined}
+                      step={30}
+                      endOfDay
                       value={r.close === '24:00' ? '23:59' : r.close}
-                      onChange={(e) => set(day, value[day].map((x, j) => (j === i ? { ...x, close: e.target.value } : x)))}
-                      className={cn('h-11 rounded-control border border-line px-3', message && 'border-danger')}
+                      onChange={(t) => set(day, value[day].map((x, j) => (j === i ? { ...x, close: t } : x)))}
+                      className="w-auto min-w-32"
                     />
                     {value[day].length > 1 && (
-                      <button type="button" aria-label="Remove period" onClick={() => set(day, value[day].filter((_, j) => j !== i))} className="flex size-9 items-center justify-center rounded-full hover:bg-subtle">
+                      <button type="button" aria-label="Remove period" onClick={() => set(day, value[day].filter((_, j) => j !== i))} className="flex size-9 pointer-coarse:size-11 items-center justify-center rounded-full hover:bg-subtle">
                         <X className="size-4" />
                       </button>
                     )}

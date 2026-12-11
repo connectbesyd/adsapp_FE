@@ -7,20 +7,65 @@ import Link from 'next/link';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 const SERIES = '#3862FD';
-const GRID = '#E6E6E6';
-const MUTED = '#6B6B6B';
+const GRID = 'var(--color-line)';
+const MUTED = 'var(--color-muted)';
 
 const shortDate = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
 
 /** "+12.5% vs previous 30 days" — direction carried by icon and words, not color alone. */
 function Change({ pct, range }: { pct: number | null; range: number }) {
-  if (pct == null) return <span className="text-sm text-muted">No data for the previous {range} days</span>;
+  if (pct == null) return null;
   const Icon = pct > 0 ? ArrowUpRight : pct < 0 ? ArrowDownRight : Minus;
   return (
     <span className={cn('inline-flex items-center gap-1 text-sm', pct > 0 ? 'text-success' : pct < 0 ? 'text-danger' : 'text-muted')}>
       <Icon className="size-4" aria-hidden />
       {pct > 0 ? 'Up' : pct < 0 ? 'Down' : 'No change,'} {pct !== 0 && `${Math.abs(pct)}%`} vs previous {range} days
     </span>
+  );
+}
+
+/** Compact change chip for stat tiles: "↑ 12%". Nothing when there is no previous period to compare with. */
+function ChangeChip({ pct }: { pct: number | null }) {
+  if (pct == null) return null;
+  const Icon = pct > 0 ? ArrowUpRight : pct < 0 ? ArrowDownRight : Minus;
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
+        pct > 0 ? 'bg-success-soft text-success' : pct < 0 ? 'bg-danger-soft text-danger' : 'bg-canvas text-muted',
+      )}
+    >
+      <Icon className="size-3.5" aria-hidden />
+      <span className="sr-only">{pct > 0 ? 'Up' : pct < 0 ? 'Down' : 'No change'}</span>
+      {pct !== 0 && `${Math.abs(pct)}%`}
+    </span>
+  );
+}
+
+/** One metric as a tile (UX P1-7): label, total, change. Tapping opens the daily chart. */
+export function MetricTile({ title, metric, onOpen }: { title: string; metric: InsightMetric; onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} className="text-left" aria-haspopup="dialog">
+      <Card className="flex h-full flex-col gap-1 p-4 transition-colors hover:bg-subtle">
+        <span className="text-sm text-muted">{title}</span>
+        <span className="text-2xl font-semibold tabular-nums">{metric.total.toLocaleString('en-IN')}</span>
+        <ChangeChip pct={metric.changePercent} />
+      </Card>
+    </button>
+  );
+}
+
+/** A locked metric as a tile (Free plan). */
+export function LockedTile({ title }: { title: string }) {
+  return (
+    <Link href="/shop/billing" className="block">
+      <Card className="flex h-full flex-col gap-1 p-4 transition-colors hover:bg-subtle">
+        <span className="text-sm text-muted">{title}</span>
+        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-ink">
+          <Lock className="size-4" aria-hidden /> Basic and Premium
+        </span>
+      </Card>
+    </Link>
   );
 }
 
@@ -85,7 +130,7 @@ export function MetricChart({ title, metric, range, showTable }: { title: string
                   );
                 }}
               />
-              <Area type="monotone" dataKey="value" stroke={SERIES} strokeWidth={2} fill={`url(#fill-${title.replace(/\W/g, "")})`} activeDot={{ r: 4, stroke: '#fff', strokeWidth: 2 }} isAnimationActive={false} />
+              <Area type="monotone" dataKey="value" stroke={SERIES} strokeWidth={2} fill={`url(#fill-${title.replace(/\W/g, "")})`} activeDot={{ r: 4, stroke: 'var(--color-surface)', strokeWidth: 2 }} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>

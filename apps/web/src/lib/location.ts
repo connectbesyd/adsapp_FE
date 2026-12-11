@@ -76,15 +76,15 @@ export function useBrowseLocation(): LocationState & { ready: boolean } {
   return { ...state, ready };
 }
 
-/** Browser GPS as a promise (U-02). */
-export function currentPosition(): Promise<{ lat: number; lng: number }> {
+/** Browser GPS as a promise (U-02). `accuracy` is metres (a UX hint only). */
+export function currentPosition(): Promise<{ lat: number; lng: number; accuracy: number }> {
   return new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) {
       reject(new Error('This browser has no location access.'));
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
       (e) =>
         reject(
           new Error(

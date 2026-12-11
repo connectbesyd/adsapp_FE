@@ -4,16 +4,16 @@ import { cn } from './cn';
 
 const variants = {
   primary: 'bg-primary text-white hover:bg-primary-hover disabled:bg-primary/50',
-  soft: 'bg-primary-soft text-primary-ink hover:bg-[#d9e2ff] disabled:opacity-60',
+  soft: 'bg-primary-soft text-primary-ink hover:bg-primary-soft-hover disabled:opacity-60',
   outline: 'border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-60',
   ghost: 'text-ink hover:bg-subtle disabled:opacity-60',
-  danger: 'bg-danger text-white hover:bg-[#ad2227] disabled:opacity-60',
-  'danger-soft': 'bg-danger-soft text-danger hover:bg-[#fbd9d9] disabled:opacity-60',
-  accent: 'bg-accent-strong text-white hover:bg-[#bd1788] disabled:opacity-60',
+  danger: 'bg-danger-strong text-white hover:bg-danger-hover disabled:opacity-60',
+  'danger-soft': 'bg-danger-soft text-danger hover:bg-danger-soft-hover disabled:opacity-60',
+  accent: 'bg-accent-strong text-white hover:bg-accent-hover disabled:opacity-60',
 } as const;
 
 const sizes = {
-  sm: 'h-9 px-3 text-sm gap-1.5 rounded-[10px]',
+  sm: 'h-9 pointer-coarse:h-11 px-3 text-sm gap-1.5 rounded-[10px]',
   md: 'h-11 px-4 text-[15px] gap-2 rounded-control',
   lg: 'h-12 px-5 text-base gap-2 rounded-control',
 } as const;
@@ -75,10 +75,10 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
 }
 
 const tones = {
-  grey: 'bg-canvas text-ink hover:bg-[#e7e7e7]',
+  grey: 'bg-canvas text-ink hover:bg-canvas-hover',
   plain: 'text-ink hover:bg-subtle',
-  soft: 'bg-primary-soft text-primary-ink hover:bg-[#d9e2ff]',
-  accent: 'bg-accent-strong text-white hover:bg-[#bd1788]',
+  soft: 'bg-primary-soft text-primary-ink hover:bg-primary-soft-hover',
+  accent: 'bg-accent-strong text-white hover:bg-accent-hover',
   primary: 'bg-primary text-white hover:bg-primary-hover',
 } as const;
 
@@ -95,7 +95,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       title={label}
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-        size === 'md' ? 'size-11' : 'size-9',
+        size === 'md' ? 'size-11' : 'size-9 pointer-coarse:size-11',
         tones[tone],
         className,
       )}

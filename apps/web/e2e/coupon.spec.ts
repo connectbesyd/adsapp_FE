@@ -12,9 +12,12 @@ import {
 /**
  * S-08, S-09, U-14, U-15, S-13: owner publishes an offer with a coupon, a
  * customer claims it, the owner redeems it once. Needs a free coupon slot
- * on the test shop's plan (the server enforces the limit).
+ * on the test shop's plan (the server enforces the limit). Uploading the
+ * offer photo needs the API's worker running (rule 21).
  */
 test('offer → claim → redeem once', async ({ browser }) => {
+  // Two logins, a photo the worker processes, and ~10 page loads: 60 s is too tight on a dev server.
+  test.setTimeout(150_000);
   const api = await request.newContext({ baseURL: API_URL });
   await api.post('/auth/otp/send', { data: { channel: 'whatsapp', phone: OWNER_PHONE } });
   const auth = await api.post('/auth/otp/verify', {
@@ -38,12 +41,17 @@ test('offer → claim → redeem once', async ({ browser }) => {
   await owner.goto('/shop/offers/new');
   await owner.getByLabel('Title').fill(title);
   await owner.getByLabel('Percent off').fill('150');
-  await owner
-    .getByLabel('Ends')
-    .fill(new Date(Date.now() + 7 * 864e5 + 330 * 6e4).toISOString().slice(0, 16));
-  await owner.getByRole('button', { name: 'Save as draft' }).click();
+  await owner.getByRole('button', { name: '1 week' }).click(); // end-date shortcut (UX P1-5)
+  await owner.getByRole('button', { name: 'Save draft' }).click();
   await expect(owner.getByText('Enter a percentage from 1 to 100')).toBeVisible(); // shared rule
   await owner.getByLabel('Percent off').fill('20');
+  // Every offer needs 1–3 photos (OFFER_IMAGE_REQUIRED): a small PNG made in the browser.
+  const shot = await browser.newPage({ viewport: { width: 400, height: 500 } });
+  await shot.setContent('<body style="margin:0;background:#3862FD;height:500px"></body>');
+  const png = await shot.screenshot();
+  await shot.close();
+  await owner.locator('input[type=file]').first().setInputFiles({ name: 'offer.png', mimeType: 'image/png', buffer: png });
+  await expect(owner.getByRole('button', { name: /Remove cover/i })).toBeVisible({ timeout: 45_000 });
   await owner.getByRole('switch', { name: 'Coupon for this offer' }).click();
   await owner.getByLabel('How many coupons').fill('5');
   await owner.getByRole('button', { name: 'Save and publish' }).click();

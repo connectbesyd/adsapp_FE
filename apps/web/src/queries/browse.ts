@@ -9,6 +9,8 @@ import {
   type FeedPage,
   type OfferPage,
   offerPageSchema,
+  type PublicItemPage,
+  publicItemPageSchema,
   type PublicShop,
   publicShopSchema,
   shopPageSchema,
@@ -53,15 +55,21 @@ function filterQuery(f: Partial<FeedFilters>, q?: string) {
   };
 }
 
+/** Query-key part for per-user fields: the user's id, or 'guest'. */
+export function sessionKey(s: ReturnType<typeof useUserSession>): string {
+  return s.status === 'authenticated' ? (s.user?.id ?? 'guest') : 'guest';
+}
+
 /** Offers and coupons feed, 20 a page (U-05). Server cache: 60 s. */
 export function useFeed(loc: BrowseLocation | null, radiusKm: Radius, filters: FeedFilters, q?: string) {
+  // Sent with the session (once known) so each card carries `liked`; a guest page has liked: null.
+  const session = useUserSession();
   return useInfiniteQuery({
-    queryKey: ['feed', loc?.lat, loc?.lng, radiusKm, filters, q ?? null],
-    enabled: !!loc && (q === undefined || q.trim().length >= 2),
+    queryKey: ['feed', loc?.lat, loc?.lng, radiusKm, filters, q ?? null, sessionKey(session)],
+    enabled: !!loc && session.status !== 'unknown' && (q === undefined || q.trim().length >= 2),
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
       userApi.get<FeedPage>('/browse/feed', {
-        auth: false,
         signal,
         query: { ...where(loc!, radiusKm), ...filterQuery(filters, q), type: filters.type, page: pageParam },
         schema: feedPageSchema,
@@ -75,14 +83,20 @@ export function useFeed(loc: BrowseLocation | null, radiusKm: Radius, filters: F
 /** Shops list and map pins (U-06). */
 export function useShopList(loc: BrowseLocation | null, radiusKm: Radius, filters: Partial<FeedFilters>, q?: string) {
   return useInfiniteQuery({
-    queryKey: ['shops', loc?.lat, loc?.lng, radiusKm, filters.category, filters.openNow, q ?? null],
+    queryKey: ['shops', loc?.lat, loc?.lng, radiusKm, filters.category, filters.openNow, filters.appointments, filters.delivery, q ?? null],
     enabled: !!loc && (q === undefined || q.trim().length >= 2),
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
       userApi.get<ShopPage>('/browse/shops', {
         auth: false,
         signal,
-        query: { ...where(loc!, radiusKm), ...filterQuery({ ...filters, sort: undefined }, q), page: pageParam },
+        query: {
+          ...where(loc!, radiusKm),
+          ...filterQuery({ ...filters, sort: undefined }, q),
+          appointments: filters.appointments ? true : undefined,
+          delivery: filters.delivery ? true : undefined,
+          page: pageParam,
+        },
         schema: shopPageSchema,
       }),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
@@ -102,8 +116,26 @@ export function usePublicShop(slug: string, initial: PublicShop) {
     queryKey: ['shop', slug, session.status === 'authenticated' ? session.user?.id : 'guest'],
     queryFn: () => userApi.get<PublicShop>(`/browse/shops/${encodeURIComponent(slug)}`, { schema: publicShopSchema }),
     initialData: session.status === 'authenticated' ? undefined : initial,
+    // The server-rendered copy can be up to a minute old (ISR): show it, then
+    // check once in the browser so ended offers and coupon counts catch up (test report T-10).
+    initialDataUpdatedAt: 0,
     placeholderData: initial,
     enabled: session.status !== 'unknown',
+  });
+}
+
+/**
+ * The shop page carries the first 50 items (U-09, LIM-15); later pages come
+ * from GET /browse/shops/:slug/items?page=2…, fetched only once asked for.
+ */
+export function useMoreShopItems(slug: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['shop-items', slug],
+    enabled,
+    initialPageParam: 2,
+    queryFn: ({ pageParam }) =>
+      userApi.get<PublicItemPage>(`/browse/shops/${encodeURIComponent(slug)}/items`, { query: { page: String(pageParam) }, schema: publicItemPageSchema }),
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
   });
 }
 
@@ -113,6 +145,9 @@ export function useOfferPage(id: string, initial: OfferPage) {
     queryKey: ['offer', id, session.status === 'authenticated' ? session.user?.id : 'guest'],
     queryFn: () => userApi.get<OfferPage>(`/browse/offers/${encodeURIComponent(id)}`, { schema: offerPageSchema }),
     initialData: session.status === 'authenticated' ? undefined : initial,
+    // The server-rendered copy can be up to a minute old (ISR): show it, then
+    // check once in the browser so ended offers and coupon counts catch up (test report T-10).
+    initialDataUpdatedAt: 0,
     placeholderData: initial,
     enabled: session.status !== 'unknown',
   });

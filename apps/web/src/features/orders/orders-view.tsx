@@ -63,7 +63,7 @@ export function OrdersListView({
                 <Card className="flex items-center gap-3 p-4 hover:bg-subtle sm:p-[18px]">
                   <Avatar src={o.shop.logo?.sizes.sm} name={o.shop.name} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{o.shop.name}</p>
+                    <p className="line-clamp-2 break-words font-semibold">{o.shop.name}</p>
                     <p className="text-sm text-muted">
                       #{o.number} · {plural(o.itemCount, 'item')} · {dateTime(o.createdAt)}
                     </p>

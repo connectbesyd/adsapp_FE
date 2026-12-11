@@ -1,5 +1,8 @@
 import {
   Bell,
+  CalendarClock,
+  CalendarDays,
+  Clapperboard,
   Compass,
   Heart,
   House,
@@ -22,15 +25,18 @@ export interface NavItem {
 
 /**
  * Left column on laptops (prototype). Left out on purpose (PRD §3):
- * Scratch cards (not in the PRD), Book appointment (non-goal), Events
- * (hidden until the events API exists).
+ * scratch cards (not in the PRD). Phones reach events, videos and
+ * appointments from Home's chips and the Profile page.
  */
 export const SIDE_NAV: NavItem[] = [
   { href: '/', label: 'Home', icon: House },
   { href: '/shops', label: 'Explore shops', icon: Compass },
   { href: '/?type=coupons', label: 'Deals near you', icon: TicketPercent, badge: 'deals' },
+  { href: '/events', label: 'Events', icon: CalendarDays },
+  { href: '/videos', label: 'Videos', icon: Clapperboard },
   { href: '/orders', label: 'Online orders', icon: Package, auth: true },
   { href: '/wallet', label: 'Coupon wallet', icon: TicketPercent, auth: true },
+  { href: '/appointments', label: 'Appointments', icon: CalendarClock, auth: true },
   { href: '/profile/following', label: 'Following', icon: Heart, auth: true },
   { href: '/notifications', label: 'Notifications', icon: Bell, auth: true, badge: 'unread' },
   { href: '/profile', label: 'Settings', icon: Settings, auth: true },

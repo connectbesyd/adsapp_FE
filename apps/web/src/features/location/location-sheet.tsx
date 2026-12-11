@@ -1,9 +1,12 @@
 'use client';
 
-import { RADII_KM, type SavedLocation } from '@adsapp/shared';
-import { Button, Divider, Field, Input, Notice, Segmented, Sheet } from '@adsapp/ui';
-import { Crosshair, Home, MapPin, Search } from 'lucide-react';
+import { placeLabel, RADII_KM, type SavedLocation } from '@adsapp/shared';
+import { Button, Divider, Notice, Segmented, Sheet } from '@adsapp/ui';
+import { Crosshair, Home, MapPin } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
+import { MapPin as MapPinPicker, mapsAvailable } from '@/components/map-pin';
+import { PlaceSearch } from '@/components/place-search';
 import { env } from '@/lib/env';
 import {
   type BrowseLocation,
@@ -15,19 +18,23 @@ import {
 } from '@/lib/location';
 
 /**
- * Where to browse from (U-02) and how far (U-03). GPS, a place search or a
- * pin (Google Maps, once the browser key exists — PRD §10), or a saved
- * location for logged-in users. Stored on this device only.
+ * Where to browse from (U-02) and how far (U-03). GPS, a place (a pincode
+ * with live shops, U-38: nearby chips or a search by name or PIN code), or a
+ * saved location for logged-in users. Stored on this device only.
  */
 export function LocationSheet({
   open,
   onClose,
   savedLocations = [],
+  onReopen,
 }: {
   open: boolean;
   onClose: () => void;
   savedLocations?: SavedLocation[];
+  /** Opens this sheet again (from the "approximate location" toast). */
+  onReopen?: () => void;
 }) {
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const { location, radiusKm } = useBrowseLocation();
   const [locating, setLocating] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
@@ -42,7 +49,8 @@ export function LocationSheet({
     setGpsError(null);
     try {
       const p = await currentPosition();
-      choose({ ...p, label: 'Current location', source: 'gps' });
+      choose({ lat: p.lat, lng: p.lng, label: 'Current location', source: 'gps' });
+      if (p.accuracy > 500) toast.info('Location is approximate. Pick your area for better results.', { action: { label: 'Pick area', onClick: () => onReopen?.() } });
     } catch (e) {
       setGpsError((e as Error).message);
     } finally {
@@ -65,17 +73,24 @@ export function LocationSheet({
         </Button>
         {gpsError && <Notice tone="warning">{gpsError}</Notice>}
 
-        <Field
-          label="Search for an area"
-          hint={env.googleMapsKey ? undefined : 'Place search needs the Google Maps key (PRD §10).'}
-        >
-          {(p) => (
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-3 left-3.5 size-5 text-muted" aria-hidden />
-              <Input {...p} disabled={!env.googleMapsKey} placeholder="Kakkanad, Palarivattom…" className="pl-11" />
-            </div>
-          )}
-        </Field>
+        <PlaceSearch
+          near={location}
+          onPick={(place) => {
+            // A place opens at its own radius (the smallest that covers most of its shops).
+            locationStore.setRadius(((RADII_KM as readonly number[]).includes(place.radiusKm) ? place.radiusKm : radiusKm) as Radius);
+            choose({ lat: place.lat, lng: place.lng, label: placeLabel(place), source: 'search' });
+          }}
+        />
+
+        {mapsAvailable() && (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-semibold text-ink">Or drop a pin</p>
+            <MapPinPicker value={pin} fallbackCenter={location} onChange={setPin} className="h-52 w-full overflow-hidden rounded-card bg-subtle" />
+            <Button variant="outline" disabled={!pin} onClick={() => pin && choose({ ...pin, label: 'Pinned place', source: 'pin' })}>
+              Use this pin
+            </Button>
+          </div>
+        )}
 
         {savedLocations.length > 0 && (
           <div className="flex flex-col gap-2">

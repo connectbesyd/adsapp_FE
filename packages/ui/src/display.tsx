@@ -16,7 +16,7 @@ export function CardHeader({
   className?: string;
 }) {
   return (
-    <div className={cn('flex items-center justify-between gap-3', className)}>
+    <div className={cn('flex flex-wrap items-center justify-between gap-3', className)}>
       <h2 className="text-lg font-semibold text-ink">{title}</h2>
       {action}
     </div>
@@ -115,7 +115,24 @@ export function Avatar({
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-card bg-[#e4e4e4]', className)} aria-hidden />;
+  return <div className={cn('animate-pulse rounded-card bg-skeleton', className)} aria-hidden />;
+}
+
+/**
+ * Save/Publish row for long forms. On phones it sticks above the bottom nav
+ * (h-16, hidden from `lg`), so the main action is always in reach (UX P1-5).
+ */
+export function StickyActionBar({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        'sticky bottom-16 z-20 flex gap-3 border-t border-line bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:bottom-0 lg:rounded-card lg:border lg:p-4',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function Divider({ className }: { className?: string }) {

@@ -2,6 +2,7 @@
 
 import { Button, Card, EmptyState, Spinner } from '@adsapp/ui';
 import { LogIn } from 'lucide-react';
+import Link from 'next/link';
 import { type ReactNode } from 'react';
 import { useLoginGate } from '@/features/auth/login-gate';
 import { useUserSession } from '@/lib/session';
@@ -27,7 +28,14 @@ export function RequireUser({ children, what }: { children: ReactNode; what: str
           icon={<LogIn className="size-6" />}
           title={`Log in to see ${what}`}
           body="Browsing never needs a login. Your coupons, orders and follows do."
-          action={<Button onClick={() => openLogin()}>Log in</Button>}
+          action={
+            <div className="flex flex-col items-center gap-2">
+              <Button onClick={() => openLogin()}>Log in</Button>
+              <Link href="/business" className="flex min-h-11 items-center px-2 text-sm font-semibold text-primary-ink hover:underline">
+                Own a shop? List it free
+              </Link>
+            </div>
+          }
         />
       </Card>
     );

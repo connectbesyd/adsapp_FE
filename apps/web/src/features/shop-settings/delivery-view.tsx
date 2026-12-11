@@ -1,7 +1,7 @@
 'use client';
 
 import { type DeliverySettings, shopDeliverySchema, type ShopDeliveryInput } from '@adsapp/shared';
-import { Badge, Button, Card, Field, Input, Notice, PrefixInput, Switch } from '@adsapp/ui';
+import { Badge, Button, Card, Field, PrefixInput, StickyActionBar, SuffixInput, Switch, TimeSelect } from '@adsapp/ui';
 import { Bike } from 'lucide-react';
 import Link from 'next/link';
 import { Controller, useForm } from 'react-hook-form';
@@ -77,71 +77,90 @@ export function DeliveryView({ settings, onSave }: { settings: DeliverySettings;
     }
   });
 
+  const formEl = (
+    <form noValidate onSubmit={submit}>
+      <fieldset disabled={!addon.active} className="flex flex-col gap-4 sm:gap-6 disabled:opacity-60">
+        <Card className="flex flex-col gap-5 p-4 sm:p-6">
+          <Controller control={control} name="enabled" render={({ field }) => <Switch label="Take delivery orders" description="Switch off to pause orders; settings are kept." checked={field.value} onChange={field.onChange} disabled={!addon.active} />} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Delivery distance" hint="From 0.5 to 30 km" error={formState.errors.radiusKm?.message}>
+              {(p) => <SuffixInput {...p} suffix="km" type="number" inputMode="decimal" min={0.5} max={30} step={0.5} {...register('radiusKm')} />}
+            </Field>
+            <Field label="Delivery fee" error={formState.errors.fee?.message}>
+              {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} {...register('fee')} />}
+            </Field>
+            <Field label="Minimum order (optional)" error={formState.errors.minOrderValue?.message}>
+              {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} {...register('minOrderValue')} />}
+            </Field>
+            <Field label="Free delivery above (optional)" error={formState.errors.freeDeliveryAbove?.message}>
+              {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} {...register('freeDeliveryAbove')} />}
+            </Field>
+            <Field label="Time to deliver — shortest" error={formState.errors.timeMinMinutes?.message}>
+              {(p) => <SuffixInput {...p} suffix="min" type="number" inputMode="numeric" min={5} max={600} {...register('timeMinMinutes')} />}
+            </Field>
+            <Field label="Time to deliver — longest" error={formState.errors.timeMaxMinutes?.message}>
+              {(p) => <SuffixInput {...p} suffix="min" type="number" inputMode="numeric" min={5} max={600} {...register('timeMaxMinutes')} />}
+            </Field>
+          </div>
+          <Controller control={control} name="ownHours" render={({ field }) => <Switch label="Set delivery hours" description="Off = deliver whenever the shop is open." checked={field.value} onChange={field.onChange} disabled={!addon.active} />} />
+          {ownHours && (
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="From">
+                {(p) => <Controller control={control} name="open" render={({ field }) => <TimeSelect {...p} step={30} value={field.value} onChange={field.onChange} onBlur={field.onBlur} />} />}
+              </Field>
+              <Field label="Until" error={formState.errors.close?.message}>
+                {(p) => <Controller control={control} name="close" render={({ field }) => <TimeSelect {...p} step={30} endOfDay value={field.value} onChange={field.onChange} onBlur={field.onBlur} />} />}
+              </Field>
+            </div>
+          )}
+        </Card>
+        <FormError errors={formState.errors} />
+        {addon.active && (
+          <StickyActionBar className="lg:justify-end">
+            <Button type="submit" size="lg" className="flex-1 lg:flex-none" loading={formState.isSubmitting}>
+              Save delivery settings
+            </Button>
+          </StickyActionBar>
+        )}
+      </fieldset>
+    </form>
+  );
+
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader title="Home delivery" subtitle="Orders are home delivery only, cash on delivery." />
-      <Card className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
-        <span className="flex size-11 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
-          <Bike className="size-5" aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 font-semibold">
-            Delivery {addon.active ? <Badge tone="success">Active</Badge> : <Badge tone="neutral">Not active</Badge>}
-          </p>
-          <p className="text-sm text-muted">
-            {addon.active && addon.activeUntil ? `Paid until ${date(addon.activeUntil)}.` : addon.availableOnPlan ? 'Take home-delivery orders and list items with a package that includes Delivery.' : 'Home-delivery orders come with packages that include Delivery.'}
-          </p>
+      <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+        <div className="flex min-w-0 flex-1 items-start gap-4">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
+            <Bike className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-center gap-2 font-semibold">
+              Delivery {addon.active ? <Badge tone="success">Active</Badge> : <Badge tone="neutral">Not active</Badge>}
+              {addon.active && <Badge tone={settings.live ? 'success' : 'warning'}>{settings.live ? 'Taking orders' : 'Paused'}</Badge>}
+            </p>
+            <p className="text-sm text-muted">
+              {addon.active && addon.activeUntil ? `Paid until ${date(addon.activeUntil)}.` : addon.availableOnPlan ? 'Take home-delivery orders and list items with a package that includes Delivery.' : 'Home-delivery orders come with packages that include Delivery.'}
+              {!addon.active && settings.radiusM !== null && ' Your saved settings come back when your package includes Delivery again.'}
+            </p>
+          </div>
         </div>
         {!addon.active && (
-          <Link href="/shop/billing" className="inline-flex h-11 items-center rounded-control bg-primary px-4 font-semibold text-white hover:bg-primary-hover">
+          <Link href="/shop/billing" className="inline-flex h-11 items-center justify-center rounded-control bg-primary px-4 font-semibold text-white hover:bg-primary-hover">
             See packages
           </Link>
         )}
-        {addon.active && <Badge tone={settings.live ? 'success' : 'warning'}>{settings.live ? 'Taking orders' : 'Paused'}</Badge>}
       </Card>
 
-      {!addon.active && settings.radiusM !== null && <Notice tone="info">Your delivery settings are kept and come back when your package includes Delivery again.</Notice>}
-
-      <form noValidate onSubmit={submit}>
-        <fieldset disabled={!addon.active} className="flex flex-col gap-4 sm:gap-6 disabled:opacity-60">
-          <Card className="flex flex-col gap-5 p-4 sm:p-6">
-            <Controller control={control} name="enabled" render={({ field }) => <Switch label="Take delivery orders" description="Switch off to pause orders; settings are kept." checked={field.value} onChange={field.onChange} disabled={!addon.active} />} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Delivery distance (km)" hint="Up to 30 km" error={formState.errors.radiusKm?.message}>
-                {(p) => <Input {...p} type="number" inputMode="decimal" min={0.5} max={30} step={0.5} {...register('radiusKm')} />}
-              </Field>
-              <Field label="Delivery fee" error={formState.errors.fee?.message}>
-                {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} {...register('fee')} />}
-              </Field>
-              <Field label="Minimum order (optional)" error={formState.errors.minOrderValue?.message}>
-                {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} {...register('minOrderValue')} />}
-              </Field>
-              <Field label="Free delivery above (optional)" error={formState.errors.freeDeliveryAbove?.message}>
-                {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} {...register('freeDeliveryAbove')} />}
-              </Field>
-              <Field label="Time to deliver — shortest (min)" error={formState.errors.timeMinMinutes?.message}>
-                {(p) => <Input {...p} type="number" inputMode="numeric" min={5} max={600} {...register('timeMinMinutes')} />}
-              </Field>
-              <Field label="Time to deliver — longest (min)" error={formState.errors.timeMaxMinutes?.message}>
-                {(p) => <Input {...p} type="number" inputMode="numeric" min={5} max={600} {...register('timeMaxMinutes')} />}
-              </Field>
-            </div>
-            <Controller control={control} name="ownHours" render={({ field }) => <Switch label="Set delivery hours" description="Off = deliver whenever the shop is open." checked={field.value} onChange={field.onChange} disabled={!addon.active} />} />
-            {ownHours && (
-              <div className="grid grid-cols-2 gap-4">
-                <Field label="From">{(p) => <Input {...p} type="time" {...register('open')} />}</Field>
-                <Field label="Until" error={formState.errors.close?.message}>
-                  {(p) => <Input {...p} type="time" {...register('close')} />}
-                </Field>
-              </div>
-            )}
-          </Card>
-          <FormError errors={formState.errors} />
-          <Button type="submit" size="lg" className="self-end" loading={formState.isSubmitting}>
-            Save delivery settings
-          </Button>
-        </fieldset>
-      </form>
+      {/* Without Delivery only the upsell shows; saved settings stay one tap away, read-only (UX P1-9). */}
+      {addon.active ? (
+        formEl
+      ) : settings.radiusM !== null ? (
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-primary-ink">Your saved settings</summary>
+          <div className="pt-2">{formEl}</div>
+        </details>
+      ) : null}
     </div>
   );
 }

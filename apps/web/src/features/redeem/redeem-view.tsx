@@ -83,7 +83,7 @@ export function RedeemView({
                 }}
               >
                 <Field label="Or type the code" error={fieldError ?? undefined} className="flex-1">
-                  {(p) => <Input {...p} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="K7MX4PQR" className="font-mono text-lg tracking-widest" maxLength={64} />}
+                  {(p) => <Input {...p} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" autoComplete="off" spellCheck={false} autoCorrect="off" placeholder="Type the 8-letter code" className="h-14 font-mono text-xl tracking-[0.2em] uppercase placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:normal-case" maxLength={64} />}
                 </Field>
                 <Button type="submit" size="lg" loading={busy}>
                   Check
@@ -169,11 +169,13 @@ export function RedeemView({
               {recent.map((r) => (
                 <li key={r.claimId} className="flex flex-col gap-0.5 py-2.5">
                   <p className="flex justify-between gap-2 font-semibold">
-                    <span className="truncate">{r.customerFirstName ?? 'Customer'} · {r.discountLabel}</span>
+                    <span className="truncate">{r.customerFirstName ?? 'A customer'} · {r.discountLabel}</span>
                     <span className="shrink-0 text-sm font-normal text-muted">{time(r.redeemedAt)}</span>
                   </p>
                   <p className="truncate text-sm text-muted">
-                    {r.offerTitle} · by {r.redeemedBy ?? '—'}
+                    {r.offerTitle}
+                    {/* No "by —" when the server has no name for who confirmed it (test report T-11, UX P1-8). */}
+                    {r.redeemedBy ? ` · by ${r.redeemedBy}` : ''}
                   </p>
                 </li>
               ))}

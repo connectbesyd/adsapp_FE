@@ -5,7 +5,8 @@ test.describe('customer (U-05, U-08, U-11, U-12, U-15, U-18)', () => {
   test('browse without login, then log in at the moment of value', async ({ page }) => {
     await setPilotLocation(page);
     await page.goto('/');
-    await expect(page.getByRole('region', { name: 'Offers near you' }).getByRole('article').or(page.getByText('No offers nearby yet'))).toBeVisible();
+    // The first dev-server render of the home page can take ~10 s before the feed is fetched.
+    await expect(page.getByRole('region', { name: 'Offers near you' }).getByRole('article').or(page.getByText('No offers nearby yet')).first()).toBeVisible({ timeout: 20_000 });
 
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.getByLabel('Mobile number').fill('12345');

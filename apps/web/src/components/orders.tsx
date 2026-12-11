@@ -56,7 +56,7 @@ export function OrderTimeline({ timeline, status }: { timeline: OrderEvent[]; st
             <span
               className={cn(
                 'z-10 flex size-7 shrink-0 items-center justify-center rounded-full border-2',
-                failed ? 'border-danger bg-danger text-white' : event ? 'border-primary bg-primary text-white' : 'border-line bg-surface',
+                failed ? 'border-danger-strong bg-danger-strong text-white' : event ? 'border-primary bg-primary text-white' : 'border-line bg-surface',
               )}
             >
               {failed ? <X className="size-4" aria-hidden /> : event ? <Check className="size-4" aria-hidden /> : null}

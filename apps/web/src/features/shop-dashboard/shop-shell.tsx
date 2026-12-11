@@ -1,14 +1,20 @@
 'use client';
 
 import { ShopPermission, shopRoleCan, type ShopRole, type ShopStatus } from '@adsapp/shared';
-import { Badge, type BadgeTone, cn, CountBadge } from '@adsapp/ui';
+import { Badge, type BadgeTone, cn, CountBadge, ThemeSetting } from '@adsapp/ui';
 import {
   BarChart3,
   Bike,
+  CalendarClock,
+  Clapperboard,
   CreditCard,
+  Ellipsis,
+  GalleryHorizontal,
   House,
   LifeBuoy,
   type LucideIcon,
+  Megaphone,
+  MessageCircle,
   Menu,
   Package,
   QrCode,
@@ -20,7 +26,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Brand } from '@/components/shell/brand';
 
 interface ShopNavItem {
@@ -39,9 +45,14 @@ const NAV: ShopNavItem[] = [
   { href: '/shop/redeem', label: 'Redeem', icon: QrCode, permission: ShopPermission.REDEEM_COUPONS },
   { href: '/shop/offers', label: 'Offers & coupons', icon: TicketPercent, permission: ShopPermission.MANAGE_CATALOG },
   { href: '/shop/items', label: 'Items', icon: Package, permission: ShopPermission.MANAGE_CATALOG },
+  { href: '/shop/appointments', label: 'Appointments', icon: CalendarClock, permission: ShopPermission.HANDLE_APPOINTMENTS },
   { href: '/shop/insights', label: 'Insights', icon: BarChart3, permission: ShopPermission.VIEW_INSIGHTS },
   { href: '/shop/profile', label: 'Shop profile', icon: Store, permission: ShopPermission.MANAGE_PROFILE },
   { href: '/shop/delivery', label: 'Delivery', icon: Bike, permission: ShopPermission.MANAGE_PROFILE },
+  { href: '/shop/whatsapp', label: 'WhatsApp alerts', icon: MessageCircle, permission: ShopPermission.MANAGE_PROFILE },
+  { href: '/shop/banners', label: 'Area banners', icon: GalleryHorizontal, permission: ShopPermission.MANAGE_PROFILE },
+  { href: '/shop/videos', label: 'Videos', icon: Clapperboard, permission: ShopPermission.MANAGE_PROFILE },
+  { href: '/shop/reel-requests', label: 'Reel requests', icon: Megaphone, permission: ShopPermission.MANAGE_PROFILE },
   { href: '/shop/billing', label: 'Plan & billing', icon: CreditCard, permission: ShopPermission.MANAGE_BILLING },
   { href: '/shop/staff', label: 'Staff', icon: Users, permission: ShopPermission.MANAGE_STAFF },
   // /tickets is @Roles('user', 'owner'): staff logins can't raise tickets.
@@ -68,6 +79,7 @@ export function ShopShell({
   status,
   userName,
   newOrders,
+  hasDelivery,
   onLogout,
   children,
 }: {
@@ -76,13 +88,56 @@ export function ShopShell({
   status: ShopStatus;
   userName: string | null;
   newOrders: number;
+  /** The Delivery add-on is active: Orders gets a bottom tab on phones (UX P1-3). */
+  hasDelivery: boolean;
   onLogout: () => void;
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  // The phone menu is a modal: focus moves in, Tab stays inside, Esc closes
+  // it and focus goes back to the button that opened it.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const panel = panelRef.current;
+    const opener = (document.activeElement as HTMLElement | null) ?? menuButtonRef.current;
+    (panel?.querySelector<HTMLElement>('a[aria-current="page"]') ?? panel?.querySelector<HTMLElement>('a[href], button'))?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        return;
+      }
+      if (e.key !== 'Tab' || !panel) return;
+      const focusable = [...panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    const html = document.documentElement;
+    const overflow = html.style.overflow;
+    html.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      html.style.overflow = overflow;
+      opener?.focus();
+    };
+  }, [menuOpen]);
   const items = NAV.filter((i) => (i.ownerOnly ? role === 'owner' : shopRoleCan(role, i.permission)));
+  // Orders is a bottom tab only for shops that take orders (or still have new ones to handle).
+  const phoneTabs = PHONE_TABS.filter((href) => href !== '/shop/orders' || hasDelivery || newOrders > 0);
   const s = SHOP_STATUS_TEXT[status];
+  const moreActive = items.some((i) => !phoneTabs.includes(i.href) && active(pathname, i.href));
 
   const navList = (
     <nav aria-label="Shop dashboard" className="flex flex-col gap-1">
@@ -110,6 +165,13 @@ export function ShopShell({
     </nav>
   );
 
+  const appearance = (
+    <div className="flex flex-col gap-1.5 px-3">
+      <p className="text-xs font-semibold tracking-wide text-muted uppercase">Appearance</p>
+      <ThemeSetting compact />
+    </div>
+  );
+
   const shopCard = (
     <div className="flex flex-col gap-1 rounded-card bg-canvas p-3">
       <p className="truncate font-semibold">{shopName}</p>
@@ -123,7 +185,8 @@ export function ShopShell({
   return (
     <div className="min-h-dvh pb-20 lg:pb-0">
       <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
-        <button type="button" aria-label="Menu" onClick={() => setMenuOpen(true)} className="flex size-11 items-center justify-center rounded-full hover:bg-subtle">
+        {/* Phones use the "More" tab in the bottom bar (in thumb reach); the menu button stays for tablets. */}
+        <button ref={menuButtonRef} type="button" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="hidden size-11 items-center justify-center rounded-full hover:bg-subtle md:flex">
           <Menu className="size-5" />
         </button>
         <div className="min-w-0 flex-1">
@@ -139,6 +202,7 @@ export function ShopShell({
             {shopCard}
             {navList}
             <div className="mt-auto flex flex-col gap-1 border-t border-line pt-3 text-sm">
+              <div className="pb-2">{appearance}</div>
               <Link href="/" className="rounded-control px-3 py-2 font-medium hover:bg-subtle">
                 Open Adsapp as a customer
               </Link>
@@ -148,15 +212,16 @@ export function ShopShell({
             </div>
           </div>
         </aside>
-        <main id="main" className="min-w-0 px-0 py-4 sm:px-4 lg:px-0 lg:py-6">
+        {/* A 12 px gutter on phones, so cards keep their rounded corners off the screen edge (UX P2-4). */}
+        <main id="main" className="min-w-0 px-3 py-4 sm:px-4 lg:px-0 lg:py-6">
           {children}
         </main>
       </div>
 
       {menuOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={() => setMenuOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-[min(320px,85vw)] animate-fade-in flex-col gap-4 overflow-y-auto bg-surface p-4">
+          <button type="button" tabIndex={-1} aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={() => setMenuOpen(false)} />
+          <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Shop menu" className="absolute inset-y-0 left-0 flex w-[min(320px,85vw)] animate-fade-in flex-col gap-4 overflow-y-auto bg-surface p-4">
             <div className="flex items-center justify-between">
               <Brand href="/shop" />
               <button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="flex size-11 items-center justify-center rounded-full hover:bg-subtle">
@@ -165,26 +230,48 @@ export function ShopShell({
             </div>
             {shopCard}
             {navList}
-            <button type="button" onClick={onLogout} className="mt-auto min-h-11 rounded-control px-3 text-left font-medium text-danger hover:bg-danger-soft">
-              Log out
-            </button>
+            {appearance}
+            <div className="mt-auto flex flex-col gap-1 border-t border-line pt-3">
+              <Link href="/" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center rounded-control px-3 font-medium hover:bg-subtle">
+                Open Adsapp as a customer
+              </Link>
+              <button type="button" onClick={onLogout} className="min-h-11 rounded-control px-3 text-left font-medium text-danger hover:bg-danger-soft">
+                Log out
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      <nav aria-label="Shop" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Shop" className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
         {items
-          .filter((i) => PHONE_TABS.includes(i.href))
+          .filter((i) => phoneTabs.includes(i.href))
           .map((i) => {
             const on = active(pathname, i.href);
             return (
-              <Link key={i.href} href={i.href} aria-current={on ? 'page' : undefined} className={cn('relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold', on ? 'text-primary' : 'text-muted')}>
-                <i.icon className="size-6" aria-hidden />
+              <Link key={i.href} href={i.href} aria-current={on ? 'page' : undefined} className={cn('relative flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold', on ? 'text-primary-ink' : 'text-muted')}>
+                <span className={cn('flex h-8 items-center rounded-full px-4', on && 'bg-primary-soft')}>
+                  <i.icon className="size-6" aria-hidden />
+                </span>
                 {i.label.split(' ')[0]}
                 {i.badge === 'orders' && <CountBadge count={newOrders} className="absolute top-1.5 left-1/2 ml-2" />}
               </Link>
             );
           })}
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          aria-expanded={menuOpen}
+          className={cn(
+            'flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold',
+            moreActive ? 'text-primary-ink' : 'text-muted',
+          )}
+        >
+          <span className={cn('flex h-8 items-center rounded-full px-4', moreActive && 'bg-primary-soft')}>
+            <Ellipsis className="size-6" aria-hidden />
+          </span>
+          More
+        </button>
       </nav>
     </div>
   );

@@ -9,13 +9,17 @@ import { useCallback, useMemo } from 'react';
  * validates them again.
  */
 export type FeedType = 'all' | 'offers' | 'coupons';
-/** `popular` joins when the API supports it (PRD §7, U-34). */
-export type FeedSort = 'distance' | 'newest';
+/** Popular (likes, nearness and freshness, U-34) is the server's default; it stays out of the URL. */
+export type FeedSort = 'popular' | 'distance' | 'newest';
 
 export interface FeedFilters {
   type: FeedType;
   category: string | null;
   openNow: boolean;
+  /** Shops list only: shops that take token bookings now. */
+  appointments: boolean;
+  /** Shops list only: shops that deliver now. */
+  delivery: boolean;
   sort: FeedSort;
 }
 
@@ -31,7 +35,9 @@ export function useFeedFilters(): [FeedFilters, (patch: Partial<FeedFilters>) =>
       type: type === 'offers' || type === 'coupons' ? type : 'all',
       category: params.get('category'),
       openNow: params.get('openNow') === 'true',
-      sort: sort === 'newest' ? 'newest' : 'distance',
+      appointments: params.get('appointments') === 'true',
+      delivery: params.get('delivery') === 'true',
+      sort: sort === 'newest' || sort === 'distance' ? sort : 'popular',
     };
   }, [params]);
 
@@ -43,7 +49,9 @@ export function useFeedFilters(): [FeedFilters, (patch: Partial<FeedFilters>) =>
       set('type', next.type === 'all' ? null : next.type);
       set('category', next.category);
       set('openNow', next.openNow ? 'true' : null);
-      set('sort', next.sort === 'distance' ? null : next.sort);
+      set('appointments', next.appointments ? 'true' : null);
+      set('delivery', next.delivery ? 'true' : null);
+      set('sort', next.sort === 'popular' ? null : next.sort);
       const s = q.toString();
       router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
     },

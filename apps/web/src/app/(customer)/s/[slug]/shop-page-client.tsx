@@ -1,14 +1,14 @@
 'use client';
 
 import { type PublicShop } from '@adsapp/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLoginGate } from '@/features/auth/login-gate';
 import { ReportSheet } from '@/features/report/report-sheet';
 import { ShopView } from '@/features/shop-page/shop-view';
 import { track } from '@/lib/track';
 import { sendReport, uploadReportPhoto } from '@/queries/account';
 import { useClaimCoupon, useFollow } from '@/queries/actions';
-import { usePublicShop } from '@/queries/browse';
+import { useMoreShopItems, usePublicShop } from '@/queries/browse';
 
 export function ShopPageClient({ initial }: { initial: PublicShop }) {
   const { data } = usePublicShop(initial.slug, initial);
@@ -17,6 +17,13 @@ export function ShopPageClient({ initial }: { initial: PublicShop }) {
   const { claim, claimingId } = useClaimCoupon();
   const { requireLogin } = useLoginGate();
   const [reporting, setReporting] = useState(false);
+  const [wantMore, setWantMore] = useState(false);
+  const more = useMoreShopItems(initial.slug, wantMore);
+  const items = useMemo(() => {
+    const seen = new Set<string>();
+    return [...shop.items, ...(more.data?.pages.flatMap((pg) => pg.items) ?? [])].filter((i) => !seen.has(i.id) && seen.add(i.id));
+  }, [shop.items, more.data]);
+  const itemsHasMore = more.data ? more.hasNextPage : shop.itemsHasMore;
 
   useEffect(() => track('visit', initial.id), [initial.id]);
 
@@ -31,6 +38,10 @@ export function ShopPageClient({ initial }: { initial: PublicShop }) {
         onGetCoupon={(o) => o.coupon && claim({ couponId: o.coupon.id, offerId: o.id, shopId: shop.id })}
         claimingId={claimingId}
         onItemTap={(i) => track('item_click', shop.id, i.id)}
+        items={items}
+        itemsHasMore={itemsHasMore}
+        loadingMoreItems={more.isFetching}
+        onLoadMoreItems={() => (wantMore ? void more.fetchNextPage() : setWantMore(true))}
       />
       <ReportSheet
         open={reporting}

@@ -21,6 +21,8 @@ import {
   offerStatsListSchema,
   type OwnerOffer,
   ownerOfferSchema,
+  ownerOfferListSchema,
+  type OwnerOfferList,
   type OwnerShop,
   ownerShopSchema,
   type PlanList,
@@ -51,7 +53,6 @@ import {
 } from '@adsapp/shared';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
-import { listOf } from '@/lib/schemas';
 
 /** The dashboard's session (owner or staff) and shop, set by the (dashboard) layout. */
 export interface ShopCtx {
@@ -65,8 +66,6 @@ export function useShopCtx(): ShopCtx {
   if (!ctx) throw new Error('useShopCtx needs the shop dashboard layout');
   return ctx;
 }
-
-const offerListSchema = listOf<'offers', OwnerOffer>('offers', ownerOfferSchema);
 
 // ─── Shop ──────────────────────────────────────────────────────────
 
@@ -166,9 +165,31 @@ export function useRedeem() {
 
 // ─── Offers and coupons (S-05, S-08, S-09) ────────────────────────
 
+/**
+ * The server sends 50 a page (LIM-15); these hooks keep every loaded page
+ * and give one merged list plus `loadMore` for a "Load more" button.
+ */
+function merged<P, D>(q: { data?: { pages: P[] }; isPending: boolean; isError: boolean; refetch: () => unknown; hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }, join: (pages: P[]) => D) {
+  return {
+    data: q.data ? join(q.data.pages) : undefined,
+    isPending: q.isPending,
+    isError: q.isError,
+    refetch: () => void q.refetch(),
+    hasMore: q.hasNextPage,
+    loadingMore: q.isFetchingNextPage,
+    loadMore: () => void q.fetchNextPage(),
+  };
+}
+
 export function useOwnerOffers() {
   const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['owner-offers', shop.id], queryFn: () => client.get<{ offers: OwnerOffer[] }>('/shop/offers', { schema: offerListSchema }) });
+  const q = useInfiniteQuery({
+    queryKey: ['owner-offers', shop.id],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => client.get<OwnerOfferList>('/shop/offers', { query: { page: pageParam }, schema: ownerOfferListSchema }),
+    getNextPageParam: (l) => (l.hasMore ? l.page + 1 : undefined),
+  });
+  return merged(q, (pages) => ({ offers: pages.flatMap((p) => p.offers) }));
 }
 
 export function useOfferActions() {
@@ -201,7 +222,16 @@ export function useOfferActions() {
 
 export function useItems() {
   const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['items', shop.id], queryFn: () => client.get<ItemList>('/shop/items', { schema: itemListSchema }) });
+  const q = useInfiniteQuery({
+    queryKey: ['items', shop.id],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => client.get<ItemList>('/shop/items', { query: { page: pageParam }, schema: itemListSchema }),
+    getNextPageParam: (l) => (l.hasMore ? l.page + 1 : undefined),
+  });
+  return merged(q, (pages) => {
+    const last = pages[pages.length - 1]!;
+    return { items: pages.flatMap((p) => p.items), total: last.total, limit: last.limit, itemsEnabled: last.itemsEnabled };
+  });
 }
 
 export function useItemActions() {
@@ -301,9 +331,10 @@ export function useBillingActions() {
   };
 }
 
-export function useStaff() {
+/** The shop's staff logins (owner only: pass `enabled: false` for staff, who can't read them). */
+export function useStaff({ enabled = true }: { enabled?: boolean } = {}) {
   const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['staff', shop.id], queryFn: () => client.get<StaffList>('/shop/staff', { schema: staffListSchema }) });
+  return useQuery({ queryKey: ['staff', shop.id], queryFn: () => client.get<StaffList>('/shop/staff', { schema: staffListSchema }), enabled });
 }
 
 export function useStaffActions() {

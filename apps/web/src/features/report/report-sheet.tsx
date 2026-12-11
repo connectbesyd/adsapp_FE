@@ -1,6 +1,6 @@
 'use client';
 
-import { createReportSchema, type ReportReason, type ReportTargetType } from '@adsapp/shared';
+import { createReportSchema, REPORT_REASONS, type ReportReason, type ReportTargetType } from '@adsapp/shared';
 import { Button, Field, Notice, Sheet, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { CheckCircle2 } from 'lucide-react';
@@ -11,20 +11,35 @@ import { FormError } from '@/components/form-error';
 import { ImageField, type UploadedImage } from '@/components/image-field';
 import { applyServerError } from '@/lib/forms';
 
-const REASONS: { value: ReportReason; label: string }[] = [
-  { value: 'fake_shop', label: 'Fake shop' },
-  { value: 'wrong_location', label: 'Shop is not at this location' },
-  { value: 'offer_not_honoured', label: 'Offer or coupon not honoured' },
-  { value: 'banned_items', label: 'Banned or wrong items' },
-  { value: 'offensive', label: 'Offensive content' },
-  { value: 'duplicate', label: 'Duplicate shop' },
-  { value: 'other', label: 'Something else' },
-];
+const REASON_LABELS: Record<ReportReason, string> = {
+  fake_shop: 'Fake shop',
+  wrong_location: 'Wrong location',
+  offer_not_honoured: 'Offer or coupon not honoured',
+  banned_items: 'Banned or wrong items',
+  offensive: 'Offensive content',
+  duplicate: 'Duplicate shop',
+  spam: 'Spam',
+  misleading: 'Fake or misleading',
+  wrong_place_or_date: 'Wrong place or date',
+  not_my_video: "Someone else's video, posted without permission",
+  copyright: 'Copyright',
+  unsafe_work: 'Unsafe or illegal work',
+  other: 'Something else',
+};
+
+/** The reasons the server accepts for this kind of report (REPORT_REASONS). */
+function reasonsFor(type: ReportTargetType): { value: ReportReason; label: string }[] {
+  const group = type === 'event' || type === 'video' || type === 'reel_request' ? type : 'shop';
+  return REPORT_REASONS[group].map((value) => ({
+    value,
+    label: value === 'wrong_location' && group === 'shop' ? 'Shop is not at this location' : REASON_LABELS[value],
+  }));
+}
 
 type Values = z.input<typeof createReportSchema>;
 
 /**
- * Report a shop or offer (U-20a). Login needed (the caller wraps it in
+ * Report a shop, offer, event, video or reel request (U-20a, U-27, U-33, CR-14). Login needed (the caller wraps it in
  * requireLogin). A report never pauses anything by itself; the server
  * enforces one per shop every 30 days (ALREADY_REPORTED).
  */
@@ -55,7 +70,9 @@ export function ReportSheet({
       setDone(await onSubmit({ ...v, photo: photo?.key ?? null }));
     } catch (e) {
       applyServerError(form, e, {
-        ALREADY_REPORTED: 'You already reported this shop in the last 30 days. Our team is checking it.',
+        ALREADY_REPORTED: target.type === 'shop' || target.type === 'offer' || target.type === 'coupon' || target.type === 'item'
+          ? 'You already reported this shop in the last 30 days. Our team is checking it.'
+          : 'You already reported this. Our team is checking it.',
       });
     }
   });
@@ -87,7 +104,7 @@ export function ReportSheet({
               name="reason"
               render={({ field, fieldState }) => (
                 <>
-                  {REASONS.map((r) => (
+                  {reasonsFor(target.type).map((r) => (
                     <label key={r.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-2 hover:bg-subtle">
                       <input type="radio" name={field.name} value={r.value} checked={field.value === r.value} onChange={() => field.onChange(r.value)} className="size-5 accent-primary" />
                       <span>{r.label}</span>
@@ -106,7 +123,7 @@ export function ReportSheet({
             {(p) => <Textarea {...p} rows={3} maxLength={500} {...register('note')} />}
           </Field>
           <ImageField label="Photo (optional)" value={photo} onChange={setPhoto} upload={uploadPhoto} aspect="wide" />
-          <Notice tone="info">Reports go to the Adsapp team. A report alone never takes a shop down.</Notice>
+          <Notice tone="info">Reports go to the Adsapp team. A report alone never takes anything down.</Notice>
           <FormError errors={formState.errors} />
           <Button type="submit" size="lg" block loading={formState.isSubmitting}>
             Send report

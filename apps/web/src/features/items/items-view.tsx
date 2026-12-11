@@ -11,7 +11,7 @@ import { FormError } from '@/components/form-error';
 import { ImageField, type UploadedImage } from '@/components/image-field';
 import { PageHeader } from '@/components/page-header';
 import { applyServerError } from '@/lib/forms';
-import { rupees } from '@/lib/format';
+import { plural, rupees } from '@/lib/format';
 import { CSV_HEADER, parseItemsCsv } from './csv';
 
 /**
@@ -25,9 +25,15 @@ export function ItemsView({
   upload,
   onSave,
   onImport,
+  total,
+  limit,
+  more,
 }: {
   items: Item[];
   itemsEnabled: boolean;
+  total: number;
+  limit: number;
+  more: { hasMore: boolean; loading: boolean; onLoad: () => void };
   isOwner: boolean;
   upload: (file: File, onProgress: (f: number) => void) => Promise<string>;
   onSave: (v: ItemInput, id: string | null) => Promise<void>;
@@ -40,7 +46,7 @@ export function ItemsView({
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title="Items"
-        subtitle="What customers can order for home delivery. Offer items show first."
+        subtitle={`What customers can order for home delivery. Offer items show first.${total > 0 ? ` ${total} of up to ${limit} items.` : ''}`}
         actions={
           itemsEnabled && (
             <>
@@ -80,7 +86,7 @@ export function ItemsView({
               )}
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
-                  <span className="truncate">{i.name}</span>
+                  <span className="line-clamp-2 break-words">{i.name}</span>
                   {i.isOfferItem && <Badge tone="success">{i.discountPercent}% off</Badge>}
                   {i.isHidden && <Badge tone="neutral">Hidden</Badge>}
                   {!i.inStock && <Badge tone="warning">Out of stock</Badge>}
@@ -97,6 +103,11 @@ export function ItemsView({
             </div>
           ))}
         </Card>
+      )}
+      {more.hasMore && (
+        <Button variant="outline" className="self-center" loading={more.loading} onClick={more.onLoad}>
+          Load more items
+        </Button>
       )}
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add item' : 'Edit item'}>
         {editing && (
@@ -229,7 +240,7 @@ function ImportForm({ onImport, onDone }: { onImport: (v: ImportItemsInput) => P
   if (added !== null) {
     return (
       <div className="flex flex-col items-center gap-3 py-6 text-center">
-        <p className="text-lg font-semibold">{added} items added</p>
+        <p className="text-lg font-semibold">{plural(added, 'item')} added</p>
         <Button onClick={onDone}>Done</Button>
       </div>
     );
@@ -272,7 +283,7 @@ function ImportForm({ onImport, onDone }: { onImport: (v: ImportItemsInput) => P
         </div>
       )}
       <Button size="lg" disabled={rows.length === 0 || rows.length > 200} loading={busy} onClick={() => void send()}>
-        Import {rows.length || ''} items
+        Import {rows.length ? plural(rows.length, 'item') : 'items'}
       </Button>
     </div>
   );

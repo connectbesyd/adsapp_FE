@@ -1,0 +1,76 @@
+'use client';
+
+import { type PublicShop } from '@adsapp/shared';
+import { Card, CardHeader } from '@adsapp/ui';
+import { CalendarClock, CalendarDays, ChevronRight } from 'lucide-react';
+import Link from 'next/link';
+import { When } from '@/components/when';
+import { eventWhen } from '@/features/events/event-views';
+import { ShortPlayer } from '@/features/videos/video-views';
+import { useShopVideos } from '@/queries/community';
+
+/**
+ * The shop page's extras: "Book a token" when the server says the shop takes
+ * bookings (`takesAppointments`), its tagged live events (U-30) and its videos
+ * (S-20). Each part hides itself when there is nothing to show.
+ */
+export function ShopExtras({ shop }: { shop: PublicShop }) {
+  const videos = useShopVideos(shop.slug);
+  const vids = videos.data?.items ?? [];
+  return (
+    <>
+      {shop.takesAppointments && (
+        <Link href={`/s/${shop.slug}/book`} className="block">
+          <Card className="hover:bg-subtle flex items-center gap-3 p-4 sm:p-[18px]">
+            <span className="bg-primary-soft text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full">
+              <CalendarClock className="size-5" aria-hidden />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-semibold">Book a token</span>
+              <span className="text-muted text-sm">Get a token number and a time window to come in.</span>
+            </span>
+            <ChevronRight className="text-muted size-5" aria-hidden />
+          </Card>
+        </Link>
+      )}
+      {shop.events.length > 0 && (
+        <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
+          <CardHeader title="Events here" />
+          <ul className="scrollbar-none -mx-1 flex gap-3 overflow-x-auto px-1">
+            {shop.events.map((e) => (
+              <li key={e.id} className="w-56 shrink-0">
+                <Link href={`/events/${e.id}`} className="flex flex-col gap-2">
+                  <div className="bg-subtle aspect-[4/5] overflow-hidden rounded-[10px]">
+                    {e.poster ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- CDN image
+                      <img src={e.poster.sizes.md} alt="" className="size-full object-cover" />
+                    ) : (
+                      <CalendarDays className="text-muted m-auto mt-16 size-10" aria-hidden />
+                    )}
+                  </div>
+                  <span className="line-clamp-2 font-semibold">{e.title}</span>
+                  <span className="text-muted text-sm">
+                    <When>{eventWhen(e.startsAt, e.endsAt)}</When>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {vids.length > 0 && (
+        <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
+          <CardHeader title="Videos" />
+          <ul className="scrollbar-none -mx-1 flex gap-3 overflow-x-auto px-1">
+            {vids.map((v) => (
+              <li key={v.id} className="flex w-44 shrink-0 flex-col gap-2">
+                <ShortPlayer youtubeId={v.youtubeId} title={v.title} thumbnailUrl={v.thumbnailUrl} />
+                <span className="line-clamp-2 text-sm font-medium">{v.caption || v.title}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </>
+  );
+}

@@ -8,7 +8,7 @@ export default function SetupLayout({ children }: { children: ReactNode }) {
         <Brand href="/shop" />
         <span className="text-sm font-semibold text-muted">Shop setup</span>
       </header>
-      <main id="main" className="mx-auto w-full max-w-2xl flex-1 py-4 sm:py-10">
+      <main id="main" className="mx-auto w-full max-w-2xl flex-1 px-3 py-4 sm:px-0 sm:py-10">
         {children}
       </main>
     </div>

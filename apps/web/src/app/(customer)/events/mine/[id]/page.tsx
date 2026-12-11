@@ -1,0 +1,56 @@
+'use client';
+
+import { isApiError } from '@adsapp/api';
+import { Card, ErrorState, Skeleton } from '@adsapp/ui';
+import { useParams, useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { RequireUser } from '@/components/require-user';
+import { EventForm } from '@/features/events/event-form';
+import { usePayEvent } from '@/features/events/use-pay-event';
+import { useUserSession } from '@/lib/session';
+import { useEventActions, useEventPricing, useMyEvent } from '@/queries/community';
+
+/** Edit one of my events (U-32): GET /events/mine/:id, PUT /events/:id. */
+export default function EditEventPage() {
+  return (
+    <RequireUser what="your events">
+      <EditEvent />
+    </RequireUser>
+  );
+}
+
+function EditEvent() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const session = useUserSession();
+  const event = useMyEvent(id);
+  const pricing = useEventPricing();
+  const actions = useEventActions();
+  const { pay } = usePayEvent();
+  if (event.isPending) return <Skeleton className="h-96" />;
+  if (event.isError)
+    return (
+      <Card>
+        <ErrorState
+          title={isApiError(event.error, 'NOT_FOUND') ? 'Event not found' : undefined}
+          body={isApiError(event.error, 'NOT_FOUND') ? 'It may have been deleted.' : undefined}
+          onRetry={isApiError(event.error, 'NOT_FOUND') ? undefined : () => void event.refetch()}
+        />
+      </Card>
+    );
+  return (
+    <EventForm
+      key={event.data.updatedAt}
+      event={event.data}
+      pricing={pricing.data ?? null}
+      isOwner={session.user?.role === 'owner'}
+      upload={actions.upload}
+      onSave={async (body, andPay) => {
+        const e = await actions.update(id, body);
+        if (andPay) await pay(e);
+        else toast.success('Saved');
+        router.push('/events/mine');
+      }}
+    />
+  );
+}

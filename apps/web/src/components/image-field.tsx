@@ -37,7 +37,7 @@ export function ImageField({
   label: string;
   hint?: string;
   error?: string;
-  aspect?: 'square' | 'portrait' | 'wide';
+  aspect?: 'square' | 'portrait' | 'wide' | 'banner';
   /** Open the camera directly on phones (shop-front photo, offer photo). */
   camera?: boolean;
   className?: string;
@@ -73,7 +73,7 @@ export function ImageField({
   }
 
   const shown = localError ?? error;
-  const ratio = aspect === 'portrait' ? 'aspect-[4/5]' : aspect === 'wide' ? 'aspect-[3/1]' : 'aspect-square';
+  const ratio = aspect === 'portrait' ? 'aspect-[4/5]' : aspect === 'wide' ? 'aspect-[3/1]' : aspect === 'banner' ? 'aspect-[8/3]' : 'aspect-square';
 
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
@@ -95,7 +95,7 @@ export function ImageField({
             aria-labelledby={`${id}-label`}
             onClick={() => input.current?.click()}
             disabled={progress !== null}
-            className="flex size-full flex-col items-center justify-center gap-2 text-muted hover:bg-[#efefef]"
+            className="flex size-full flex-col items-center justify-center gap-2 text-muted hover:bg-canvas-hover"
           >
             {progress !== null ? (
               <>

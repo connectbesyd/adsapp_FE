@@ -51,7 +51,7 @@ export function QrScanner({ onScan, paused }: { onScan: (text: string) => void; 
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative aspect-square w-full max-w-sm self-center overflow-hidden rounded-card bg-ink">
+      <div className="relative aspect-square w-full max-w-sm self-center overflow-hidden rounded-card bg-black">
         <video ref={video} className="size-full object-cover" muted playsInline aria-label="Camera view" />
         {!on && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white">

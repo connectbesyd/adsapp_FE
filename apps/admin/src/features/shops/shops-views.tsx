@@ -95,7 +95,6 @@ export function ShopsView({
   hasMore,
   onLoadMore,
   onRetry,
-  onOpen,
 }: {
   shops: AdminShopSummary[];
   role: AdminRole;
@@ -106,7 +105,6 @@ export function ShopsView({
   hasMore: boolean;
   onLoadMore: () => void;
   onRetry: () => void;
-  onOpen: (s: AdminShopSummary) => void;
 }) {
   const columns: Column<AdminShopSummary>[] = [
     { key: 'name', header: 'Shop', cell: (s) => <div className="flex flex-col"><span className="font-semibold">{s.name}</span><span className="text-xs text-muted">{s.category?.name ?? '—'} · {placeLine(s)}</span></div> },
@@ -137,7 +135,7 @@ export function ShopsView({
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
       </FilterBar>
-      <DataTable columns={columns} rows={shops} rowKey={(s) => s.id} state={state} onRetry={onRetry} hasMore={hasMore} onLoadMore={onLoadMore} onRowClick={onOpen} empty="No shops match these filters." caption="Shops" />
+      <DataTable columns={columns} rows={shops} rowKey={(s) => s.id} rowHref={(s) => `/shops/${s.id}`} state={state} onRetry={onRetry} hasMore={hasMore} onLoadMore={onLoadMore} empty="No shops match these filters." caption="Shops" />
     </div>
   );
 }

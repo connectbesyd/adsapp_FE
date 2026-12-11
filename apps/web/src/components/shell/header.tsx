@@ -1,6 +1,6 @@
 'use client';
 
-import { Avatar, Button, CountBadge, IconButton } from '@adsapp/ui';
+import { Avatar, Button, cn, CountBadge, IconButton } from '@adsapp/ui';
 import { Bell, ChevronDown, Search, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -27,7 +27,7 @@ export function Header({ unread }: { unread: number }) {
             <Link
               href="/wallet"
               aria-label="Coupon wallet"
-              className="flex size-11 items-center justify-center rounded-full bg-canvas hover:bg-[#e7e7e7]"
+              className="flex size-11 items-center justify-center rounded-full bg-canvas hover:bg-canvas-hover"
             >
               <TicketPercent className="size-5" />
             </Link>
@@ -41,7 +41,7 @@ export function Header({ unread }: { unread: number }) {
               <Link
                 href="/notifications"
                 aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
-                className="flex size-11 items-center justify-center rounded-full bg-canvas hover:bg-[#e7e7e7]"
+                className="flex size-11 items-center justify-center rounded-full bg-canvas hover:bg-canvas-hover"
               >
                 <Bell className="size-5" />
               </Link>
@@ -72,7 +72,16 @@ export function Header({ unread }: { unread: number }) {
 }
 
 /** Search shops, offers and items (U-07). The API needs 2–60 characters. */
-export function SearchBox({ className, autoFocus }: { className?: string; autoFocus?: boolean }) {
+export function SearchBox({
+  className,
+  autoFocus,
+  tone = 'onSurface',
+}: {
+  className?: string;
+  autoFocus?: boolean;
+  /** `onCanvas`: placed on the grey page, so it needs its own white fill and a visible edge (UX P0-5). */
+  tone?: 'onSurface' | 'onCanvas';
+}) {
   const router = useRouter();
   const params = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
@@ -96,7 +105,10 @@ export function SearchBox({ className, autoFocus }: { className?: string; autoFo
           maxLength={60}
           autoFocus={autoFocus}
           placeholder="Search shops, offers or items"
-          className="h-12 w-full rounded-control bg-canvas pr-4 pl-12 text-[15px] placeholder:text-muted focus:bg-surface focus:ring-2 focus:ring-primary/25 focus:outline-none"
+          className={cn(
+            'h-12 w-full rounded-control pr-4 pl-12 text-[15px] placeholder:text-muted focus:bg-surface focus:ring-2 focus:ring-primary/25 focus:outline-none',
+            tone === 'onCanvas' ? 'border border-line-strong bg-surface focus:border-primary' : 'bg-canvas',
+          )}
         />
       </label>
     </form>

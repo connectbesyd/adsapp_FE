@@ -1,16 +1,22 @@
 'use client';
 
 import { type Profile } from '@adsapp/shared';
-import { Button, Card, Field, Input, Sheet, Switch } from '@adsapp/ui';
+import { Button, Card, Field, Input, Sheet, Switch, ThemeSetting } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import {
+  BadgeCheck,
+  CalendarClock,
+  CalendarDays,
   ChevronRight,
+  Clapperboard,
+  Coins,
   FileText,
   Heart,
   LifeBuoy,
   LogOut,
   MapPin,
   Shield,
+  Store,
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -28,7 +34,7 @@ import {
 import { applyServerError } from '@/lib/forms';
 import { phone } from '@/lib/format';
 
-/** Profile (U-18, U-20): name, contacts (changed by OTP), offer alerts, links. */
+/** Profile (U-18, U-20): name, contacts (changed by OTP), offer alerts, appearance, links. */
 export function ProfileView({
   profile,
   onSaveName,
@@ -80,6 +86,43 @@ export function ProfileView({
         />
       </Card>
 
+      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-[18px]">
+        <div className="flex flex-col">
+          <span className="font-medium">Appearance</span>
+          <span className="text-muted text-sm">System follows your phone or computer.</span>
+        </div>
+        <ThemeSetting className="self-start sm:self-auto" />
+      </Card>
+
+      <Card className="divide-line flex flex-col divide-y overflow-hidden">
+        {profile.role === 'owner' ? (
+          <LinkRow href="/shop" icon={<Store className="size-5" />}>
+            My shop dashboard
+          </LinkRow>
+        ) : (
+          <LinkRow href="/business" icon={<Store className="size-5" />}>
+            List your business — free
+          </LinkRow>
+        )}
+        <LinkRow href="/appointments" icon={<CalendarClock className="size-5" />}>
+          My appointments
+        </LinkRow>
+        <LinkRow href="/events/mine" icon={<CalendarDays className="size-5" />}>
+          My events
+        </LinkRow>
+        <LinkRow href="/videos/mine" icon={<Clapperboard className="size-5" />}>
+          My videos
+        </LinkRow>
+        <LinkRow href="/creator" icon={<BadgeCheck className="size-5" />}>
+          Creator programme — apply with your YouTube channel
+        </LinkRow>
+        {profile.role === 'user' && (
+          <LinkRow href="/profile/coins" icon={<Coins className="size-5" />}>
+            Coins and creator code
+          </LinkRow>
+        )}
+      </Card>
+
       <Card className="divide-line flex flex-col divide-y overflow-hidden">
         <LinkRow href="/profile/locations" icon={<MapPin className="size-5" />}>
           Saved locations
@@ -98,13 +141,14 @@ export function ProfileView({
         </LinkRow>
       </Card>
 
-      <div className="flex flex-col gap-2 px-4 sm:flex-row sm:px-0">
+      <div className="flex flex-col items-stretch gap-2 sm:items-start">
         <Button variant="outline" leftIcon={<LogOut className="size-4" />} onClick={onLogout}>
           Log out
         </Button>
+        {/* A quiet row at the very end: deleting shouldn't be the second-loudest thing here (UX P2-6). */}
         <Link
           href="/profile/delete"
-          className="rounded-control text-danger hover:bg-danger-soft inline-flex h-11 items-center justify-center gap-2 px-4 font-semibold"
+          className="rounded-control text-muted hover:bg-subtle hover:text-danger inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm"
         >
           <Trash2 className="size-4" aria-hidden /> Delete account
         </Link>

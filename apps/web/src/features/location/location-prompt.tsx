@@ -23,7 +23,7 @@ export function LocationPrompt() {
       <Button size="lg" onClick={() => setOpen(true)}>
         Choose location
       </Button>
-      <LocationSheet open={open} onClose={() => setOpen(false)} />
+      <LocationSheet open={open} onClose={() => setOpen(false)} onReopen={() => setOpen(true)} />
     </Card>
   );
 }

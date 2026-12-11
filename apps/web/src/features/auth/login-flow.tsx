@@ -4,6 +4,7 @@ import { isApiError } from '@adsapp/api';
 import { type AuthResult, authResultSchema, type OtpSent, otpSentSchema } from '@adsapp/shared';
 import { Divider, Notice } from '@adsapp/ui';
 import { useState } from 'react';
+import { withCaptcha } from '@/components/captcha-host';
 import { userApi } from '@/lib/api';
 import { env } from '@/lib/env';
 import { GoogleButton } from './google-button';
@@ -17,10 +18,9 @@ export const target = (c: ContactValues) =>
 
 /** POST /auth/otp/send → ms timestamp when "Resend" opens. */
 export async function sendOtp(c: ContactValues): Promise<number> {
-  const r = await userApi.post<OtpSent>('/auth/otp/send', target(c), {
-    auth: false,
-    schema: otpSentSchema,
-  });
+  const r = await withCaptcha((captchaToken) =>
+    userApi.post<OtpSent>('/auth/otp/send', { ...target(c), captchaToken }, { auth: false, schema: otpSentSchema }),
+  );
   return Date.now() + r.resendIn * 1000;
 }
 
