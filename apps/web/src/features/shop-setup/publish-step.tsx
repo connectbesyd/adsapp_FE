@@ -32,6 +32,7 @@ function toPreview(shop: OwnerShop): PublicShop {
     landline: shop.landline,
     followerCount: 0,
     isFollowing: null,
+    isSaved: null,
     delivery: null,
     takesAppointments: false,
     offers: [],

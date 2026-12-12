@@ -5,6 +5,7 @@ import { Button, Card, Field, Input, Sheet, Switch, ThemeSetting } from '@adsapp
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import {
   BadgeCheck,
+  Bookmark,
   CalendarClock,
   CalendarDays,
   ChevronRight,
@@ -126,6 +127,9 @@ export function ProfileView({
       <Card className="divide-line flex flex-col divide-y overflow-hidden">
         <LinkRow href="/profile/locations" icon={<MapPin className="size-5" />}>
           Saved locations
+        </LinkRow>
+        <LinkRow href="/profile/saved" icon={<Bookmark className="size-5" />}>
+          Saved offers and shops
         </LinkRow>
         <LinkRow href="/profile/following" icon={<Heart className="size-5" />}>
           Shops I follow

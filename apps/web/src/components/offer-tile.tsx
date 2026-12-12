@@ -6,10 +6,11 @@ import { Check, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
 import { endsIn, plural } from '@/lib/format';
 import { CouponArt } from '@/features/coupons/coupon-art';
-import { useLike } from '@/queries/actions';
+import { useLike, useSave } from '@/queries/actions';
 import { LikeButton } from './like-button';
+import { SaveButton } from './save-button';
 
-/** Compact offer row for the shop page (U-08), with the like heart (U-29). */
+/** Compact offer row for the shop page (U-08), with the like heart (U-29) and bookmark (U-39). */
 export function OfferTile({
   offer,
   shopSlug,
@@ -23,6 +24,7 @@ export function OfferTile({
 }) {
   const href = `/s/${shopSlug}/offers/${offer.id}`;
   const like = useLike('offers', offer.id, { liked: offer.liked, likeCount: offer.likeCount });
+  const save = useSave('offers', offer.id, offer.saved);
   return (
     <article className="rounded-card border-line flex gap-3.5 border p-3">
       <Link href={href} className="shrink-0">
@@ -51,8 +53,11 @@ export function OfferTile({
             liked={like.liked}
             likeCount={like.likeCount}
             onToggle={like.toggle}
-            className="-my-2 -mr-1 ml-auto"
+            className="-my-2 ml-auto"
           />
+          {offer.kind === 'offer' && (
+            <SaveButton what="offer" saved={save.saved} onToggle={save.toggle} className="-my-2 -mr-1 -ml-2" />
+          )}
         </div>
         <Link href={href} className="line-clamp-2 leading-snug font-semibold hover:underline">
           {offer.title}

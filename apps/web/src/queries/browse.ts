@@ -62,7 +62,7 @@ export function sessionKey(s: ReturnType<typeof useUserSession>): string {
 
 /** Offers and coupons feed, 20 a page (U-05). Server cache: 60 s. */
 export function useFeed(loc: BrowseLocation | null, radiusKm: Radius, filters: FeedFilters, q?: string) {
-  // Sent with the session (once known) so each card carries `liked`; a guest page has liked: null.
+  // Sent with the session (once known) so each card carries `liked` and `saved`; a guest page has null for both.
   const session = useUserSession();
   return useInfiniteQuery({
     queryKey: ['feed', loc?.lat, loc?.lng, radiusKm, filters, q ?? null, sessionKey(session)],

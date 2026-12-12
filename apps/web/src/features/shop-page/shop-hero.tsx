@@ -12,7 +12,9 @@ import {
   UserCheck,
   UserPlus,
 } from 'lucide-react';
+import { SaveButton } from '@/components/save-button';
 import { ShareButton } from '@/components/share-button';
+import { useSave } from '@/queries/actions';
 import { distance as fmtDistance } from '@/lib/format';
 import { todaysHours } from './timings';
 
@@ -36,6 +38,7 @@ export function ShopHero({
   onOrder?: () => void;
 }) {
   const cover = shop.bannerImage ?? shop.signboardPhoto;
+  const save = useSave('shops', shop.id, shop.isSaved);
   const mapsUrl = shop.location
     ? `https://www.google.com/maps/dir/?api=1&destination=${shop.location.lat},${shop.location.lng}`
     : null;
@@ -110,6 +113,7 @@ export function ShopHero({
               text={`${shop.name} on Adsapp`}
               path={`/s/${shop.slug}`}
             />
+            <SaveButton what="shop" variant="button" saved={save.saved} onToggle={save.toggle} />
             {onOrder && (
               <Button
                 variant="soft"

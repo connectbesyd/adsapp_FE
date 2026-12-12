@@ -100,6 +100,11 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   DELIVERY_ADDON_REQUIRED: () => 'Delivery settings open with a package that includes Delivery.',
 
   LOCATION_LIMIT_REACHED: () => 'You can save up to 10 locations. Delete one to add another.',
+  SAVE_LIMIT_REACHED: (e) => {
+    const limit = e.detail<number>('limit') ?? 500;
+    const what = e.detail<string>('kind') === 'shop' ? 'shops' : 'offers';
+    return `You can save up to ${limit} ${what}. Remove some from Saved to save more.`;
+  },
   ACCOUNT_DELETE_BLOCKED: () =>
     "You can't delete your account while you have a shop. Contact support.",
   CONTACT_MISSING: () => 'Add a phone number or email first.',

@@ -6,8 +6,9 @@ import { Clock, MapPin, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CouponArt } from '@/features/coupons/coupon-art';
-import { useLike } from '@/queries/actions';
+import { useLike, useSave } from '@/queries/actions';
 import { LikeButton } from './like-button';
+import { SaveButton } from './save-button';
 import { offerPhotos, PhotoFrame } from './photo-frame';
 import { ago, distance, endsIn } from '@/lib/format';
 import { ShareButton } from './share-button';
@@ -17,7 +18,7 @@ import { When } from './when';
  * Offer card (U-05): 1–3 posters as 4:5 tiles (one wide tile with a peek of
  * the next on phones, two side by side from `sm`; S-08), share at the top
  * right, and an action row under the photo with the heart and like count
- * (U-29; double-tap the photo to like too) and "Get coupon" (UX P1-2). Tap
+ * (U-29; double-tap the photo to like too), the bookmark (U-39) and "Get coupon" (UX P1-2). Tap
  * the photo or title to open the offer.
  * A coupon-only post has no photos: the app draws its coupon card instead.
  */
@@ -41,6 +42,7 @@ export function OfferCard({
   const photos = offerPhotos(offer);
   const router = useRouter();
   const like = useLike('offers', offer.id, { liked: item.liked, likeCount: offer.likeCount });
+  const save = useSave('offers', offer.id, item.saved);
 
   return (
     <article aria-label={`${offer.discountLabel}: ${offer.title}`}>
@@ -103,7 +105,12 @@ export function OfferCard({
         )}
 
         <footer className="flex items-center justify-between gap-3">
-          <LikeButton liked={like.liked} likeCount={like.likeCount} onToggle={like.toggle} variant="round" />
+          <div className="flex items-center gap-2">
+            <LikeButton liked={like.liked} likeCount={like.likeCount} onToggle={like.toggle} variant="round" />
+            {offer.kind === 'offer' && (
+              <SaveButton what="offer" saved={save.saved} onToggle={save.toggle} variant="round" />
+            )}
+          </div>
           {coupon && (
             <div className="flex min-w-0 items-center gap-2.5">
               <p className="text-primary-ink flex items-center gap-1.5 text-sm whitespace-nowrap">

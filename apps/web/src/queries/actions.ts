@@ -6,6 +6,8 @@ import {
   followStateSchema,
   type LikeState,
   likeStateSchema,
+  type SaveState,
+  saveStateSchema,
   type WalletCoupon,
   walletCouponSchema,
 } from '@adsapp/shared';
@@ -149,4 +151,56 @@ export function useLike(
     /** Double-tap on the photo: only ever likes. */
     like: () => requireLogin(() => (state.liked ? undefined : send(true)), reason),
   };
+}
+
+/**
+ * Save / remove an offer or shop (U-39): a private list under Profile → Saved.
+ * The bookmark turns at once; a refusal (ended offer, full list, too many
+ * taps) puts it back. Guests log in first.
+ */
+export function useSave(kind: 'offers' | 'shops', id: string, initial: boolean | null) {
+  const { requireLogin } = useLoginGate();
+  const qc = useQueryClient();
+  const router = useRouter();
+  const [saved, setSaved] = useState(initial ?? false);
+  const busy = useRef(false);
+  const answeredAt = useRef(0);
+
+  // Same as likes: a page fetched before the tap may arrive late with the old value.
+  useEffect(() => {
+    if (busy.current || Date.now() - answeredAt.current < LIKE_SETTLE_MS) return;
+    setSaved(initial ?? false);
+  }, [initial]);
+
+  function send(save: boolean) {
+    if (busy.current) return;
+    busy.current = true;
+    const before = saved;
+    setSaved(save);
+    const path = `/${kind}/${id}/save`;
+    const req = save
+      ? userApi.put<SaveState>(path, {}, { schema: saveStateSchema })
+      : userApi.delete<SaveState>(path, { schema: saveStateSchema });
+    req
+      .then((s) => {
+        answeredAt.current = Date.now();
+        setSaved(s.saved);
+        if (s.saved) {
+          toast.success('Saved', {
+            action: { label: 'View', onClick: () => router.push('/profile/saved') },
+          });
+        }
+        void qc.invalidateQueries({ queryKey: ['saved', kind] });
+      })
+      .catch((e: unknown) => {
+        setSaved(before);
+        toast.error(errorMessage(e));
+      })
+      .finally(() => {
+        busy.current = false;
+      });
+  }
+
+  const reason = kind === 'offers' ? 'Log in to save offers.' : 'Log in to save shops.';
+  return { saved, toggle: () => requireLogin(() => send(!saved), reason) };
 }

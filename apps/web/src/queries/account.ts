@@ -10,6 +10,10 @@ import {
   customerOrderSchema,
   type FollowingList,
   followingListSchema,
+  type SavedOfferPage,
+  savedOfferPageSchema,
+  type SavedShopPage,
+  savedShopPageSchema,
   type NotificationPage,
   notificationPageSchema,
   type OtpSent,
@@ -134,6 +138,38 @@ export function useFollowing() {
     queryKey: ['following', uid],
     enabled,
     queryFn: () => userApi.get<FollowingList>('/me/following', { schema: followingListSchema }),
+  });
+}
+
+/** Saved offers (U-39), newest save first, 20 a page. */
+export function useSavedOffers() {
+  const { enabled, uid } = useAuthed();
+  return useInfiniteQuery({
+    queryKey: ['saved', 'offers', uid],
+    enabled,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      userApi.get<SavedOfferPage>('/me/saved/offers', {
+        query: { page: pageParam },
+        schema: savedOfferPageSchema,
+      }),
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+  });
+}
+
+/** Saved shops (U-39), newest save first, 20 a page. */
+export function useSavedShops() {
+  const { enabled, uid } = useAuthed();
+  return useInfiniteQuery({
+    queryKey: ['saved', 'shops', uid],
+    enabled,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      userApi.get<SavedShopPage>('/me/saved/shops', {
+        query: { page: pageParam },
+        schema: savedShopPageSchema,
+      }),
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
   });
 }
 

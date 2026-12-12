@@ -1,4 +1,4 @@
-import { cn } from '@adsapp/ui';
+import { cn, Img } from '@adsapp/ui';
 import {
   BookOpen,
   Cake,
@@ -16,7 +16,12 @@ import {
   Wrench,
 } from 'lucide-react';
 
-/** Category.icon holds a lucide icon name (backend seed). */
+/**
+ * Category.icon holds a lucide icon name (backend seed). Each known name has
+ * a 3D picture in `public/categories/<name>.webp` (Fluent Emoji 3D, MIT,
+ * see LICENSE.txt there); the line icon is the fallback when the picture fails
+ * or for a name without a picture.
+ */
 const ICONS: Record<string, LucideIcon> = {
   'shopping-basket': ShoppingBasket,
   utensils: Utensils,
@@ -30,6 +35,7 @@ const ICONS: Record<string, LucideIcon> = {
   gem: Gem,
   'book-open': BookOpen,
   wrench: Wrench,
+  store: Store,
 };
 
 /** Soft tints like the prototype's category circles; picked by name so they stay stable. */
@@ -61,7 +67,9 @@ export function CategoryIcon({
   className?: string;
   iconClassName?: string;
 }) {
-  const Icon = (icon && ICONS[icon]) || Store;
+  const key = icon && ICONS[icon] ? icon : 'store';
+  const Icon = ICONS[key] ?? Store;
+  const line = <Icon className={cn('size-7', iconClassName)} aria-hidden strokeWidth={1.75} />;
   return (
     <span
       className={cn(
@@ -70,7 +78,14 @@ export function CategoryIcon({
         className,
       )}
     >
-      <Icon className={cn('size-7', iconClassName)} aria-hidden strokeWidth={1.75} />
+      <Img
+        src={`/categories/${key}.webp`}
+        width={128}
+        height={128}
+        draggable={false}
+        className="size-[62%] object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.12)]"
+        fallback={line}
+      />
     </span>
   );
 }

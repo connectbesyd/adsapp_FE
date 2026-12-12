@@ -5,13 +5,14 @@ import { Avatar, Badge, Button, Card, IconButton } from '@adsapp/ui';
 import { CalendarClock, Check, ChevronRight, Flag, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
 import { LikeButton } from '@/components/like-button';
+import { SaveButton } from '@/components/save-button';
 import { offerPhotos, PhotoFrame } from '@/components/photo-frame';
 import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
 import { date, distance, endsIn, haversine } from '@/lib/format';
 import { useBrowseLocation } from '@/lib/location';
 import { CouponArt } from '@/features/coupons/coupon-art';
-import { useLike } from '@/queries/actions';
+import { useLike, useSave } from '@/queries/actions';
 
 /** A shared offer link (U-19): photos, like (U-29), discount, terms, dates, coupon (U-14), shop. */
 export function OfferView({
@@ -30,6 +31,7 @@ export function OfferView({
   const d = location && shop.location ? haversine(location, shop.location) : null;
   const path = `/s/${shop.slug}/offers/${offer.id}`;
   const like = useLike('offers', offer.id, { liked: offer.liked, likeCount: offer.likeCount });
+  const save = useSave('offers', offer.id, offer.saved);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
@@ -137,6 +139,7 @@ export function OfferView({
 
             <div className="mt-auto flex items-center gap-2.5">
               <LikeButton liked={like.liked} likeCount={like.likeCount} onToggle={like.toggle} />
+              {offer.kind === 'offer' && <SaveButton what="offer" saved={save.saved} onToggle={save.toggle} />}
               <ShareButton
                 variant="button"
                 title={offer.title}
