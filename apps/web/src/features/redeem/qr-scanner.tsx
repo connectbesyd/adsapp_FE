@@ -3,12 +3,53 @@
 import { Button, Notice } from '@adsapp/ui';
 import { Camera, CameraOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { nativeScanQr, useIsNativeApp } from '@/lib/native';
+
+interface ScannerProps {
+  onScan: (text: string) => void;
+  paused: boolean;
+}
 
 /**
  * Camera QR scanner (S-13). Reads the coupon's QR token and hands it to the
- * caller once; the server decides whether it's valid.
+ * caller once; the server decides whether it's valid. In the app it opens
+ * the phone's own scanner; in a browser it streams the camera into a video.
  */
-export function QrScanner({ onScan, paused }: { onScan: (text: string) => void; paused: boolean }) {
+export function QrScanner(props: ScannerProps) {
+  return useIsNativeApp() ? <NativeQrScanner {...props} /> : <WebQrScanner {...props} />;
+}
+
+function NativeQrScanner({ onScan, paused }: ScannerProps) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function scan() {
+    setError(null);
+    setBusy(true);
+    try {
+      const text = await nativeScanQr();
+      if (text) onScan(text);
+    } catch (e) {
+      setError((e as Error).message || "The camera couldn't start. Type the code instead.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex aspect-square w-full max-w-sm flex-col items-center justify-center gap-3 self-center rounded-card bg-black text-white">
+        <Camera className="size-10 opacity-80" aria-hidden />
+        <Button variant="primary" loading={busy} disabled={paused} onClick={() => void scan()}>
+          Scan QR with camera
+        </Button>
+      </div>
+      {error && <Notice tone="warning">{error}</Notice>}
+    </div>
+  );
+}
+
+function WebQrScanner({ onScan, paused }: ScannerProps) {
   const video = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(false);
   const [error, setError] = useState<string | null>(null);

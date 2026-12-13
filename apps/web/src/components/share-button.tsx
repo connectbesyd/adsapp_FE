@@ -5,6 +5,7 @@ import { Copy, MessageCircle, Send } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { env } from '@/lib/env';
+import { isNativeApp, nativeShare } from '@/lib/native';
 
 /**
  * Share (U-19): the phone's share sheet where there is one; otherwise
@@ -27,7 +28,15 @@ export function ShareButton({
   const url = `${env.siteUrl}${path}`;
 
   async function share() {
-    if (typeof navigator !== 'undefined' && 'share' in navigator) {
+    if (isNativeApp()) {
+      // The OS share sheet; on failure, fall back to WhatsApp and Copy link.
+      try {
+        await nativeShare({ title, text, url });
+        return;
+      } catch {
+        // Fall through.
+      }
+    } else if (typeof navigator !== 'undefined' && 'share' in navigator) {
       try {
         await navigator.share({ title, text, url });
         return;

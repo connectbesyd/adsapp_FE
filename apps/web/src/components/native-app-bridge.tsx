@@ -1,0 +1,116 @@
+'use client';
+
+import { type ApiClient } from '@adsapp/api';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef } from 'react';
+import { toast } from 'sonner';
+import { staffApi, userApi } from '@/lib/api';
+import { hasNativePlugin, isNativeApp } from '@/lib/native';
+import { useStaffSession, useUserSession } from '@/lib/session';
+
+/**
+ * Where the app registers its push token. Backend contract (not built yet):
+ * POST { token, platform: 'android' | 'ios' } for the logged-in user or
+ * staff member; the API drops the token on logout. Until it exists the call
+ * fails quietly and the bell keeps polling.
+ */
+const DEVICES_PATH = '/me/devices';
+
+/** A path in this app, from an app link or a push's `data.path`. */
+function appPath(raw: unknown): string | null {
+  if (typeof raw !== 'string' || !raw) return null;
+  if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
+  try {
+    const url = new URL(raw);
+    return url.host === window.location.host ? `${url.pathname}${url.search}${url.hash}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Native glue for the Android app (apps/mobile), mounted once in Providers.
+ * Renders nothing and does nothing in a browser.
+ *
+ * - App links (https://<site>/...) open the matching screen.
+ * - Push (only in builds with Firebase, see apps/mobile/README.md): asks for
+ *   permission after login, registers the token, opens `data.path` on tap.
+ */
+export function NativeAppBridge() {
+  const router = useRouter();
+  const user = useUserSession().status;
+  const staff = useStaffSession().status;
+  // The sessions a new push token is registered for.
+  const sessions = useRef<ApiClient[]>([]);
+  useEffect(() => {
+    sessions.current = [
+      user === 'authenticated' && userApi,
+      staff === 'authenticated' && staffApi,
+    ].filter((c): c is ApiClient => !!c);
+  }, [user, staff]);
+
+  // App links and push listeners, once.
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const handles: Promise<{ remove: () => Promise<void> }>[] = [];
+    let alive = true;
+
+    void import('@capacitor/app').then(({ App }) => {
+      if (!alive) return;
+      handles.push(
+        App.addListener('appUrlOpen', ({ url }) => {
+          const path = appPath(url);
+          if (path) router.push(path);
+        }),
+      );
+    });
+
+    if (hasNativePlugin('PushNotifications')) {
+      void import('@capacitor/push-notifications').then(({ PushNotifications }) => {
+        if (!alive) return;
+        handles.push(
+          PushNotifications.addListener('registration', ({ value }) => {
+            for (const client of sessions.current) {
+              void client
+                .post(DEVICES_PATH, { token: value, platform: 'android' })
+                .catch(() => undefined);
+            }
+          }),
+          PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
+            const path = appPath((notification.data as Record<string, unknown> | undefined)?.path);
+            if (path) router.push(path);
+          }),
+          // In the foreground Android shows nothing by itself.
+          PushNotifications.addListener('pushNotificationReceived', (n) => {
+            const path = appPath((n.data as Record<string, unknown> | undefined)?.path);
+            toast(n.title ?? 'Adsapp', {
+              description: n.body,
+              action: path ? { label: 'Open', onClick: () => router.push(path) } : undefined,
+            });
+          }),
+        );
+      });
+    }
+
+    return () => {
+      alive = false;
+      handles.forEach((h) => void h.then((l) => l.remove()));
+    };
+  }, [router]);
+
+  // After a login, ask for notifications and (re)register the token.
+  const loggedIn = user === 'authenticated' || staff === 'authenticated';
+  useEffect(() => {
+    if (!loggedIn || !hasNativePlugin('PushNotifications')) return;
+    void (async () => {
+      const { PushNotifications } = await import('@capacitor/push-notifications');
+      let perm = await PushNotifications.checkPermissions();
+      if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
+        perm = await PushNotifications.requestPermissions();
+      }
+      if (perm.receive === 'granted') await PushNotifications.register();
+    })().catch(() => undefined);
+  }, [loggedIn, user, staff]);
+
+  return null;
+}

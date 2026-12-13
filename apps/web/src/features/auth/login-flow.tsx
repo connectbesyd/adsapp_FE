@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { withCaptcha } from '@/components/captcha-host';
 import { userApi } from '@/lib/api';
 import { env } from '@/lib/env';
+import { useIsNativeApp } from '@/lib/native';
 import { GoogleButton } from './google-button';
 import { CodeStep, ContactStep, type ContactValues } from './otp-steps';
 
@@ -40,6 +41,10 @@ export function LoginFlow({ onDone }: { onDone: (r: AuthResult) => void }) {
   const [contact, setContact] = useState<ContactValues | null>(null);
   const [resendAt, setResendAt] = useState(0);
   const [whatsappDown, setWhatsappDown] = useState(false);
+  // Google refuses sign-in inside app WebViews (disallowed_useragent); the
+  // app needs native Google sign-in before this button can show there.
+  const native = useIsNativeApp();
+  const google = !!env.googleClientId && !native;
 
   if (contact) {
     return (
@@ -74,7 +79,7 @@ export function LoginFlow({ onDone }: { onDone: (r: AuthResult) => void }) {
           }
         }}
       />
-      {env.googleClientId && (
+      {google && (
         <>
           <div className="text-muted flex items-center gap-3 text-sm">
             <Divider className="flex-1" /> or <Divider className="flex-1" />

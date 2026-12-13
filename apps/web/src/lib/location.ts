@@ -2,6 +2,7 @@
 
 import { DEFAULT_RADIUS_KM, RADII_KM } from '@adsapp/shared';
 import { useSyncExternalStore } from 'react';
+import { isNativeApp, nativePosition } from './native';
 
 /**
  * The browsing location (U-02, U-03). Kept on this device only and sent as
@@ -76,8 +77,9 @@ export function useBrowseLocation(): LocationState & { ready: boolean } {
   return { ...state, ready };
 }
 
-/** Browser GPS as a promise (U-02). `accuracy` is metres (a UX hint only). */
+/** GPS as a promise (U-02): the app's native prompt, else the browser's. `accuracy` is metres (a UX hint only). */
 export function currentPosition(): Promise<{ lat: number; lng: number; accuracy: number }> {
+  if (isNativeApp()) return nativePosition();
   return new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) {
       reject(new Error('This browser has no location access.'));
