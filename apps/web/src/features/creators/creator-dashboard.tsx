@@ -61,7 +61,7 @@ export function CreatorDashboardView({
     <div className="flex flex-col gap-4">
       <Card className="flex flex-wrap items-start justify-between gap-3 p-4 sm:p-5">
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="flex items-center gap-2 text-lg font-semibold">
+          <p className="flex items-center gap-2 text-base font-semibold">
             {profile.name} <Badge tone="primary">Creator</Badge>
           </p>
           <a
@@ -76,7 +76,7 @@ export function CreatorDashboardView({
             {profile.home ? `${profile.home.name}, ${profile.home.district}` : 'No home pincode'} ·{' '}
             {profile.categories.map((c) => c.name).join(', ')} · Since {date(profile.approvedAt)}
           </p>
-          <p className="text-[15px]">{profile.bio}</p>
+          <p className="text-sm">{profile.bio}</p>
         </div>
         <Button
           variant="outline"

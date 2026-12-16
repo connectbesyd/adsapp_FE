@@ -4,8 +4,8 @@ import { createReportSchema, REPORT_REASONS, type ReportReason, type ReportTarge
 import { Button, Field, Notice, Sheet, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { CheckCircle2 } from 'lucide-react';
-import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { type BaseSyntheticEvent, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { type z } from 'zod';
 import { FormError } from '@/components/form-error';
 import { ImageField, type UploadedImage } from '@/components/image-field';
@@ -62,10 +62,19 @@ export function ReportSheet({
     resolver: standardSchemaResolver(createReportSchema),
     defaultValues: { targetType: target.type, targetId: target.id, reason: undefined, note: '', photo: null },
   });
-  const { register, handleSubmit, formState, control, watch } = form;
-  const reason = watch('reason');
+  const { register, handleSubmit, formState, control } = form;
+  const reason = useWatch({ control, name: 'reason' });
 
-  const submit = handleSubmit(async (v) => {
+  // defaultValues are read once, at the first render: a sheet kept mounted
+  // while its target changes (the creator page's videos) would report the
+  // first target, or none (''), which the schema refuses with no visible error.
+  // Always send the target shown now.
+  const submit = (e?: BaseSyntheticEvent) => {
+    form.setValue('targetType', target.type);
+    form.setValue('targetId', target.id);
+    return validate(e);
+  };
+  const validate = handleSubmit(async (v) => {
     try {
       setDone(await onSubmit({ ...v, photo: photo?.key ?? null }));
     } catch (e) {
@@ -89,7 +98,7 @@ export function ReportSheet({
       {done ? (
         <div className="flex flex-col items-center gap-3 py-6 text-center">
           <CheckCircle2 className="size-12 text-success" aria-hidden />
-          <p className="text-[17px] font-semibold">{done}</p>
+          <p className="text-base font-semibold">{done}</p>
           <p className="text-muted">We'll let you know what we decide.</p>
           <Button onClick={close} className="mt-2">
             Done

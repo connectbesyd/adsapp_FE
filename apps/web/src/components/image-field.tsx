@@ -4,7 +4,7 @@ import { IMAGE_CONTENT_TYPES, SHOP_LIMITS } from '@adsapp/shared';
 import { errorMessage } from '@adsapp/api';
 import { cn, IconButton } from '@adsapp/ui';
 import { Camera, ImagePlus, Loader2, X } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { shrinkImage } from '@/lib/shrink-image';
 
 export interface UploadedImage {
@@ -28,6 +28,8 @@ export function ImageField({
   error,
   aspect = 'square',
   camera,
+  labelHidden,
+  placeholder,
   className,
 }: {
   value: UploadedImage | null;
@@ -37,9 +39,14 @@ export function ImageField({
   label: string;
   hint?: string;
   error?: string;
-  aspect?: 'square' | 'portrait' | 'wide' | 'banner';
+  /** `fill`: as tall as its parent (a tile in a photo mosaic); the error then shows inside the tile. */
+  aspect?: 'square' | 'portrait' | 'wide' | 'banner' | 'fill';
   /** Open the camera directly on phones (shop-front photo, offer photo). */
   camera?: boolean;
+  /** Keep the label for screen readers only (the tile shows its own badge). */
+  labelHidden?: boolean;
+  /** What the empty tile says, in place of "Add photo". */
+  placeholder?: ReactNode;
   className?: string;
 }) {
   const id = useId();
@@ -73,11 +80,12 @@ export function ImageField({
   }
 
   const shown = localError ?? error;
-  const ratio = aspect === 'portrait' ? 'aspect-[4/5]' : aspect === 'wide' ? 'aspect-[3/1]' : aspect === 'banner' ? 'aspect-[8/3]' : 'aspect-square';
+  const fill = aspect === 'fill';
+  const ratio = fill ? 'min-h-0 flex-1' : aspect === 'portrait' ? 'aspect-[4/5]' : aspect === 'wide' ? 'aspect-[3/1]' : aspect === 'banner' ? 'aspect-[8/3]' : 'aspect-square';
 
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      <span id={`${id}-label`} className="text-sm font-medium">
+    <div className={cn('flex flex-col gap-1.5', fill && 'relative h-full', className)}>
+      <span id={`${id}-label`} className={cn('text-sm font-medium', labelHidden && 'sr-only')}>
         {label}
       </span>
       <div className={cn('relative w-full overflow-hidden rounded-card border border-dashed border-line bg-subtle', ratio, shown && 'border-danger')}>
@@ -95,7 +103,7 @@ export function ImageField({
             aria-labelledby={`${id}-label`}
             onClick={() => input.current?.click()}
             disabled={progress !== null}
-            className="flex size-full flex-col items-center justify-center gap-2 text-muted hover:bg-canvas-hover"
+            className="flex size-full flex-col items-center justify-center gap-2 px-2 text-center text-muted transition-colors hover:bg-canvas-hover"
           >
             {progress !== null ? (
               <>
@@ -105,7 +113,7 @@ export function ImageField({
             ) : (
               <>
                 {camera ? <Camera className="size-7" aria-hidden /> : <ImagePlus className="size-7" aria-hidden />}
-                <span className="text-sm font-semibold">{camera ? 'Take or choose a photo' : 'Add photo'}</span>
+                <span className="text-sm font-semibold">{placeholder ?? (camera ? 'Take or choose a photo' : 'Add photo')}</span>
               </>
             )}
           </button>
@@ -122,7 +130,7 @@ export function ImageField({
         onChange={(e) => void pick(e.target.files?.[0])}
       />
       {shown ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className={cn('text-sm text-danger', fill && 'absolute inset-x-1.5 bottom-1.5 rounded-[6px] bg-danger-soft px-2 py-1 text-xs')}>
           {shown}
         </p>
       ) : (

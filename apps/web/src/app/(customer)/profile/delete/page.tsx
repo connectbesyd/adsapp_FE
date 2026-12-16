@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { RequireUser } from '@/components/require-user';
 import { DeleteAccountView } from '@/features/profile/delete-account-view';
 import { userApi } from '@/lib/api';
+import { cartStore } from '@/lib/cart';
 import { useProfile } from '@/queries/account';
 
 /** Delete account (U-20). The server logs out every session. */
@@ -31,6 +32,8 @@ function DeleteAccount() {
         await userApi.post('/me/delete', { channel, code });
         userApi.session.clear();
         qc.clear();
+        // The cart is kept on the device: don't hand it to the next person on this phone.
+        cartStore.clear();
         toast.success('Your account was deleted');
         router.push('/');
       }}

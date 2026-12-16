@@ -2,7 +2,7 @@
 
 Everything the web app (end users + shop dashboard + staff) and the admin panel need from the backend: how to connect, log in, handle errors, upload photos and take payments, plus the request and response of **every endpoint**.
 
-- **Generated:** 10 December 2026 (appointment endpoints regenerated 11 December 2026 for queues), from the API's live OpenAPI document and its source code (`addsapp_BE`). Sections 13, 14 and the appendices are generated, so the field names and types match the code exactly.
+- **Generated:** 10 December 2026 (appointment endpoints regenerated 11 December 2026 for queues; PHONE_NOT_VERIFIED and the order body edited by hand 16 December 2026), from the API's live OpenAPI document and its source code (`addsapp_BE`). Sections 13, 14 and the appendices are generated, so the field names and types match the code exactly.
 - **If this file and the API disagree, the API wins.** In development the API serves the same data interactively at `http://localhost:4001/docs` (Swagger UI) and as raw JSON at `http://localhost:4001/docs-json`, which you can feed to a type generator.
 - **Shared code:** the backend publishes `@adsapp/shared` (`addsapp_BE/packages/shared`), with the zod schemas, TypeScript types, enums, error codes and helpers (`imageSrcSet`, `ErrorCode`, `RADII_KM`, …) used here. Import from it rather than copying types by hand.
 
@@ -108,7 +108,7 @@ type AuthResult = {
 |---|---|---|---|---|---|
 | End user / owner | `adsapp_rt` | `/auth` | `POST /auth/refresh` | `POST /auth/logout` | 30 days |
 | Staff | `adsapp_staff_rt` | `/auth/staff` | `POST /auth/staff/refresh` | `POST /auth/staff/logout` | 30 days |
-| Admin | `adsapp_admin_rt` | `/auth/admin` | `POST /auth/admin/refresh` | `POST /auth/admin/logout` | 30 min idle (each refresh extends it) |
+| Admin | `adsapp_admin_rt` | `/auth/admin` | `POST /auth/admin/refresh` | `POST /auth/admin/logout` | 1 hour idle (each refresh extends it) |
 
 The cookies have separate names, so a person can be logged in as a customer and as staff, or use the web app and admin panel in one browser.
 
@@ -175,9 +175,11 @@ The staff and admin apps use the same pattern with their own refresh route.
    - `OTP_INVALID { attemptsLeft }`, `OTP_TOO_MANY_ATTEMPTS` (request a new code), `OTP_EXPIRED`, `OTP_LOCKED { retryAfter }`.
    - `ADMIN_LOGIN_REQUIRED` = an admin tried the customer login.
 
+**Verified phone:** placing an order, booking an appointment and posting an event (create, photo upload, checkout) answer `403 PHONE_NOT_VERIFIED` until the account's phone is verified by a WhatsApp code (`POST /me/contact/otp` + `/me/contact/verify` with `channel: 'whatsapp'`). A phone login verifies it; an email or Google login adds one first. `GET /me/profile` has `phone` and `phoneVerified`. The shop calls that number for an order.
+
 **Google:** use Google Identity Services, then `POST /auth/google { idToken: credential, consent: true }` → `AuthResult`. Shop owners and staff get `403 OTP_LOGIN_REQUIRED` ("Log in with phone or email"). `503 GOOGLE_UNAVAILABLE` = not set up on this server.
 
-**Login gate:** browsing never needs login. Follow, like, claim, order, book, report, post an event or video call a `requireLogin()` that opens the OTP sheet and returns the user to the same screen.
+**Login gate:** browsing never needs login. Follow, like, claim, order, book, report, post an event or video call a `requireLogin()` that opens the OTP sheet and returns the user to the same screen. Order, book and post an event then call `verifiedPhone()`, which opens the WhatsApp code sheet if needed, and retry once on `PHONE_NOT_VERIFIED`.
 
 ### 4.3 Shop owner sign-up (S-01) and login
 
@@ -440,7 +442,7 @@ The server enforces all of these. Reflecting them in the UI avoids dead ends.
 
 ### 12.5 Orders (U-16, U-17, S-11, S-12)
 - Home delivery only, **cash on delivery**, one shop per cart. The shop page's `delivery` block has the radius, hours, fee, minimum order and free-delivery threshold.
-- `POST /orders` errors to handle: `OUTSIDE_DELIVERY_AREA`, `NOT_DELIVERING_NOW`, `BELOW_MIN_ORDER`, `ITEM_UNAVAILABLE { itemIds }`, `PRICE_CHANGED { subtotal, deliveryFee, total }` (show the new total and ask again), `ADDRESS_INCOMPLETE`, `PHONE_REQUIRED` (send `contactPhone`), `ORDER_TOO_LARGE`, `OWN_SHOP_ORDER`.
+- `POST /orders` errors to handle: `OUTSIDE_DELIVERY_AREA`, `NOT_DELIVERING_NOW`, `BELOW_MIN_ORDER`, `ITEM_UNAVAILABLE { itemIds }`, `PRICE_CHANGED { subtotal, deliveryFee, total }` (show the new total and ask again), `ADDRESS_INCOMPLETE`, `PHONE_NOT_VERIFIED` (403: verify the phone, then send again), `ORDER_TOO_LARGE`, `OWN_SHOP_ORDER`.
 - Status path: `placed → accepted → preparing → out_for_delivery → delivered`; `placed | accepted → rejected | cancelled` (reject and cancel need a reason). The shop's order detail has `nextStatuses`, so show only those buttons (`POST /shop/orders/{id}/status { status, reason? }`). Customers can cancel only before the shop accepts.
 
 ### 12.6 Appointments, token system (U-35 – U-37, S-21 – S-23)
@@ -2941,7 +2943,6 @@ One shop per order. The server re-prices the cart; send `expectedTotal` to get P
     quantity: number;  // int; 1–20
   }[];  // 1–50 items
   note?: string | null;  // max 300 chars
-  contactPhone?: string | null;
   expectedTotal?: number | null;  // int; ≥ 0
 }
 ```
@@ -2997,7 +2998,8 @@ One shop per order. The server re-prices the cart; send `expectedTotal` to get P
 **Documented errors**
 
 - **409** — ORDERS_UNAVAILABLE, NOT_DELIVERING_NOW, ITEM_UNAVAILABLE or PRICE_CHANGED
-- **422** — OUTSIDE_DELIVERY_AREA, BELOW_MIN_ORDER, ADDRESS_INCOMPLETE or PHONE_REQUIRED
+- **422** — OUTSIDE_DELIVERY_AREA, BELOW_MIN_ORDER or ADDRESS_INCOMPLETE
+- **403** — PHONE_NOT_VERIFIED or OWN_SHOP_ORDER
 
 ---
 
@@ -12611,6 +12613,7 @@ Every error body is `{ code, message, details? }`. Switch on `code`, never on `m
 | `EMAIL_IN_USE` | 409 | Email (or Google account) is linked to a different Adsapp account. |
 | `SIGNUP_EXPIRED` | 400 | The sign-up token expired or is invalid: restart from the phone step. |
 | `OTP_LOGIN_REQUIRED` | 403 | A shop owner or staff account tried "Continue with Google": log in with phone or email OTP. |
+| `PHONE_NOT_VERIFIED` | 403 | Ordering, booking or posting an event needs the account's phone verified by a WhatsApp code. |
 
 **Shop dashboard access**
 
@@ -12720,7 +12723,6 @@ Every error body is `{ code, message, details? }`. Switch on `code`, never on `m
 | `ITEM_UNAVAILABLE` | — | Some items are hidden, out of stock or not from this shop. details: { itemIds } |
 | `PRICE_CHANGED` | — | Prices changed since the cart was shown. details: { subtotal, deliveryFee, total } |
 | `ADDRESS_INCOMPLETE` | — | The saved location needs an address line and area before delivery. details: { missing } |
-| `PHONE_REQUIRED` | — | The account has no phone: send `contactPhone` so the shop can call. |
 | `OWN_SHOP_ORDER` | — | Owners and staff can't order from their own shop. |
 | `ORDER_STATE_INVALID` | 409 | That status change isn't allowed. details: { status, allowed } |
 

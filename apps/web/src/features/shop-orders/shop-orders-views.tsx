@@ -28,6 +28,7 @@ export function ShopOrdersView({
   hasMore,
   onLoadMore,
   onRetry,
+  errorText,
   onMove,
   soundOn,
   onSoundChange,
@@ -43,6 +44,8 @@ export function ShopOrdersView({
   hasMore: boolean;
   onLoadMore: () => void;
   onRetry: () => void;
+  /** The server's reason when it refused the filters (e.g. "from" after "to"). */
+  errorText?: string;
   onMove: (order: ShopOrderSummary, status: Exclude<OrderStatus, 'placed'>, reason: string | null) => Promise<void>;
   soundOn: boolean;
   onSoundChange: (on: boolean) => void;
@@ -96,7 +99,7 @@ export function ShopOrdersView({
         <Skeleton className="h-40" />
       ) : state === 'error' ? (
         <Card>
-          <ErrorState onRetry={onRetry} />
+          <ErrorState title={errorText ? 'Check the filters' : undefined} body={errorText} onRetry={errorText ? undefined : onRetry} />
         </Card>
       ) : orders.length === 0 ? (
         <Card>
@@ -109,7 +112,7 @@ export function ShopOrdersView({
               <Card className="flex flex-col gap-3 p-4 sm:p-5">
                 <Link href={`/shop/orders/${o.id}`} className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-[17px] font-semibold">
+                    <p className="text-base font-semibold">
                       #{o.number} · {o.customer.name ?? 'Customer'}
                     </p>
                     <p className="text-sm text-muted">
@@ -128,9 +131,11 @@ export function ShopOrdersView({
             </li>
           ))}
           {hasMore && (
-            <Button variant="outline" onClick={onLoadMore}>
-              Show more
-            </Button>
+            <li className="flex flex-col">
+              <Button variant="outline" onClick={onLoadMore}>
+                Show more
+              </Button>
+            </li>
           )}
         </ul>
       )}
@@ -150,7 +155,7 @@ export function ShopOrderDetailView({ order, onMove }: { order: ShopOrder; onMov
       )}
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
         <Card className="flex flex-col gap-4 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">Customer</h2>
+          <h2 className="text-base font-semibold">Customer</h2>
           <dl className="grid gap-3">
             <KeyValue label="Name">{order.customer.name ?? '—'}</KeyValue>
             {order.customer.phone && (
@@ -176,7 +181,7 @@ export function ShopOrderDetailView({ order, onMove }: { order: ShopOrder; onMov
           <OrderLines items={order.items} subtotal={order.subtotal} deliveryFee={order.deliveryFee} total={order.total} />
         </Card>
         <Card className="flex flex-col gap-4 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">Timeline</h2>
+          <h2 className="text-base font-semibold">Timeline</h2>
           <OrderTimeline timeline={order.timeline} status={order.status} />
         </Card>
       </div>

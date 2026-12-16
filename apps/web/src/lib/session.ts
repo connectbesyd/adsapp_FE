@@ -1,13 +1,50 @@
 'use client';
 
 import { type ApiClient, type SessionState } from '@adsapp/api';
-import { useSyncExternalStore } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useSyncExternalStore } from 'react';
 import { staffApi, userApi } from './api';
+import { cartStore } from './cart';
+import { locationStore } from './location';
+import { clearRecentSearches } from './recent-searches';
 
 const UNKNOWN: SessionState = { status: 'unknown', user: null };
 
 function useClientSession(client: ApiClient): SessionState {
   return useSyncExternalStore(client.session.subscribe, client.session.get, () => UNKNOWN);
+}
+
+/**
+ * Drops every cached query and mutation when a session ends or changes hands:
+ * logout here or in another tab, a refresh the server refused, the staff
+ * logout on a paused login, or another account after a refresh. The next
+ * person on this device then never sees the last one's orders, shop data or
+ * profile, even for the 30 s the cache would call them fresh. When the
+ * customer/owner session ends, the cart (kept on the device) goes too, from
+ * any logout button, with recent searches and a location picked from the
+ * account's saved places. Logging in from guest keeps all of it. Mounted once, inside
+ * the QueryClientProvider.
+ */
+export function useClearCacheOnSessionChange(): void {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const stops = [userApi, staffApi].map((client) => {
+      let last = client.session.get().user?.id ?? null;
+      return client.session.subscribe(() => {
+        const id = client.session.get().user?.id ?? null;
+        if (last !== null && id !== last) {
+          qc.clear();
+          if (client === userApi) {
+            cartStore.clear();
+            clearRecentSearches();
+            locationStore.forgetSavedPlace();
+          }
+        }
+        last = id;
+      });
+    });
+    return () => stops.forEach((stop) => void stop());
+  }, [qc]);
 }
 
 /** Customer or shop owner (OTP / Google login). */

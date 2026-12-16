@@ -23,7 +23,10 @@ export function SaveButton({
   className?: string;
 }) {
   const icon = (size: string) => (
-    <Bookmark className={cn(size, 'transition-transform', saved && 'scale-110 fill-current')} aria-hidden />
+    <Bookmark
+      className={cn(size, 'transition-transform', saved && 'scale-110 fill-current')}
+      aria-hidden
+    />
   );
   if (variant === 'button') {
     return (
@@ -48,8 +51,16 @@ export function SaveButton({
       onClick={onToggle}
       className={cn(
         'inline-flex size-11 shrink-0 items-center justify-center transition-colors',
-        round ? 'bg-canvas hover:bg-canvas-hover rounded-full' : 'rounded-control hover:bg-subtle',
-        saved ? 'text-primary' : 'text-ink',
+        round
+          ? cn(
+              'rounded-full',
+              saved
+                ? 'bg-primary-soft hover:bg-primary-soft-hover'
+                : 'bg-canvas hover:bg-canvas-hover',
+            )
+          : 'rounded-control hover:bg-subtle',
+        // Brand blue when saved (the heart beside it turns pink).
+        saved ? 'text-primary dark:text-primary-ink' : 'text-ink',
         className,
       )}
     >

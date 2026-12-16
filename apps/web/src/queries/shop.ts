@@ -53,6 +53,7 @@ import {
 } from '@adsapp/shared';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
+import { openHtmlInNewTab } from '@/lib/open-html';
 
 /** The dashboard's session (owner or staff) and shop, set by the (dashboard) layout. */
 export interface ShopCtx {
@@ -109,7 +110,8 @@ export function useShopOrders(q: OrderQuery) {
     queryFn: ({ pageParam }) => client.get<ShopOrderPage>('/shop/orders', { query: { status: q.status, from: q.from || undefined, to: q.to || undefined, cursor: pageParam }, schema: shopOrderPageSchema }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     // New orders arrive by push once FCM is set up; until then the board polls.
-    refetchInterval: 15_000,
+    // History isn't polled: it can hold many pages, and each poll refetches all of them.
+    refetchInterval: q.status === 'placed' || q.status === 'active' || q.status === 'in_progress' ? 15_000 : false,
     placeholderData: keepPreviousData,
   });
 }
@@ -128,7 +130,12 @@ export function useNewOrderCount(enabled: boolean) {
 
 export function useShopOrder(id: string) {
   const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['shop-order', shop.id, id], queryFn: () => client.get<ShopOrder>(`/shop/orders/${id}`, { schema: shopOrderSchema }), refetchInterval: 20_000 });
+  return useQuery({
+    queryKey: ['shop-order', shop.id, id],
+    queryFn: () => client.get<ShopOrder>(`/shop/orders/${id}`, { schema: shopOrderSchema }),
+    // Polled while it can still move (the customer may cancel); a finished order stops polling.
+    refetchInterval: (query) => (query.state.data && query.state.data.nextStatuses.length === 0 ? false : 20_000),
+  });
 }
 
 export function useMoveOrder() {
@@ -136,11 +143,14 @@ export function useMoveOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, status, reason }: { id: string; status: string; reason: string | null }) => client.post<ShopOrder>(`/shop/orders/${id}/status`, { status, reason }, { schema: shopOrderSchema }),
-    onSettled: () => {
-      void qc.invalidateQueries({ queryKey: ['shop-orders'] });
-      void qc.invalidateQueries({ queryKey: ['shop-order'] });
-      void qc.invalidateQueries({ queryKey: ['shop-orders-count'] });
-    },
+    // Returned, so mutateAsync waits for the fresh lists: the buttons stay busy
+    // until the new `nextStatuses` arrive and a second tap can't send a stale move.
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ['shop-orders'] }),
+        qc.invalidateQueries({ queryKey: ['shop-order'] }),
+        qc.invalidateQueries({ queryKey: ['shop-orders-count'] }),
+      ]),
   });
 }
 
@@ -159,6 +169,8 @@ export function useRedeem() {
     redeem: async (code: string) => {
       await client.post('/shop/redeem', { code });
       void qc.invalidateQueries({ queryKey: ['redemptions'] });
+      // The offer list shows "N redeemed" per coupon.
+      void qc.invalidateQueries({ queryKey: ['owner-offers'] });
     },
   };
 }
@@ -190,6 +202,18 @@ export function useOwnerOffers() {
     getNextPageParam: (l) => (l.hasMore ? l.page + 1 : undefined),
   });
   return merged(q, (pages) => ({ offers: pages.flatMap((p) => p.offers) }));
+}
+
+/**
+ * One offer for the edit screen (`GET /shop/offers/:id`). The key sits under
+ * 'owner-offers', so every offer action that refreshes the list refreshes it too.
+ */
+export function useOwnerOffer(id: string) {
+  const { client, shop } = useShopCtx();
+  return useQuery({
+    queryKey: ['owner-offers', shop.id, 'one', id],
+    queryFn: () => client.get<OwnerOffer>(`/shop/offers/${encodeURIComponent(id)}`, { schema: ownerOfferSchema }),
+  });
 }
 
 export function useOfferActions() {
@@ -310,7 +334,8 @@ export function useBillingActions() {
   };
   return {
     /** One package per shop; the server decides upgrade (now) or downgrade (at the month end). */
-    checkout: (packageCode: string) => client.post<Checkout>('/shop/billing/subscribe', { package: packageCode }, { schema: checkoutSchema }),
+    checkout: (packageCode: string, queuePacks = 0) =>
+      client.post<Checkout>('/shop/billing/subscribe', { package: packageCode, queuePacks }, { schema: checkoutSchema }),
     /** The server checks the signature and reads the subscription back from Razorpay. */
     verify: async (v: VerifyPaymentInput) => {
       await client.post<BillingOverview>('/shop/billing/verify', v, { schema: billingOverviewSchema });
@@ -320,14 +345,9 @@ export function useBillingActions() {
       await client.post('/shop/billing/cancel', {});
       done();
     },
-    /** GST invoice (HTML, needs the token): opened as a blob in a new tab. */
-    openInvoice: async (paymentId: string) => {
-      const win = window.open('', '_blank');
-      const html = await client.get<string>(`/shop/billing/payments/${paymentId}/invoice`);
-      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-      if (win) win.location.href = url;
-      else window.location.href = url;
-    },
+    /** GST invoice (HTML, needs the token): opened as a script-free blob in a new tab. */
+    openInvoice: (paymentId: string) =>
+      openHtmlInNewTab(() => client.get<string>(`/shop/billing/payments/${encodeURIComponent(paymentId)}/invoice`)),
   };
 }
 

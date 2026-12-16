@@ -1,6 +1,6 @@
 'use client';
 
-import { type PublicItem } from '@adsapp/shared';
+import { type ItemVariant, type PublicItem } from '@adsapp/shared';
 import { Badge, Button, Chip, EmptyState, Img, Select } from '@adsapp/ui';
 import { Package, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -13,6 +13,8 @@ type Sort = 'offers' | 'price-asc' | 'price-desc' | 'discount';
  * by category and price, sort by price or discount. "Add" shows only when
  * the shop delivers (`canOrder`); the server re-checks on checkout. Items
  * come 50 a page; filters and sorting apply to the items loaded so far.
+ * An item with sizes (e.g. 2 kg / 5 kg) shows them as chips; the price and
+ * Add follow the size picked (the first in stock to start with).
  */
 export function ItemsSection({
   items,
@@ -25,7 +27,8 @@ export function ItemsSection({
 }: {
   items: PublicItem[];
   canOrder: boolean;
-  onAdd: (item: PublicItem) => void;
+  /** `variant` is the size picked, for items with sizes. */
+  onAdd: (item: PublicItem, variant: ItemVariant | null) => void;
   onItemTap?: (item: PublicItem) => void;
   /** The server has more than the items loaded so far (50 a page). */
   hasMore?: boolean;
@@ -36,6 +39,12 @@ export function ItemsSection({
   const [offersOnly, setOffersOnly] = useState(false);
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
   const [sort, setSort] = useState<Sort>('offers');
+  /** Size picked per item id. */
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const sizeOf = (item: PublicItem): ItemVariant | null =>
+    item.variants.length === 0
+      ? null
+      : (item.variants.find((v) => v.id === picked[item.id]) ?? item.variants.find((v) => v.inStock) ?? item.variants[0]!);
 
   const categories = useMemo(
     () => [...new Set(items.map((i) => i.category).filter((c): c is string => !!c))],
@@ -97,7 +106,11 @@ export function ItemsSection({
         <p className="py-8 text-center text-muted">No items match. Try another filter.</p>
       ) : (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {shown.map((item) => (
+          {shown.map((item) => {
+            const size = sizeOf(item);
+            const price = size ?? item;
+            const inStock = item.inStock && (size?.inStock ?? true);
+            return (
             <li key={item.id} className="flex gap-3 rounded-card border border-line p-3">
               <button type="button" onClick={() => onItemTap?.(item)} className="shrink-0" aria-label={item.name}>
                 {item.photo ? (
@@ -111,17 +124,35 @@ export function ItemsSection({
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-semibold leading-snug">{item.name}</p>
-                  {item.discountPercent != null && <Badge tone="success">{item.discountPercent}% off</Badge>}
+                  {price.discountPercent != null && <Badge tone="success">{price.discountPercent}% off</Badge>}
                 </div>
                 {item.description && <p className="line-clamp-1 text-sm text-muted">{item.description}</p>}
+                {item.variants.length > 0 && (
+                  <div role="radiogroup" aria-label={`Size of ${item.name}`} className="flex flex-wrap gap-1.5">
+                    {item.variants.map((v) => (
+                      <button
+                        key={v.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={size?.id === v.id}
+                        onClick={() => setPicked((p) => ({ ...p, [item.id]: v.id }))}
+                        className={`min-h-9 rounded-full border px-3 text-sm font-medium ${
+                          size?.id === v.id ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line'
+                        } ${v.inStock ? '' : 'text-muted line-through'}`}
+                      >
+                        {v.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-auto flex items-end justify-between gap-2">
                   <p className="flex items-baseline gap-1.5">
-                    <span className="font-semibold">{rupees(item.offerPrice ?? item.price)}</span>
-                    {item.offerPrice != null && <span className="text-sm text-muted line-through">{rupees(item.price)}</span>}
+                    <span className="font-semibold">{rupees(price.offerPrice ?? price.price)}</span>
+                    {price.offerPrice != null && <span className="text-sm text-muted line-through">{rupees(price.price)}</span>}
                   </p>
                   {canOrder &&
-                    (item.inStock ? (
-                      <Button size="sm" variant="soft" leftIcon={<Plus className="size-4" />} onClick={() => onAdd(item)}>
+                    (inStock ? (
+                      <Button size="sm" variant="soft" leftIcon={<Plus className="size-4" />} onClick={() => onAdd(item, size)}>
                         Add
                       </Button>
                     ) : (
@@ -130,7 +161,8 @@ export function ItemsSection({
                 </div>
               </div>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
       {hasMore && (

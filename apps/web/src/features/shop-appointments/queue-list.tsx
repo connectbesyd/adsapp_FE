@@ -13,8 +13,8 @@ import {
 import { Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, EmptyState, Field, IconButton, Input, Notice, Sheet, Switch, UsageMeter, cn } from '@adsapp/ui';
 import { ArrowDown, ArrowUp, Pencil, Plus, Stethoscope } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { type BaseSyntheticEvent, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FormError } from '@/components/form-error';
 import { applyServerError } from '@/lib/forms';
@@ -118,12 +118,15 @@ export function QueueList({
           {queues.map((q, i) => (
             <li key={q.id} className={cn('rounded-control flex items-center gap-2 border p-2', q.id === selectedId ? 'border-primary bg-primary-soft' : 'border-line')}>
               <button type="button" aria-pressed={q.id === selectedId} onClick={() => onSelect(q.id)} className="flex min-h-11 min-w-0 flex-1 flex-col items-start px-2 text-left">
-                <span className="font-semibold">{q.name}</span>
+                <span className="font-semibold break-words">{q.name}</span>
                 {q.subtitle && <span className="text-muted text-sm">{q.subtitle}</span>}
+                {/* Under the name, so a long name and the buttons still fit on a phone. */}
+                <span className="mt-1">
+                  <QueueBadge q={q} />
+                </span>
               </button>
-              <QueueBadge q={q} />
               {isOwner && (
-                <>
+                <div className="flex shrink-0 items-center">
                   {queues.length > 1 && (
                     <>
                       <IconButton label={`Move ${q.name} up`} tone="plain" size="sm" disabled={i === 0 || moving} onClick={() => void move(i, -1)}>
@@ -137,7 +140,7 @@ export function QueueList({
                   <IconButton label={`Edit ${q.name}`} tone="plain" size="sm" onClick={() => setEditing(q)}>
                     <Pencil className="size-4" />
                   </IconButton>
-                </>
+                </div>
               )}
             </li>
           ))}
@@ -185,11 +188,16 @@ function QueueSheet({
   });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const { register, handleSubmit, formState, setError, watch, setValue } = form;
-  const active = watch('active');
-  const staffIds = watch('staffIds');
+  const { register, handleSubmit, formState, setError, setValue, control } = form;
+  const [active, staffIds] = useWatch({ control, name: ['active', 'staffIds'] });
 
-  const submit = handleSubmit(async (v) => {
+  // `active` and `staffIds` aren't registered inputs, so a server error put on them
+  // would block handleSubmit until cleared: clear every old error first.
+  const submit = (e?: BaseSyntheticEvent) => {
+    form.clearErrors();
+    return validSubmit(e);
+  };
+  const validSubmit = handleSubmit(async (v) => {
     const name = v.name.trim();
     const subtitle = v.subtitle.trim();
     if (name.length < 2) {

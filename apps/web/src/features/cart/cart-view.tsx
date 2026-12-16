@@ -1,7 +1,7 @@
 'use client';
 
-import { type PublicDelivery, type SavedLocation, phoneSchema } from '@adsapp/shared';
-import { Button, Card, EmptyState, Field, IconButton, Img, Notice, PrefixInput, Textarea } from '@adsapp/ui';
+import { type PublicDelivery, type SavedLocation } from '@adsapp/shared';
+import { Button, Card, EmptyState, Field, IconButton, Img, Notice, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { Home, Minus, Package, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import Link from 'next/link';
@@ -10,9 +10,9 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
-import { type Cart, cartStore, cartSubtotal } from '@/lib/cart';
+import { type Cart, cartStore, cartSubtotal, lineKey } from '@/lib/cart';
 import { applyServerError } from '@/lib/forms';
-import { rupees } from '@/lib/format';
+import { phone as formatPhone, rupees } from '@/lib/format';
 
 export interface Totals {
   subtotal: number;
@@ -23,7 +23,6 @@ export interface Totals {
 export interface CheckoutValues {
   addressId: string;
   note: string;
-  contactPhone: string;
 }
 
 /** Fee estimate from the shop's public delivery settings; the server's total wins. */
@@ -37,23 +36,28 @@ export function estimateTotals(cart: Cart | null, delivery: PublicDelivery | nul
 const checkoutForm = z.object({
   addressId: z.string().min(1, 'Choose where to deliver'),
   note: z.string().max(300),
-  contactPhone: z.string(),
 });
 
 /** Cart and checkout (U-16): one shop, home delivery, cash on delivery. */
 export function CartView({
   cart,
   delivery,
+  deliveryLoading = false,
   addresses,
-  askPhone,
+  phone,
   serverTotals,
   onPlaceOrder,
 }: {
   cart: Cart | null;
   delivery: PublicDelivery | null;
+  /** The shop's delivery settings are still loading: don't say it isn't taking orders yet. */
+  deliveryLoading?: boolean;
   addresses: SavedLocation[];
-  /** The account has no phone, or the server answered PHONE_REQUIRED. */
-  askPhone: boolean;
+  /**
+   * The account's verified mobile number, which the shop calls; null until
+   * verified (placing the order asks for it first, PHONE_NOT_VERIFIED).
+   */
+  phone: string | null;
   /** New totals from PRICE_CHANGED: shown and agreed to before ordering again. */
   serverTotals: Totals | null;
   onPlaceOrder: (values: CheckoutValues, expectedTotal: number) => Promise<void>;
@@ -63,10 +67,9 @@ export function CartView({
     defaultValues: {
       addressId: addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id ?? '',
       note: '',
-      contactPhone: '',
     },
   });
-  const { control, register, handleSubmit, formState, setError } = form;
+  const { control, register, handleSubmit, formState } = form;
   // Saved locations usually arrive after the first render: pick the default
   // then, unless the customer already chose one (test report T-2).
   const preferred = addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id ?? '';
@@ -78,14 +81,6 @@ export function CartView({
   const totals = serverTotals ?? estimate;
 
   const submit = handleSubmit(async (v) => {
-    if (askPhone) {
-      const r = phoneSchema.safeParse(v.contactPhone);
-      if (!r.success) {
-        setError('contactPhone', { message: r.error.issues[0]?.message ?? 'Enter your phone number' });
-        return;
-      }
-      v = { ...v, contactPhone: r.data };
-    }
     try {
       await onPlaceOrder(v, totals.total);
     } catch (e) {
@@ -115,7 +110,7 @@ export function CartView({
     <form onSubmit={submit} noValidate className="flex flex-col gap-4 sm:gap-6">
       <PageHeader title="Cart" subtitle={<>From <Link href={`/s/${cart.shopSlug}`} className="font-semibold text-primary-ink hover:underline">{cart.shopName}</Link></>} />
 
-      {!delivery && (
+      {!delivery && !deliveryLoading && (
         <Notice tone="warning" title="This shop isn't taking orders right now">
           You can keep the cart and try again later.
         </Notice>
@@ -123,7 +118,7 @@ export function CartView({
 
       <Card className="flex flex-col divide-y divide-line px-4 sm:px-[18px]">
         {cart.lines.map((l) => (
-          <div key={l.itemId} className="flex items-center gap-3 py-3">
+          <div key={lineKey(l)} className="flex items-center gap-3 py-3">
             {l.photoUrl ? (
               <Img src={l.photoUrl} alt="" className="size-14 rounded-[8px] object-cover" />
             ) : (
@@ -132,17 +127,21 @@ export function CartView({
               </span>
             )}
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 break-words font-semibold">{l.name}</p>
+              <p className="line-clamp-2 break-words font-semibold">
+                {l.name}
+                {l.variantLabel && <span className="font-normal text-muted"> · {l.variantLabel}</span>}
+              </p>
               <p className="text-sm text-muted">{rupees(l.price)} each</p>
             </div>
             <div className="flex items-center gap-1" role="group" aria-label={`Quantity of ${l.name}`}>
-              <IconButton label="One less" size="sm" onClick={() => cartStore.setQuantity(l.itemId, l.quantity - 1)}>
+              {/* At 1 the button shows a bin and removes the line: say so. */}
+              <IconButton label={l.quantity === 1 ? `Remove ${l.name}` : 'One less'} size="sm" onClick={() => cartStore.setQuantity(lineKey(l), l.quantity - 1)}>
                 {l.quantity === 1 ? <Trash2 className="size-4" /> : <Minus className="size-4" />}
               </IconButton>
               <span className="w-7 text-center font-semibold" aria-live="polite">
                 {l.quantity}
               </span>
-              <IconButton label="One more" size="sm" disabled={l.quantity >= 20} onClick={() => cartStore.setQuantity(l.itemId, l.quantity + 1)}>
+              <IconButton label="One more" size="sm" disabled={l.quantity >= 20} onClick={() => cartStore.setQuantity(lineKey(l), l.quantity + 1)}>
                 <Plus className="size-4" />
               </IconButton>
             </div>
@@ -151,7 +150,7 @@ export function CartView({
       </Card>
 
       <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
-        <h2 className="text-lg font-semibold">Deliver to</h2>
+        <h2 className="text-base font-semibold">Deliver to</h2>
         {addresses.length === 0 ? (
           <Notice tone="info" action={<Link href="/profile/locations?add=1" className="font-semibold underline">Add address</Link>}>
             Save your address first. Delivery goes to a saved location.
@@ -184,10 +183,12 @@ export function CartView({
         <Field label="Note to the shop (optional)" error={formState.errors.note?.message}>
           {(p) => <Textarea {...p} rows={2} maxLength={300} placeholder="Ring the bell twice" {...register('note')} />}
         </Field>
-        {askPhone && (
-          <Field label="Phone number for the shop" hint="Your account has no phone. The shop calls this number about the order." error={formState.errors.contactPhone?.message}>
-            {(p) => <PrefixInput {...p} prefix="+91" type="tel" inputMode="tel" autoComplete="tel-national" {...register('contactPhone')} />}
-          </Field>
+        {phone ? (
+          <p className="text-sm text-muted">The shop calls you on {formatPhone(phone)} about the delivery.</p>
+        ) : (
+          <Notice tone="info">
+            Before your first order we verify your mobile number with a WhatsApp code, so the shop can call you.
+          </Notice>
         )}
       </Card>
 
@@ -197,7 +198,7 @@ export function CartView({
             The shop updated some prices. Check the new total and place the order again.
           </Notice>
         )}
-        <dl className="flex flex-col gap-1.5 text-[15px]">
+        <dl className="flex flex-col gap-1.5 text-sm">
           <div className="flex justify-between">
             <dt className="text-muted">Items</dt>
             <dd>{rupees(totals.subtotal)}</dd>
@@ -206,7 +207,7 @@ export function CartView({
             <dt className="text-muted">Delivery</dt>
             <dd>{totals.deliveryFee ? rupees(totals.deliveryFee) : 'Free'}</dd>
           </div>
-          <div className="flex justify-between border-t border-line pt-2 text-lg font-semibold">
+          <div className="flex justify-between border-t border-line pt-2 text-base font-semibold">
             <dt>Total</dt>
             <dd>{rupees(totals.total)}</dd>
           </div>

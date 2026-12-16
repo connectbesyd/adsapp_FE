@@ -57,11 +57,40 @@ export interface ApiClientConfig {
   kind: SessionKind;
   /** Validate responses against their schemas and warn on mismatch. */
   contractChecks?: boolean;
+  /**
+   * Development only: replace a URL prefix in every response, e.g. the local
+   * S3 (`http://localhost:9000/adsapp-media/`) with the app's own proxied path
+   * (`/adsapp-media/`), so photos and uploads also work through a tunnel or
+   * from a phone.
+   */
+  rewriteUrl?: { from: string; to: string } | null;
+  /**
+   * Extra headers on every request. Server-side only (the web app's SSR key);
+   * never put a secret here in a client that runs in the browser.
+   */
+  headers?: Record<string, string>;
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 
+/**
+ * A request path must stay on the API: no other host (`https://…`, `//…`),
+ * no backslashes (URL parsers read them as `/`) and no `.`/`..` segments,
+ * plain or %-encoded. Paths are built from ids in the page URL
+ * (`/shop/orders/${id}`), so a crafted link could otherwise point a request,
+ * with the user's token, at a different endpoint (client-side path traversal).
+ */
+function isSafePath(path: string): boolean {
+  if (/^[a-z][a-z\d+.-]*:/i.test(path) || path.startsWith('//') || path.includes('\\')) return false;
+  if (/[\u0000-\u001f\u007f]/.test(path)) return false;
+  const pathname = path.split(/[?#]/, 1)[0] ?? '';
+  return pathname.split('/').every((s) => !/^(\.|%2e){1,2}$/i.test(s));
+}
+
 export function buildUrl(baseUrl: string, path: string, query?: Query): string {
+  if (!isSafePath(path)) {
+    throw new ApiError(400, { code: 'BAD_REQUEST', message: "That link isn't valid." });
+  }
   const url = new URL(path.replace(/^\//, ''), baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value === undefined || value === null || value === '') continue;
@@ -96,17 +125,30 @@ export function createApiClient(config: ApiClientConfig) {
     emit({ status: 'anonymous', user: null });
   }
 
+  // Logging out in one tab logs out the others: the access token lives in
+  // each tab's memory, so without this they would keep working with it until
+  // it expires. The hint key is removed by clearSession in the other tab.
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', (e) => {
+      if (e.key !== null && e.key !== HINT_KEY(kind)) return;
+      if (state.status !== 'authenticated' || storage?.getItem(HINT_KEY(kind))) return;
+      accessToken = null;
+      emit({ status: 'anonymous', user: null });
+    });
+  }
+
   /** Update the cached user after a profile change. */
   function updateUser(patch: Partial<AuthUser>) {
     if (state.user) emit({ ...state, user: { ...state.user, ...patch } });
   }
 
   async function rawFetch(method: string, path: string, opts: RequestOptions<unknown>) {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = { ...config.headers, Accept: 'application/json' };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     if (opts.auth !== false && accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const url = buildUrl(baseUrl, path, opts.query);
     try {
-      return await fetch(buildUrl(baseUrl, path, opts.query), {
+      return await fetch(url, {
         method,
         headers,
         body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
@@ -125,8 +167,9 @@ export function createApiClient(config: ApiClientConfig) {
 
   async function readBody(res: Response): Promise<unknown> {
     if (res.status === 204) return undefined;
-    const text = await res.text();
-    if (!text) return undefined;
+    const raw = await res.text();
+    if (!raw) return undefined;
+    const text = config.rewriteUrl ? raw.replaceAll(config.rewriteUrl.from, config.rewriteUrl.to) : raw;
     try {
       return JSON.parse(text) as unknown;
     } catch {
@@ -140,6 +183,9 @@ export function createApiClient(config: ApiClientConfig) {
       try {
         const res = await rawFetch('POST', REFRESH_PATHS[kind].refresh, { auth: false });
         const body = await readBody(res);
+        // A server hiccup (5xx, rate limit) says nothing about the cookie:
+        // keep the session (and the other tabs' sessions) and fail this call.
+        if (res.status >= 500 || res.status === 429) return false;
         if (!res.ok) {
           clearSession();
           return false;
@@ -157,11 +203,15 @@ export function createApiClient(config: ApiClientConfig) {
   }
 
   async function request<T>(method: string, path: string, opts: RequestOptions<T> = {}): Promise<T> {
+    const sentToken = accessToken;
     let res = await rawFetch(method, path, opts);
     let body = await readBody(res);
 
     if (!res.ok && (body as { code?: string } | undefined)?.code === 'TOKEN_EXPIRED') {
-      if (await refresh()) {
+      // Another request already got a new token while this one was out: use
+      // it instead of rotating the refresh cookie a second time.
+      const fresh = accessToken !== null && accessToken !== sentToken;
+      if (fresh || (await refresh())) {
         res = await rawFetch(method, path, opts);
         body = await readBody(res);
       }

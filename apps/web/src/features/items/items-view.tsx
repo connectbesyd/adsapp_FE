@@ -1,18 +1,16 @@
 'use client';
 
 import { errorMessage, isApiError } from '@adsapp/api';
-import { type ImportItemsInput, type Item, itemInputSchema, type ItemInput } from '@adsapp/shared';
-import { Badge, Button, Card, Checkbox, EmptyState, Field, Img, Input, Notice, PrefixInput, Sheet, Textarea } from '@adsapp/ui';
+import { type ImportItemsInput, type Item, type ItemInput } from '@adsapp/shared';
+import { Badge, Button, Card, EmptyState, Img, Notice, Sheet } from '@adsapp/ui';
 import { Download, Package, Pencil, Plus, Upload } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { FormError } from '@/components/form-error';
-import { ImageField, type UploadedImage } from '@/components/image-field';
+import { useRef, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
-import { applyServerError } from '@/lib/forms';
 import { plural, rupees } from '@/lib/format';
+import { LEAVE_MESSAGE } from '@/lib/use-unsaved-changes';
 import { CSV_HEADER, parseItemsCsv } from './csv';
+import { ItemForm } from './item-form';
 
 /**
  * Store items (S-06, S-07): only for shops that take orders. When
@@ -41,6 +39,13 @@ export function ItemsView({
 }) {
   const [editing, setEditing] = useState<Item | 'new' | null>(null);
   const [importing, setImporting] = useState(false);
+  // The item sheet asks before closing (X, Esc, outside tap) over unsaved edits.
+  const itemDirty = useRef(false);
+  const closeItem = () => {
+    if (itemDirty.current && !window.confirm(LEAVE_MESSAGE)) return;
+    itemDirty.current = false;
+    setEditing(null);
+  };
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
@@ -92,7 +97,8 @@ export function ItemsView({
                   {!i.inStock && <Badge tone="warning">Out of stock</Badge>}
                 </p>
                 <p className="text-sm text-muted">
-                  {i.category ?? 'No category'} · {i.offerPrice != null ? <><strong className="text-ink">{rupees(i.offerPrice)}</strong> <s>{rupees(i.price)}</s></> : rupees(i.price)}
+                  {i.category ?? 'No category'} · {i.variants.length > 0 && <>{plural(i.variants.length, 'size')} from </>}
+                  {i.offerPrice != null ? <><strong className="text-ink">{rupees(i.offerPrice)}</strong> <s>{rupees(i.price)}</s></> : rupees(i.price)}
                 </p>
               </div>
               {itemsEnabled && (
@@ -109,13 +115,17 @@ export function ItemsView({
           Load more items
         </Button>
       )}
-      <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add item' : 'Edit item'}>
+      <Sheet open={editing !== null} onClose={closeItem} title={editing === 'new' ? 'Add item' : 'Edit item'}>
         {editing && (
           <ItemForm
             item={editing === 'new' ? null : editing}
             upload={upload}
+            onDirtyChange={(d) => {
+              itemDirty.current = d;
+            }}
             onSubmit={async (v) => {
               await onSave(v, editing === 'new' ? null : editing.id);
+              itemDirty.current = false;
               setEditing(null);
             }}
           />
@@ -125,80 +135,6 @@ export function ItemsView({
         <ImportForm onImport={onImport} onDone={() => setImporting(false)} />
       </Sheet>
     </div>
-  );
-}
-
-interface ItemFormValues {
-  name: string;
-  description: string;
-  category: string;
-  price: string;
-  offerPrice: string;
-  inStock: boolean;
-  isHidden: boolean;
-}
-
-function ItemForm({ item, upload, onSubmit }: { item: Item | null; upload: (f: File, p: (n: number) => void) => Promise<string>; onSubmit: (v: ItemInput) => Promise<void> }) {
-  const [photo, setPhoto] = useState<UploadedImage | null>(item?.photo ?? null);
-  const form = useForm<ItemFormValues>({
-    defaultValues: {
-      name: item?.name ?? '',
-      description: item?.description ?? '',
-      category: item?.category ?? '',
-      price: item ? String(item.price / 100) : '',
-      offerPrice: item?.offerPrice != null ? String(item.offerPrice / 100) : '',
-      inStock: item?.inStock ?? true,
-      isHidden: item?.isHidden ?? false,
-    },
-  });
-  const { register, handleSubmit, formState, setError } = form;
-  const paise = (s: string) => (s.trim() === '' ? null : Math.round(Number(s) * 100));
-
-  return (
-    <form
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={handleSubmit(async (v) => {
-        const body: ItemInput = { name: v.name, description: v.description || null, category: v.category || null, price: paise(v.price) ?? 0, offerPrice: paise(v.offerPrice), inStock: v.inStock, isHidden: v.isHidden, photo: photo?.key ?? null };
-        const r = itemInputSchema.safeParse(body);
-        if (!r.success) {
-          for (const i of r.error.issues) setError((String(i.path[0]) in v ? String(i.path[0]) : 'root.server') as keyof ItemFormValues, { message: i.path[0] === 'price' ? 'Enter a price' : i.message });
-          return;
-        }
-        try {
-          await onSubmit(body);
-        } catch (e) {
-          applyServerError(form, e);
-        }
-      })}
-    >
-      <ImageField label="Photo (optional)" value={photo} onChange={setPhoto} upload={upload} className="max-w-40" />
-      <Field label="Name" required error={formState.errors.name?.message}>
-        {(p) => <Input {...p} maxLength={100} {...register('name')} />}
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Price" required error={formState.errors.price?.message}>
-          {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} step="0.01" {...register('price')} />}
-        </Field>
-        <Field label="Offer price" hint="Lists it first" error={formState.errors.offerPrice?.message}>
-          {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} step="0.01" {...register('offerPrice')} />}
-        </Field>
-      </div>
-      <Field label="Category (optional)" hint="Your own grouping, e.g. Sarees" error={formState.errors.category?.message}>
-        {(p) => <Input {...p} maxLength={50} {...register('category')} />}
-      </Field>
-      <Field label="Description (optional)" error={formState.errors.description?.message}>
-        {(p) => <Textarea {...p} rows={2} maxLength={500} {...register('description')} />}
-      </Field>
-      <div className="flex flex-wrap gap-x-6">
-        <Checkbox label="In stock" {...register('inStock')} />
-        <Checkbox label="Hide from customers" {...register('isHidden')} />
-      </div>
-      <FormError errors={formState.errors} />
-      <Button type="submit" size="lg" loading={formState.isSubmitting}>
-        Save item
-      </Button>
-    </form>
   );
 }
 
@@ -225,12 +161,20 @@ function ImportForm({ onImport, onDone }: { onImport: (v: ImportItemsInput) => P
     } catch (e) {
       if (isApiError(e, 'VALIDATION_FAILED')) {
         const map = new Map<number, string>();
+        const other: string[] = [];
         for (const i of e.issues) {
           const m = /^items\.(\d+)\.?(.*)$/.exec(i.path);
-          if (m) map.set(Number(m[1]), `${m[2] || 'row'}: ${i.message}`);
+          // A row can have several problems: keep them all.
+          if (m) map.set(Number(m[1]), [map.get(Number(m[1])), `${m[2] || 'row'}: ${i.message}`].filter(Boolean).join(' · '));
+          else other.push(i.message);
         }
         setRowErrors(map);
-        setError(`${map.size} row${map.size === 1 ? ' has' : 's have'} problems. Nothing was added — fix them and import again.`);
+        // Issues not tied to a row (e.g. too many rows) are shown as they are.
+        setError(
+          map.size > 0
+            ? `${map.size} row${map.size === 1 ? ' has' : 's have'} problems. Nothing was added — fix them and import again.`
+            : other.join(' · ') || errorMessage(e),
+        );
       } else setError(errorMessage(e));
     } finally {
       setBusy(false);
@@ -240,7 +184,7 @@ function ImportForm({ onImport, onDone }: { onImport: (v: ImportItemsInput) => P
   if (added !== null) {
     return (
       <div className="flex flex-col items-center gap-3 py-6 text-center">
-        <p className="text-lg font-semibold">{plural(added, 'item')} added</p>
+        <p className="text-base font-semibold">{plural(added, 'item')} added</p>
         <Button onClick={onDone}>Done</Button>
       </div>
     );
@@ -248,7 +192,7 @@ function ImportForm({ onImport, onDone }: { onImport: (v: ImportItemsInput) => P
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[15px] text-muted">
+      <p className="text-sm text-muted">
         One item per row. Columns: <code className="rounded bg-canvas px-1.5 py-0.5 text-sm">{CSV_HEADER}</code>. Prices in rupees. All rows are added, or none.
       </p>
       <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(`${CSV_HEADER}\nCotton kurti,699,499,Kurtis,Size S to XL,yes\n`)}`} download="adsapp-items.csv" className="inline-flex items-center gap-2 self-start text-sm font-semibold text-primary-ink hover:underline">

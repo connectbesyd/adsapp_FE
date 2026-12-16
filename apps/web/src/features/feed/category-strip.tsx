@@ -1,16 +1,63 @@
 'use client';
 
 import { type Category } from '@adsapp/shared';
-import { Card, cn, IconButton } from '@adsapp/ui';
+import { cn, IconButton } from '@adsapp/ui';
 import { ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { CategoryIcon } from '@/components/category-icon';
 
 /**
- * Round category icons from the prototype. With one selected, an "All" item
- * comes first to clear it (tapping the selected one again still works). On
- * laptops, arrows scroll the row: mouse users can't swipe it (UX P2-3).
+ * Round category pictures in a row, like a food app's category tabs (16 Dec 2026, owner's
+ * screenshot): "All" always first, a one-line name under each picture, and the selected one
+ * marked by a bold name and a Hot Pink bar under it, sitting on a thin line along the row's
+ * bottom. Tapping the selected one again goes back to All. On laptops, arrows scroll the row:
+ * mouse users can't swipe it (UX P2-3).
  */
+const ITEM = 'relative flex w-[76px] shrink-0 flex-col items-center gap-2 px-0.5 pt-1 pb-3 sm:w-[84px]';
+const CIRCLE = 'size-16 sm:size-[72px]';
+
+/** The strip's shape while categories load: same circles and label line, so nothing moves. */
+export function CategoryStripSkeleton() {
+  return (
+    <div className="border-line -mx-1 flex gap-1 overflow-hidden border-b px-1" aria-hidden>
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} className={ITEM}>
+          <span className={cn('bg-skeleton animate-pulse rounded-full', CIRCLE)} />
+          <span className="flex h-4 w-full items-center justify-center">
+            <span className="bg-skeleton h-2.5 w-3/5 animate-pulse rounded" />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** One tab: picture, name, and the pink bar when selected. */
+function Tab({ active, label, onClick, picture }: { active: boolean; label: string; onClick: () => void; picture: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={active} onClick={onClick} className={cn(ITEM, 'group')}>
+      <span className="transition-transform duration-150 group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none">
+        {picture}
+      </span>
+      <span
+        className={cn(
+          'w-full truncate text-center text-[13px] leading-4',
+          active ? 'text-ink font-bold' : 'text-muted font-medium group-hover:text-ink',
+        )}
+      >
+        {label}
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          'bg-accent absolute inset-x-3 bottom-0 h-[3px] rounded-t-full transition-opacity duration-150',
+          active ? 'opacity-100' : 'opacity-0',
+        )}
+      />
+    </button>
+  );
+}
+
 export function CategoryStrip({
   categories,
   selected,
@@ -26,7 +73,10 @@ export function CategoryStrip({
   function measure() {
     const el = row.current;
     if (!el) return;
-    setEdges({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
+    setEdges({
+      start: el.scrollLeft <= 4,
+      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4,
+    });
   }
   useEffect(() => {
     measure();
@@ -41,62 +91,60 @@ export function CategoryStrip({
 
   if (categories.length === 0) return null;
   return (
-    <Card className="relative px-2 py-4 sm:px-3">
+    <div className="relative">
       <div
         ref={row}
         onScroll={measure}
-        className={cn('scrollbar-none flex gap-1 overflow-x-auto px-1', !edges.end && 'scroll-fade')}
+        className={cn(
+          'border-line -mx-1 flex scrollbar-none gap-1 overflow-x-auto border-b px-1',
+          !edges.end && 'scroll-fade',
+        )}
         role="group"
         aria-label="Categories"
       >
-        {selected && (
-          <button
-            type="button"
-            onClick={() => onSelect(null)}
-            className="flex w-[92px] shrink-0 flex-col items-center gap-2 rounded-control px-1 py-1.5 hover:bg-subtle"
-          >
-            <span className="flex size-[72px] items-center justify-center rounded-full bg-canvas sm:size-[80px]">
-              <LayoutGrid className="size-8 text-muted" aria-hidden />
+        <Tab
+          active={!selected}
+          label="All"
+          onClick={() => onSelect(null)}
+          picture={
+            <span className={cn('bg-canvas flex items-center justify-center rounded-full', CIRCLE)}>
+              <LayoutGrid className="text-ink size-7" aria-hidden />
             </span>
-            <span className="text-center text-[13px] leading-tight text-ink">All</span>
-          </button>
-        )}
+          }
+        />
         {categories.map((c) => {
           const active = c.slug === selected;
           return (
-            <button
+            <Tab
               key={c.id}
-              type="button"
-              aria-pressed={active}
+              active={active}
+              label={c.name}
               onClick={() => onSelect(active ? null : c.slug)}
-              className="flex w-[92px] shrink-0 flex-col items-center gap-2 rounded-control px-1 py-1.5 hover:bg-subtle"
-            >
-              <CategoryIcon
-                icon={c.icon}
-                slug={c.slug}
-                className={cn(
-                  'size-[72px] ring-offset-2 transition-shadow sm:size-[80px]',
-                  active && 'ring-2 ring-primary',
-                )}
-                iconClassName="size-8"
-              />
-              <span className={cn('line-clamp-2 text-center text-[13px] leading-tight', active ? 'font-semibold text-primary-ink' : 'text-ink')}>
-                {c.name}
-              </span>
-            </button>
+              picture={<CategoryIcon icon={c.icon} slug={c.slug} className={CIRCLE} iconClassName="size-7" />}
+            />
           );
         })}
       </div>
       {!edges.start && (
-        <IconButton label="Previous categories" size="sm" onClick={() => scroll(-1)} className="absolute top-1/2 left-1 hidden -translate-y-1/2 shadow-pop md:flex">
+        <IconButton
+          label="Previous categories"
+          size="sm"
+          onClick={() => scroll(-1)}
+          className="shadow-pop absolute top-[40px] left-0 hidden -translate-y-1/2 md:flex"
+        >
           <ChevronLeft className="size-5" />
         </IconButton>
       )}
       {!edges.end && (
-        <IconButton label="More categories" size="sm" onClick={() => scroll(1)} className="absolute top-1/2 right-1 hidden -translate-y-1/2 shadow-pop md:flex">
+        <IconButton
+          label="More categories"
+          size="sm"
+          onClick={() => scroll(1)}
+          className="shadow-pop absolute top-[40px] right-0 hidden -translate-y-1/2 md:flex"
+        >
           <ChevronRight className="size-5" />
         </IconButton>
       )}
-    </Card>
+    </div>
   );
 }

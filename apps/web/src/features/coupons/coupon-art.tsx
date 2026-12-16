@@ -45,8 +45,8 @@ const GOLD_TEXT: CSSProperties = {
   color: 'transparent',
 };
 const NEON_TEXT: CSSProperties = {
-  color: '#ff5bd4',
-  textShadow: '0 0 6px rgba(255,91,212,0.85), 0 0 18px rgba(255,91,212,0.45)',
+  color: '#ff00b3',
+  textShadow: '0 0 6px rgba(255,0,179,0.85), 0 0 18px rgba(255,0,179,0.45)',
 };
 const BARCODE: CSSProperties = {
   backgroundImage:
@@ -58,7 +58,7 @@ export const COUPON_TEMPLATES: Record<CouponDesign, Template> = {
     name: 'Classic',
     tag: 'Coupon',
     icon: TicketPercent,
-    root: 'bg-gradient-to-br from-[#3862fd] to-[#7b3bf5] text-white',
+    root: 'bg-primary text-white',
     discount: 'text-white',
     text: 'text-white',
     perforation: 'border-white/50',
@@ -161,7 +161,7 @@ export function CouponArt({
       >
         <Icon className={cn('size-5 opacity-90', t.text)} />
         <span
-          className={cn('line-clamp-3 text-[15px] leading-tight font-extrabold', t.discount)}
+          className={cn('line-clamp-3 text-sm leading-tight font-extrabold', t.discount)}
           style={t.discountStyle}
         >
           {discountLabel}
@@ -214,7 +214,7 @@ export function CouponArt({
         </p>
         {(title || shopName) && (
           <div className={cn('min-w-0', t.text)}>
-            {title && <p className="line-clamp-2 text-[15px] leading-snug font-medium">{title}</p>}
+            {title && <p className="line-clamp-2 text-sm leading-snug font-medium">{title}</p>}
             {shopName && <p className="truncate text-sm opacity-85">{shopName}</p>}
           </div>
         )}

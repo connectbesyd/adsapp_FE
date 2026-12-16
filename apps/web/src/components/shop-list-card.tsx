@@ -33,11 +33,11 @@ export function ShopListCard({ shop, distanceM }: { shop: ShopCard; distanceM?: 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <Link
           href={`/s/${shop.slug}`}
-          className="line-clamp-2 break-words text-[17px] font-semibold after:absolute after:inset-0 after:rounded-[inherit]"
+          className="line-clamp-2 break-words text-base font-semibold after:absolute after:inset-0 after:rounded-[inherit]"
         >
           {shop.name}
         </Link>
-        <p className="text-muted flex flex-wrap items-center gap-x-2 text-sm">
+        <p className="text-muted flex flex-wrap items-center gap-x-2 text-xs">
           <span>{shop.category?.name ?? 'Shop'}</span>
           <span className="inline-flex items-center gap-1">
             <MapPin className="size-3.5" aria-hidden />
@@ -47,7 +47,7 @@ export function ShopListCard({ shop, distanceM }: { shop: ShopCard; distanceM?: 
             {shop.isOpenNow ? 'Open now' : 'Closed'}
           </span>
         </p>
-        {shop.addressLine && <p className="text-muted line-clamp-2 break-words text-sm">{shop.addressLine}</p>}
+        {shop.addressLine && <p className="text-muted line-clamp-2 break-words text-xs">{shop.addressLine}</p>}
         <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
           {shop.liveOffers > 0 && <Badge tone="primary">{plural(shop.liveOffers, 'offer')}</Badge>}
           {shop.liveCoupons > 0 && (

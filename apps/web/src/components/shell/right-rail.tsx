@@ -1,6 +1,6 @@
 'use client';
 
-import { type ShopCard } from '@adsapp/shared';
+import { type ShopCard, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Card, IconButton } from '@adsapp/ui';
 import { Plus, UserCheck } from 'lucide-react';
 import Link from 'next/link';
@@ -8,7 +8,7 @@ import { distance } from '@/lib/format';
 
 /**
  * Right column on laptops (prototype "Find What You Love"): nearby shops to
- * follow. "Events near you" joins it once the events API exists (PRD §7).
+ * follow. "Events near you" sits under it (events-rail.tsx).
  */
 export function RightRail({
   shops,
@@ -23,36 +23,41 @@ export function RightRail({
   if (shops.length === 0) return null;
   return (
     <Card className="p-[18px]">
-      <h2 className="mb-3 text-lg font-semibold">Find what you love</h2>
+      <h2 className="mb-3 text-base font-semibold">Find what you love</h2>
       <ul className="flex flex-col">
-          {shops.slice(0, 5).map((shop) => {
-            const isFollowing = following.has(shop.id);
-            return (
-              <li key={shop.id} className="flex items-center gap-3 py-2.5">
-                <Link href={`/s/${shop.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
-                  <Avatar src={shop.logo?.sizes.sm} name={shop.name} size="md" />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="line-clamp-2 break-words font-semibold">{shop.name}</span>
-                    <span className="truncate text-sm text-muted">
-                      {shop.category?.name ?? 'Shop'} · {distance(shop.distanceM)}
-                    </span>
+        {shops.slice(0, 5).map((shop) => {
+          const isFollowing = following.has(shop.id);
+          return (
+            <li key={shop.id} className="flex items-center gap-3 py-2.5">
+              <Link href={`/s/${shop.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
+                <Avatar
+                  src={shop.logo?.sizes.sm}
+                  srcSet={imageSrcSet(shop.logo)}
+                  name={shop.name}
+                  size="md"
+                />
+                <span className="flex min-w-0 flex-col">
+                  <span className="line-clamp-2 font-semibold break-words">{shop.name}</span>
+                  <span className="text-muted truncate text-xs">
+                    {shop.category?.name ?? 'Shop'} · {distance(shop.distanceM)}
                   </span>
-                </Link>
-                <IconButton
-                  label={isFollowing ? `Following ${shop.name}` : `Follow ${shop.name}`}
-                  tone={isFollowing ? 'accent' : 'soft'}
-                  aria-pressed={isFollowing}
-                  onClick={() => onFollow(shop)}
-                >
-                  {isFollowing ? <UserCheck className="size-5" /> : <Plus className="size-5" />}
-                </IconButton>
-              </li>
-            );
-          })}
-        </ul>
+                </span>
+              </Link>
+              <IconButton
+                label={isFollowing ? `Following ${shop.name}` : `Follow ${shop.name}`}
+                tone={isFollowing ? 'accent' : 'soft'}
+                aria-pressed={isFollowing}
+                onClick={() => onFollow(shop)}
+              >
+                {isFollowing ? <UserCheck className="size-5" /> : <Plus className="size-5" />}
+              </IconButton>
+            </li>
+          );
+        })}
+      </ul>
       <Link
         href="/shops"
-        className="mt-2 flex min-h-11 items-center justify-center rounded-control text-sm font-semibold text-primary-ink hover:bg-subtle"
+        className="rounded-control text-primary-ink hover:bg-subtle mt-2 flex min-h-11 items-center justify-center text-sm font-semibold"
       >
         See all shops nearby
       </Link>

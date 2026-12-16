@@ -48,6 +48,7 @@ export function PlaceSearch({
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Edappally, 682024…"
+              maxLength={60}
               autoComplete="off"
               enterKeyHint="search"
               className="pl-11"
@@ -59,10 +60,10 @@ export function PlaceSearch({
       {places.isFetching && items.length === 0 ? (
         <Spinner className="py-2" />
       ) : places.isError ? (
-        <p className="text-danger text-sm">Places couldn't load. Check your connection.</p>
+        <p role="alert" className="text-danger text-sm">Places couldn't load. Check your connection.</p>
       ) : searching ? (
         items.length === 0 ? (
-          <p className="text-muted text-sm">No place with live shops matches “{debounced.trim()}”.</p>
+          <p role="status" className="text-muted text-sm">No place with live shops matches “{debounced.trim()}”.</p>
         ) : (
           <ul className="flex flex-col" aria-label="Matching places">
             {items.map((p) => (

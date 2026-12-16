@@ -1,5 +1,6 @@
 'use client';
 
+import { safeNextPath } from '@adsapp/api';
 import { type AdminChallenge, adminChallengeSchema, type AuthResult, authResultSchema } from '@adsapp/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AdminLoginView } from '@/features/auth/auth-views';
@@ -19,8 +20,8 @@ export default function LoginPage() {
       onCode={async (challengeId, code) => {
         const r = await adminApi.post<AuthResult>('/auth/admin/login/verify', { challengeId, code }, { auth: false, schema: authResultSchema });
         adminApi.session.set(r);
-        const next = params.get('next');
-        router.replace(next?.startsWith('/') ? next : '/');
+        // Only a path in the panel: `?next=//other.site` must not leave it (open redirect).
+        router.replace(safeNextPath(params.get('next')));
       }}
     />
   );

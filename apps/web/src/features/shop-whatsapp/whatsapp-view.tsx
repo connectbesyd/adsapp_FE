@@ -111,7 +111,7 @@ export function WhatsappView({
         <Switch label="Send me order alerts on WhatsApp" checked={wa.enabled} disabled={off || toggling} onChange={(on) => void toggle(on)} />
         <div className="rounded-control bg-subtle flex flex-wrap items-center gap-3 p-3">
           <MessageCircle className="text-success size-5" aria-hidden />
-          <p className="min-w-0 flex-1 text-[15px]">
+          <p className="min-w-0 flex-1 text-sm">
             {wa.alertNumber ? (
               <>
                 Alert number <strong>{fmtPhone(wa.alertNumber)}</strong>
@@ -134,7 +134,7 @@ export function WhatsappView({
             <p className="text-4xl font-bold">{c.total.toLocaleString('en-IN')}</p>
             <p className="text-muted text-sm">credits left</p>
           </div>
-          <dl className="grid gap-1 text-[15px]">
+          <dl className="grid gap-1 text-sm">
             <div>
               <dt className="inline">This month ({monthName(c.month)}): </dt>
               <dd className="inline font-semibold">
@@ -155,7 +155,7 @@ export function WhatsappView({
         {packs === null ? (
           <Skeleton className="h-24" />
         ) : packs.length === 0 ? (
-          <p className="text-muted text-[15px]">No credit packs on sale yet.</p>
+          <p className="text-muted text-sm">No credit packs on sale yet.</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-3">
             {packs.map((p) => (
@@ -164,7 +164,7 @@ export function WhatsappView({
                   <p className="font-semibold">{p.name}</p>
                   <p className="text-2xl font-bold">{p.credits.toLocaleString('en-IN')} credits</p>
                   <p className="text-muted text-sm">{p.buyable ? `${rupees(p.priceWithGst)} incl. GST` : 'Not on sale yet'}</p>
-                  <Button className="mt-auto" disabled={!p.buyable || off} loading={buyingCode === p.code} onClick={() => onBuy(p)}>
+                  <Button className="mt-auto" disabled={!p.buyable || off || buyingCode !== null} loading={buyingCode === p.code} onClick={() => onBuy(p)}>
                     Buy
                   </Button>
                 </Card>

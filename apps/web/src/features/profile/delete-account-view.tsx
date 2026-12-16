@@ -84,7 +84,7 @@ export function DeleteAccountView({
               }
             })}
           >
-            <p className="text-[15px]">Enter the code we sent to confirm.</p>
+            <p className="text-sm">Enter the code we sent to confirm.</p>
             <Controller
               control={control}
               name="code"

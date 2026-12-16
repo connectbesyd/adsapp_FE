@@ -27,7 +27,7 @@ export function CreatorIntro({ minSubscribers }: { minSubscribers?: number }) {
     <Card className="flex flex-col gap-3 p-4 sm:p-5">
       <ul className="flex flex-col gap-2.5">
         {points.map(({ icon: Icon, text }) => (
-          <li key={text} className="flex items-start gap-3 text-[15px]">
+          <li key={text} className="flex items-start gap-3 text-sm">
             <Icon className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
             {text}
           </li>

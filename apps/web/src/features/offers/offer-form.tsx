@@ -30,14 +30,18 @@ import {
 } from '@adsapp/ui';
 import { Lock } from 'lucide-react';
 import { isApiError } from '@adsapp/api';
-import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { type BaseSyntheticEvent, useMemo, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
 import { ImageField, type UploadedImage } from '@/components/image-field';
 import { PageHeader } from '@/components/page-header';
 import { CouponArt } from '@/features/coupons/coupon-art';
 import { CouponDesignPicker } from '@/features/coupons/design-picker';
 import { applyServerError } from '@/lib/forms';
+import { useUnsavedChangesWarning } from '@/lib/use-unsaved-changes';
+import { defaultPosterDesign, type PosterDesign } from './poster/poster-design';
+import { PosterMaker } from './poster/poster-maker';
+import { PosterTemplateStrip } from './poster/poster-template-strip';
 
 /** Date-time values (`YYYY-MM-DDTHH:mm`, as from `datetime-local`) are India time; the API takes ISO with an offset. */
 const toIso = (local: string) => (local ? `${local}:00+05:30` : '');
@@ -95,11 +99,14 @@ export function OfferForm({
   itemsEnabled,
   upload,
   onSave,
+  shopName,
 }: {
   kind: OfferKind;
   offer: OwnerOffer | null;
   items: Item[];
   itemsEnabled: boolean;
+  /** Bottom line of a designed poster, by default. */
+  shopName?: string;
   upload: (file: File, onProgress: (f: number) => void) => Promise<string>;
   /** `publish` = save then publish. */
   onSave: (v: OfferSave, publish: boolean) => Promise<void>;
@@ -116,6 +123,10 @@ export function OfferForm({
     setPhotosState(next);
     setPhotoError(null);
   };
+  // Poster maker: the last design is kept while the form is open, so a second poster starts from it.
+  const [posterOpen, setPosterOpen] = useState(false);
+  const [posterDesign, setPosterDesign] = useState<PosterDesign | null>(null);
+  const [posterStart, setPosterStart] = useState<PosterDesign | null>(null);
   const form = useForm<FormValues>({
     defaultValues: {
       title: offer?.title ?? '',
@@ -138,16 +149,26 @@ export function OfferForm({
       couponDesign: offer?.couponDesign ?? 'classic',
     },
   });
-  const { register, handleSubmit, formState, watch, setValue, setError, control } = form;
-  const type = watch('discountType');
-  const couponOn = watch('couponOn');
-  const couponDesign = watch('couponDesign');
-  const [title, discountValue, buyQty, getQty] = watch([
-    'title',
-    'discountValue',
-    'buyQty',
-    'getQty',
-  ]);
+  const { register, handleSubmit, formState, setValue, setError, control } = form;
+  // Warn before leaving with unsaved edits; photos live outside the form, so compare their keys.
+  const startPhotos = offer?.images.length ? offer.images : offer?.poster ? [offer.poster] : [];
+  const photosChanged = photos.map((p) => p.key).join() !== startPhotos.map((p) => p.key).join();
+  useUnsavedChangesWarning(formState.isDirty || photosChanged);
+  const [type, couponOn, couponDesign, title, discountValue, buyQty, getQty, validFrom, validTo] =
+    useWatch({
+      control,
+      name: [
+        'discountType',
+        'couponOn',
+        'couponDesign',
+        'title',
+        'discountValue',
+        'buyQty',
+        'getQty',
+        'validFrom',
+        'validTo',
+      ],
+    });
   const num = (s: string) => (s.trim() === '' ? null : Number(s));
   const needsValue = type === 'percent' || type === 'flat';
   const previewLabel =
@@ -160,6 +181,13 @@ export function OfferForm({
           buyQty: num(buyQty),
           getQty: num(getQty),
         });
+
+  // What the design thumbnails show: the last poster's design, or this offer's text.
+  const posterDiscount = previewLabel === 'Your discount' ? '' : previewLabel;
+  const posterBase = useMemo(
+    () => posterDesign ?? defaultPosterDesign({ discountLabel: posterDiscount, title, shopName }),
+    [posterDesign, posterDiscount, title, shopName],
+  );
 
   /** Builds the API body and checks it with the API's own schemas. */
   function build(v: FormValues): OfferSave | null {
@@ -220,7 +248,14 @@ export function OfferForm({
     return ok ? { offer: body, coupon } : null;
   }
 
-  const submit = (publish: boolean) =>
+  // Some issues land on values that aren't registered inputs (discountType,
+  // couponDesign, itemIds.N from the server); such an error would block
+  // handleSubmit until cleared, so every submit starts clean.
+  const submit = (publish: boolean) => (e?: BaseSyntheticEvent) => {
+    form.clearErrors();
+    return validSubmit(publish)(e);
+  };
+  const validSubmit = (publish: boolean) =>
     handleSubmit(async (v) => {
       const built = build(v);
       if (!built) return;
@@ -268,7 +303,7 @@ export function OfferForm({
             : "The discount, terms, dates and coupon expiry can't change now. You can still edit the title and photos, and raise the coupon limit."}
         </Notice>
       )}
-      <Card className="grid gap-5 p-4 sm:p-6 md:grid-cols-[300px_minmax(0,1fr)]">
+      <Card className="grid grid-cols-1 gap-5 p-4 sm:p-6 md:grid-cols-[300px_minmax(0,1fr)]">
         {isCoupon ? (
           <div className="flex min-w-0 flex-col gap-2">
             <span className="text-sm font-medium">Preview</span>
@@ -289,7 +324,7 @@ export function OfferForm({
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <span className="text-sm font-medium">
               Photos ({photos.length} of {OFFER_PHOTOS.MAX}) <span className="text-danger">*</span>
             </span>
@@ -327,6 +362,32 @@ export function OfferForm({
               <span className="text-muted text-sm">
                 1 to 3 photos, JPG, PNG or WebP, shown in a 4:5 frame. The first is the cover.
               </span>
+            )}
+            <div className="mt-2">
+              <PosterTemplateStrip
+                design={posterBase}
+                disabled={photos.length >= OFFER_PHOTOS.MAX}
+                onPick={(template) => {
+                  setPosterStart({ ...posterBase, template });
+                  setPosterOpen(true);
+                }}
+              />
+              <span className="text-muted text-sm">
+                {photos.length >= OFFER_PHOTOS.MAX
+                  ? 'Remove a photo to add a poster.'
+                  : 'Tap a design, pick colours and type your offer. It is added as a photo.'}
+              </span>
+            </div>
+            {posterOpen && posterStart && (
+              <PosterMaker
+                initial={posterStart}
+                upload={upload}
+                onAdded={(image, design) => {
+                  setPhotos((all) => [...all, image].slice(0, OFFER_PHOTOS.MAX));
+                  setPosterDesign(design);
+                }}
+                onClose={() => setPosterOpen(false)}
+              />
             )}
           </div>
         )}
@@ -450,11 +511,11 @@ export function OfferForm({
                   {!locked && (
                     <div className="flex flex-wrap gap-2" role="group" aria-label="Quick end dates">
                       {END_PRESETS.map((e) => {
-                        const v = endAfter(watch('validFrom'), e.days);
+                        const v = endAfter(validFrom, e.days);
                         return (
                           <Chip
                             key={e.days}
-                            selected={watch('validTo') === v}
+                            selected={validTo === v}
                             onClick={() => setValue('validTo', v, { shouldDirty: true, shouldValidate: formState.isSubmitted })}
                           >
                             {e.label}
@@ -484,7 +545,7 @@ export function OfferForm({
 
       {itemsEnabled && items.length > 0 && (
         <Card className="flex flex-col gap-3 p-4 sm:p-6">
-          <h2 className="text-lg font-semibold">Items in this offer (optional)</h2>
+          <h2 className="text-base font-semibold">Items in this offer (optional)</h2>
           <div className="grid gap-2 sm:grid-cols-2">
             {items.map((i) => (
               <label
@@ -497,7 +558,10 @@ export function OfferForm({
                   className="accent-primary size-5"
                   {...register('itemIds')}
                 />
-                <span className="line-clamp-2 break-words">{i.name}</span>
+                <span className="line-clamp-2 break-words">
+                  {i.name}
+                  {i.isHidden && <span className="text-muted"> · hidden in your shop</span>}
+                </span>
               </label>
             ))}
           </div>
@@ -507,7 +571,7 @@ export function OfferForm({
       <Card className="flex flex-col gap-4 p-4 sm:p-6">
         {isCoupon ? (
           <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold">Coupons to give</h2>
+            <h2 className="text-base font-semibold">Coupons to give</h2>
             <p className="text-muted text-sm">
               Customers claim one each in the app, scratch to see the code and show it at your
               counter.
@@ -568,7 +632,8 @@ export function OfferForm({
       </Card>
 
       <FormError errors={formState.errors} />
-      <StickyActionBar>
+      {/* Sits on the dashboard's phone nav (4rem + the home-indicator inset), not under it. */}
+      <StickyActionBar className="bottom-[calc(4rem+env(safe-area-inset-bottom))] pb-3">
         <Button type="submit" variant="outline" size="lg" className="flex-1" loading={formState.isSubmitting}>
           {offer && offer.state !== 'draft' ? 'Save changes' : 'Save draft'}
         </Button>

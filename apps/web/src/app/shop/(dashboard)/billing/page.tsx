@@ -16,8 +16,8 @@ export default function BillingPage() {
   const actions = useBillingActions();
   const owner = useUserSession().user;
 
-  async function pay(packageCode: string) {
-    const checkout = await actions.checkout(packageCode);
+  async function pay(packageCode: string, queuePacks: number) {
+    const checkout = await actions.checkout(packageCode, queuePacks);
     try {
       const proof = await payWithRazorpay(checkout, { name: owner?.name, email: owner?.email, contact: owner?.phone });
       await actions.verify(proof);
@@ -30,7 +30,10 @@ export default function BillingPage() {
   }
 
   if (billing.isPending || plans.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
-  if (billing.isError || plans.isError) return <Card><ErrorState onRetry={() => void billing.refetch()} /></Card>;
+  if (billing.isError || plans.isError) {
+    // Retry whichever failed (the packages list fails on its own too).
+    return <Card><ErrorState onRetry={() => void Promise.all([billing.isError && billing.refetch(), plans.isError && plans.refetch()])} /></Card>;
+  }
   return (
     <BillingView
       billing={billing.data}

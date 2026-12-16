@@ -1,18 +1,17 @@
 import { ThemeScript } from '@adsapp/ui';
 import { type Metadata, type Viewport } from 'next';
-import { Noto_Sans_Malayalam, Poppins } from 'next/font/google';
+import { Noto_Sans_Malayalam, Roboto } from 'next/font/google';
 import { type ReactNode } from 'react';
 import { Providers } from './providers';
 import './globals.css';
 
-const poppins = Poppins({
+const roboto = Roboto({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-poppins',
+  variable: '--font-roboto',
   display: 'swap',
 });
 
-/** Malayalam shop names (UX P1-1): Poppins has no Malayalam glyphs. Loaded only when used. */
+/** Malayalam shop names (UX P1-1): Roboto has no Malayalam glyphs. Loaded only when used. */
 const malayalam = Noto_Sans_Malayalam({
   subsets: ['malayalam'],
   weight: ['400', '600'],
@@ -29,7 +28,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#3862FD' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f1013' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
   ],
   width: 'device-width',
   initialScale: 1,
@@ -37,7 +36,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-IN" className={`${poppins.variable} ${malayalam.variable}`} suppressHydrationWarning>
+    <html lang="en-IN" className={`${roboto.variable} ${malayalam.variable}`} suppressHydrationWarning>
       <head>
         <ThemeScript />
       </head>

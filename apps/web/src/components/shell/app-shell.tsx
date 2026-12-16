@@ -1,12 +1,16 @@
 'use client';
 
+import { cn } from '@adsapp/ui';
+import { usePathname } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
+import { ShopRail } from '@/features/shop-page/shop-rail';
 import { useBrowseLocation } from '@/lib/location';
 import { useUserSession } from '@/lib/session';
 import { useFollowing, useUnreadCount } from '@/queries/account';
 import { useFollow } from '@/queries/actions';
 import { useShopList } from '@/queries/browse';
 import { Header } from './header';
+import { EventsRail } from './events-rail';
 import { BottomNav, MobileTopBar } from './mobile-bars';
 import { RightRail } from './right-rail';
 import { SideNav } from './side-nav';
@@ -22,8 +26,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const unread = useUnreadCount();
   const { toggle } = useFollow();
   const followed = useFollowing();
-  const following = new Set(session.status === 'authenticated' ? followed.data?.shops.map((s) => s.id) : []);
+  const following = new Set(
+    session.status === 'authenticated' ? followed.data?.shops.map((s) => s.id) : [],
+  );
   const shops = nearby.data?.pages[0]?.items ?? [];
+  const pathname = usePathname();
+  // Shop pages (/s/<slug>/…) get a side column about that shop only.
+  const shopSlug = pathname.match(/^\/s\/([^/]+)/)?.[1];
+  // My account (/profile/…) has no right column: the page gets the room (16 Dec 2026).
+  const noRail = /^\/profile(\/|$)/.test(pathname);
 
   const counts = {
     // Live offers in the nearest shops (first page): a lower bound, shown as the prototype's badge.
@@ -32,34 +43,61 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh pb-20 md:pb-0">
+    // The bottom nav is 4rem plus the home-indicator inset (viewport-fit=cover), so the page clears both.
+    <div className="min-h-dvh pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
       <Suspense>
         <Header unread={counts.unread} />
       </Suspense>
-      <MobileTopBar unread={counts.unread} />
-      <div className="mx-auto grid max-w-[1364px] gap-8 px-3 pt-3 sm:px-4 sm:pt-0 md:grid-cols-[72px_minmax(0,1fr)] md:px-6 md:pt-2.5 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[275px_minmax(0,1fr)_322px]">
+      <MobileTopBar counts={counts} />
+      <div
+        className={cn(
+          'mx-auto grid max-w-[1364px] gap-8 px-3 pt-3 sm:px-4 sm:pt-0 md:grid-cols-[72px_minmax(0,1fr)] md:px-6 md:pt-2.5 lg:grid-cols-[260px_minmax(0,1fr)]',
+          noRail
+            ? 'xl:grid-cols-[275px_minmax(0,1fr)]'
+            : 'xl:grid-cols-[275px_minmax(0,1fr)_322px]',
+        )}
+      >
         <aside className="hidden md:block">
           <div className="sticky top-[106px] lg:hidden">
             <SideNav counts={counts} compact />
           </div>
-          <div className="sticky top-[106px] hidden lg:block">
+          {/* Scrolls with the wheel or touch, without a visible scrollbar. */}
+          <div className="sticky top-[106px] hidden max-h-[calc(100dvh-106px)] scrollbar-none overflow-y-auto pb-6 lg:block">
             <SideNav counts={counts} />
           </div>
         </aside>
-        <main id="main" className="min-w-0 pb-8">
+        {/* Never wider than the laptop's middle column (655 px), like the big feeds (Facebook ~680,
+            LinkedIn 555): on tablets and small laptops the page sits centred instead of
+            stretching posters across the screen. My account has no right column and uses it all. */}
+        <main
+          id="main"
+          className={cn('min-w-0 pb-8', !noRail && 'w-full max-w-[655px] justify-self-center')}
+        >
           {children}
         </main>
-        <aside className="hidden xl:block">
-          <div className="sticky top-[106px]">
-            <RightRail
-              shops={location ? shops : []}
-              following={following}
-              onFollow={(shop) => toggle(shop.id, following.has(shop.id))}
-            />
-          </div>
-        </aside>
+        {!noRail && (
+          <aside className="hidden xl:block">
+            <div className="sticky top-[106px] flex max-h-[calc(100dvh-106px)] scrollbar-none flex-col gap-4 overflow-y-auto pb-6">
+              {shopSlug ? (
+                <ShopRail slug={decodeURIComponent(shopSlug)} />
+              ) : (
+                <>
+                  <RightRail
+                    shops={location ? shops : []}
+                    following={following}
+                    onFollow={(shop) => toggle(shop.id, following.has(shop.id))}
+                  />
+                  <EventsRail />
+                </>
+              )}
+            </div>
+          </aside>
+        )}
       </div>
-      <BottomNav />
+      {/* Reads ?type= to tell Scratch cards and Offers from Home. */}
+      <Suspense>
+        <BottomNav />
+      </Suspense>
     </div>
   );
 }

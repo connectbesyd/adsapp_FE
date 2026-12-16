@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 export const ROLE_LABEL: Record<AdminRole, string> = { super_admin: 'Super admin', admin: 'Admin', manager: 'Manager', support: 'Support' };
 
@@ -107,6 +107,21 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  // The narrow-screen menu is a modal: focus moves in, Esc closes it, focus goes back to the Menu button.
+  useEffect(() => {
+    if (!open) return;
+    const opener = menuButton.current;
+    closeButton.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      opener?.focus();
+    };
+  }, [open]);
 
   const nav = (
     <nav aria-label="Admin" className="flex flex-col gap-5">
@@ -153,7 +168,7 @@ export function AdminShell({
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
-        <button type="button" aria-label="Menu" onClick={() => setOpen(true)} className="flex size-10 items-center justify-center rounded-full hover:bg-subtle">
+        <button ref={menuButton} type="button" aria-label="Menu" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)} className="flex size-11 items-center justify-center rounded-full hover:bg-subtle">
           <Menu className="size-5" />
         </button>
         <AdminBrand />
@@ -174,11 +189,11 @@ export function AdminShell({
       </div>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-[min(300px,85vw)] flex-col gap-5 overflow-y-auto bg-surface p-4">
+          <button type="button" tabIndex={-1} aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
+          <div role="dialog" aria-modal="true" aria-label="Admin menu" className="absolute inset-y-0 left-0 flex w-[min(300px,85vw)] flex-col gap-5 overflow-y-auto bg-surface p-4">
             <div className="flex items-center justify-between">
               <AdminBrand />
-              <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="flex size-10 items-center justify-center rounded-full hover:bg-subtle">
+              <button ref={closeButton} type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="flex size-11 items-center justify-center rounded-full hover:bg-subtle">
                 <X className="size-5" />
               </button>
             </div>

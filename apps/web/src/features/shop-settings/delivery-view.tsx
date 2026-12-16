@@ -4,7 +4,7 @@ import { type DeliverySettings, shopDeliverySchema, type ShopDeliveryInput } fro
 import { Badge, Button, Card, Field, PrefixInput, StickyActionBar, SuffixInput, Switch, TimeSelect } from '@adsapp/ui';
 import { Bike } from 'lucide-react';
 import Link from 'next/link';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
 import { applyServerError } from '@/lib/forms';
@@ -45,8 +45,8 @@ export function DeliveryView({ settings, onSave }: { settings: DeliverySettings;
       close: settings.hours?.close ?? '20:00',
     },
   });
-  const { register, handleSubmit, formState, control, watch, setError } = form;
-  const ownHours = watch('ownHours');
+  const { register, handleSubmit, formState, control, setError } = form;
+  const ownHours = useWatch({ control, name: 'ownHours' });
   const paise = (s: string) => (s.trim() === '' ? null : Math.round(Number(s) * 100));
 
   const submit = handleSubmit(async (v) => {
@@ -116,7 +116,8 @@ export function DeliveryView({ settings, onSave }: { settings: DeliverySettings;
         </Card>
         <FormError errors={formState.errors} />
         {addon.active && (
-          <StickyActionBar className="lg:justify-end">
+          // Sits on the dashboard's phone nav (4rem + the home-indicator inset), not under it.
+          <StickyActionBar className="bottom-[calc(4rem+env(safe-area-inset-bottom))] pb-3 lg:justify-end">
             <Button type="submit" size="lg" className="flex-1 lg:flex-none" loading={formState.isSubmitting}>
               Save delivery settings
             </Button>

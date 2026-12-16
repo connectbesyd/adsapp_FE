@@ -1,6 +1,6 @@
 'use client';
 
-import { type OwnerShop, type Redemption, ShopPermission, shopRoleCan, type ShopOrderSummary, type ShopRole } from '@adsapp/shared';
+import { type OwnerShop, ShopPermission, shopRoleCan, type ShopOrderSummary, type ShopRole } from '@adsapp/shared';
 import { Badge, Card, CardHeader, cn, Notice } from '@adsapp/ui';
 import { BarChart3, ChevronRight, Package, Plus, QrCode, ShoppingBag, Store, TicketPercent, Users } from 'lucide-react';
 import Link from 'next/link';
@@ -17,13 +17,17 @@ export function ShopHomeView({
   role,
   activeOrders,
   newOrders,
+  inProgress = 0,
   redemptionsToday,
 }: {
   shop: OwnerShop;
   role: ShopRole;
   activeOrders: ShopOrderSummary[] | null;
   newOrders: number;
-  redemptionsToday: Redemption[];
+  /** Accepted, preparing or out for delivery (new ones not counted). */
+  inProgress?: number;
+  /** All redemptions since India midnight, counted by the server. */
+  redemptionsToday: number;
 }) {
   // Shops without Delivery (and nothing left to finish) see no order tiles or order list (UX P1-4).
   const takesOrders = shop.deliveryLive || newOrders > 0 || (activeOrders?.length ?? 0) > 0;
@@ -73,10 +77,10 @@ export function ShopHomeView({
         {takesOrders && (
           <>
             <Stat icon={<ShoppingBag className="size-5" />} label="New orders" value={newOrders} href="/shop/orders" />
-            <Stat icon={<Package className="size-5" />} label="Orders in progress" value={activeOrders?.length ?? 0} href="/shop/orders" />
+            <Stat icon={<Package className="size-5" />} label="Orders in progress" value={inProgress} href="/shop/orders" />
           </>
         )}
-        <Stat icon={<QrCode className="size-5" />} label="Coupons redeemed today" value={redemptionsToday.length} href={canRedeem ? '/shop/redeem' : undefined} />
+        <Stat icon={<QrCode className="size-5" />} label="Coupons redeemed today" value={redemptionsToday} href={canRedeem ? '/shop/redeem' : undefined} />
         <Stat icon={<Users className="size-5" />} label="Followers" value={shop.followerCount} />
       </div>
 

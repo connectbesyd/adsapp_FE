@@ -28,13 +28,15 @@ function EditEvent() {
   const actions = useEventActions();
   const { pay } = usePayEvent();
   if (event.isPending) return <Skeleton className="h-96" />;
+  // A malformed id is answered 400 BAD_REQUEST (ParseUUIDPipe): not found as well.
+  const missing = isApiError(event.error, 'NOT_FOUND') || isApiError(event.error, 'BAD_REQUEST');
   if (event.isError)
     return (
       <Card>
         <ErrorState
-          title={isApiError(event.error, 'NOT_FOUND') ? 'Event not found' : undefined}
-          body={isApiError(event.error, 'NOT_FOUND') ? 'It may have been deleted.' : undefined}
-          onRetry={isApiError(event.error, 'NOT_FOUND') ? undefined : () => void event.refetch()}
+          title={missing ? 'Event not found' : undefined}
+          body={missing ? 'It may have been deleted.' : undefined}
+          onRetry={missing ? undefined : () => void event.refetch()}
         />
       </Card>
     );

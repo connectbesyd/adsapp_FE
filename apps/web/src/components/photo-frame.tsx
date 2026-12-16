@@ -4,17 +4,24 @@ import { imageSrcSet, type Media } from '@adsapp/shared';
 import { cn } from '@adsapp/ui';
 import { ChevronLeft, ChevronRight, Heart, TicketPercent } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { FEED_PHOTO } from '@/lib/image-sizes';
 
 /**
- * Offer photos in 4:5 frames, swiped sideways (arrows on laptops).
+ * Offer and event photos in one fixed frame (16 Dec 2026, owner's call): every post is the same
+ * size on a given device, whatever shape its photos are.
  *
- * - `carousel` (the offer page): one full-width photo at a time, with dots.
- * - `tiles` (feed cards): on phones one poster fills most of the row with a
- *   peek of the next (a single poster is full width, up to 400 px); from
- *   `sm` every poster is the same size, two side by side (UX P1-2).
+ * - The frame is always 4:5 (the poster shape), across the card, but never taller than 520 px
+ *   (416 px wide), centred: full width on phones, the same 416 × 520 on tablets and laptops.
+ * - Photos always fill the frame, trimmed from the middle when their shape differs: never
+ *   letterboxed, never shown over a blur. A tap shows the whole photo (PhotoViewer).
+ * - Several photos show one at a time on every screen, swiped sideways, with dots, a "1/3"
+ *   count and arrows on laptops.
  *
- * With `onDoubleTap` a double tap likes the post and shows a heart; a single
- * tap then waits a moment before `onTap` (e.g. open the offer).
+ * Photos fade in. Only a `priority` photo loads at once; the rest load lazily as they come near
+ * the screen, each at the size the screen needs (`sizes`, lib/image-sizes.ts).
+ *
+ * With `onDoubleTap` a double tap likes the post and shows a heart; a single tap then waits a
+ * moment before `onTap` (e.g. open the offer).
  */
 export function PhotoFrame({
   photos,
@@ -22,31 +29,65 @@ export function PhotoFrame({
   className,
   onTap,
   onDoubleTap,
-  layout = 'carousel',
   priority = false,
+  sizes = FEED_PHOTO,
 }: {
   photos: Media[];
   alt: string;
   className?: string;
-  onTap?: () => void;
+  /** A single tap, with the photo tapped (0 = the first). */
+  onTap?: (index: number) => void;
   onDoubleTap?: () => void;
-  layout?: 'carousel' | 'tiles';
-  /** Load the first photo eagerly at high priority (the page's largest paint). */
+  /** Load the first photo at once at high priority (the page's largest paint). */
   priority?: boolean;
+  /** How wide one photo is on screen (lib/image-sizes.ts); defaults to a feed card's frame. */
+  sizes?: string;
 }) {
-  const tiles = layout === 'tiles';
-  /** Tiles show two at a time, so the last "page" starts at the second-last photo. */
-  const lastIndex = Math.max(0, photos.length - (tiles ? 2 : 1));
+  const single = photos.length <= 1;
   const [index, setIndex] = useState(0);
+  const [edges, setEdges] = useState({ start: true, end: true });
   const [burst, setBurst] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (tapTimer.current) clearTimeout(tapTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (tapTimer.current) clearTimeout(tapTimer.current);
+    },
+    [],
+  );
 
-  function tap() {
-    if (!onDoubleTap) return onTap?.();
+  /** Width of one step: one frame. */
+  function step(el: HTMLDivElement) {
+    return el.clientWidth;
+  }
+  function measure() {
+    const el = strip.current;
+    if (!el) return;
+    // A strip with no width yet (hidden, not laid out) is at its first photo.
+    const width = step(el);
+    setIndex(width > 0 ? Math.min(photos.length - 1, Math.round(el.scrollLeft / width)) : 0);
+    setEdges({
+      start: el.scrollLeft <= 4,
+      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4,
+    });
+  }
+  useEffect(() => {
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- measure reads the DOM only
+  }, [photos.length]);
+
+  function go(to: number) {
+    const el = strip.current;
+    if (el) el.scrollTo({ left: to * step(el), behavior: 'smooth' });
+  }
+
+  function tap(e: { target: EventTarget }) {
+    const tapped = Number(
+      (e.target as HTMLElement).closest<HTMLElement>('[data-photo]')?.dataset.photo ?? index,
+    );
+    if (!onDoubleTap) return onTap?.(tapped);
     if (tapTimer.current) {
       clearTimeout(tapTimer.current);
       tapTimer.current = null;
@@ -56,30 +97,18 @@ export function PhotoFrame({
     }
     tapTimer.current = setTimeout(() => {
       tapTimer.current = null;
-      onTap?.();
+      onTap?.(tapped);
     }, 280);
   }
 
-  /** Width of one step: a whole frame, or one tile plus the gap. */
-  function step(el: HTMLDivElement) {
-    const first = el.firstElementChild as HTMLElement | null;
-    return tiles && first ? first.offsetWidth + TILE_GAP_PX : el.clientWidth;
-  }
-
-  function go(to: number) {
-    const el = strip.current;
-    if (el) el.scrollTo({ left: to * step(el), behavior: 'smooth' });
-  }
-
   const clickable = (onTap || onDoubleTap) && 'cursor-pointer';
-  const tileWidth = photos.length <= 1 ? SINGLE_TILE_WIDTH : TILE_WIDTH;
   /** Keyboard users open the post with Enter, as a tap would (UX P1-2). */
   const keyboard = onTap
     ? {
         role: 'link' as const,
         tabIndex: 0,
         onKeyDown: (e: KeyboardEvent) => {
-          if (e.key === 'Enter') onTap();
+          if (e.key === 'Enter') onTap(index);
         },
       }
     : {};
@@ -91,8 +120,8 @@ export function PhotoFrame({
         {...keyboard}
         aria-label={onTap ? alt : undefined}
         className={cn(
-          'rounded-card bg-canvas text-muted flex aspect-[4/5] items-center justify-center',
-          tiles ? tileWidth : 'w-full',
+          'rounded-card bg-canvas text-muted flex w-full items-center justify-center',
+          FRAME,
           clickable,
           className,
         )}
@@ -102,91 +131,129 @@ export function PhotoFrame({
     );
   }
   return (
-    <div className={cn('group relative', !tiles && 'rounded-card bg-canvas overflow-hidden', className)}>
+    <div
+      className={cn('group rounded-card bg-canvas relative overflow-hidden', FRAME, className)}
+    >
       <div
         ref={strip}
         onClick={tap}
         {...keyboard}
         className={cn(
-          'flex w-full snap-x snap-mandatory scrollbar-none overflow-x-auto select-none',
-          tiles ? 'gap-3' : 'aspect-[4/5]',
+          'flex size-full snap-x snap-mandatory scrollbar-none overflow-x-auto overscroll-x-contain select-none',
           clickable,
         )}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          setIndex(Math.min(lastIndex, Math.round(el.scrollLeft / step(el))));
-        }}
+        onScroll={measure}
       >
-        {photos.map((p, i) => {
-          const img = (
-            <img
-              key={p.key}
-              src={p.url}
-              srcSet={imageSrcSet(p)}
-              sizes={tiles ? `(min-width: 640px) 340px, ${photos.length <= 1 ? '100vw' : '80vw'}` : '(min-width: 640px) 600px, 100vw'}
+        {photos.map((p, i) => (
+          <div
+            key={p.key}
+            data-photo={i}
+            className="relative size-full shrink-0 snap-center overflow-hidden"
+          >
+            <Photo
+              photo={p}
               alt={photos.length > 1 ? `${alt} (${i + 1} of ${photos.length})` : alt}
-              className={cn('h-full w-full object-cover', !tiles && 'shrink-0 snap-center')}
-              loading={i === 0 ? undefined : 'lazy'}
-              fetchPriority={priority && i === 0 ? 'high' : undefined}
-              decoding="async"
-              draggable={false}
+              sizes={sizes}
+              eager={priority && i === 0}
             />
-          );
-          return tiles ? (
-            <div key={p.key} className={cn('rounded-card bg-canvas aspect-[4/5] shrink-0 snap-start overflow-hidden', tileWidth)}>
-              {img}
-            </div>
-          ) : (
-            img
-          );
-        })}
+          </div>
+        ))}
       </div>
       {burst > 0 && (
         <Heart
           key={burst}
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-1/2 size-24 -translate-x-1/2 -translate-y-1/2 animate-like-burst fill-white text-white drop-shadow-lg"
+          className="animate-like-burst pointer-events-none absolute top-1/2 left-1/2 size-24 -translate-x-1/2 -translate-y-1/2 fill-white text-white drop-shadow-lg"
         />
       )}
-      {lastIndex > 0 && (
+      {!single && (
         <>
-          {index > 0 && (
-            <button
-              type="button"
-              aria-label="Previous photo"
-              onClick={() => go(index - 1)}
-              className="absolute top-1/2 left-2 hidden size-9 pointer-coarse:size-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface/85 text-ink shadow group-hover:flex focus-visible:flex"
-            >
-              <ChevronLeft className="size-5" aria-hidden />
-            </button>
-          )}
-          {index < lastIndex && (
-            <button
-              type="button"
-              aria-label="Next photo"
-              onClick={() => go(index + 1)}
-              className="absolute top-1/2 right-2 hidden size-9 pointer-coarse:size-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface/85 text-ink shadow group-hover:flex focus-visible:flex"
-            >
-              <ChevronRight className="size-5" aria-hidden />
-            </button>
-          )}
-          {!tiles && (
-            <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5" aria-hidden>
-              {photos.map((p, i) => (
-                <span key={p.key} className={cn('size-1.5 rounded-full', i === index ? 'bg-white' : 'bg-white/50')} />
-              ))}
-            </div>
-          )}
+          <span
+            className="pointer-events-none absolute top-3 right-3 rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold text-white tabular-nums"
+            aria-hidden
+          >
+            {index + 1}/{photos.length}
+          </span>
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5"
+            aria-hidden
+          >
+            {photos.map((p, i) => (
+              <span
+                key={p.key}
+                className={cn(
+                  'size-1.5 rounded-full shadow-sm',
+                  i === index ? 'bg-white' : 'bg-white/55',
+                )}
+              />
+            ))}
+          </div>
         </>
+      )}
+      {/* Arrows for mouse and keyboard (phones swipe): shown on hover or focus. `display:none` until
+          hover would keep them out of the Tab order, so they stay in the layout, see-through. */}
+      {!edges.start && (
+        <button
+          type="button"
+          aria-label="Previous photo"
+          onClick={() => go(index - 1)}
+          className="bg-surface/85 text-ink absolute top-1/2 left-2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full opacity-0 shadow transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-fine:flex"
+        >
+          <ChevronLeft className="size-5" aria-hidden />
+        </button>
+      )}
+      {!edges.end && (
+        <button
+          type="button"
+          aria-label="Next photo"
+          onClick={() => go(index + 1)}
+          className="bg-surface/85 text-ink absolute top-1/2 right-2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full opacity-0 shadow transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-fine:flex"
+        >
+          <ChevronRight className="size-5" aria-hidden />
+        </button>
       )}
     </div>
   );
 }
 
-/** From `sm`, two tiles and one 12 px gap fill the row; on phones one wide tile shows with a peek of the next. */
-const TILE_GAP_PX = 12;
-const TILE_WIDTH = 'w-[78%] sm:w-[calc((100%-12px)/2)]';
-const SINGLE_TILE_WIDTH = 'w-full max-w-[400px] sm:w-[calc((100%-12px)/2)]';
+/** Fills its frame, fading in once loaded. */
+function Photo({ photo, alt, sizes, eager }: { photo: Media; alt: string; sizes: string; eager: boolean }) {
+  const [shown, setShown] = useState(eager);
+  function loaded(img: HTMLImageElement) {
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    setShown(true);
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- CDN images; sizes come from the worker
+    <img
+      // A photo that loaded before the page came alive fires no load event: check on mount too.
+      ref={(img) => {
+        if (img?.complete) loaded(img);
+      }}
+      onLoad={(e) => loaded(e.currentTarget)}
+      onError={() => setShown(true)}
+      src={photo.url}
+      srcSet={imageSrcSet(photo)}
+      sizes={sizes}
+      alt={alt}
+      className={cn(
+        'size-full object-cover transition-opacity duration-300 motion-reduce:transition-none',
+        !shown && 'opacity-0',
+      )}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'high' : undefined}
+      decoding="async"
+      draggable={false}
+    />
+  );
+}
+
+/** Every post's frame: 4:5 (width ÷ height). */
+export const FRAME_RATIO = 4 / 5;
+/** The tallest a frame gets (px); its width stops at 520 × 4/5 = 416 px. Keep FEED_PHOTO in step. */
+export const FRAME_MAX_HEIGHT_PX = 520;
+/** 4:5 across the card, no wider than 416 px (so no taller than 520 px), centred. */
+const FRAME = 'mx-auto aspect-[4/5] w-full max-w-[416px]';
 
 /** The offer's photos in order; older offers may only have the cover. */
 export function offerPhotos(offer: { images: Media[]; poster: Media | null }): Media[] {

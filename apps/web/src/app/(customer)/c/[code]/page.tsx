@@ -71,7 +71,7 @@ export default function CodeLandingPage() {
         <span className="flex size-16 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
           <Coins className="size-8" aria-hidden />
         </span>
-        <h1 className="text-2xl font-semibold">{l.creatorName} invited you to Adsapp</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{l.creatorName} invited you to Adsapp</h1>
         <p className="text-muted">
           Join with the code <strong className="font-mono text-ink">{l.code}</strong> and get <strong className="text-ink">{l.coins} coins</strong> once your phone number is verified.
         </p>

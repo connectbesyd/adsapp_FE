@@ -99,7 +99,7 @@ export function TicketView({ basePath, ticket, onReply }: { basePath: string; ti
         {ticket.messages.map((m) => (
           <div key={m.id} className={cn('flex max-w-[85%] flex-col gap-1 rounded-card px-4 py-3', m.from === 'customer' ? 'self-end bg-primary-soft' : 'self-start bg-canvas')}>
             <p className="text-sm font-semibold">{m.from === 'customer' ? 'You' : (m.authorName ?? 'Adsapp support')}</p>
-            <p className="text-[15px] whitespace-pre-line">{m.body}</p>
+            <p className="text-sm whitespace-pre-line">{m.body}</p>
             <p className="text-xs text-muted">{dateTime(m.createdAt)}</p>
           </div>
         ))}

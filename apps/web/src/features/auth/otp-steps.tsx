@@ -210,7 +210,7 @@ export function CodeStep({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <p className="text-muted text-[15px]">
+      <p className="text-muted text-sm">
         Enter the 6-digit code sent to{' '}
         <strong className="text-ink font-semibold">
           {channel === 'whatsapp' ? formatPhone(target) : target}

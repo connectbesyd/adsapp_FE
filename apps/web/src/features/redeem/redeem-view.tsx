@@ -76,16 +76,17 @@ export function RedeemView({
             <>
               <QrScanner paused={busy} onScan={(t) => void preview(t)} />
               <form
-                className="flex items-end gap-2"
+                className="flex items-start gap-2"
                 onSubmit={(e: FormEvent) => {
                   e.preventDefault();
                   void preview(code);
                 }}
               >
-                <Field label="Or type the code" error={fieldError ?? undefined} className="flex-1">
+                <Field label="Or type the code" error={fieldError ?? undefined} className="min-w-0 flex-1">
                   {(p) => <Input {...p} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" autoComplete="off" spellCheck={false} autoCorrect="off" placeholder="Type the 8-letter code" className="h-14 font-mono text-xl tracking-[0.2em] uppercase placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:normal-case" maxLength={64} />}
                 </Field>
-                <Button type="submit" size="lg" loading={busy}>
+                {/* Level with the input (label 20 px + 6 px gap), so an error under the input doesn't pull the button down. */}
+                <Button type="submit" size="lg" className="mt-[1.625rem] h-14" loading={busy}>
                   Check
                 </Button>
               </form>
@@ -99,9 +100,9 @@ export function RedeemView({
                   {stage.preview.status === 'active' ? 'Valid coupon' : stage.preview.status === 'redeemed' ? 'Already used' : 'Expired'}
                 </Badge>
                 <p className="text-2xl font-semibold">{stage.preview.offer.discountLabel}</p>
-                <p className="text-[17px]">{stage.preview.offer.title}</p>
+                <p className="text-base">{stage.preview.offer.title}</p>
               </div>
-              <dl className="grid grid-cols-2 gap-3 rounded-card bg-subtle p-4 text-[15px]">
+              <dl className="grid grid-cols-2 gap-3 rounded-card bg-subtle p-4 text-sm">
                 <div>
                   <dt className="text-sm text-muted">Customer</dt>
                   <dd className="font-semibold">{stage.preview.customerFirstName ?? '—'}</dd>
@@ -136,7 +137,8 @@ export function RedeemView({
           )}
 
           {stage.at === 'done' && (
-            <div className="flex flex-col items-center gap-3 py-8 text-center">
+            // Announced: the Confirm button that had focus is gone.
+            <div role="status" className="flex flex-col items-center gap-3 py-8 text-center">
               <CheckCircle2 className="size-16 text-success" aria-hidden />
               <p className="text-2xl font-semibold">Redeemed</p>
               <p className="text-muted">

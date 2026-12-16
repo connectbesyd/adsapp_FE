@@ -41,6 +41,11 @@ export default function SetupStepPage() {
   useEffect(() => {
     if (session.status === 'anonymous') router.replace('/shop/login?next=/shop/setup/1');
   }, [session.status, router]);
+  // Every later step needs the shop from step 1 (redirected in an effect, never while rendering).
+  const needsStep1 = shop.isSuccess && shop.data === null && step > 1;
+  useEffect(() => {
+    if (needsStep1) router.replace('/shop/setup/1');
+  }, [needsStep1, router]);
 
   const go = (n: number) => router.push(`/shop/setup/${n}`);
   const saved = async (s: OwnerShop, next: number) => {
@@ -63,11 +68,7 @@ export default function SetupStepPage() {
   }
   if (shop.isError) return <Card><ErrorState onRetry={() => void shop.refetch()} /></Card>;
   const current = shop.data ?? null;
-  // Every later step needs the shop from step 1.
-  if (!current && step > 1) {
-    go(1);
-    return null;
-  }
+  if (!current && step > 1) return <div className="flex justify-center py-24"><Spinner /></div>;
   if (current && current.statusCard.status !== 'setting_up' && step === 5) {
     return (
       <Card>
@@ -83,7 +84,7 @@ export default function SetupStepPage() {
           Step {step} of {STEPS.length}
         </p>
         <Progress value={(step / STEPS.length) * 100} label="Setup progress" />
-        <h1 className="text-2xl font-semibold">{STEPS[step - 1]}</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{STEPS[step - 1]}</h1>
       </div>
       {step === 1 && (
         <BasicsStep

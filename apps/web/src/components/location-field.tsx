@@ -61,7 +61,7 @@ export function LocationField({
       </legend>
       <div className="rounded-control border-line bg-subtle flex items-center gap-3 border px-3.5 py-2.5">
         <MapPinIcon className="text-accent-ink size-5 shrink-0" aria-hidden />
-        <p className="min-w-0 flex-1 text-[15px]">
+        <p className="min-w-0 flex-1 text-sm">
           {value.location ? (
             <>
               Pinned at <span className="text-muted font-mono text-sm">{value.location.lat.toFixed(5)}, {value.location.lng.toFixed(5)}</span>

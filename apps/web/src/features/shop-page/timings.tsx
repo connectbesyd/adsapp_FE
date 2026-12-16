@@ -32,7 +32,7 @@ export function TimingsTable({ timings }: { timings: ShopTimings }) {
         <div
           key={d}
           className={cn(
-            'flex justify-between gap-4 rounded-[8px] px-3 py-2 text-[15px]',
+            'flex justify-between gap-4 rounded-[8px] px-3 py-2 text-sm',
             d === today && 'bg-primary-soft font-semibold',
           )}
         >

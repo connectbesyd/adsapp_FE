@@ -1,7 +1,16 @@
 'use client';
 
 import { errorMessage } from '@adsapp/api';
-import { type BillingOverview, type PackageFeature, type PlanList, type PublicPackage, type ShopPayment, type SubscriptionSummary } from '@adsapp/shared';
+import {
+  packagePriceWithPacks,
+  withGst,
+  type BillingOverview,
+  type PackageFeature,
+  type PlanList,
+  type PublicPackage,
+  type ShopPayment,
+  type SubscriptionSummary,
+} from '@adsapp/shared';
 import { Badge, Button, Card, CardHeader, ConfirmDialog, Notice, UsageMeter } from '@adsapp/ui';
 import { Bike, CalendarClock, FileText } from 'lucide-react';
 import Link from 'next/link';
@@ -30,7 +39,7 @@ export function BillingView({
   payments: ShopPayment[];
   /** Invoices are HTML behind the session token, so they open through the client. */
   onOpenInvoice: (paymentId: string) => void;
-  onSubscribe: (packageCode: string) => Promise<void>;
+  onSubscribe: (packageCode: string, queuePacks: number) => Promise<void>;
   onCancelPlan: () => Promise<void>;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -52,31 +61,54 @@ export function BillingView({
     }
   }
 
-  function action(p: PublicPackage): React.ReactNode {
+  function action(p: PublicPackage, queuePacks: number): React.ReactNode {
     if (p.planCode === 'free') return null;
-    const current = p.code === billing.package.code;
+    const samePackage = p.code === billing.package.code;
+    const current = samePackage && queuePacks === billing.queuePacks;
     // The current package can only be bought again to resume one that is set to end.
     if (current && !(sub?.cancelAtPeriodEnd && !sub.manual)) return null;
-    if (scheduled?.packageCode === p.code) return <Badge tone="primary">Starts {scheduled.startsAt ? date(scheduled.startsAt) : 'soon'}</Badge>;
+    if (scheduled?.packageCode === p.code && scheduled.queuePacks === queuePacks)
+      return (
+        <Badge tone="primary">
+          Starts {scheduled.startsAt ? date(scheduled.startsAt) : 'soon'}
+        </Badge>
+      );
     if (!p.buyable) return null;
     if (!billing.paymentsEnabled) {
       return (
-        <Link href="/shop/help" className="flex h-11 items-center justify-center rounded-control bg-primary-soft font-semibold text-primary-ink hover:bg-primary-soft-hover">
+        <Link
+          href="/shop/help"
+          className="rounded-control bg-primary-soft text-primary-ink hover:bg-primary-soft-hover flex h-11 items-center justify-center font-semibold"
+        >
           Contact support to switch
         </Link>
       );
     }
+    // Shown only: the server prices the checkout, and Razorpay shows the amount charged.
+    const monthly = withGst(packagePriceWithPacks(p.priceMonthly, queuePacks, plans.queuePack.priceMonthly));
     return (
-      <Button block loading={busy === p.code} disabled={busy !== null} onClick={() => void run(p.code, () => onSubscribe(p.code))}>
-        {current ? 'Resume' : 'Pay'} {rupees(p.priceWithGst)}/month
+      <Button
+        block
+        loading={busy === p.code}
+        disabled={busy !== null}
+        onClick={() => void run(p.code, () => onSubscribe(p.code, queuePacks))}
+      >
+        {current ? 'Resume' : samePackage ? 'Change queues:' : 'Pay'} {rupees(monthly)}/month
       </Button>
     );
   }
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title="Plan & billing" subtitle={`Prices are per month plus ${plans.gstPercent}% GST.`} />
-      {!billing.paymentsEnabled && <Notice tone="info">Online payment isn't set up yet. Contact support and we'll switch your package on.</Notice>}
+      <PageHeader
+        title="Plan & billing"
+        subtitle={`Prices are per month plus ${plans.gstPercent}% GST.`}
+      />
+      {!billing.paymentsEnabled && (
+        <Notice tone="info">
+          Online payment isn't set up yet. Contact support and we'll switch your package on.
+        </Notice>
+      )}
       {error && <Notice tone="danger">{error}</Notice>}
 
       <Card className="flex flex-col gap-4 p-4 sm:p-6">
@@ -90,50 +122,116 @@ export function BillingView({
         )}
         {scheduled && (
           <Notice tone="info">
-            {scheduled.packageName ?? 'Your new package'} starts on {scheduled.startsAt ? date(scheduled.startsAt) : 'the end of this paid month'}
-            {scheduled.amount ? ` · ${rupees(scheduled.amount)}/month incl. GST` : ''}. Cancelling the plan cancels it too.
+            {scheduled.packageName ?? 'Your new package'} starts on{' '}
+            {scheduled.startsAt ? date(scheduled.startsAt) : 'the end of this paid month'}
+            {scheduled.amount ? ` · ${rupees(scheduled.amount)}/month incl. GST` : ''}. Cancelling
+            the plan cancels it too.
           </Notice>
         )}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <UsageMeter label="Live offers" used={billing.usage.offers.used} limit={billing.usage.offers.limit} />
-          <UsageMeter label="Coupons on" used={billing.usage.coupons.used} limit={billing.usage.coupons.limit} />
-          {billing.usage.banners.limit > 0 && <UsageMeter label="Area banners" used={billing.usage.banners.used} limit={billing.usage.banners.limit} />}
-          <UsageMeter label="Staff logins" used={billing.usage.staff.used} limit={billing.usage.staff.limit} />
+          <UsageMeter
+            label="Live offers"
+            used={billing.usage.offers.used}
+            limit={billing.usage.offers.limit}
+          />
+          <UsageMeter
+            label="Coupons on"
+            used={billing.usage.coupons.used}
+            limit={billing.usage.coupons.limit}
+          />
+          {billing.usage.banners.limit > 0 && (
+            <UsageMeter
+              label="Area banners"
+              used={billing.usage.banners.used}
+              limit={billing.usage.banners.limit}
+            />
+          )}
+          <UsageMeter
+            label="Staff logins"
+            used={billing.usage.staff.used}
+            limit={billing.usage.staff.limit}
+          />
+          {/* Older API answers may lack these two. */}
+          {billing.usage.items && billing.usage.items.limit > 0 && (
+            <UsageMeter
+              label="Store items"
+              used={billing.usage.items.used}
+              limit={billing.usage.items.limit}
+            />
+          )}
+          {billing.usage.orders && billing.usage.orders.limit > 0 && (
+            <UsageMeter
+              label="Orders this month"
+              used={billing.usage.orders.used}
+              limit={billing.usage.orders.limit}
+            />
+          )}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <FeatureLine icon={<Bike className="size-5" aria-hidden />} title="Delivery" body="Home-delivery orders and store items" feature={billing.delivery} href="/shop/delivery" />
-          <FeatureLine icon={<CalendarClock className="size-5" aria-hidden />} title="Appointments" body="Customers book a token" feature={billing.appointments} />
+          <FeatureLine
+            icon={<Bike className="size-5" aria-hidden />}
+            title="Delivery"
+            body="Home-delivery orders and store items"
+            feature={billing.delivery}
+            href="/shop/delivery"
+          />
+          <FeatureLine
+            icon={<CalendarClock className="size-5" aria-hidden />}
+            title="Appointments"
+            body="Customers book a token"
+            feature={billing.appointments}
+          />
         </div>
         {sub && !sub.cancelAtPeriodEnd && !sub.manual && (
-          <Button variant="ghost" className="self-start text-danger" onClick={() => setConfirm(true)}>
+          <Button
+            variant="ghost"
+            className="text-danger self-start"
+            onClick={() => setConfirm(true)}
+          >
             Cancel plan
           </Button>
         )}
       </Card>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Packages</h2>
-        <PackagePicker plans={plans} current={billing.package.code} action={action} />
+        <h2 className="text-base font-semibold">Packages</h2>
+        <PackagePicker
+          plans={plans}
+          current={billing.package.code}
+          currentPacks={billing.queuePacks}
+          action={action}
+        />
       </section>
 
       <Card className="flex flex-col gap-3 p-4 sm:p-6">
         <CardHeader title="Payments and invoices" />
         {payments.length === 0 ? (
-          <p className="py-4 text-muted">No payments yet.</p>
+          <p className="text-muted py-4">No payments yet.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-line">
+          <ul className="divide-line flex flex-col divide-y">
             {payments.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{p.description}</p>
-                  <p className="text-sm text-muted">
-                    {date(p.paidAt ?? p.createdAt)} · {rupees(p.amount)} incl. {rupees(p.gstAmount)} GST{p.method ? ` · ${p.method.toUpperCase()}` : ''}
+                  <p className="text-muted text-sm">
+                    {date(p.paidAt ?? p.createdAt)} · {rupees(p.amount)} incl. {rupees(p.gstAmount)}{' '}
+                    GST{p.method ? ` · ${p.method.toUpperCase()}` : ''}
                   </p>
-                  {p.failureReason && <p className="text-sm text-danger">{p.failureReason}</p>}
+                  {p.failureReason && <p className="text-danger text-sm">{p.failureReason}</p>}
                 </div>
-                <Badge tone={p.status === 'paid' ? 'success' : p.status === 'failed' ? 'danger' : 'neutral'}>{p.status.replace('_', ' ')}</Badge>
+                <Badge
+                  tone={
+                    p.status === 'paid' ? 'success' : p.status === 'failed' ? 'danger' : 'neutral'
+                  }
+                >
+                  {p.status.replace('_', ' ')}
+                </Badge>
                 {p.invoiceNumber && (
-                  <button type="button" onClick={() => onOpenInvoice(p.id)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-ink hover:underline">
+                  <button
+                    type="button"
+                    onClick={() => onOpenInvoice(p.id)}
+                    className="text-primary-ink inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+                  >
                     <FileText className="size-4" aria-hidden /> {p.invoiceNumber}
                   </button>
                 )}
@@ -157,20 +255,35 @@ export function BillingView({
   );
 }
 
-function FeatureLine({ icon, title, body, feature, href }: { icon: React.ReactNode; title: string; body: string; feature: PackageFeature; href?: string }) {
+function FeatureLine({
+  icon,
+  title,
+  body,
+  feature,
+  href,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+  feature: PackageFeature;
+  href?: string;
+}) {
   return (
-    <div className="flex items-start gap-3 rounded-control bg-canvas p-3">
-      <span className="mt-0.5 text-muted">{icon}</span>
+    <div className="rounded-control bg-canvas flex items-start gap-3 p-3">
+      <span className="text-muted mt-0.5">{icon}</span>
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 font-semibold">
-          {title} <Badge tone={feature.active ? 'success' : 'neutral'}>{feature.active ? 'On' : 'Not in your package'}</Badge>
+          {title}{' '}
+          <Badge tone={feature.active ? 'success' : 'neutral'}>
+            {feature.active ? 'On' : 'Not in your package'}
+          </Badge>
         </p>
-        <p className="text-sm text-muted">
+        <p className="text-muted text-sm">
           {body}
           {feature.active && feature.activeUntil ? ` · until ${date(feature.activeUntil)}` : ''}
         </p>
         {feature.active && href && (
-          <Link href={href} className="text-sm font-semibold text-primary-ink hover:underline">
+          <Link href={href} className="text-primary-ink text-sm font-semibold hover:underline">
             Settings
           </Link>
         )}
@@ -187,10 +300,18 @@ function SubscriptionBadge({ sub }: { sub: SubscriptionSummary }) {
 
 function SubscriptionLine({ sub }: { sub: SubscriptionSummary }) {
   const end = sub.currentPeriodEnd ? date(sub.currentPeriodEnd) : '—';
-  if (sub.status === 'past_due') return <Notice tone="danger">The last renewal failed. You keep the package until {sub.graceUntil ? date(sub.graceUntil) : end}; update your payment in Razorpay.</Notice>;
+  if (sub.status === 'past_due')
+    return (
+      <Notice tone="danger">
+        The last renewal failed. You keep the package until{' '}
+        {sub.graceUntil ? date(sub.graceUntil) : end}; update your payment in Razorpay.
+      </Notice>
+    );
   return (
-    <p className="text-sm text-muted">
-      {sub.cancelAtPeriodEnd || sub.manual ? `Ends on ${end}.` : `Renews on ${end} · ${rupees(sub.amount)}/month incl. GST.`}
+    <p className="text-muted text-sm">
+      {sub.cancelAtPeriodEnd || sub.manual
+        ? `Ends on ${end}.`
+        : `Renews on ${end} · ${rupees(sub.amount)}/month incl. GST.`}
     </p>
   );
 }

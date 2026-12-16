@@ -186,11 +186,19 @@ export function OffersView({
                       {o.kind === 'coupon' && <Badge tone="primary">Coupon only</Badge>}
                       <Badge tone="solid">{o.discountLabel}</Badge>
                     </div>
-                    <p className="font-semibold">{o.title}</p>
+                    <p className="font-semibold break-words">{o.title}</p>
                     <p className="text-muted text-sm">
                       {date(o.validFrom, false)} – {date(o.validTo)}
                     </p>
                     {o.statusReason && <p className="text-danger text-sm">{o.statusReason}</p>}
+                    {o.deletesAt && (
+                      <p className="text-warning text-sm">
+                        Photos and details are deleted on {date(o.deletesAt)}
+                        {o.state === 'ended' || o.state === 'removed'
+                          ? '. Insights keeps its numbers.'
+                          : '. Change the dates to run it again, or Insights keeps only its numbers.'}
+                      </p>
+                    )}
                     {o.coupon && (
                       <p className="text-primary-ink text-sm">
                         {o.kind === 'coupon' ? '' : `Coupon ${o.coupon.isActive ? 'on' : 'off'} · `}

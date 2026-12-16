@@ -1,6 +1,12 @@
 'use client';
 
-import { type PublicItem, type PublicOffer, type PublicShop } from '@adsapp/shared';
+import {
+  imageSrcSet,
+  type ItemVariant,
+  type PublicItem,
+  type PublicOffer,
+  type PublicShop,
+} from '@adsapp/shared';
 import { Card, ConfirmDialog, EmptyState, Img, Tabs } from '@adsapp/ui';
 import { Bike, ShoppingBag, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
@@ -8,9 +14,11 @@ import { useRef, useState } from 'react';
 import { OfferTile } from '@/components/offer-tile';
 import { cartCount, cartStore, cartSubtotal, useCart } from '@/lib/cart';
 import { haversine, rupees } from '@/lib/format';
+import { columnImageSizes } from '@/lib/image-sizes';
 import { useBrowseLocation } from '@/lib/location';
 import { ItemsSection } from './items-section';
 import { ShopExtras } from './shop-extras';
+import { NearbyShops } from './nearby-shops';
 import { ShopHero } from './shop-hero';
 import { TimingsTable } from './timings';
 
@@ -38,23 +46,30 @@ export function ShopView(p: ShopViewProps) {
   const { location } = useBrowseLocation();
   const cart = useCart();
   const canOrder = shop.delivery !== null;
-  const [tab, setTab] = useState<Tab>(shop.offers.length ? 'offers' : p.items.length > 0 || canOrder ? 'items' : 'about');
-  const [pending, setPending] = useState<PublicItem | null>(null);
+  const [tab, setTab] = useState<Tab>(
+    shop.offers.length ? 'offers' : p.items.length > 0 || canOrder ? 'items' : 'about',
+  );
+  const [pending, setPending] = useState<{ item: PublicItem; size: ItemVariant | null } | null>(
+    null,
+  );
   const sectionsRef = useRef<HTMLDivElement>(null);
   const distanceM = location && shop.location ? haversine(location, shop.location) : null;
   const ref = { shopId: shop.id, shopSlug: shop.slug, shopName: shop.name };
 
-  function addToCart(item: PublicItem, replace = false) {
+  function addToCart(item: PublicItem, size: ItemVariant | null, replace = false) {
     if (!replace && !cartStore.canAdd(shop.id)) {
-      setPending(item);
+      setPending({ item, size });
       return;
     }
+    const price = size ?? item;
     cartStore.add(
       ref,
       {
         itemId: item.id,
+        variantId: size?.id ?? null,
+        variantLabel: size?.label ?? null,
         name: item.name,
-        price: item.offerPrice ?? item.price,
+        price: price.offerPrice ?? price.price,
         photoUrl: item.photo?.sizes.sm ?? null,
       },
       replace,
@@ -87,7 +102,7 @@ export function ShopView(p: ShopViewProps) {
           <span className="bg-primary-soft text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full">
             <Bike className="size-5" aria-hidden />
           </span>
-          <div className="flex flex-col gap-0.5 text-[15px]">
+          <div className="flex flex-col gap-0.5 text-sm">
             <p className="font-semibold">
               Home delivery{' '}
               <span className={shop.delivery.deliversNow ? 'text-success' : 'text-danger'}>
@@ -123,7 +138,9 @@ export function ShopView(p: ShopViewProps) {
             items={[
               { value: 'offers', label: 'Offers', count: shop.offers.length },
               // No empty "Items 0" tab for shops that neither list items nor take orders (UX P1-13).
-              ...(p.items.length > 0 || canOrder ? [{ value: 'items' as const, label: 'Items', count: p.items.length }] : []),
+              ...(p.items.length > 0 || canOrder
+                ? [{ value: 'items' as const, label: 'Items', count: p.items.length }]
+                : []),
               { value: 'about', label: 'About' },
             ]}
           />
@@ -151,7 +168,7 @@ export function ShopView(p: ShopViewProps) {
             <ItemsSection
               items={p.items}
               canOrder={canOrder}
-              onAdd={(i) => addToCart(i)}
+              onAdd={(i, size) => addToCart(i, size)}
               onItemTap={p.onItemTap}
               hasMore={p.itemsHasMore}
               loadingMore={p.loadingMoreItems}
@@ -162,8 +179,9 @@ export function ShopView(p: ShopViewProps) {
         </Card>
       </div>
 
+      {/* Above the phone's bottom nav, which grows by the home-bar inset (gesture navigation, iPhone). */}
       {inThisCart && (
-        <div className="sticky bottom-20 z-20 md:bottom-4">
+        <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4">
           <Link
             href="/cart"
             className="rounded-control bg-primary shadow-pop hover:bg-primary-hover flex h-14 items-center justify-between gap-3 px-5 text-white"
@@ -177,6 +195,8 @@ export function ShopView(p: ShopViewProps) {
         </div>
       )}
 
+      <NearbyShops excludeId={shop.id} />
+
       <ConfirmDialog
         open={pending !== null}
         onClose={() => setPending(null)}
@@ -184,13 +204,16 @@ export function ShopView(p: ShopViewProps) {
         body={`Your cart has items from ${cart?.shopName ?? 'another shop'}. An order can only be from one shop.`}
         confirmLabel="Start new cart"
         onConfirm={() => {
-          if (pending) addToCart(pending, true);
+          if (pending) addToCart(pending.item, pending.size, true);
           setPending(null);
         }}
       />
     </div>
   );
 }
+
+/** The shop's photos: two across on phones, three from `sm` (8 px gaps). */
+const GALLERY_SIZES = columnImageSizes({ base: [2, 8], sm: [3, 8] });
 
 function AboutSection({ shop }: { shop: PublicShop }) {
   return (
@@ -201,6 +224,8 @@ function AboutSection({ shop }: { shop: PublicShop }) {
             <Img
               key={ph.key}
               src={ph.url}
+              srcSet={imageSrcSet(ph)}
+              sizes={GALLERY_SIZES}
               alt=""
               className="aspect-[4/3] w-full rounded-[8px] object-cover"
               loading="lazy"
@@ -216,7 +241,7 @@ function AboutSection({ shop }: { shop: PublicShop }) {
       )}
       <section className="flex flex-col gap-1">
         <h3 className="font-semibold">Address</h3>
-        <p className="text-[15px]">
+        <p className="text-sm">
           {[shop.addressLine, shop.landmark, shop.place?.name, shop.pincode]
             .filter(Boolean)
             .join(', ')}

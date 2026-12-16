@@ -124,7 +124,7 @@ function RequestCard({ r, onReport }: { r: CreatorReelRequest; onReport: () => v
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <Link href={`/s/${r.shop.slug}`} className="block truncate font-semibold hover:underline">
+          <Link href={`/s/${r.shop.slug}`} className="line-clamp-2 font-semibold break-words hover:underline">
             {r.shop.name}
           </Link>
           <p className="truncate text-sm text-muted">

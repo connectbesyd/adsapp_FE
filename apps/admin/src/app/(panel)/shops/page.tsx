@@ -4,13 +4,11 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { type ShopFilters, ShopsView } from '@/features/shops/shops-views';
 import { useCategories, useShops } from '@/lib/queries';
-import { useAdminRole } from '@/lib/session';
 import { useDebounced } from '@/lib/use-debounced';
 
 /** Shops directory (A-05). */
 export default function ShopsPage() {
   const params = useSearchParams();
-  const role = useAdminRole()!;
   const [filters, setFilters] = useState<ShopFilters>({ q: '', status: (params.get('status') as ShopFilters['status']) ?? '', plan: '', place: '', pincodeSuspect: (params.get('pincodeSuspect') as ShopFilters['pincodeSuspect']) ?? '', categoryId: '' });
   const debounced = useDebounced(filters, 300);
   const q = useShops(shopQuery(debounced));
@@ -18,7 +16,6 @@ export default function ShopsPage() {
   return (
     <ShopsView
       shops={q.data?.pages.flatMap((p) => p.shops) ?? []}
-      role={role}
       filters={filters}
       onFilters={setFilters}
       categories={categories.data ?? []}

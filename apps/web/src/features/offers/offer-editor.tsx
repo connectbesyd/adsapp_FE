@@ -39,8 +39,11 @@ export function OfferEditor({
     <OfferForm
       kind={kind}
       offer={offer}
-      items={items.data?.items.filter((i) => !i.isHidden) ?? []}
+      // Hidden items stay out of the picker, except ones this offer already
+      // links: without their checkbox the form dropped them on every save.
+      items={items.data?.items.filter((i) => !i.isHidden || offer?.items.some((x) => x.id === i.id)) ?? []}
       itemsEnabled={shop.itemsEnabled}
+      shopName={shop.name}
       upload={(f, p) => uploadCatalogMedia(client, 'poster', f, p)}
       onSave={async ({ offer: body, coupon }, publish) => {
         const saved = await save(body, savedId);

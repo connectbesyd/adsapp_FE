@@ -239,15 +239,23 @@ export function useUnreadCount() {
   });
 }
 
-export function useNotifications(unreadOnly: boolean) {
+/**
+ * The bell's list. `limit` asks for a shorter page (the header drop-down shows the latest few);
+ * `active: false` waits (the drop-down loads only while it's open).
+ */
+export function useNotifications(
+  unreadOnly: boolean,
+  opts: { limit?: number; active?: boolean } = {},
+) {
   const { enabled, uid } = useAuthed();
+  const { limit, active = true } = opts;
   return useInfiniteQuery({
-    queryKey: ['notifications', uid, unreadOnly],
-    enabled,
+    queryKey: ['notifications', uid, unreadOnly, limit ?? 'page'],
+    enabled: enabled && active,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       userApi.get<NotificationPage>('/notifications', {
-        query: { unreadOnly, cursor: pageParam },
+        query: { unreadOnly, cursor: pageParam, limit },
         schema: notificationPageSchema,
       }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,

@@ -1,8 +1,8 @@
 'use client';
 
-import { Button, IconButton, Sheet } from '@adsapp/ui';
+import { Button, cn, IconButton, Sheet } from '@adsapp/ui';
 import { Copy, MessageCircle, Send } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 import { env } from '@/lib/env';
 
@@ -16,12 +16,19 @@ export function ShareButton({
   text,
   path,
   variant = 'icon',
+  overlayClassName,
+  className,
 }: {
   title: string;
   text: string;
   /** Path in this app, e.g. /s/<slug>/offers/<id>. */
   path: string;
-  variant?: 'icon' | 'button';
+  /** overlay: white icon in a dark round button with a label under it (over a video). */
+  variant?: 'icon' | 'button' | 'overlay';
+  /** Extra classes for the overlay button's circle (e.g. a lighter look beside the video on laptops). */
+  overlayClassName?: string;
+  /** Extra classes for the 'button' variant (e.g. full width in a grid). */
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const url = `${env.siteUrl}${path}`;
@@ -50,31 +57,78 @@ export function ShareButton({
 
   return (
     <>
-      {variant === 'icon' ? (
+      {variant === 'overlay' ? (
+        <OverlayAction label="Share" onClick={() => void share()} className={overlayClassName}>
+          <Send className="size-6" />
+        </OverlayAction>
+      ) : variant === 'icon' ? (
         <IconButton label="Share" onClick={() => void share()}>
           <Send className="size-5" />
         </IconButton>
       ) : (
-        <Button variant="outline" leftIcon={<Send className="size-4" />} onClick={() => void share()}>
+        <Button
+          variant="outline"
+          className={className}
+          leftIcon={<Send className="size-4" />}
+          onClick={() => void share()}
+        >
           Share
         </Button>
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title="Share" size="sm">
         <div className="flex flex-col gap-3">
-          <p className="truncate rounded-control bg-canvas px-3 py-2.5 text-sm text-muted">{url}</p>
+          <p className="rounded-control bg-canvas text-muted truncate px-3 py-2.5 text-sm">{url}</p>
           <a
             href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-control bg-[#1f8f4e] font-semibold text-white hover:bg-[#187a42]"
+            className="rounded-control inline-flex h-11 items-center justify-center gap-2 bg-[#1f8f4e] font-semibold text-white hover:bg-[#187a42]"
           >
             <MessageCircle className="size-4" aria-hidden /> WhatsApp
           </a>
-          <Button variant="outline" leftIcon={<Copy className="size-4" />} onClick={() => void copy()}>
+          <Button
+            variant="outline"
+            leftIcon={<Copy className="size-4" />}
+            onClick={() => void copy()}
+          >
             Copy link
           </Button>
         </div>
       </Sheet>
     </>
+  );
+}
+
+/** A round action button with its label under it, for controls over a video (Shorts style). */
+export function OverlayAction({
+  label,
+  onClick,
+  children,
+  className,
+  pressed,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+  className?: string;
+  pressed?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={pressed}
+      className="flex flex-col items-center gap-1 text-xs font-semibold"
+    >
+      <span
+        className={cn(
+          'flex size-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-transform active:scale-90',
+          className,
+        )}
+      >
+        {children}
+      </span>
+      <span>{label}</span>
+    </button>
   );
 }

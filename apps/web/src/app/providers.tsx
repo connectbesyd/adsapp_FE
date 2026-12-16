@@ -8,11 +8,13 @@ import { CaptchaHost } from '@/components/captcha-host';
 import { LoginGateProvider } from '@/features/auth/login-gate';
 import { ScratchHost } from '@/features/coupons/scratch-host';
 import { staffApi, userApi } from '@/lib/api';
+import { useTrackNavigation } from '@/lib/nav-history';
 import { makeQueryClient } from '@/lib/query';
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(makeQueryClient);
   const { theme } = useTheme();
+  useTrackNavigation();
 
   useEffect(() => {
     // Get access tokens from the refresh cookies, if this browser has a session.

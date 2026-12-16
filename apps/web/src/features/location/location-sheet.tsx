@@ -1,12 +1,13 @@
 'use client';
 
 import { placeLabel, RADII_KM, type SavedLocation } from '@adsapp/shared';
-import { Button, Divider, Notice, Segmented, Sheet } from '@adsapp/ui';
+import { Button, Divider, Notice, Sheet } from '@adsapp/ui';
 import { Crosshair, Home, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { MapPin as MapPinPicker, mapsAvailable } from '@/components/map-pin';
 import { PlaceSearch } from '@/components/place-search';
+import { RadiusSlider } from '@/components/radius-slider';
 import { env } from '@/lib/env';
 import {
   type BrowseLocation,
@@ -125,15 +126,7 @@ export function LocationSheet({
         )}
 
         <Divider />
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold text-ink">Show results within</p>
-          <Segmented
-            label="Radius"
-            value={radiusKm}
-            onChange={(r) => locationStore.setRadius(r as Radius)}
-            options={RADII_KM.map((r) => ({ value: r, label: `${r} km` }))}
-          />
-        </div>
+        <RadiusSlider value={radiusKm} onChange={(r) => locationStore.setRadius(r)} />
         {location && (
           <p className="text-sm text-muted">
             Now browsing near <strong className="text-ink">{location.label}</strong>.

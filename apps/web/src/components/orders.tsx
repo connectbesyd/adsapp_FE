@@ -93,15 +93,16 @@ export function OrderLines({
     <div className="flex flex-col gap-3">
       <ul className="flex flex-col gap-2">
         {items.map((l, i) => (
-          <li key={l.itemId ?? i} className="flex justify-between gap-3 text-[15px]">
+          <li key={`${l.itemId ?? ''}/${l.variantId ?? ''}/${i}`} className="flex justify-between gap-3 text-sm">
             <span>
               {l.quantity} × {l.name}
+              {l.variantLabel && <span className="text-muted"> · {l.variantLabel}</span>}
             </span>
             <span className="font-medium">{rupees(l.lineTotal)}</span>
           </li>
         ))}
       </ul>
-      <dl className="flex flex-col gap-1.5 border-t border-line pt-3 text-[15px]">
+      <dl className="flex flex-col gap-1.5 border-t border-line pt-3 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted">Items</dt>
           <dd>{rupees(subtotal)}</dd>
@@ -110,7 +111,7 @@ export function OrderLines({
           <dt className="text-muted">Delivery</dt>
           <dd>{deliveryFee ? rupees(deliveryFee) : 'Free'}</dd>
         </div>
-        <div className="flex justify-between text-[17px] font-semibold">
+        <div className="flex justify-between text-base font-semibold">
           <dt>Total · cash on delivery</dt>
           <dd>{rupees(total)}</dd>
         </div>

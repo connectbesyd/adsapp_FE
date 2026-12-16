@@ -21,8 +21,8 @@ export function EmptyState({
       <div className="flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
         {icon ?? <Inbox className="size-6" aria-hidden />}
       </div>
-      <h3 className="text-lg font-semibold text-ink">{title}</h3>
-      {body && <p className="max-w-sm text-[15px] text-muted">{body}</p>}
+      <h3 className="text-base font-semibold text-ink">{title}</h3>
+      {body && <p className="max-w-sm text-sm text-muted">{body}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
@@ -48,8 +48,8 @@ export function ErrorState({
       <div className="flex size-14 items-center justify-center rounded-full bg-danger-soft text-danger">
         <AlertTriangle className="size-6" aria-hidden />
       </div>
-      <h3 className="text-lg font-semibold text-ink">{title}</h3>
-      <p className="max-w-sm text-[15px] text-muted">{body}</p>
+      <h3 className="text-base font-semibold text-ink">{title}</h3>
+      <p className="max-w-sm text-sm text-muted">{body}</p>
       {onRetry && (
         <Button variant="outline" leftIcon={<RotateCw className="size-4" />} onClick={onRetry}>
           Try again

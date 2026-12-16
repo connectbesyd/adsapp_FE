@@ -11,13 +11,16 @@ import {
   ChevronRight,
   Clapperboard,
   Coins,
+  Compass,
   FileText,
   Heart,
   LifeBuoy,
   LogOut,
   MapPin,
+  Package,
   Shield,
   Store,
+  TicketPercent,
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -105,6 +108,16 @@ export function ProfileView({
             List your business — free
           </LinkRow>
         )}
+        {/* Phones' bottom bar has no Orders, Wallet or Shops: they live here. */}
+        <LinkRow href="/orders" icon={<Package className="size-5" />}>
+          My orders
+        </LinkRow>
+        <LinkRow href="/wallet" icon={<TicketPercent className="size-5" />}>
+          Coupon wallet
+        </LinkRow>
+        <LinkRow href="/shops" icon={<Compass className="size-5" />}>
+          Explore shops
+        </LinkRow>
         <LinkRow href="/appointments" icon={<CalendarClock className="size-5" />}>
           My appointments
         </LinkRow>

@@ -43,11 +43,23 @@ pnpm dev                        # web on :3100, admin on :3101
 
 Logging in locally:
 
-- **Customers and owners:** the API's test phones (`OTP_TEST_PHONES`, e.g. `9000000001`) with `OTP_TEST_CODE` (`123456`). Email codes go to Mailpit at http://localhost:8025.
+- **Customers and owners:** the API's test phones (`OTP_TEST_PHONES`, e.g. `9000000001`) with `OTP_TEST_CODE` (`123456`). Email codes go to Mailpit at http://localhost:8025. Ordering, booking and posting an event need the account's mobile number verified by a WhatsApp code, so an email login is asked to add one first.
 - **Staff:** the login ID and temporary password from the owner's Staff page.
 - **Admins:** an account made with the backend's `pnpm admin:create`, or invited from the panel. Each login also needs the code emailed to Mailpit.
 
 No GPS on a laptop? The location sheet has a development-only "use the pilot area" button.
+
+### Share it with ngrok
+
+With the stack above running:
+
+```bash
+pnpm tunnel:all      # both: user app on your ngrok domain, admin panel on a Cloudflare quick tunnel
+pnpm tunnel          # only the user app (ngrok)
+pnpm tunnel:admin    # only the admin panel (cloudflared)
+```
+
+A free ngrok account has one domain, so the admin panel uses `cloudflared` (no account; a new random `….trycloudflare.com` address each run, no warning page). ngrok shows a "Visit Site" page once per browser. Admin login codes go to Mailpit at http://localhost:8025, on this computer. One tunnel per app is enough: in development each app calls the API on its own origin at `/dev-api/*` (a proxy route, `src/app/dev-api`, 404 in production) and serves local photos at `/adsapp-media/*` (a `next.config.ts` rewrite to the local S3), so login cookies, photos and uploads all work from any phone. No backend settings change. The worker must be running for uploads.
 
 ## Check it
 

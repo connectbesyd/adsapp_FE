@@ -38,7 +38,8 @@ export function GrantSheet({ open, onClose }: { open: boolean; onClose: () => vo
           try {
             await adminApi.post('/admin/subscriptions/grant', v);
             toast.success('Granted');
-            void qc.invalidateQueries({ queryKey: ['subscriptions'] });
+            // The shop's plan changes too: its directory row, detail page and the overview.
+            for (const k of ['subscriptions', 'shops', 'shop', 'overview']) void qc.invalidateQueries({ queryKey: [k] });
             form.reset();
             onClose();
           } catch (e) {

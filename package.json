@@ -14,6 +14,9 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "e2e": "pnpm --filter web e2e",
+    "tunnel": "ngrok http 3100",
+    "tunnel:admin": "cloudflared tunnel --no-autoupdate --url http://localhost:3101",
+    "tunnel:all": "bash scripts/tunnels.sh",
     "format": "prettier --write ."
   },
   "devDependencies": {

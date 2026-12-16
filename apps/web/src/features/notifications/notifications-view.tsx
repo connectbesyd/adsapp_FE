@@ -2,12 +2,27 @@
 
 import { type AppNotification, type NotificationType } from '@adsapp/shared';
 import { Button, Card, cn, EmptyState, ErrorState, Skeleton, Tabs } from '@adsapp/ui';
-import { Bell, CalendarCheck, CalendarClock, Coins, Flag, Image, LifeBuoy, Package, PartyPopper, Store, TicketPercent, UserCheck, Video } from 'lucide-react';
+import {
+  Bell,
+  CalendarCheck,
+  CalendarClock,
+  Coins,
+  Flag,
+  Image,
+  LifeBuoy,
+  Package,
+  PartyPopper,
+  Store,
+  TicketPercent,
+  UserCheck,
+  Video,
+} from 'lucide-react';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { ago } from '@/lib/format';
 
-const ICONS: Record<NotificationType, typeof Bell> = {
+/** One icon per kind, shared with the header's drop-down. */
+export const NOTIFICATION_ICONS: Record<NotificationType, typeof Bell> = {
   new_offer: TicketPercent,
   new_coupon: TicketPercent,
   order_update: Package,
@@ -54,7 +69,13 @@ export function NotificationsView({
       <PageHeader
         title="Notifications"
         subtitle={unreadCount ? `${unreadCount} unread` : 'All caught up'}
-        actions={unreadCount > 0 && <Button variant="soft" size="sm" onClick={onMarkAllRead}>Mark all read</Button>}
+        actions={
+          unreadCount > 0 && (
+            <Button variant="soft" size="sm" onClick={onMarkAllRead}>
+              Mark all read
+            </Button>
+          )
+        }
       />
       <Card className="px-4 pt-1 sm:px-[18px]">
         <Tabs
@@ -76,26 +97,48 @@ export function NotificationsView({
         </Card>
       ) : notifications.length === 0 ? (
         <Card>
-          <EmptyState icon={<Bell className="size-6" />} title="Nothing here yet" body="Follow shops to hear about their new offers and coupons." />
+          <EmptyState
+            icon={<Bell className="size-6" />}
+            title="Nothing here yet"
+            body="Follow shops to hear about their new offers and coupons."
+          />
         </Card>
       ) : (
-        <Card className="flex flex-col divide-y divide-line overflow-hidden">
+        <Card className="divide-line flex flex-col divide-y overflow-hidden">
           {notifications.map((n) => {
-            const Icon = ICONS[n.type] ?? Bell;
+            const Icon = NOTIFICATION_ICONS[n.type] ?? Bell;
             const body = (
               <>
-                <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', n.read ? 'bg-canvas text-muted' : 'bg-primary-soft text-primary-ink')}>
+                <span
+                  className={cn(
+                    'flex size-10 shrink-0 items-center justify-center rounded-full',
+                    n.read ? 'bg-canvas text-muted' : 'bg-primary-soft text-primary-ink',
+                  )}
+                >
                   <Icon className="size-5" aria-hidden />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className={cn('text-[15px]', n.read ? 'font-medium' : 'font-semibold')}>{n.title}</span>
-                  <span className="text-sm text-muted">{n.body}</span>
-                  <span className="text-xs text-muted" suppressHydrationWarning>{ago(n.createdAt)}</span>
+                  <span className={cn('text-sm', n.read ? 'font-medium' : 'font-semibold')}>
+                    {n.title}
+                  </span>
+                  <span className="text-muted text-sm">{n.body}</span>
+                  <span className="text-muted text-xs" suppressHydrationWarning>
+                    {ago(n.createdAt)}
+                  </span>
                 </span>
-                {!n.read && <span className="mt-2 size-2.5 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
+                {!n.read && (
+                  <span
+                    className="bg-primary mt-2 size-2.5 shrink-0 rounded-full"
+                    aria-label="Unread"
+                  />
+                )}
               </>
             );
-            const cls = cn('flex gap-3 px-4 py-3.5 text-left sm:px-[18px]', !n.read && 'bg-primary-soft/30', 'hover:bg-subtle');
+            const cls = cn(
+              'flex gap-3 px-4 py-3.5 text-left sm:px-[18px]',
+              !n.read && 'bg-primary-soft/30',
+              'hover:bg-subtle',
+            );
             return n.link ? (
               <Link key={n.id} href={n.link} onClick={() => onOpen(n)} className={cls}>
                 {body}
@@ -107,7 +150,11 @@ export function NotificationsView({
             );
           })}
           {hasMore && (
-            <button type="button" onClick={onLoadMore} className="h-12 font-semibold text-primary-ink hover:bg-subtle">
+            <button
+              type="button"
+              onClick={onLoadMore}
+              className="text-primary-ink hover:bg-subtle h-12 font-semibold"
+            >
               Show older
             </button>
           )}

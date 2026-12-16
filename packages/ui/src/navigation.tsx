@@ -56,8 +56,9 @@ export function Tabs<T extends string>({
             aria-selected={selected}
             onClick={() => onChange(item.value)}
             className={cn(
-              'relative inline-flex h-11 shrink-0 items-center gap-2 px-3 text-[15px] font-semibold transition-colors',
-              selected ? 'text-primary' : 'text-muted hover:text-ink',
+              'relative inline-flex h-11 shrink-0 items-center gap-2 px-3 text-sm font-semibold transition-colors',
+              // primary-ink, not primary: #3862fd on the dark surface is only 3.5:1.
+              selected ? 'text-primary-ink' : 'text-muted hover:text-ink',
             )}
           >
             {item.label}
@@ -111,7 +112,7 @@ export function Segmented<T extends string | number>({
             key={String(o.value)}
             className={cn(
               'inline-flex cursor-pointer items-center justify-center rounded-[9px] font-semibold whitespace-nowrap transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary/40',
-              size === 'md' ? 'h-9 pointer-coarse:h-11 min-w-11 px-3 text-sm' : 'h-8 pointer-coarse:h-10 min-w-9 px-2.5 text-[13px]',
+              size === 'md' ? 'h-9 pointer-coarse:h-11 min-w-11 px-3 text-sm' : 'h-8 pointer-coarse:h-10 min-w-9 px-2.5 text-xs',
               checked ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
             )}
           >

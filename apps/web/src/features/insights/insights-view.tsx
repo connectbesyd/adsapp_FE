@@ -94,20 +94,23 @@ export function InsightsView({
               <ul className="flex flex-col divide-y divide-line sm:hidden">
                 {offerStats.offers.map((o) => (
                   <li key={o.offerId} className="flex flex-col gap-0.5 py-2.5">
-                    <p className="line-clamp-2 font-medium break-words">{o.title}</p>
+                    <p className="line-clamp-2 font-medium break-words">
+                      {o.title}
+                      {o.deleted && <span className="ml-2 text-sm font-normal text-muted">Post deleted</span>}
+                    </p>
                     <p className="text-sm text-muted tabular-nums">
-                      {plural(o.views, 'view')} · {plural(o.couponClicks, 'tap')} · {plural(o.claims, 'claim')} · {o.redemptions.toLocaleString('en-IN')} redeemed
+                      {plural(o.totalViews, 'view')} in all · this period: {plural(o.views, 'view')} · {plural(o.couponClicks, 'tap')} · {plural(o.claims, 'claim')} · {o.redemptions.toLocaleString('en-IN')} redeemed
                       {o.orders > 0 && ` · ${plural(o.orders, 'order')}`}
                     </p>
                   </li>
                 ))}
               </ul>
               <div className="hidden overflow-x-auto sm:block">
-                <table className="w-full min-w-[560px] text-[15px]">
+                <table className="w-full min-w-[660px] text-sm">
                   <thead className="text-left text-sm text-muted">
                     <tr>
                       <th className="py-2 pr-3 font-semibold">Offer</th>
-                      {['Views', 'Coupon taps', 'Claims', 'Redeemed', 'Orders'].map((h) => (
+                      {['Views (all time)', 'Views', 'Coupon taps', 'Claims', 'Redeemed', 'Orders'].map((h) => (
                         <th key={h} className="px-3 py-2 text-right font-semibold">
                           {h}
                         </th>
@@ -117,8 +120,11 @@ export function InsightsView({
                   <tbody>
                     {offerStats.offers.map((o) => (
                       <tr key={o.offerId} className="border-t border-line">
-                        <td className="max-w-64 truncate py-2.5 pr-3 font-medium">{o.title}</td>
-                        {[o.views, o.couponClicks, o.claims, o.redemptions, o.orders].map((v, i) => (
+                        <td className="max-w-64 py-2.5 pr-3 font-medium">
+                          <span className="block truncate">{o.title}</span>
+                          {o.deleted && <span className="block text-sm font-normal text-muted">Post deleted · numbers kept</span>}
+                        </td>
+                        {[o.totalViews, o.views, o.couponClicks, o.claims, o.redemptions, o.orders].map((v, i) => (
                           <td key={i} className="px-3 py-2.5 text-right tabular-nums">
                             {v.toLocaleString('en-IN')}
                           </td>

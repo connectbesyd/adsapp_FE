@@ -9,6 +9,8 @@ export {
   type SessionKind,
   type SessionState,
 } from './client';
+export { devApiProxy, type DevProxyOptions } from './dev-proxy';
 export { ApiError, isApiError, toApiError, type FieldIssue } from './errors';
 export { errorMessage } from './messages';
+export { safeNextPath } from './redirect';
 export { uploadFile, uploadImage, type UploadTicketLike } from './upload';

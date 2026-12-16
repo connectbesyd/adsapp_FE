@@ -78,6 +78,7 @@ export function OrderActions({
         title={asking === 'rejected' ? 'Reject this order?' : 'Cancel this order?'}
         body="Tell the customer why. They'll see this."
         confirmLabel={asking === 'rejected' ? 'Reject order' : 'Cancel order'}
+        cancelLabel="Keep order"
         tone="danger"
         loading={busy !== null}
         onConfirm={() => {

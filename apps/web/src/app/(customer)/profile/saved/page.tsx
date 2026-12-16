@@ -53,7 +53,8 @@ function Saved() {
     userApi
       .delete(`/${kind}/${id}/save`, { schema: saveStateSchema })
       .then(() => {
-        // Drop the row at once; the next visit refetches the pages.
+        // Drop the row at once, then reload the loaded pages: the list is paged by
+        // offset, so without that the next page would skip the row that moved up.
         qc.setQueriesData<InfiniteData<{ items: { offer?: { id: string }; id?: string }[] }>>(
           { queryKey: ['saved', kind] },
           (data) =>
@@ -67,6 +68,7 @@ function Saved() {
         );
         // The bookmark on cards and pages shows the change too.
         for (const key of ['feed', 'shop', 'offer']) void qc.invalidateQueries({ queryKey: [key] });
+        void qc.invalidateQueries({ queryKey: ['saved', kind] });
       })
       .catch((e: unknown) => toast.error(errorMessage(e)))
       .finally(() => setBusyId(null));

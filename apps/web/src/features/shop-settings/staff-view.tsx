@@ -97,7 +97,8 @@ export function StaffView({
           }}
         />
       </Sheet>
-      <Sheet open={creds !== null} onClose={() => setCreds(null)} title="Give these to your staff" description="The password is shown only now. They choose their own at first login." size="sm">
+      {/* The password is shown once: a stray tap outside or Esc mustn't lose it. "Done" closes it. */}
+      <Sheet open={creds !== null} onClose={() => setCreds(null)} dismissible={false} title="Give these to your staff" description="The password is shown only now. They choose their own at first login." size="sm">
         {creds && <Credentials creds={creds} onDone={() => setCreds(null)} />}
       </Sheet>
       <ConfirmDialog

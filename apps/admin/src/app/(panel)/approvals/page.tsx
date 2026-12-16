@@ -19,7 +19,7 @@ export default function ApprovalsPage() {
       status={status}
       onStatus={setStatus}
       role={role}
-      onDecide={async (a, approve, note) => void (await act(() => adminApi.post(`/admin/approvals/${a.id}/${approve ? 'approve' : 'reject'}`, { note: note || null }), ['approvals', 'overview', 'payments', 'subscriptions', 'moderation'], approve ? 'Approved' : 'Rejected'))}
+      onDecide={async (a, approve, note) => void (await act(() => adminApi.post(`/admin/approvals/${a.id}/${approve ? 'approve' : 'reject'}`, { note: note || null }), ['approvals', 'overview', 'payments', 'subscriptions', 'moderation', 'event-moderation', 'shops', 'shop'], approve ? 'Approved' : 'Rejected'))}
     />
   );
 }

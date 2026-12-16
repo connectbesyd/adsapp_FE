@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { RequireUser } from '@/components/require-user';
 import { ProfileView } from '@/features/profile/profile-view';
 import { userApi } from '@/lib/api';
+import { cartStore } from '@/lib/cart';
 import { sendContactCode, useProfile, useSaveProfile, verifyContact } from '@/queries/account';
 
 /** Profile (U-18). */
@@ -52,6 +53,8 @@ function ProfileScreen() {
       onLogout={() =>
         void userApi.session.logout().finally(() => {
           qc.clear();
+          // The cart is kept on the device: don't hand it to the next person on this phone.
+          cartStore.clear();
           router.push('/');
         })
       }

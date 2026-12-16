@@ -2,6 +2,7 @@
 
 import { adminTicketReplySchema, type AdminRole, type AdminTicket, type AdminTicketSummary, type AdminUserDetail, type AdminUserSummary, type LookupResult, type TicketStatus } from '@adsapp/shared';
 import { Badge, type BadgeTone, Button, Card, CardHeader, Checkbox, EmptyState, Field, Input, KeyValue, Select, Tabs, Textarea, cn } from '@adsapp/ui';
+import { errorMessage } from '@adsapp/api';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { Search } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
@@ -116,7 +117,7 @@ export function LookupView({ q, onSearch, result, state }: { q: string; onSearch
         <Card key={o.id} className="flex flex-col gap-3 p-5">
           <CardHeader title={`Order #${o.number}`} action={<Badge tone="primary">{o.status.replace(/_/g, ' ')}</Badge>} />
           <p className="text-sm text-muted">{o.shop.name} · {o.customer.name ?? '—'} {phone(o.customer.phone)} · {o.area ?? ''} · {dateTime(o.createdAt)}</p>
-          <p className="text-sm">{o.items.map((i) => `${i.quantity} × ${i.name}`).join(', ')} · total {rupees(o.total)}</p>
+          <p className="text-sm">{o.items.map((i) => `${i.quantity} × ${i.name}${i.variantLabel ? ` ${i.variantLabel}` : ''}`).join(', ')} · total {rupees(o.total)}</p>
           <ol className="flex flex-wrap gap-2 text-xs">
             {o.timeline.map((t) => <li key={t.status + t.at} className="rounded-full bg-subtle px-2.5 py-1">{t.status.replace(/_/g, ' ')} · {dateTime(t.at)}{t.reason ? ` · “${t.reason}”` : ''}</li>)}
           </ol>
@@ -139,7 +140,7 @@ export function LookupView({ q, onSearch, result, state }: { q: string; onSearch
 const TICKET_TONE: Record<TicketStatus, BadgeTone> = { open: 'warning', in_progress: 'primary', resolved: 'success' };
 
 /** Tickets (A-14). */
-export function AdminTicketsView({ tickets, status, onStatus, assigned, onAssigned, state }: { tickets: AdminTicketSummary[]; status: '' | TicketStatus; onStatus: (s: '' | TicketStatus) => void; assigned: '' | 'me' | 'unassigned'; onAssigned: (a: '' | 'me' | 'unassigned') => void; state: 'loading' | 'error' | 'ready' }) {
+export function AdminTicketsView({ tickets, status, onStatus, assigned, onAssigned, state, hasMore, loadingMore, onLoadMore, onRetry }: { tickets: AdminTicketSummary[]; status: '' | TicketStatus; onStatus: (s: '' | TicketStatus) => void; assigned: '' | 'me' | 'unassigned'; onAssigned: (a: '' | 'me' | 'unassigned') => void; state: 'loading' | 'error' | 'ready'; hasMore?: boolean; loadingMore?: boolean; onLoadMore?: () => void; onRetry?: () => void }) {
   const columns: Column<AdminTicketSummary>[] = [
     { key: 'n', header: '#', cell: (t) => <span className="tabular-nums">{t.number}</span> },
     { key: 's', header: 'Subject', cell: (t) => <div className="flex flex-col"><span className="font-semibold">{t.subject}</span><span className="text-xs text-muted">{t.createdBy.name ?? '—'} ({t.createdBy.role}){t.shop ? ` · ${t.shop.name}` : ''}</span></div> },
@@ -163,7 +164,7 @@ export function AdminTicketsView({ tickets, status, onStatus, assigned, onAssign
           <option value="unassigned">Unassigned</option>
         </Select>
       </FilterBar>
-      <DataTable columns={columns} rows={tickets} rowKey={(t) => t.id} rowHref={(t) => `/tickets/${t.id}`} state={state} empty="No tickets." caption="Tickets" />
+      <DataTable columns={columns} rows={tickets} rowKey={(t) => t.id} rowHref={(t) => `/tickets/${t.id}`} state={state} onRetry={onRetry} hasMore={hasMore} loadingMore={loadingMore} onLoadMore={onLoadMore} empty="No tickets." caption="Tickets" />
     </div>
   );
 }
@@ -171,23 +172,38 @@ export function AdminTicketsView({ tickets, status, onStatus, assigned, onAssign
 export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket: AdminTicket; admins: { id: string; name: string | null }[]; onUpdate: (patch: { status?: TicketStatus; assignedToId?: string | null }) => Promise<void>; onReply: (body: string, internal: boolean) => Promise<void> }) {
   const form = useForm<{ body: string; internal: boolean }>({ resolver: standardSchemaResolver(adminTicketReplySchema) as never, defaultValues: { body: '', internal: false } });
   const [tab, setTab] = useState<'reply' | 'note'>('reply');
+  // Status and assignee save on change; a refusal (role, unknown admin…) is shown, not dropped.
+  const [updating, setUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  async function update(patch: { status?: TicketStatus; assignedToId?: string | null }) {
+    setUpdating(true);
+    setUpdateError(null);
+    try {
+      await onUpdate(patch);
+    } catch (e) {
+      setUpdateError(errorMessage(e));
+    } finally {
+      setUpdating(false);
+    }
+  }
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={ticket.subject} subtitle={`#${ticket.number} · from ${ticket.createdBy.name ?? '—'} (${ticket.createdBy.role})${ticket.shop ? ` · ${ticket.shop.name}` : ''}`} back={{ href: '/tickets', label: 'Back to tickets' }} />
       <Card className="flex flex-wrap items-end gap-3 p-4">
         <label className="flex flex-col gap-1 text-sm font-medium">Status
-          <Select className="h-10 w-40" value={ticket.status} onChange={(e) => void onUpdate({ status: e.target.value as TicketStatus })}>
+          <Select className="h-10 w-40" value={ticket.status} disabled={updating} onChange={(e) => void update({ status: e.target.value as TicketStatus })}>
             <option value="open">Open</option>
             <option value="in_progress">In progress</option>
             <option value="resolved">Resolved</option>
           </Select>
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">Assigned to
-          <Select className="h-10 w-48" value={ticket.assignedTo?.id ?? ''} onChange={(e) => void onUpdate({ assignedToId: e.target.value || null })}>
+          <Select className="h-10 w-48" value={ticket.assignedTo?.id ?? ''} disabled={updating} onChange={(e) => void update({ assignedToId: e.target.value || null })}>
             <option value="">Nobody</option>
             {admins.map((a) => <option key={a.id} value={a.id}>{a.name ?? a.id}</option>)}
           </Select>
         </label>
+        {updateError && <p role="alert" className="basis-full text-sm text-danger">{updateError}</p>}
       </Card>
       <Card className="flex flex-col gap-3 p-5">
         {ticket.messages.map((m) => (

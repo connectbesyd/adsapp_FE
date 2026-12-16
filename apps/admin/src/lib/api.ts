@@ -6,4 +6,5 @@ export const adminApi = createApiClient({
   baseUrl: env.apiUrl,
   kind: 'admin',
   contractChecks: env.isDev,
+  rewriteUrl: env.rewriteUrl,
 });

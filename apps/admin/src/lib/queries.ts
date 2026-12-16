@@ -45,6 +45,7 @@ import { toast } from 'sonner';
 import { adminApi } from './api';
 import { listOf } from './schemas';
 import { useAdminSession } from './session';
+import { POLL_IDLE_MS, useIdle } from './use-idle';
 
 /** Admin data waits for the admin session; every route is role-checked by the API. */
 function useOn() {
@@ -54,14 +55,18 @@ function useOn() {
 
 const clean = (q: Record<string, unknown>): Query => Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '' && v !== undefined && v !== null)) as Query;
 
+// Both poll only while someone is using the panel (useIdle): a poll refreshes
+// the session, so polling forever defeated the API's 1-hour idle logout.
 export function useOverview() {
   const on = useOn();
-  return useQuery({ queryKey: ['overview'], enabled: on, queryFn: () => adminApi.get<AdminOverview>('/admin/overview', { schema: adminOverviewSchema }), refetchInterval: 60_000 });
+  const idle = useIdle(POLL_IDLE_MS);
+  return useQuery({ queryKey: ['overview'], enabled: on, queryFn: () => adminApi.get<AdminOverview>('/admin/overview', { schema: adminOverviewSchema }), refetchInterval: idle ? false : 60_000 });
 }
 
 export function useNewShops() {
   const on = useOn();
-  return useQuery({ queryKey: ['new-shops'], enabled: on, queryFn: () => adminApi.get<NewShops>('/admin/shops/new', { schema: newShopsSchema }), refetchInterval: 60_000 });
+  const idle = useIdle(POLL_IDLE_MS);
+  return useQuery({ queryKey: ['new-shops'], enabled: on, queryFn: () => adminApi.get<NewShops>('/admin/shops/new', { schema: newShopsSchema }), refetchInterval: idle ? false : 60_000 });
 }
 
 export function useShops(q: Record<string, string>) {
@@ -108,9 +113,17 @@ export function useLookup(q: string) {
   return useQuery({ queryKey: ['lookup', q], enabled: on && q.length > 0, queryFn: () => adminApi.get<LookupResult>('/admin/lookup', { query: { q }, schema: lookupResultSchema }) });
 }
 
+/** 50 a page (cursor), newest first; the filters stay on every page. */
 export function useTickets(q: Record<string, string>) {
   const on = useOn();
-  return useQuery({ queryKey: ['tickets', q], enabled: on, queryFn: () => adminApi.get<AdminTicketPage>('/admin/tickets', { query: clean(q), schema: adminTicketPageSchema }), placeholderData: keepPreviousData });
+  return useInfiniteQuery({
+    queryKey: ['tickets', q],
+    enabled: on,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => adminApi.get<AdminTicketPage>('/admin/tickets', { query: clean({ ...q, cursor: pageParam }), schema: adminTicketPageSchema }),
+    getNextPageParam: (l) => l.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useTicket(id: string) {
@@ -151,7 +164,8 @@ export async function downloadRevenueCsv(q: { groupBy: string; from: string; to:
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: `adsapp-revenue-${q.groupBy}-${q.from}-${q.to}.csv` });
   a.click();
-  URL.revokeObjectURL(url);
+  // Revoking at once can cancel the download in some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export function useApprovals(status: string) {

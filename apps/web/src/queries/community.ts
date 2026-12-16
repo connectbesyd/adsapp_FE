@@ -65,6 +65,7 @@ import {
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { userApi } from '@/lib/api';
 import { type BrowseLocation, type Radius } from '@/lib/location';
+import { openHtmlInNewTab } from '@/lib/open-html';
 import { useUserSession } from '@/lib/session';
 import { sessionKey } from './browse';
 
@@ -190,13 +191,9 @@ export function useEventActions() {
       done(e);
       return e;
     },
-    openInvoice: async (paymentId: string) => {
-      const win = window.open('', '_blank');
-      const html = await userApi.get<string>(`/events/payments/${paymentId}/invoice`);
-      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-      if (win) win.location.href = url;
-      else window.location.href = url;
-    },
+    /** GST invoice (HTML, needs the token): opened as a script-free blob in a new tab. */
+    openInvoice: (paymentId: string) =>
+      openHtmlInNewTab(() => userApi.get<string>(`/events/payments/${encodeURIComponent(paymentId)}/invoice`)),
   };
 }
 

@@ -100,7 +100,10 @@ export function BookView({
   booked: CustomerAppointment | null;
 }) {
   const [picked, setPicked] = useState<PublicAppointmentSession | null>(null);
-  const form = useForm<BookValues>({ defaultValues: defaults });
+  // The profile (name, phone) can arrive after the first render, e.g. when a
+  // guest logs in from the token sheet: fill what the customer hasn't typed,
+  // and keep the sheet open (remounting the view used to close it).
+  const form = useForm<BookValues>({ defaultValues: defaults, values: defaults, resetOptions: { keepDirtyValues: true } });
   const { register, handleSubmit, formState, setError, reset } = form;
 
   const submit = handleSubmit(async (v) => {
@@ -251,7 +254,7 @@ function BookedCard({ a }: { a: CustomerAppointment }) {
     <Card className="border-success flex flex-col items-center gap-2 border-2 p-5 text-center">
       <p className="text-muted text-sm">Your token</p>
       <p className="text-5xl font-bold tracking-tight">{a.token}</p>
-      <p className="text-[17px] font-semibold">
+      <p className="text-base font-semibold">
         Come between {windowLabel(a.window)} on {dayLabel(a.date)}
       </p>
       {queueLabel(a.queue, a.shop.name) && <p className="text-muted text-sm">With {queueLabel(a.queue, a.shop.name)}</p>}

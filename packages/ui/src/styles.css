@@ -6,24 +6,29 @@
  */
 
 @theme {
-  --font-sans: var(--font-poppins), var(--font-ml, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-roboto), var(--font-ml, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
 
+  /*
+   * Brand palette (16 Dec 2026): Royal Blue #3862FD, Hot Pink #FF00B3, Midnight Navy #101322,
+   * Pale Periwinkle #E0E7FD, Pale Blush #FFE7F9, Soft Gray #F1F1F1.
+   */
   --color-primary: #3862fd;
   --color-primary-hover: #2a50e6;
-  --color-primary-soft: #e6ecff;
+  --color-primary-soft: #e0e7fd;
   --color-primary-ink: #2f55e4;
-  --color-primary-soft-hover: #d9e2ff;
+  --color-primary-soft-hover: #d1dbfb;
 
-  /* Decoration only: white text on it fails contrast. */
-  --color-accent: #ff5bd4;
-  --color-accent-strong: #d61f9b;
-  --color-accent-soft: #ffe3f7;
-  --color-accent-ink: #a3127a;
-  --color-accent-hover: #bd1788;
+  /* Icons and decoration: Hot Pink is 3.6:1 on white, too light for small text. Pink text uses accent-ink. */
+  --color-accent: #ff00b3;
+  /* Fill behind white text (4.8:1). */
+  --color-accent-strong: #d6009a;
+  --color-accent-soft: #ffe7f9;
+  --color-accent-ink: #b0008a;
+  --color-accent-hover: #b80085;
 
   --color-canvas: #f1f1f1;
   --color-surface: #ffffff;
-  --color-ink: #111111;
+  --color-ink: #101322;
   --color-muted: #6b6b6b;
   --color-line: #e6e6e6;
   /* Control edges and the switch-off track: 3.45:1 on white (WCAG 1.4.11). Keep `line` for dividers and card edges. */
@@ -48,11 +53,13 @@
   --radius-card: 10px;
   --radius-control: 12px;
 
-  --shadow-sheet: 0 -8px 32px rgb(17 17 17 / var(--shadow-strength, 0.12));
-  --shadow-pop: 0 8px 28px rgb(17 17 17 / var(--shadow-strength, 0.12));
+  --shadow-sheet: 0 -8px 32px rgb(16 19 34 / var(--shadow-strength, 0.12));
+  --shadow-pop: 0 8px 28px rgb(16 19 34 / var(--shadow-strength, 0.12));
 
   --animate-sheet-up: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-fade-in: fade-in 160ms ease-out;
+  /* The phone menu (left drawer) sliding in. */
+  --animate-drawer-in: drawer-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
   /* The heart after a double-tap like (U-29). */
   --animate-like-burst: like-burst 700ms ease-out forwards;
 
@@ -64,6 +71,14 @@
     to {
       transform: translateY(0);
       opacity: 1;
+    }
+  }
+  @keyframes drawer-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
     }
   }
   @keyframes fade-in {
@@ -107,31 +122,35 @@
     color-scheme: dark;
 
     --color-primary-hover: #4b72ff;
-    --color-primary-soft: #1f2b57;
+    --color-primary-soft: #16204a;
     --color-primary-ink: #9db2ff;
-    --color-primary-soft-hover: #283669;
+    --color-primary-soft-hover: #1d2a5c;
 
-    --color-accent-soft: #3b1634;
-    --color-accent-ink: #ff94e2;
+    --color-accent-soft: #33102a;
+    --color-accent-ink: #ff8ade;
 
-    --color-canvas: #0f1013;
-    --color-surface: #1a1b20;
-    --color-ink: #f1f1f3;
-    --color-muted: #a3a4ad;
-    --color-line: #2d2e35;
-    --color-line-strong: #70717b;
-    --color-subtle: #23242a;
-    --color-canvas-hover: #2a2b31;
-    --color-skeleton: #26272d;
+    /*
+     * Instagram-style true black (16 Dec 2026): the page is pure black, cards are near-black
+     * (#121212) so they still stand apart, greys are neutral (no navy tint).
+     */
+    --color-canvas: #000000;
+    --color-surface: #121212;
+    --color-ink: #f5f5f5;
+    --color-muted: #a8a8a8;
+    --color-line: #262626;
+    --color-line-strong: #737373;
+    --color-subtle: #1f1f1f;
+    --color-canvas-hover: #1a1a1a;
+    --color-skeleton: #222222;
 
     --color-success: #4ccf7f;
-    --color-success-soft: #12301e;
-    --color-success-soft-hover: #183d27;
+    --color-success-soft: #0f2a1a;
+    --color-success-soft-hover: #153624;
     --color-warning: #f5b544;
-    --color-warning-soft: #36280b;
+    --color-warning-soft: #2e2209;
     --color-danger: #ff7b7b;
-    --color-danger-soft: #3a1719;
-    --color-danger-soft-hover: #4a1d20;
+    --color-danger-soft: #331416;
+    --color-danger-soft-hover: #431a1d;
 
     --shadow-strength: 0.5;
   }
@@ -141,19 +160,40 @@
   html {
     -webkit-tap-highlight-color: transparent;
   }
+  /*
+   * Type scale (16 Dec 2026, LinkedIn-style): few sizes, one job each, the same on every device.
+   *   text-xs   12/16  details: time, distance, captions, hints, category labels
+   *   text-sm   14/20  body (the default): names, post text, buttons, menus, tabs
+   *   text-base 16/24  card and section headings, totals; typing boxes on phones (iOS zooms below 16)
+   *   text-xl   20/28  page titles on phones, dialog titles
+   *   text-2xl  24/32  page titles from `sm`
+   * Bigger only for display numbers and codes (coupon codes, tokens, insight totals) and art.
+   */
   body {
-    @apply bg-canvas text-ink font-sans antialiased;
+    @apply bg-canvas text-ink font-sans text-sm antialiased;
   }
   :focus-visible {
     @apply outline-primary outline-2 outline-offset-2;
   }
-  /* Malayalam needs more room between lines than Poppins' Latin. */
+  /* Malayalam needs more room between lines than Roboto's Latin. */
   :lang(ml),
   .ml {
     line-height: 1.6;
   }
   dialog::backdrop {
-    background: rgb(17 17 17 / 0.45);
+    background: rgb(16 19 34 / 0.45);
+  }
+  [data-theme='dark'] dialog::backdrop {
+    background: rgb(0 0 0 / 0.7);
+  }
+  /* Tailwind 4 gives buttons the arrow cursor; everything you can click shows the hand (16 Dec 2026). */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select:not(:disabled),
+  summary,
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled) {
+    cursor: pointer;
   }
 }
 

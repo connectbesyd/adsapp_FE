@@ -14,7 +14,7 @@ const variants = {
 
 const sizes = {
   sm: 'h-9 pointer-coarse:h-11 px-3 text-sm gap-1.5 rounded-[10px]',
-  md: 'h-11 px-4 text-[15px] gap-2 rounded-control',
+  md: 'h-11 px-4 text-sm gap-2 rounded-control',
   lg: 'h-12 px-5 text-base gap-2 rounded-control',
 } as const;
 

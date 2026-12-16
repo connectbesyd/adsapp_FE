@@ -98,7 +98,7 @@ export function AppointmentSettingsView({
             ]}
           />
           {settings.windowMode === 'days' && (
-            <label className="flex items-center gap-2 text-[15px]">
+            <label className="flex items-center gap-2 text-sm">
               Next
               <Input
                 type="number"

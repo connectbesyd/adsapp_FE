@@ -87,3 +87,11 @@
     }
   }
 }
+
+/* No bounce past the top or bottom of the page: it showed an empty strip above the sticky bars (14 Dec 2026). */
+@layer base {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+}

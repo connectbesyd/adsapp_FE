@@ -1,23 +1,26 @@
 'use client';
 
 import { type BannerList, type Category, type FeedItem } from '@adsapp/shared';
-import { Button, Card, Chip, EmptyState, ErrorState, Segmented, Tabs } from '@adsapp/ui';
-import { Clock3, Search, SearchX } from 'lucide-react';
-import Link from 'next/link';
+import { Button, Card, EmptyState, ErrorState } from '@adsapp/ui';
+import { SearchX } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { OfferCard, OfferCardSkeleton } from '@/components/offer-card';
+import { LiveSearch } from '@/components/shell/live-search';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { haversine } from '@/lib/format';
 import { BannerCarousel } from './banner-carousel';
-import { CategoryStrip } from './category-strip';
+import { CategoryStrip, CategoryStripSkeleton } from './category-strip';
 import { QuickLinks } from './quick-links';
-import { type FeedFilters, type FeedSort, type FeedType } from './feed-filters';
+import { FeedFilterBar } from './feed-filter-bar';
+import { type FeedFilters } from './feed-filters';
 
 export interface HomeViewProps {
   /** null = no location chosen yet. */
   origin: { lat: number; lng: number } | null;
   banners: BannerList['banners'];
   categories: Category[];
+  /** Holds the categories card's place while they load, so the posts under it don't jump. */
+  categoriesLoading?: boolean;
   items: FeedItem[];
   status: 'loading' | 'error' | 'ready';
   hasMore: boolean;
@@ -30,65 +33,43 @@ export interface HomeViewProps {
   claimingId: string | null;
 }
 
-const TYPE_TABS: { value: FeedType; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'offers', label: 'Offers' },
-  { value: 'coupons', label: 'Coupons' },
-];
-
 /** Home (U-04, U-05, U-07, U-10): banners, categories, then the offers feed. */
 export function HomeView(p: HomeViewProps) {
   if (!p.origin) return <LocationPrompt />;
-  const filtered = p.filters.category || p.filters.openNow || p.filters.type !== 'all';
+  const filtered =
+    p.filters.category || p.filters.openNow || p.filters.type !== 'all' || p.filters.discountType;
 
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
-      {/* Phones have no search box in the header: a tappable field that opens /search (UX P0-3). */}
-      <Link
-        href="/search"
-        className="mt-3 flex h-12 items-center gap-3 rounded-full border border-line-strong bg-surface px-4 text-muted md:hidden"
-      >
-        <Search className="size-5 shrink-0" aria-hidden />
-        <span>Search offers and shops</span>
-      </Link>
+      {/* The page's title for screen readers; the sections below start at h2. */}
+      <h1 className="sr-only">Offers near you</h1>
+      {/* Phones: search right here; matches drop down under the box (UX P0-3). */}
+      <LiveSearch className="mt-3 md:hidden" tone="onCanvas" pill />
       <BannerCarousel banners={p.banners} />
       <QuickLinks />
-      <CategoryStrip
-        categories={p.categories}
-        selected={p.filters.category}
-        onSelect={(category) => p.onFiltersChange({ category })}
-      />
+      {/* Heading + categories in a white card again (16 Dec 2026; on the page background since 14 Dec),
+          then the filter chips straight on the page (16 Dec 2026: no white band or shadow behind
+          them). They stay pinned under the top bar, so the strip keeps the page grey to hide the
+          posts scrolling under it. */}
+      {(p.categories.length > 0 || p.categoriesLoading) && (
+        <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
+          <h2 className="text-ink text-base font-bold">What are you looking for?</h2>
+          {p.categories.length > 0 ? (
+            <CategoryStrip
+              categories={p.categories}
+              selected={p.filters.category}
+              onSelect={(category) => p.onFiltersChange({ category })}
+            />
+          ) : (
+            <CategoryStripSkeleton />
+          )}
+        </Card>
+      )}
+      <div className="bg-canvas sticky top-[var(--mobile-bar,4rem)] z-30 -mx-3 px-3 py-2 transition-[top] duration-200 ease-out motion-reduce:transition-none sm:-mx-4 sm:px-4 md:top-24 md:z-20 md:mx-0 md:px-0">
+        <FeedFilterBar filters={p.filters} onChange={p.onFiltersChange} />
+      </div>
 
       <section aria-label="Offers near you" className="flex flex-col gap-4">
-        <Card className="flex flex-col gap-3 px-4 pt-1 pb-3 sm:px-[18px]">
-          <Tabs
-            label="Show"
-            items={TYPE_TABS}
-            value={p.filters.type}
-            onChange={(type) => p.onFiltersChange({ type })}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Chip
-              selected={p.filters.openNow}
-              onClick={() => p.onFiltersChange({ openNow: !p.filters.openNow })}
-              icon={<Clock3 className="size-4" aria-hidden />}
-            >
-              Open now
-            </Chip>
-            <Segmented<FeedSort>
-              label="Sort by"
-              size="sm"
-              value={p.filters.sort}
-              onChange={(sort) => p.onFiltersChange({ sort })}
-              options={[
-                { value: 'popular', label: 'Popular' },
-                { value: 'distance', label: 'Nearest' },
-                { value: 'newest', label: 'Newest' },
-              ]}
-            />
-          </div>
-        </Card>
-
         {p.status === 'loading' ? (
           <>
             <OfferCardSkeleton />
@@ -112,7 +93,14 @@ export function HomeView(p: HomeViewProps) {
                 filtered ? (
                   <Button
                     variant="soft"
-                    onClick={() => p.onFiltersChange({ type: 'all', category: null, openNow: false })}
+                    onClick={() =>
+                      p.onFiltersChange({
+                        type: 'all',
+                        category: null,
+                        openNow: false,
+                        discountType: null,
+                      })
+                    }
                   >
                     Clear filters
                   </Button>
@@ -153,7 +141,8 @@ function LoadMore({ loading, onLoadMore }: { loading: boolean; onLoadMore: () =>
   });
   useEffect(() => {
     const el = ref.current;
-    if (!el || loading || auto.current >= AUTO_PAGES || typeof IntersectionObserver === 'undefined') return;
+    if (!el || loading || auto.current >= AUTO_PAGES || typeof IntersectionObserver === 'undefined')
+      return;
     const io = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting) || auto.current >= AUTO_PAGES) return;

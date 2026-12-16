@@ -1,6 +1,6 @@
 'use client';
 
-import { type ClaimStatus, type WalletCoupon } from '@adsapp/shared';
+import { type ClaimStatus, type WalletCoupon, imageSrcSet } from '@adsapp/shared';
 import {
   Avatar,
   Badge,
@@ -14,9 +14,9 @@ import {
 } from '@adsapp/ui';
 import { MapPin, QrCode, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
-import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { StampQr } from '@/components/stamp-qr';
 import { ScratchPanel } from '@/features/coupons/scratch-panel';
 import { markScratched, useScratched } from '@/features/coupons/scratch-store';
 import { todaysHours } from '@/features/shop-page/timings';
@@ -140,9 +140,14 @@ function CouponCard({
     <Card className="flex flex-col overflow-hidden sm:flex-row">
       <div className="flex flex-1 flex-col gap-3 p-4 sm:p-[18px]">
         <Link href={`/s/${shop.slug}`} className="flex items-center gap-3">
-          <Avatar src={shop.logo?.sizes.sm} name={shop.name} size="sm" />
+          <Avatar
+            src={shop.logo?.sizes.sm}
+            srcSet={imageSrcSet(shop.logo)}
+            name={shop.name}
+            size="sm"
+          />
           <div className="min-w-0">
-            <p className="line-clamp-2 break-words font-semibold">{shop.name}</p>
+            <p className="line-clamp-2 font-semibold break-words">{shop.name}</p>
             <p className="text-muted flex flex-wrap items-center gap-x-1.5 text-sm">
               {d != null && (
                 <span className="inline-flex items-center gap-1">
@@ -160,7 +165,7 @@ function CouponCard({
           <Badge tone="solid" className="self-start">
             {offer.discountLabel}
           </Badge>
-          <p className="leading-snug font-semibold">{offer.title}</p>
+          <p className="leading-snug font-semibold break-words">{offer.title}</p>
           {offer.terms && <p className="text-muted line-clamp-2 text-sm">{offer.terms}</p>}
         </div>
       </div>
@@ -203,18 +208,10 @@ function CouponCard({
 function CouponCode({ coupon }: { coupon: WalletCoupon }) {
   return (
     <div className="flex flex-col items-center gap-4 pb-2 text-center">
-      <p className="text-muted text-[15px]">
+      <p className="text-muted text-sm">
         {coupon.offer.discountLabel} at <strong className="text-ink">{coupon.shop.name}</strong>
       </p>
-      <div className="rounded-card shadow-pop bg-white p-4">
-        <QRCodeSVG
-          value={coupon.qrToken}
-          size={220}
-          level="M"
-          marginSize={1}
-          title={`QR for coupon ${coupon.code}`}
-        />
-      </div>
+      <StampQr value={coupon.qrToken} label={`QR for coupon ${coupon.code}`} />
       <div>
         <p className="text-muted text-sm">Or read out the code</p>
         <p className="font-mono text-3xl font-bold tracking-[0.2em]">{coupon.code}</p>

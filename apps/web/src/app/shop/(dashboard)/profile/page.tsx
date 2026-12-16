@@ -7,7 +7,7 @@ import { useUserSession } from '@/lib/session';
 import { useCategories } from '@/queries/browse';
 import { uploadShopMedia, useRefreshShop, useShopCtx } from '@/queries/shop';
 
-/** Shop profile (S-02): PUT /shop/basics, /location, /photos, /contact. */
+/** Shop profile (S-02): PUT /shop/basics, /location, /photos, /contact, /social. */
 export default function ShopProfilePage() {
   const { client, shop } = useShopCtx();
   const categories = useCategories();
@@ -28,6 +28,7 @@ export default function ShopProfilePage() {
       onSaveLocation={put('location')}
       onSavePhotos={put('photos')}
       onSaveContact={put('contact')}
+      onSaveSocial={put('social')}
     />
   );
 }

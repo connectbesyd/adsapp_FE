@@ -112,7 +112,9 @@ export function useAppointmentActions() {
     },
     setStatus: async (id: string, v: UpdateAppointmentStatusInput) => {
       const a = await client.post<ShopAppointment>(`/shop/appointments/${id}/status`, v, { schema: shopAppointmentSchema });
-      day();
+      // Awaited: the token's buttons stay busy until the board has its new state, so a
+      // second tap can't send a move the server would refuse (APPOINTMENT_STATE_INVALID).
+      await qc.invalidateQueries({ queryKey: ['appt-day', shop.id] });
       return a;
     },
     addWalkIn: async (v: AddOfflineAppointmentInput) => {

@@ -25,7 +25,7 @@ function Appointment() {
   if (a.isError)
     return (
       <Card>
-        {isApiError(a.error, 'NOT_FOUND') || isApiError(a.error, 'VALIDATION_FAILED') ? <ErrorState title="Booking not found" body="It may belong to another account." /> : <ErrorState onRetry={() => void a.refetch()} />}
+        {isApiError(a.error, 'NOT_FOUND') || isApiError(a.error, 'VALIDATION_FAILED') || isApiError(a.error, 'BAD_REQUEST') ? <ErrorState title="Booking not found" body="It may belong to another account." /> : <ErrorState onRetry={() => void a.refetch()} />}
       </Card>
     );
   return (

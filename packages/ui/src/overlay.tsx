@@ -1,7 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { IconButton } from './button';
 import { cn } from './cn';
 
@@ -37,6 +37,9 @@ export function Sheet({
   dismissible = true,
 }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Screen readers announce the dialog by its title (and description), not just "dialog".
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -48,6 +51,8 @@ export function Sheet({
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
       onCancel={(e) => {
         e.preventDefault();
         if (dismissible) onClose();
@@ -67,8 +72,8 @@ export function Sheet({
         <div className="flex max-h-[92dvh] flex-col">
           <header className="flex items-start justify-between gap-4 px-5 pt-5 pb-3">
             <div className="flex flex-col gap-1">
-              <h2 className="text-xl font-semibold">{title}</h2>
-              {description && <p className="text-[15px] text-muted">{description}</p>}
+              <h2 id={titleId} className="text-xl font-semibold">{title}</h2>
+              {description && <p id={descriptionId} className="text-sm text-muted">{description}</p>}
             </div>
             {dismissible && (
               <IconButton label="Close" tone="plain" size="sm" onClick={onClose} className="-mr-2">
@@ -76,7 +81,16 @@ export function Sheet({
               </IconButton>
             )}
           </header>
-          <div className="flex-1 overflow-y-auto px-5 pb-5">{children}</div>
+          {/* overscroll-contain: scrolling the sheet to its end doesn't scroll the page behind it.
+              Without a footer the body keeps clear of the phone's home bar. */}
+          <div
+            className={cn(
+              'flex-1 overflow-y-auto overscroll-contain px-5',
+              footer ? 'pb-5' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]',
+            )}
+          >
+            {children}
+          </div>
           {footer && (
             <footer className="flex gap-3 border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               {footer}
@@ -96,6 +110,7 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
+  cancelLabel = 'Cancel',
   tone = 'primary',
   loading,
   children,
@@ -106,6 +121,8 @@ export function ConfirmDialog({
   title: string;
   body?: ReactNode;
   confirmLabel: string;
+  /** The dismiss button. Change it when the action itself is "Cancel …" (e.g. "Keep order"). */
+  cancelLabel?: string;
   tone?: 'primary' | 'danger';
   loading?: boolean;
   children?: ReactNode;
@@ -127,7 +144,7 @@ export function ConfirmDialog({
             disabled={loading}
             className="h-11 flex-1 rounded-control border border-line font-semibold hover:bg-subtle disabled:opacity-60"
           >
-            Cancel
+            {cancelLabel}
           </button>
           <button
             type="button"

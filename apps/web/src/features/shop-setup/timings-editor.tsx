@@ -54,7 +54,9 @@ export function TimingsEditor({
                 <p className="py-2 text-sm text-muted">Closed (weekly holiday)</p>
               ) : (
                 value[day].map((r, i) => (
-                  <div key={i} className="flex items-center gap-2">
+                  // On a 360 px phone the two pickers share the row and the remove button wraps below,
+                  // instead of pushing past the card's edge.
+                  <div key={i} className="flex flex-wrap items-center gap-2">
                     {/* 12-hour pickers, like "9 AM – 9 PM" on the shop page (UX P1-15). */}
                     <TimeSelect
                       aria-label={`${DAY[day]} opens`}
@@ -62,7 +64,7 @@ export function TimingsEditor({
                       step={30}
                       value={r.open}
                       onChange={(t) => set(day, value[day].map((x, j) => (j === i ? { ...x, open: t } : x)))}
-                      className="w-auto min-w-32"
+                      className="min-w-0 flex-1 basis-28 sm:w-auto sm:min-w-32 sm:flex-none sm:basis-auto"
                     />
                     <span className="text-muted">to</span>
                     <TimeSelect
@@ -72,10 +74,10 @@ export function TimingsEditor({
                       endOfDay
                       value={r.close === '24:00' ? '23:59' : r.close}
                       onChange={(t) => set(day, value[day].map((x, j) => (j === i ? { ...x, close: t } : x)))}
-                      className="w-auto min-w-32"
+                      className="min-w-0 flex-1 basis-28 sm:w-auto sm:min-w-32 sm:flex-none sm:basis-auto"
                     />
                     {value[day].length > 1 && (
-                      <button type="button" aria-label="Remove period" onClick={() => set(day, value[day].filter((_, j) => j !== i))} className="flex size-9 pointer-coarse:size-11 items-center justify-center rounded-full hover:bg-subtle">
+                      <button type="button" aria-label={`Remove ${DAY[day]} period ${i + 1}`} onClick={() => set(day, value[day].filter((_, j) => j !== i))} className="ml-auto flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-subtle pointer-coarse:size-11 sm:ml-0">
                         <X className="size-4" />
                       </button>
                     )}
@@ -84,14 +86,14 @@ export function TimingsEditor({
               )}
               {message && <p role="alert" className="text-sm text-danger">{message}</p>}
               {!closed && (
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-x-4">
                   {value[day].length < 3 && (
-                    <button type="button" onClick={() => set(day, [...value[day], { open: '16:00', close: '21:00' }])} className="inline-flex items-center gap-1 text-sm font-semibold text-primary-ink hover:underline">
+                    <button type="button" onClick={() => set(day, [...value[day], { open: '16:00', close: '21:00' }])} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold whitespace-nowrap text-primary-ink hover:underline">
                       <Plus className="size-3.5" aria-hidden /> Add break
                     </button>
                   )}
                   {day === 'mon' && (
-                    <Button variant="ghost" size="sm" leftIcon={<Copy className="size-3.5" />} onClick={() => copyToAll('mon')} className="h-auto px-0 text-primary-ink hover:bg-transparent hover:underline">
+                    <Button variant="ghost" size="sm" leftIcon={<Copy className="size-3.5" />} onClick={() => copyToAll('mon')} className="h-auto min-h-11 px-0 text-primary-ink hover:bg-transparent hover:underline">
                       Same hours every open day
                     </Button>
                   )}

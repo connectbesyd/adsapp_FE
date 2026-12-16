@@ -36,7 +36,7 @@ export function SessionCard({
     <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-semibold">
+          <p className="text-base font-semibold">
             {clock(s.start)} – {clock(s.end)}
           </p>
           <p className="text-muted text-sm">

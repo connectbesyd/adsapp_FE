@@ -42,6 +42,7 @@ export async function payWithRazorpay(c: Checkout, prefill: { name?: string | nu
   await load();
   if (!window.Razorpay) throw new Error("Razorpay couldn't start.");
   return new Promise((resolve, reject) => {
+    const outcome = failedAttempts(reject);
     const rzp = new window.Razorpay!({
       key: c.keyId,
       subscription_id: c.razorpaySubscriptionId,
@@ -51,11 +52,29 @@ export async function payWithRazorpay(c: Checkout, prefill: { name?: string | nu
       theme: { color: '#3862FD' },
       handler: (r: RazorpayResponse) =>
         resolve({ razorpayPaymentId: r.razorpay_payment_id, razorpaySubscriptionId: r.razorpay_subscription_id, razorpaySignature: r.razorpay_signature }),
-      modal: { ondismiss: () => reject(new DOMException('Payment closed', 'AbortError')) },
+      modal: { ondismiss: outcome.dismissed },
     });
-    rzp.on('payment.failed', (r) => reject(new Error(r.error.description ?? 'The payment failed.')));
+    rzp.on('payment.failed', outcome.failed);
     rzp.open();
   });
+}
+
+/**
+ * A failed attempt leaves Checkout open so the person can retry (another UPI
+ * app, another card), and a retry that succeeds calls `handler`. So a failure
+ * doesn't settle the promise; it's only reported if they then close Checkout.
+ * Rejecting on the first failure dropped a later successful payment, which
+ * then never reached the server's verify call.
+ */
+export function failedAttempts(reject: (e: Error) => void) {
+  let lastFailure: string | null = null;
+  return {
+    failed: (r: { error: { description?: string } }) => {
+      lastFailure = r.error.description ?? 'The payment failed.';
+    },
+    dismissed: () =>
+      reject(lastFailure ? new Error(lastFailure) : new DOMException('Payment closed', 'AbortError')),
+  };
 }
 
 /** A one-time Razorpay order the server created (event post, WhatsApp credits). */
@@ -82,6 +101,7 @@ export async function payOrderWithRazorpay(c: OrderCheckout, prefill: { name?: s
   await load();
   if (!window.Razorpay) throw new Error("Razorpay couldn't start.");
   return new Promise((resolve, reject) => {
+    const outcome = failedAttempts(reject);
     const rzp = new window.Razorpay!({
       key: c.keyId,
       order_id: c.razorpayOrderId,
@@ -93,9 +113,9 @@ export async function payOrderWithRazorpay(c: OrderCheckout, prefill: { name?: s
       theme: { color: '#3862FD' },
       handler: (r: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) =>
         resolve({ razorpayOrderId: r.razorpay_order_id, razorpayPaymentId: r.razorpay_payment_id, razorpaySignature: r.razorpay_signature }),
-      modal: { ondismiss: () => reject(new DOMException('Payment closed', 'AbortError')) },
+      modal: { ondismiss: outcome.dismissed },
     });
-    rzp.on('payment.failed', (r) => reject(new Error(r.error.description ?? 'The payment failed.')));
+    rzp.on('payment.failed', outcome.failed);
     rzp.open();
   });
 }

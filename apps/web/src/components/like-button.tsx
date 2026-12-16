@@ -26,23 +26,33 @@ export function LikeButton({
     <button
       type="button"
       aria-pressed={liked}
-      aria-label={liked ? 'Unlike' : 'Like'}
       onClick={onToggle}
       className={cn(
         'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 font-semibold transition-colors',
         round
-          ? cn('bg-canvas rounded-full text-sm hover:bg-canvas-hover', likeCount > 0 ? 'px-3.5' : 'px-0')
-          : 'rounded-control px-2 text-[15px] hover:bg-subtle',
-        liked ? 'text-danger' : 'text-ink',
+          ? cn(
+              'rounded-full text-sm',
+              liked ? 'bg-accent-soft hover:bg-accent-soft/70' : 'bg-canvas hover:bg-canvas-hover',
+              likeCount > 0 ? 'px-3.5' : 'px-0',
+            )
+          : 'rounded-control hover:bg-subtle px-2 text-sm',
+        // Brand pink when liked: the heart in Hot Pink, the count in the darker pink that small text needs.
+        liked ? 'text-accent-ink' : 'text-ink',
         className,
       )}
     >
       <Heart
-        className={cn(round ? 'size-5' : 'size-6', 'transition-transform', liked && 'scale-110 fill-current')}
+        className={cn(
+          round ? 'size-5' : 'size-6',
+          'transition-transform',
+          liked && 'text-accent scale-110 fill-current',
+        )}
         aria-hidden
       />
+      {/* Named "Like, 3 likes": the visible count is part of the name, aria-pressed says if it's liked. */}
+      <span className="sr-only">{likeCount > 0 ? 'Like, ' : 'Like'}</span>
       {likeCount > 0 && <span>{likeCount.toLocaleString('en-IN')}</span>}
-      <span className="sr-only">{likeCount === 1 ? 'like' : 'likes'}</span>
+      {likeCount > 0 && <span className="sr-only">{likeCount === 1 ? ' like' : ' likes'}</span>}
     </button>
   );
 }

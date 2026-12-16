@@ -9,17 +9,17 @@ export default function PrivacyPage() {
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader title="Privacy policy" />
-      <Card className="flex flex-col gap-4 p-5 text-[15px] leading-relaxed sm:p-8">
+      <Card className="flex flex-col gap-4 p-5 text-sm leading-relaxed sm:p-8">
         <Notice tone="warning">Draft: the final policy comes from the company's legal review before launch.</Notice>
-        <h2 className="text-lg font-semibold">What we keep</h2>
+        <h2 className="text-base font-semibold">What we keep</h2>
         <p>Your phone or email (to log in), your name if you add it, saved locations, shops you follow, coupons you claim and orders you place. We never collect Aadhaar.</p>
-        <h2 className="text-lg font-semibold">Your location</h2>
+        <h2 className="text-base font-semibold">Your location</h2>
         <p>When you browse, your location stays on your device and is sent only to find nearby shops for that request. We don't store it unless you save a location.</p>
-        <h2 className="text-lg font-semibold">What shops see</h2>
+        <h2 className="text-base font-semibold">What shops see</h2>
         <p>A shop sees your phone number only on orders you place with it. At the counter it sees only your first name.</p>
-        <h2 className="text-lg font-semibold">Deleting your data</h2>
+        <h2 className="text-base font-semibold">Deleting your data</h2>
         <p>You can delete your account from Profile at any time (Digital Personal Data Protection Act, 2023).</p>
-        <h2 className="text-lg font-semibold">Grievance officer</h2>
+        <h2 className="text-base font-semibold">Grievance officer</h2>
         <p>Name and contact to be published before launch, as required by the IT Rules.</p>
       </Card>
     </div>

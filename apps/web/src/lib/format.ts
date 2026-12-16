@@ -21,6 +21,11 @@ export function dateTime(iso: string): string {
 }
 
 /** "21 Nov 2026". */
+/** "Sat, 21 Nov" in India time. */
+export function weekdayDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: IST });
+}
+
 export function date(iso: string, withYear = true): string {
   return new Date(iso).toLocaleDateString('en-IN', {
     day: 'numeric',
@@ -46,12 +51,19 @@ export function clock(hhmm: string): string {
   return m ? `${hour}:${String(m).padStart(2, '0')} ${suffix}` : `${hour} ${suffix}`;
 }
 
-/** "Ends today", "Ends in 3 days", "Ended". */
+/** Days since 1970 on India's calendar (IST is UTC+5:30, no daylight saving). */
+const istDay = (ms: number) => Math.floor((ms + 330 * 60_000) / 86_400_000);
+
+/**
+ * "Ends today", "Ends tomorrow", "Ends in 3 days", "Ended": counted in India
+ * calendar days, not 24-hour blocks (an offer ending tomorrow at 9 AM, seen
+ * tonight, ends tomorrow). An end at exactly midnight belongs to the day before.
+ */
 export function endsIn(iso: string, now = Date.now()): string {
-  const ms = new Date(iso).getTime() - now;
-  if (ms <= 0) return 'Ended';
-  const days = Math.floor(ms / 86_400_000);
-  if (days === 0) return 'Ends today';
+  const end = new Date(iso).getTime();
+  if (end - now <= 0) return 'Ended';
+  const days = istDay(end - 1) - istDay(now);
+  if (days <= 0) return 'Ends today';
   if (days === 1) return 'Ends tomorrow';
   return `Ends in ${days} days`;
 }

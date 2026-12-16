@@ -9,7 +9,7 @@ import {
 import { cn } from './cn';
 
 const control =
-  'w-full rounded-control border border-line-strong bg-surface px-3.5 text-[15px] text-ink placeholder:text-muted transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-subtle disabled:text-muted aria-invalid:border-danger aria-invalid:ring-danger/15';
+  'w-full rounded-control border border-line-strong bg-surface px-3.5 text-base md:text-sm text-ink placeholder:text-muted transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-subtle disabled:text-muted aria-invalid:border-danger aria-invalid:ring-danger/15';
 
 export interface FieldProps {
   label?: ReactNode;
@@ -75,7 +75,7 @@ export const PrefixInput = forwardRef<
 >(function PrefixInput({ prefix, className, ...rest }, ref) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[15px] text-muted">
+      <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base md:text-sm text-muted">
         {prefix}
       </span>
       <input
@@ -101,7 +101,7 @@ export const SuffixInput = forwardRef<
         style={{ paddingRight: `${suffix.length * 0.6 + 1.6}rem` }}
         {...rest}
       />
-      <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-[15px] text-muted">
+      <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-base md:text-sm text-muted">
         {suffix}
       </span>
     </div>
@@ -145,13 +145,14 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
           id={inputId}
           type="checkbox"
           aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${inputId}-error` : undefined}
           className="mt-0.5 size-5 shrink-0 cursor-pointer accent-primary"
           {...rest}
         />
         <span className="text-sm leading-5 text-ink">{label}</span>
       </label>
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p id={`${inputId}-error`} role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -172,16 +173,21 @@ export function Switch({ checked, onChange, label, description, disabled }: Swit
   return (
     <div className="flex min-h-11 items-center justify-between gap-4">
       <div className="flex flex-col">
-        <label htmlFor={id} className="text-[15px] font-medium text-ink">
+        <label htmlFor={id} className="text-sm font-medium text-ink">
           {label}
         </label>
-        {description && <span className="text-sm text-muted">{description}</span>}
+        {description && (
+          <span id={`${id}-description`} className="text-sm text-muted">
+            {description}
+          </span>
+        )}
       </div>
       <button
         id={id}
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-describedby={description ? `${id}-description` : undefined}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(

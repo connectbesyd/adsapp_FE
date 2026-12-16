@@ -21,7 +21,7 @@ export default function ModerationPage() {
       onViewChange={setView}
       groups={q.data?.groups ?? []}
       role={role}
-      onResolve={async (shopId, input) => void (await act(() => adminApi.post<ModerationResult>(`/admin/moderation/shops/${shopId}/resolve`, input), ['moderation', 'overview', 'shops'], 'Done — the owner and reporters are told'))}
+      onResolve={async (shopId, input) => void (await act(() => adminApi.post<ModerationResult>(`/admin/moderation/shops/${shopId}/resolve`, input), ['moderation', 'overview', 'shops', 'shop', 'approvals'], 'Done — the owner and reporters are told'))}
     />
   );
 }

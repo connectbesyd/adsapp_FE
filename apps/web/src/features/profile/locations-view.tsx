@@ -21,7 +21,7 @@ import {
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { Crosshair, Home, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
 import { applyServerError } from '@/lib/forms';
@@ -170,8 +170,8 @@ function LocationForm({
           isDefault: false,
         },
   });
-  const { register, handleSubmit, formState, setValue, watch } = form;
-  const [lat, lng] = watch(['lat', 'lng']);
+  const { register, handleSubmit, formState, setValue, control } = form;
+  const [lat, lng] = useWatch({ control, name: ['lat', 'lng'] });
 
   async function pinFromGps() {
     setLocating(true);

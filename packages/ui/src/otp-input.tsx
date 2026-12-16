@@ -32,7 +32,8 @@ export const OtpInput = forwardRef<HTMLInputElement, OtpInputProps>(function Otp
             key={i}
             className={cn(
               'flex h-13 items-center justify-center rounded-control border bg-surface text-xl font-semibold text-ink transition-colors',
-              invalid ? 'border-danger' : 'border-line',
+              // line-strong: a box edge needs 3:1 against white (WCAG 1.4.11, UX P0-5).
+              invalid ? 'border-danger' : 'border-line-strong',
               !disabled &&
                 i === active &&
                 'group-focus-within:border-primary group-focus-within:ring-2 group-focus-within:ring-primary/20',

@@ -30,8 +30,11 @@ function toPreview(shop: OwnerShop): PublicShop {
     isOpenNow: true,
     whatsapp: shop.whatsapp,
     landline: shop.landline,
+    social: shop.social,
     followerCount: 0,
     isFollowing: null,
+    // The preview shows what customers see: no owner buttons.
+    isOwner: false,
     isSaved: null,
     delivery: null,
     takesAppointments: false,
@@ -65,7 +68,7 @@ export function PublishStep({ shop, onPublish, onBack }: { shop: OwnerShop; onPu
           {required.map(([key, r]) => {
             const done = !missing.includes(key);
             return (
-              <li key={key} className="flex items-center gap-2 text-[15px]">
+              <li key={key} className="flex items-center gap-2 text-sm">
                 {done ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <Circle className="size-5 text-muted" aria-hidden />}
                 <span className={done ? '' : 'text-muted'}>{r.label}</span>
                 {!done && (
@@ -105,7 +108,8 @@ export function PublishStep({ shop, onPublish, onBack }: { shop: OwnerShop; onPu
             onPublish()
               .catch((e: unknown) => {
                 const fields = isApiError(e, 'SHOP_INCOMPLETE') ? e.detail<string[]>('missing') : null;
-                setError(fields?.length ? `Still missing: ${fields.join(', ')}.` : errorMessage(e));
+                const labels = fields?.map((f) => MISSING_TEXT[f as keyof typeof MISSING_TEXT]?.label ?? f);
+                setError(labels?.length ? `Still missing: ${labels.join(', ')}.` : errorMessage(e));
               })
               .finally(() => setBusy(false));
           }}

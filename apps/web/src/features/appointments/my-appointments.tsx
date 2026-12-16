@@ -38,7 +38,7 @@ export function MyAppointmentsView({
         title="Appointments"
         subtitle="Your tokens at clinics, salons and more."
         actions={
-          <Link href="/shops?appointments=true" className="rounded-control bg-primary hover:bg-primary-hover inline-flex h-11 items-center gap-2 px-4 text-[15px] font-semibold text-white">
+          <Link href="/shops?appointments=true" className="rounded-control bg-primary hover:bg-primary-hover inline-flex h-11 items-center gap-2 px-4 text-sm font-semibold text-white">
             <CalendarClock className="size-4" aria-hidden /> Book a token
           </Link>
         }
@@ -72,7 +72,7 @@ export function MyAppointmentsView({
                 <Card className="hover:bg-subtle flex items-center gap-4 p-4">
                   <span className="bg-primary-soft text-primary-ink flex size-14 shrink-0 items-center justify-center rounded-full text-lg font-bold">{a.token}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">
+                    <p className="line-clamp-2 font-semibold break-words">
                       {a.shop.name}
                       {queueLabel(a.queue, a.shop.name) && <span className="text-muted font-normal"> · {queueLabel(a.queue, a.shop.name)}</span>}
                     </p>
@@ -109,7 +109,7 @@ export function AppointmentView({ a, onCancel }: { a: CustomerAppointment; onCan
         <p className="text-muted text-sm">Token</p>
         <p className="text-6xl font-bold tracking-tight">{a.token}</p>
         <Badge tone={s.tone}>{s.label}</Badge>
-        {(a.status === 'pending' || a.status === 'confirmed') && <p className="mt-2 text-[17px] font-semibold">Come between {windowLabel(a.window)}</p>}
+        {(a.status === 'pending' || a.status === 'confirmed') && <p className="mt-2 text-base font-semibold">Come between {windowLabel(a.window)}</p>}
         <p className="text-muted text-sm">
           Session {clock(a.session.start)} – {clock(a.session.end)} · booked {date(a.createdAt, false)}
         </p>

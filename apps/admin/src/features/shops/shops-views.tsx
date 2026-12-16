@@ -1,6 +1,6 @@
 'use client';
 
-import { maskEmail, maskPhone, PLAN_CODES, PLAN_LEVEL_NAMES, type AdminRole, type AdminShopDetail, type AdminShopSummary, type Category, type NewShops, type PlanCode, type ShopStatus } from '@adsapp/shared';
+import { PLAN_CODES, PLAN_LEVEL_NAMES, type AdminRole, type AdminShopDetail, type AdminShopSummary, type Category, type NewShops, type PlanCode, type ShopStatus } from '@adsapp/shared';
 import { Badge, Card, CardHeader, Checkbox, EmptyState, Img, Input, KeyValue, Select } from '@adsapp/ui';
 import { MapPin } from 'lucide-react';
 import Link from 'next/link';
@@ -15,9 +15,13 @@ import { ShopActions, type ShopMove } from './shop-actions';
 const mapLink = (s: { location: { lat: number; lng: number } | null }) =>
   s.location ? `https://www.google.com/maps/search/?api=1&query=${s.location.lat},${s.location.lng}` : null;
 
-/** Support sees masked contacts (rule 13); the server masks them too. */
-function contact(role: AdminRole, s: AdminShopSummary) {
-  return role === 'support' ? (maskPhone(s.owner.phone) ?? maskEmail(s.owner.email)) : (phone(s.owner.phone) || s.owner.email);
+/**
+ * Support sees masked contacts (rule 13). The server masks them, so they are
+ * shown as sent: masking "+91 98•••••210" again garbled it. `phone()` formats
+ * a full number and leaves a masked one as it is.
+ */
+function contact(s: AdminShopSummary) {
+  return phone(s.owner.phone) || s.owner.email;
 }
 
 function NewShopCard({ shop, role, onMove }: { shop: AdminShopSummary; role: AdminRole; onMove: (s: AdminShopSummary, m: ShopMove, r: string) => Promise<void> }) {
@@ -38,7 +42,7 @@ function NewShopCard({ shop, role, onMove }: { shop: AdminShopSummary; role: Adm
           <PlanBadge plan={shop.planCode} />
         </div>
         <p className="text-sm text-muted">
-          {shop.category?.name ?? 'No category'} · {placeLine(shop)} · owner {shop.owner.name ?? '—'} ({contact(role, shop)})
+          {shop.category?.name ?? 'No category'} · {placeLine(shop)} · owner {shop.owner.name ?? '—'} ({contact(shop)})
         </p>
         <p className="text-sm">
           {shop.status === 'going_live' && shop.goLiveAt ? <strong className="text-warning">Goes live at {time(shop.goLiveAt)}</strong> : shop.wentLiveAt ? <>Live since <When>{ago(shop.wentLiveAt)}</When></> : null}
@@ -87,7 +91,6 @@ export interface ShopFilters {
 /** Shops directory (A-05). */
 export function ShopsView({
   shops,
-  role,
   filters,
   onFilters,
   categories,
@@ -97,7 +100,6 @@ export function ShopsView({
   onRetry,
 }: {
   shops: AdminShopSummary[];
-  role: AdminRole;
   filters: ShopFilters;
   onFilters: (f: ShopFilters) => void;
   categories: Pick<Category, 'id' | 'name'>[];
@@ -108,7 +110,7 @@ export function ShopsView({
 }) {
   const columns: Column<AdminShopSummary>[] = [
     { key: 'name', header: 'Shop', cell: (s) => <div className="flex flex-col"><span className="font-semibold">{s.name}</span><span className="text-xs text-muted">{s.category?.name ?? '—'} · {placeLine(s)}</span></div> },
-    { key: 'owner', header: 'Owner', cell: (s) => <div className="flex flex-col"><span>{s.owner.name ?? '—'}</span><span className="text-xs text-muted">{contact(role, s)}</span></div> },
+    { key: 'owner', header: 'Owner', cell: (s) => <div className="flex flex-col"><span>{s.owner.name ?? '—'}</span><span className="text-xs text-muted">{contact(s)}</span></div> },
     { key: 'status', header: 'Status', cell: (s) => <div className="flex flex-col gap-1"><ShopStatusBadge status={s.status} />{s.statusReason && <span className="max-w-48 text-xs text-muted">{s.statusReason}</span>}</div> },
     { key: 'plan', header: 'Plan', cell: (s) => <PlanBadge plan={s.planCode} /> },
     { key: 'reports', header: 'Reports', align: 'right', cell: (s) => (s.openReports ? <Badge tone="danger">{s.openReports}</Badge> : '0') },
@@ -158,8 +160,8 @@ export function ShopDetailView({ shop, role, onMove }: { shop: AdminShopDetail; 
         <Card className="flex flex-col gap-4 p-5">
           <CardHeader title="Profile" />
           <dl className="grid gap-4 sm:grid-cols-2">
-            <KeyValue label="Owner">{shop.owner.name ?? '—'} · {contact(role, shop)}</KeyValue>
-            <KeyValue label="WhatsApp">{role === 'support' ? maskPhone(shop.whatsapp) : phone(shop.whatsapp) || '—'}</KeyValue>
+            <KeyValue label="Owner">{shop.owner.name ?? '—'} · {contact(shop)}</KeyValue>
+            <KeyValue label="WhatsApp">{phone(shop.whatsapp) || '—'}</KeyValue>
             <KeyValue label="Address">{[shop.addressLine, shop.landmark, shop.pincode].filter(Boolean).join(', ') || '—'}</KeyValue>
             <KeyValue label="Published">{shop.publishedAt ? dateTime(shop.publishedAt) : 'Not yet'}</KeyValue>
             <KeyValue label="Delivery">{shop.deliveryAddonUntil ? `Add-on until ${date(shop.deliveryAddonUntil)} · ${shop.deliveryEnabled ? 'on' : 'off'}` : 'No add-on'}</KeyValue>

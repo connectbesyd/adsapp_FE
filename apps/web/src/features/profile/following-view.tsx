@@ -1,6 +1,6 @@
 'use client';
 
-import { type FollowingList } from '@adsapp/shared';
+import { type FollowingList, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Badge, Button, Card, EmptyState, Switch } from '@adsapp/ui';
 import { Heart } from 'lucide-react';
 import Link from 'next/link';
@@ -49,10 +49,13 @@ export function FollowingView({
               className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-[18px]"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <Avatar src={s.logo?.sizes.sm} name={s.name} />
+                <Avatar src={s.logo?.sizes.sm} srcSet={imageSrcSet(s.logo)} name={s.name} />
                 <div className="min-w-0">
                   {s.isLive ? (
-                    <Link href={`/s/${s.slug}`} className="truncate font-semibold hover:underline">
+                    <Link
+                      href={`/s/${s.slug}`}
+                      className="line-clamp-2 font-semibold break-words hover:underline"
+                    >
                       {s.name}
                     </Link>
                   ) : (

@@ -6,9 +6,11 @@ import {
   Compass,
   Heart,
   House,
+  Images,
   type LucideIcon,
   Package,
   Settings,
+  Ticket,
   TicketPercent,
   UserRound,
 } from 'lucide-react';
@@ -24,14 +26,15 @@ export interface NavItem {
 }
 
 /**
- * Left column on laptops (prototype). Left out on purpose (PRD §3):
- * scratch cards (not in the PRD). Phones reach events, videos and
+ * Left column on laptops (prototype). Scratch cards and special offers are
+ * the home feed's coupon and offer filters. Phones reach events, videos and
  * appointments from Home's chips and the Profile page.
  */
 export const SIDE_NAV: NavItem[] = [
   { href: '/', label: 'Home', icon: House },
   { href: '/shops', label: 'Explore shops', icon: Compass },
-  { href: '/?type=coupons', label: 'Deals near you', icon: TicketPercent, badge: 'deals' },
+  { href: '/?type=coupons', label: 'Scratch cards', icon: Ticket, badge: 'deals' },
+  { href: '/?type=offers', label: 'Special offers', icon: Images },
   { href: '/events', label: 'Events', icon: CalendarDays },
   { href: '/videos', label: 'Videos', icon: Clapperboard },
   { href: '/orders', label: 'Online orders', icon: Package, auth: true },
@@ -42,16 +45,29 @@ export const SIDE_NAV: NavItem[] = [
   { href: '/profile', label: 'Settings', icon: Settings, auth: true },
 ];
 
-/** Bottom bar on phones. */
+/**
+ * Bottom bar on phones, two each side of the centre + button (mobile-bars.tsx).
+ * Scratch cards and offers are the home feed's filters. Profile is in the top
+ * bar; shops, wallet and orders are reached from Profile.
+ */
 export const BOTTOM_NAV: NavItem[] = [
   { href: '/', label: 'Home', icon: House },
-  { href: '/shops', label: 'Shops', icon: Compass },
-  { href: '/wallet', label: 'Wallet', icon: TicketPercent, auth: true },
-  { href: '/orders', label: 'Orders', icon: Package, auth: true },
+  { href: '/events', label: 'Events', icon: CalendarDays },
+  { href: '/?type=coupons', label: 'Scratch', icon: Ticket },
   { href: '/profile', label: 'Profile', icon: UserRound, auth: true },
 ];
 
 export function isActive(pathname: string, href: string): boolean {
   const path = href.split('?')[0]!;
   return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`);
+}
+
+/**
+ * Like isActive, but home-feed links tell their filters apart: "/" is active
+ * only with no `type`, "/?type=coupons" only with that type.
+ */
+export function isActiveWithType(pathname: string, type: string | null, href: string): boolean {
+  if (!isActive(pathname, href)) return false;
+  if (href.split('?')[0] !== '/') return true;
+  return new URLSearchParams(href.split('?')[1] ?? '').get('type') === type;
 }

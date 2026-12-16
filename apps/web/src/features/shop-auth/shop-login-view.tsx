@@ -30,7 +30,7 @@ export function ShopLoginView({
   return (
     <Card className="flex flex-col gap-5 p-5 sm:p-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Log in to your shop</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">Log in to your shop</h1>
         <p className="text-muted">
           Owners use their phone or email. Staff use the login ID from the owner.
         </p>

@@ -23,7 +23,7 @@ export const COVERS: Record<CouponDesign, CoverPalette> = {
     sheen: 'rgba(255,255,255,0.10)',
     sparkle: 'rgba(255,255,255,0.75)',
     ink: 'light',
-    confetti: ['#3862fd', '#7b3bf5', '#ff5bd4', '#ffd23f', '#22c55e', '#ffffff'],
+    confetti: ['#3862fd', '#7b3bf5', '#ff00b3', '#ffd23f', '#22c55e', '#ffffff'],
   },
   festive: {
     stops: ['#ff7a18', '#ff3d6e', '#c81d77', '#8f1259'],
@@ -37,7 +37,7 @@ export const COVERS: Record<CouponDesign, CoverPalette> = {
     sheen: 'rgba(255,255,255,0.28)',
     sparkle: 'rgba(90,60,20,0.35)',
     ink: 'dark',
-    confetti: ['#111111', '#3862fd', '#ff5bd4', '#ffd23f', '#22c55e', '#e11d48'],
+    confetti: ['#111111', '#3862fd', '#ff00b3', '#ffd23f', '#22c55e', '#e11d48'],
   },
   gold: {
     stops: ['#9c6f1f', '#e7bd5c', '#fff1c1', '#c9973a', '#8a5f17'],
@@ -48,10 +48,10 @@ export const COVERS: Record<CouponDesign, CoverPalette> = {
   },
   neon: {
     stops: ['#0b0b10', '#2a1238', '#1a1023', '#0b0b10'],
-    sheen: 'rgba(255,91,212,0.12)',
+    sheen: 'rgba(255,0,179,0.12)',
     sparkle: 'rgba(212,255,58,0.9)',
     ink: 'light',
-    confetti: ['#ff5bd4', '#d4ff3a', '#3ae0ff', '#ffffff', '#7b3bf5'],
+    confetti: ['#ff00b3', '#d4ff3a', '#3ae0ff', '#ffffff', '#7b3bf5'],
   },
 };
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { type PublicShop } from '@adsapp/shared';
+import { imageSrcSet, type PublicShop } from '@adsapp/shared';
 import { Card, CardHeader } from '@adsapp/ui';
 import { CalendarClock, CalendarDays, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
@@ -27,23 +27,34 @@ export function ShopExtras({ shop }: { shop: PublicShop }) {
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="font-semibold">Book a token</span>
-              <span className="text-muted text-sm">Get a token number and a time window to come in.</span>
+              <span className="text-muted text-sm">
+                Get a token number and a time window to come in.
+              </span>
             </span>
             <ChevronRight className="text-muted size-5" aria-hidden />
           </Card>
         </Link>
       )}
+      {/* On laptops the events sit in the side column (ShopRail). */}
       {shop.events.length > 0 && (
-        <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
+        <Card className="flex flex-col gap-3 p-4 sm:p-[18px] xl:hidden">
           <CardHeader title="Events here" />
-          <ul className="scrollbar-none -mx-1 flex gap-3 overflow-x-auto px-1">
+          <ul className="-mx-1 flex scrollbar-none gap-3 overflow-x-auto px-1">
             {shop.events.map((e) => (
               <li key={e.id} className="w-56 shrink-0">
                 <Link href={`/events/${e.id}`} className="flex flex-col gap-2">
                   <div className="bg-subtle aspect-[4/5] overflow-hidden rounded-[10px]">
                     {e.poster ? (
                       // eslint-disable-next-line @next/next/no-img-element -- CDN image
-                      <img src={e.poster.sizes.md} alt="" className="size-full object-cover" />
+                      <img
+                        src={e.poster.sizes.sm}
+                        srcSet={imageSrcSet(e.poster)}
+                        sizes="224px"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="size-full object-cover"
+                      />
                     ) : (
                       <CalendarDays className="text-muted m-auto mt-16 size-10" aria-hidden />
                     )}
@@ -61,10 +72,14 @@ export function ShopExtras({ shop }: { shop: PublicShop }) {
       {vids.length > 0 && (
         <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
           <CardHeader title="Videos" />
-          <ul className="scrollbar-none -mx-1 flex gap-3 overflow-x-auto px-1">
+          <ul className="-mx-1 flex scrollbar-none gap-3 overflow-x-auto px-1">
             {vids.map((v) => (
               <li key={v.id} className="flex w-44 shrink-0 flex-col gap-2">
-                <ShortPlayer youtubeId={v.youtubeId} title={v.title} thumbnailUrl={v.thumbnailUrl} />
+                <ShortPlayer
+                  youtubeId={v.youtubeId}
+                  title={v.title}
+                  thumbnailUrl={v.thumbnailUrl}
+                />
                 <span className="line-clamp-2 text-sm font-medium">{v.caption || v.title}</span>
               </li>
             ))}

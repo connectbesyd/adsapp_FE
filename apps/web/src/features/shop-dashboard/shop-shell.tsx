@@ -73,6 +73,18 @@ function active(pathname: string, href: string) {
   return href === '/shop' ? pathname === '/shop' : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/**
+ * Whether this login may open a dashboard page (same rules as the menu). Pages
+ * outside the menu (e.g. /shop/account/password) are left to the page. A UX
+ * gate only: the API refuses anyway, but a staff login opening an owner page
+ * from an old link should be told why, not "check your connection".
+ */
+export function canOpenShopPage(role: ShopRole, pathname: string): boolean {
+  const item = NAV.filter((i) => i.href !== '/shop' && active(pathname, i.href)).sort((a, b) => b.href.length - a.href.length)[0];
+  if (!item) return true;
+  return item.ownerOnly ? role === 'owner' : shopRoleCan(role, item.permission);
+}
+
 export function ShopShell({
   role,
   shopName,
@@ -183,10 +195,11 @@ export function ShopShell({
   );
 
   return (
-    <div className="min-h-dvh pb-20 lg:pb-0">
+    // The bottom nav is 4rem plus the home-indicator inset (viewport-fit=cover), so the page clears both.
+    <div className="min-h-dvh pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
-        {/* Phones use the "More" tab in the bottom bar (in thumb reach); the menu button stays for tablets. */}
-        <button ref={menuButtonRef} type="button" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="hidden size-11 items-center justify-center rounded-full hover:bg-subtle md:flex">
+        {/* The menu (every dashboard area) opens from here on phones and tablets, and from the "More" tab. */}
+        <button ref={menuButtonRef} type="button" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-subtle">
           <Menu className="size-5" />
         </button>
         <div className="min-w-0 flex-1">

@@ -1,9 +1,13 @@
 'use client';
 
+import { type Profile, profileSchema } from '@adsapp/shared';
 import { Sheet } from '@adsapp/ui';
+import { useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useUserSession } from '@/lib/session';
+import { userApi } from '@/lib/api';
+import { useClearCacheOnSessionChange, useUserSession } from '@/lib/session';
 import { LoginFlow } from './login-flow';
+import { VerifyPhoneFlow } from './verify-phone';
 
 interface LoginGate {
   /**
@@ -12,12 +16,23 @@ interface LoginGate {
    */
   requireLogin: (action?: () => void, reason?: string) => void;
   openLogin: (reason?: string) => void;
+  /**
+   * Ordering, booking an appointment and posting an event need a phone
+   * verified by a WhatsApp code (the server answers PHONE_NOT_VERIFIED
+   * otherwise). Resolves true at once when the logged-in account has one;
+   * otherwise opens the "Verify your mobile number" sheet and resolves true
+   * once it is verified, false if the sheet is closed. `recheck` skips the
+   * cached profile (after the server said PHONE_NOT_VERIFIED).
+   */
+  verifiedPhone: (reason?: string, opts?: { recheck?: boolean }) => Promise<boolean>;
 }
 
 const Ctx = createContext<LoginGate | null>(null);
 
 export function LoginGateProvider({ children }: { children: ReactNode }) {
   const session = useUserSession();
+  const qc = useQueryClient();
+  useClearCacheOnSessionChange();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<string | undefined>();
   const pending = useRef<(() => void) | null>(null);
@@ -65,8 +80,40 @@ export function LoginGateProvider({ children }: { children: ReactNode }) {
     setOpen(false);
   }
 
+  // ─── Verified phone ───────────────────────────────────────────────
+  const [phoneReason, setPhoneReason] = useState<string | null>(null);
+  const phoneDone = useRef<((ok: boolean) => void) | null>(null);
+
+  const verifiedPhone = useCallback(
+    async (why?: string, opts?: { recheck?: boolean }) => {
+      const uid = userApi.session.get().user?.id;
+      if (!uid) return false;
+      const cached = qc.getQueryData<Profile>(['profile', uid]);
+      if (cached?.phoneVerified && !opts?.recheck) return true;
+      try {
+        const fresh = await userApi.get<Profile>('/me/profile', { schema: profileSchema });
+        qc.setQueryData(['profile', fresh.id], fresh);
+        if (fresh.phoneVerified) return true;
+      } catch {
+        // Can't tell: ask, and let the server decide on the retry.
+      }
+      phoneDone.current?.(false);
+      return new Promise<boolean>((resolve) => {
+        phoneDone.current = resolve;
+        setPhoneReason(why ?? 'Orders, appointment bookings and events need a verified mobile number.');
+      });
+    },
+    [qc],
+  );
+
+  function finishPhone(ok: boolean) {
+    phoneDone.current?.(ok);
+    phoneDone.current = null;
+    setPhoneReason(null);
+  }
+
   return (
-    <Ctx.Provider value={{ requireLogin, openLogin }}>
+    <Ctx.Provider value={{ requireLogin, openLogin, verifiedPhone }}>
       {children}
       <Sheet
         open={open}
@@ -83,6 +130,15 @@ export function LoginGateProvider({ children }: { children: ReactNode }) {
             next?.();
           }}
         />
+      </Sheet>
+      <Sheet
+        open={phoneReason !== null}
+        onClose={() => finishPhone(false)}
+        title="Verify your mobile number"
+        description={phoneReason ?? undefined}
+        size="sm"
+      >
+        {phoneReason !== null && <VerifyPhoneFlow onDone={() => finishPhone(true)} />}
       </Sheet>
     </Ctx.Provider>
   );

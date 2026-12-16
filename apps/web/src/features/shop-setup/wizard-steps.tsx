@@ -1,5 +1,6 @@
 'use client';
 
+import { errorMessage } from '@adsapp/api';
 import {
   type Category,
   DEFAULT_SHOP_TIMINGS,
@@ -17,7 +18,7 @@ import { Button, cn, Field, Input, Notice, PrefixInput, Textarea } from '@adsapp
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { Crosshair, MapPin } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { CategoryIcon } from '@/components/category-icon';
 import { FormError } from '@/components/form-error';
 import { ImageField, type UploadedImage } from '@/components/image-field';
@@ -90,7 +91,7 @@ export function BasicsStep({
             </legend>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {categories.map((c) => (
-                <label key={c.id} className={cn('flex cursor-pointer flex-col items-center gap-1.5 rounded-control border p-2 text-center text-[13px] leading-tight has-focus-visible:ring-2 has-focus-visible:ring-primary/40', field.value === c.id ? 'border-primary bg-primary-soft font-semibold' : 'border-line hover:bg-subtle')}>
+                <label key={c.id} className={cn('flex cursor-pointer flex-col items-center gap-1.5 rounded-control border p-2 text-center text-xs leading-tight has-focus-visible:ring-2 has-focus-visible:ring-primary/40', field.value === c.id ? 'border-primary bg-primary-soft font-semibold' : 'border-line hover:bg-subtle')}>
                   <input type="radio" className="sr-only" name={field.name} value={c.id} checked={field.value === c.id} onChange={() => field.onChange(c.id)} />
                   <CategoryIcon icon={c.icon} slug={c.slug} className="size-11" iconClassName="size-5" />
                   {c.name}
@@ -132,8 +133,8 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel }: { shop: Ow
       pincode: shop.pincode ?? '',
     },
   });
-  const { register, handleSubmit, formState, setValue, watch } = form;
-  const [lat, lng] = watch(['lat', 'lng']);
+  const { register, handleSubmit, formState, setValue, control } = form;
+  const [lat, lng] = useWatch({ control, name: ['lat', 'lng'] });
   const pinned = Number.isFinite(lat) && Number.isFinite(lng);
 
   async function gps() {
@@ -234,7 +235,8 @@ export function PhotosStep({ shop, upload, onSubmit, onBack, onSkip, submitLabel
         setBusy(true);
         setError(null);
         onSubmit({ signboardPhoto: front?.key ?? null, bannerImage: banner?.key ?? null, photos: photos.map((p) => p.key) })
-          .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Could not save'))
+          // The shared text for the code (MEDIA_NOT_READY, PHOTO_LIMIT…), not the server's raw message.
+          .catch((err: unknown) => setError(errorMessage(err)))
           .finally(() => setBusy(false));
       }}
     >

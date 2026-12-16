@@ -11,7 +11,7 @@ import {
   type WalletCoupon,
   walletCouponSchema,
 } from '@adsapp/shared';
-import { useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -91,6 +91,16 @@ export function useFollow() {
 }
 
 /**
+ * Cached lists and pages that carry `liked` / `saved` keep the old value until
+ * they are fetched again: mark them stale (without refetching the screen in
+ * use, which would reload every loaded feed page) so the next screen that
+ * shows them asks the server.
+ */
+function markStale(qc: QueryClient, keys: string[]) {
+  for (const key of keys) void qc.invalidateQueries({ queryKey: [key], refetchType: 'none' });
+}
+
+/**
  * Like / unlike an offer or event (U-29). The heart turns at once; the
  * server's answer (liked + count) then replaces it, and a refusal (own shop,
  * ended post, too many taps) puts it back. Guests log in first.
@@ -104,6 +114,7 @@ export function useLike(
   initial: { liked: boolean | null; likeCount: number },
 ) {
   const { requireLogin } = useLoginGate();
+  const qc = useQueryClient();
   const [state, setState] = useState<LikeState>({
     liked: initial.liked ?? false,
     likeCount: initial.likeCount,
@@ -132,6 +143,7 @@ export function useLike(
       .then((s) => {
         answeredAt.current = Date.now();
         setState(s);
+        markStale(qc, kind === 'offers' ? ['feed', 'offer', 'shop'] : ['events-feed', 'event']);
       })
       .catch((e: unknown) => {
         setState(before);
@@ -191,6 +203,7 @@ export function useSave(kind: 'offers' | 'shops', id: string, initial: boolean |
           });
         }
         void qc.invalidateQueries({ queryKey: ['saved', kind] });
+        markStale(qc, kind === 'offers' ? ['feed', 'offer', 'shop'] : ['shop', 'shops']);
       })
       .catch((e: unknown) => {
         setSaved(before);

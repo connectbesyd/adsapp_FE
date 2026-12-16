@@ -59,6 +59,14 @@ export const locationStore = {
   get: read,
   setLocation: (location: BrowseLocation) => write({ ...read(), location }),
   setRadius: (radiusKm: Radius) => write({ ...read(), radiusKm }),
+  /**
+   * On logout: a place picked from the account's saved locations ("Home" and
+   * its pin) is personal, so it goes; a GPS, searched or pinned place stays
+   * on the device like a guest's (rule 1).
+   */
+  forgetSavedPlace: () => {
+    if (read().location?.source === 'saved') write({ ...read(), location: null });
+  },
   subscribe(listener: () => void) {
     listeners.add(listener);
     return () => listeners.delete(listener);
