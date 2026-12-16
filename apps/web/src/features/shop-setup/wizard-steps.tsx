@@ -6,8 +6,9 @@ import {
   DEFAULT_SHOP_TIMINGS,
   type OwnerShop,
   SHOP_LIMITS,
-  shopBasicsSchema,
-  type ShopBasicsInput,
+  createShopSchema,
+  type CreateShopInput,
+  REFERRAL_CODE_MAX,
   shopContactSchema,
   type ShopContactInput,
   shopLocationSchema,
@@ -57,13 +58,15 @@ export function BasicsStep({
   shop: OwnerShop | null;
   categories: Category[];
   upload: Upload;
-  onSubmit: (v: ShopBasicsInput) => Promise<void>;
+  /** When creating, the optional referral code is sent too; it can't be changed later. */
+  onSubmit: (v: CreateShopInput) => Promise<void>;
   submitLabel?: string;
 }) {
   const [logo, setLogo] = useState<UploadedImage | null>(shop?.logo ?? null);
-  const form = useForm<ShopBasicsInput>({
-    resolver: standardSchemaResolver(shopBasicsSchema),
-    defaultValues: { name: shop?.name ?? '', categoryId: shop?.category?.id ?? '', description: shop?.description ?? '', logo: shop?.logo?.key ?? null },
+  // One form for create and edit; the referral code is asked only when creating (never changed later).
+  const form = useForm<CreateShopInput>({
+    resolver: standardSchemaResolver(createShopSchema),
+    defaultValues: { name: shop?.name ?? '', categoryId: shop?.category?.id ?? '', description: shop?.description ?? '', logo: shop?.logo?.key ?? null, referralCode: '' },
   });
   const { register, handleSubmit, formState, control } = form;
   return (
@@ -72,7 +75,8 @@ export function BasicsStep({
       className="flex flex-col gap-5"
       onSubmit={handleSubmit(async (v) => {
         try {
-          await onSubmit({ ...v, logo: logo?.key ?? null });
+          const { referralCode, ...basics } = v;
+          await onSubmit(shop ? { ...basics, logo: logo?.key ?? null } : { ...basics, logo: null, referralCode });
         } catch (e) {
           applyServerError(form, e, { SHOP_ALREADY_EXISTS: 'You already have a shop. Open your dashboard instead.' });
         }
@@ -108,7 +112,12 @@ export function BasicsStep({
       {shop ? (
         <ImageField label="Logo (optional)" value={logo} onChange={setLogo} upload={(f, p) => upload('logo', f, p)} className="max-w-40" />
       ) : (
-        <p className="text-sm text-muted">You can add a logo after this step.</p>
+        <>
+          <p className="text-sm text-muted">You can add a logo after this step.</p>
+          <Field label="Referral code (optional)" hint="If someone referred you to Adsapp, type their code. You can't change it later." error={formState.errors.referralCode?.message}>
+            {(p) => <Input {...p} maxLength={REFERRAL_CODE_MAX} autoComplete="off" autoCapitalize="characters" spellCheck={false} className="uppercase" {...register('referralCode')} />}
+          </Field>
+        </>
       )}
       <FormError errors={formState.errors} />
       <StepActions busy={formState.isSubmitting} submitLabel={submitLabel} />

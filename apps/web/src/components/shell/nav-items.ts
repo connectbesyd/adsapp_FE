@@ -47,13 +47,13 @@ export const SIDE_NAV: NavItem[] = [
 
 /**
  * Bottom bar on phones, two each side of the centre + button (mobile-bars.tsx).
- * Scratch cards and offers are the home feed's filters. Profile is in the top
- * bar; shops, wallet and orders are reached from Profile.
+ * Scratch cards and offers are the home feed's filters. Shops, wallet and
+ * orders are reached from Profile.
  */
 export const BOTTOM_NAV: NavItem[] = [
   { href: '/', label: 'Home', icon: House },
   { href: '/events', label: 'Events', icon: CalendarDays },
-  { href: '/?type=coupons', label: 'Scratch', icon: Ticket },
+  { href: '/videos', label: 'Videos', icon: Clapperboard },
   { href: '/profile', label: 'Profile', icon: UserRound, auth: true },
 ];
 

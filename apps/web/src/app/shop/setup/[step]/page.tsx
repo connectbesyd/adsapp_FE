@@ -2,12 +2,13 @@
 
 import { isApiError } from '@adsapp/api';
 import { type OwnerShop, ownerShopSchema, type ShopStatusCard, shopStatusCardSchema } from '@adsapp/shared';
-import { Card, EmptyState, ErrorState, Progress, Spinner } from '@adsapp/ui';
+import { Button, Card, EmptyState, ErrorState, Progress, Spinner } from '@adsapp/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { ShopQrSheet } from '@/features/shop-page/shop-qr-sheet';
 import { PublishStep } from '@/features/shop-setup/publish-step';
 import { BasicsStep, ContactStepForm, LocationStep, PhotosStep } from '@/features/shop-setup/wizard-steps';
 import { userApi } from '@/lib/api';
@@ -24,6 +25,8 @@ export default function SetupStepPage() {
   const session = useUserSession();
   const step = Math.min(5, Math.max(1, Number(useParams<{ step: string }>().step) || 1));
   const categories = useCategories();
+  // The shop's QR code, shown once step 1 has created the shop (its id exists from then on).
+  const [created, setCreated] = useState<OwnerShop | null>(null);
   const shop = useQuery({
     queryKey: ['owner-shop', 'setup', session.user?.id],
     enabled: session.user?.role === 'owner',
@@ -91,7 +94,29 @@ export default function SetupStepPage() {
           shop={current}
           categories={categories.data ?? []}
           upload={upload}
-          onSubmit={async (v) => saved(current ? await userApi.put<OwnerShop>('/shop/basics', v, { schema: ownerShopSchema }) : await userApi.post<OwnerShop>('/shop', v, { schema: ownerShopSchema }), 2)}
+          onSubmit={async (v) => {
+            if (current) return saved(await userApi.put<OwnerShop>('/shop/basics', v, { schema: ownerShopSchema }), 2);
+            const s = await userApi.post<OwnerShop>('/shop', v, { schema: ownerShopSchema });
+            qc.setQueryData(['owner-shop', 'setup', session.user?.id], s);
+            void qc.invalidateQueries({ queryKey: ['owner-shop'] });
+            setCreated(s); // step 2 opens when the QR sheet closes
+          }}
+        />
+      )}
+      {created && (
+        <ShopQrSheet
+          open
+          onClose={() => go(2)}
+          id={created.id}
+          name={created.name}
+          slug={created.slug}
+          title="Your shop's QR code"
+          description="Print it for your counter: customers who scan it open your shop. It works once your shop is live, and it never changes. Find it again on your dashboard."
+          footer={
+            <Button className="w-full" onClick={() => go(2)}>
+              Continue setup
+            </Button>
+          }
         />
       )}
       {step === 2 && current && <LocationStep shop={current} onSubmit={put('location', 3)} onBack={() => go(1)} />}

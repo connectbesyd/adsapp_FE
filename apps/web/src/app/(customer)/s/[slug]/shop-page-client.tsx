@@ -1,18 +1,23 @@
 'use client';
 
 import { type PublicShop } from '@adsapp/shared';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useLoginGate } from '@/features/auth/login-gate';
 import { ReportSheet } from '@/features/report/report-sheet';
-import { ShopView } from '@/features/shop-page/shop-view';
+import { ShopView, type Tab } from '@/features/shop-page/shop-view';
 import { track } from '@/lib/track';
 import { sendReport, uploadReportPhoto } from '@/queries/account';
 import { useClaimCoupon, useFollow } from '@/queries/actions';
 import { useMoreShopItems, usePublicShop } from '@/queries/browse';
 
+const TABS: Tab[] = ['offers', 'items', 'about'];
+
 export function ShopPageClient({ initial }: { initial: PublicShop }) {
   const { data } = usePublicShop(initial.slug, initial);
   const shop = data ?? initial;
+  const tabParam = useSearchParams().get('tab');
+  const initialTab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : undefined;
   const { toggle, busyId } = useFollow();
   const { claim, claimingId } = useClaimCoupon();
   const { requireLogin } = useLoginGate();
@@ -39,6 +44,7 @@ export function ShopPageClient({ initial }: { initial: PublicShop }) {
         claimingId={claimingId}
         onItemTap={(i) => track('item_click', shop.id, i.id)}
         items={items}
+        initialTab={initialTab}
         itemsHasMore={itemsHasMore}
         loadingMoreItems={more.isFetching}
         onLoadMoreItems={() => (wantMore ? void more.fetchNextPage() : setWantMore(true))}

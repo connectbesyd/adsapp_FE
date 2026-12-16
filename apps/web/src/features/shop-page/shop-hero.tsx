@@ -189,6 +189,7 @@ export function ShopHero({
       <ShopQrSheet
         open={qrOpen}
         onClose={() => setQrOpen(false)}
+        id={shop.id}
         name={shop.name}
         slug={shop.slug}
       />

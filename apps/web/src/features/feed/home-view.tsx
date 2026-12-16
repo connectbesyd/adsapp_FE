@@ -1,11 +1,12 @@
 'use client';
 
 import { type BannerList, type Category, type FeedItem } from '@adsapp/shared';
-import { Button, Card, EmptyState, ErrorState } from '@adsapp/ui';
+import { Button, Card, cn, EmptyState, ErrorState } from '@adsapp/ui';
 import { SearchX } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { OfferCard, OfferCardSkeleton } from '@/components/offer-card';
 import { LiveSearch } from '@/components/shell/live-search';
+import { PAGE_SEARCH_ID } from '@/components/shell/mobile-bars';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { haversine } from '@/lib/format';
 import { BannerCarousel } from './banner-carousel';
@@ -38,19 +39,30 @@ export function HomeView(p: HomeViewProps) {
   if (!p.origin) return <LocationPrompt />;
   const filtered =
     p.filters.category || p.filters.openNow || p.filters.type !== 'all' || p.filters.discountType;
+  /** Something in the filter row is set: the row stays pinned while scrolling. */
+  const filtersOn =
+    p.filters.openNow ||
+    p.filters.type !== 'all' ||
+    p.filters.sort !== 'popular' ||
+    p.filters.discountType !== null;
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-8">
+    <div className="flex flex-col gap-3 sm:gap-4">
       {/* The page's title for screen readers; the sections below start at h2. */}
       <h1 className="sr-only">Offers near you</h1>
-      {/* Phones: search right here; matches drop down under the box (UX P0-3). */}
-      <LiveSearch className="mt-3 md:hidden" tone="onCanvas" pill />
+      {/* Phones: search right here; matches drop down under the box (UX P0-3). In its own white
+          card, a small grey gap below the top bar (17 Dec 2026). */}
+      <div
+        id={PAGE_SEARCH_ID}
+        className="bg-surface rounded-card relative z-20 -mt-1 -mb-1 p-2.5 sm:mt-2 md:hidden"
+      >
+        <LiveSearch hints />
+      </div>
       <BannerCarousel banners={p.banners} />
       <QuickLinks />
-      {/* Heading + categories in a white card again (16 Dec 2026; on the page background since 14 Dec),
-          then the filter chips straight on the page (16 Dec 2026: no white band or shadow behind
-          them). They stay pinned under the top bar, so the strip keeps the page grey to hide the
-          posts scrolling under it. */}
+      {/* Heading + categories in a white card, then the filter chips in a matching white card
+          (16 Dec 2026). While a filter is on they stay pinned under the top bar; the strip around the
+          card keeps the page grey to hide the posts scrolling under it. */}
       {(p.categories.length > 0 || p.categoriesLoading) && (
         <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
           <h2 className="text-ink text-base font-bold">What are you looking for?</h2>
@@ -65,8 +77,18 @@ export function HomeView(p: HomeViewProps) {
           )}
         </Card>
       )}
-      <div className="bg-canvas sticky top-[var(--mobile-bar,4rem)] z-30 -mx-3 px-3 py-2 transition-[top] duration-200 ease-out motion-reduce:transition-none sm:-mx-4 sm:px-4 md:top-24 md:z-20 md:mx-0 md:px-0">
-        <FeedFilterBar filters={p.filters} onChange={p.onFiltersChange} />
+      <div
+        className={cn(
+          // -my-2 cancels py-2, so the gap around the filter card matches the page's other gaps.
+          'bg-canvas -mx-3 -my-2 px-3 py-2 sm:-mx-4 sm:px-4 md:mx-0 md:px-0',
+          // Pinned under the top bar only while a filter is on (16 Dec 2026).
+          filtersOn &&
+            'sticky top-[var(--mobile-bar,4rem)] z-30 transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-24 md:z-20',
+        )}
+      >
+        <Card className="px-3 py-2.5 sm:px-4">
+          <FeedFilterBar filters={p.filters} onChange={p.onFiltersChange} />
+        </Card>
       </div>
 
       <section aria-label="Offers near you" className="flex flex-col gap-4">

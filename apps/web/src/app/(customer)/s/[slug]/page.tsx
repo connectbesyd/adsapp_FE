@@ -1,4 +1,6 @@
+import { isShopId } from '@adsapp/shared';
 import { type Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { getShop } from './data';
 import { ShopPageClient } from './shop-page-client';
 
@@ -15,6 +17,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function ShopPage({ params }: { params: Promise<{ slug: string }> }) {
-  const shop = await getShop((await params).slug);
+  const key = (await params).slug;
+  const shop = await getShop(key);
+  // A shop's QR code holds its id (/s/<shop id>): move on to the one page per shop.
+  if (isShopId(key)) redirect(`/s/${shop.slug}`);
   return <ShopPageClient initial={shop} />;
 }

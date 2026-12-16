@@ -13,8 +13,10 @@ type Sort = 'offers' | 'price-asc' | 'price-desc' | 'discount';
  * by category and price, sort by price or discount. "Add" shows only when
  * the shop delivers (`canOrder`); the server re-checks on checkout. Items
  * come 50 a page; filters and sorting apply to the items loaded so far.
- * An item with sizes (e.g. 2 kg / 5 kg) shows them as chips; the price and
- * Add follow the size picked (the first in stock to start with).
+ * An item with variants shows one row of chips per option (e.g. Size:
+ * 500 g / 1 kg, Flavour: Chocolate / Vanilla); the price and Add follow the
+ * combination picked (the first in stock to start with). Picking a value the
+ * current combination doesn't come in jumps to one that has it.
  */
 export function ItemsSection({
   items,
@@ -27,7 +29,7 @@ export function ItemsSection({
 }: {
   items: PublicItem[];
   canOrder: boolean;
-  /** `variant` is the size picked, for items with sizes. */
+  /** `variant` is the combination picked, for items with variants. */
   onAdd: (item: PublicItem, variant: ItemVariant | null) => void;
   onItemTap?: (item: PublicItem) => void;
   /** The server has more than the items loaded so far (50 a page). */
@@ -39,12 +41,24 @@ export function ItemsSection({
   const [offersOnly, setOffersOnly] = useState(false);
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
   const [sort, setSort] = useState<Sort>('offers');
-  /** Size picked per item id. */
+  /** Variant picked per item id. */
   const [picked, setPicked] = useState<Record<string, string>>({});
   const sizeOf = (item: PublicItem): ItemVariant | null =>
     item.variants.length === 0
       ? null
       : (item.variants.find((v) => v.id === picked[item.id]) ?? item.variants.find((v) => v.inStock) ?? item.variants[0]!);
+  /** Picks value `value` of option `k`, keeping the other values when that combination exists. */
+  function pick(item: PublicItem, current: ItemVariant, k: number, value: string) {
+    const val = (v: ItemVariant, i: number) => v.options[i] ?? v.label;
+    const n = Math.max(item.optionNames.length, 1);
+    const wanted = Array.from({ length: n }, (_, i) => (i === k ? value : val(current, i)));
+    const same = (v: ItemVariant) => wanted.every((o, i) => val(v, i) === o);
+    const next =
+      item.variants.find(same) ??
+      item.variants.find((v) => val(v, k) === value && v.inStock) ??
+      item.variants.find((v) => val(v, k) === value);
+    if (next) setPicked((p) => ({ ...p, [item.id]: next.id }));
+  }
 
   const categories = useMemo(
     () => [...new Set(items.map((i) => i.category).filter((c): c is string => !!c))],
@@ -127,24 +141,7 @@ export function ItemsSection({
                   {price.discountPercent != null && <Badge tone="success">{price.discountPercent}% off</Badge>}
                 </div>
                 {item.description && <p className="line-clamp-1 text-sm text-muted">{item.description}</p>}
-                {item.variants.length > 0 && (
-                  <div role="radiogroup" aria-label={`Size of ${item.name}`} className="flex flex-wrap gap-1.5">
-                    {item.variants.map((v) => (
-                      <button
-                        key={v.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={size?.id === v.id}
-                        onClick={() => setPicked((p) => ({ ...p, [item.id]: v.id }))}
-                        className={`min-h-9 rounded-full border px-3 text-sm font-medium ${
-                          size?.id === v.id ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line'
-                        } ${v.inStock ? '' : 'text-muted line-through'}`}
-                      >
-                        {v.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {size && <OptionPicker item={item} current={size} onPick={(k, v) => pick(item, size, k, v)} />}
                 <div className="mt-auto flex items-end justify-between gap-2">
                   <p className="flex items-baseline gap-1.5">
                     <span className="font-semibold">{rupees(price.offerPrice ?? price.price)}</span>
@@ -173,6 +170,57 @@ export function ItemsSection({
           {(category || offersOnly || maxPrice != null || sort !== 'offers') && <p className="text-sm text-muted">Filters and sorting cover the items loaded so far.</p>}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Values of option `k` in the order the shop listed its variants. */
+function valuesOf(item: PublicItem, k: number): string[] {
+  return [...new Set(item.variants.map((v) => v.options[k] ?? v.label))];
+}
+
+/**
+ * One chip row per option. A value is struck through when, with the other
+ * values picked, it is out of stock, and faded when that combination isn't
+ * sold (tapping it switches to a combination that is).
+ */
+function OptionPicker({
+  item,
+  current,
+  onPick,
+}: {
+  item: PublicItem;
+  current: ItemVariant;
+  onPick: (k: number, value: string) => void;
+}) {
+  // Items saved before option names existed have one unnamed option (the label).
+  const names = item.optionNames.length > 0 ? item.optionNames : ['Size'];
+  const valueOf = (v: ItemVariant, k: number) => v.options[k] ?? v.label;
+  return (
+    <div className="flex flex-col gap-1.5">
+      {names.map((name, k) => (
+        <div key={name} role="radiogroup" aria-label={`${name} of ${item.name}`} className="flex flex-wrap items-center gap-1.5">
+          {names.length > 1 && <span className="text-xs font-medium text-muted">{name}</span>}
+          {valuesOf(item, k).map((value) => {
+            const selected = valueOf(current, k) === value;
+            const match = item.variants.find((v) => names.every((_, i) => valueOf(v, i) === (i === k ? value : valueOf(current, i))));
+            return (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => onPick(k, value)}
+                className={`min-h-9 rounded-full border px-3 text-sm font-medium ${
+                  selected ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line'
+                } ${!match ? 'border-dashed text-muted' : match.inStock ? '' : 'text-muted line-through'}`}
+              >
+                {value}
+              </button>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }

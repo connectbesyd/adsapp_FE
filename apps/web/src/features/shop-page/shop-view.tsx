@@ -22,7 +22,7 @@ import { NearbyShops } from './nearby-shops';
 import { ShopHero } from './shop-hero';
 import { TimingsTable } from './timings';
 
-type Tab = 'offers' | 'items' | 'about';
+export type Tab = 'offers' | 'items' | 'about';
 
 export interface ShopViewProps {
   shop: PublicShop;
@@ -38,6 +38,8 @@ export interface ShopViewProps {
   itemsHasMore: boolean;
   loadingMoreItems: boolean;
   onLoadMoreItems: () => void;
+  /** Open on this tab (`?tab=items` from "Order online" in the shop list). */
+  initialTab?: Tab;
 }
 
 /** Public shop page (U-08, U-09). Data comes from GET /browse/shops/:slug. */
@@ -47,7 +49,8 @@ export function ShopView(p: ShopViewProps) {
   const cart = useCart();
   const canOrder = shop.delivery !== null;
   const [tab, setTab] = useState<Tab>(
-    shop.offers.length ? 'offers' : p.items.length > 0 || canOrder ? 'items' : 'about',
+    p.initialTab ??
+      (shop.offers.length ? 'offers' : p.items.length > 0 || canOrder ? 'items' : 'about'),
   );
   const [pending, setPending] = useState<{ item: PublicItem; size: ItemVariant | null } | null>(
     null,
@@ -79,7 +82,7 @@ export function ShopView(p: ShopViewProps) {
   const inThisCart = cart?.shopId === shop.id ? cart : null;
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-8">
+    <div className="flex flex-col gap-3 sm:gap-4">
       <ShopHero
         shop={shop}
         distanceM={distanceM}

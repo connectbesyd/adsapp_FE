@@ -121,7 +121,7 @@ export function ShopsView({
     <div className="flex flex-col gap-4">
       <PageHeader title="Shops" />
       <FilterBar>
-        <Input aria-label="Search shops" placeholder="Name, slug, owner phone or email" value={filters.q} onChange={(e) => onFilters({ ...filters, q: e.target.value })} className="h-10 w-72" />
+        <Input aria-label="Search shops" placeholder="Name, slug, owner phone or email, referral code" value={filters.q} onChange={(e) => onFilters({ ...filters, q: e.target.value })} className="h-10 w-80" />
         <Select aria-label="Status" className="h-10 w-40" value={filters.status} onChange={(e) => onFilters({ ...filters, status: e.target.value as ShopFilters['status'] })}>
           <option value="">Any status</option>
           {['setting_up', 'going_live', 'live', 'paused', 'suspended'].map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
@@ -166,6 +166,7 @@ export function ShopDetailView({ shop, role, onMove }: { shop: AdminShopDetail; 
             <KeyValue label="Published">{shop.publishedAt ? dateTime(shop.publishedAt) : 'Not yet'}</KeyValue>
             <KeyValue label="Delivery">{shop.deliveryAddonUntil ? `Add-on until ${date(shop.deliveryAddonUntil)} · ${shop.deliveryEnabled ? 'on' : 'off'}` : 'No add-on'}</KeyValue>
             <KeyValue label="Followers">{shop.followerCount.toLocaleString('en-IN')}</KeyValue>
+            <KeyValue label="Referral code">{shop.referralCode ? <span className="font-mono">{shop.referralCode}</span> : 'None'}</KeyValue>
           </dl>
           {shop.description && <p className="text-[15px]">{shop.description}</p>}
           {shop.photos.length > 0 && (

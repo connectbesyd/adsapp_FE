@@ -97,7 +97,7 @@ export function ItemsView({
                   {!i.inStock && <Badge tone="warning">Out of stock</Badge>}
                 </p>
                 <p className="text-sm text-muted">
-                  {i.category ?? 'No category'} · {i.variants.length > 0 && <>{plural(i.variants.length, 'size')} from </>}
+                  {i.category ?? 'No category'} · {i.variants.length > 0 && <>{plural(i.variants.length, 'choice')} from </>}
                   {i.offerPrice != null ? <><strong className="text-ink">{rupees(i.offerPrice)}</strong> <s>{rupees(i.price)}</s></> : rupees(i.price)}
                 </p>
               </div>

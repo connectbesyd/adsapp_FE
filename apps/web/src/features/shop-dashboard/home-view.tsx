@@ -2,13 +2,14 @@
 
 import { type OwnerShop, ShopPermission, shopRoleCan, type ShopOrderSummary, type ShopRole } from '@adsapp/shared';
 import { Badge, Card, CardHeader, cn, Notice } from '@adsapp/ui';
-import { BarChart3, ChevronRight, Package, Plus, QrCode, ShoppingBag, Store, TicketPercent, Users } from 'lucide-react';
+import { BarChart3, ChevronRight, Package, Plus, QrCode, ScanQrCode, ShoppingBag, Store, TicketPercent, Users } from 'lucide-react';
 import Link from 'next/link';
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { OrderStatusChip } from '@/components/orders';
 import { PageHeader } from '@/components/page-header';
 import { plural, rupees, time } from '@/lib/format';
 import { When } from '@/components/when';
+import { ShopQrSheet } from '@/features/shop-page/shop-qr-sheet';
 import { StatusCard } from './status-card';
 
 /** Dashboard home (PRD §7): status, today's orders and redemptions, plan, quick links. */
@@ -33,6 +34,7 @@ export function ShopHomeView({
   const takesOrders = shop.deliveryLive || newOrders > 0 || (activeOrders?.length ?? 0) > 0;
   const canPost = shopRoleCan(role, ShopPermission.MANAGE_CATALOG);
   const canRedeem = shopRoleCan(role, ShopPermission.REDEEM_COUPONS);
+  const [qrOpen, setQrOpen] = useState(false);
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
 
   return (
@@ -130,9 +132,23 @@ export function ShopHomeView({
             {canPost && <QuickLink href="/shop/offers" icon={<TicketPercent className="size-5" />}>Offers & coupons</QuickLink>}
             {shopRoleCan(role, ShopPermission.VIEW_INSIGHTS) && <QuickLink href="/shop/insights" icon={<BarChart3 className="size-5" />}>Insights</QuickLink>}
             <QuickLink href={`/s/${shop.slug}`} icon={<Store className="size-5" />}>See your shop page</QuickLink>
+            <QuickLink onClick={() => setQrOpen(true)} icon={<ScanQrCode className="size-5" />}>Shop QR code</QuickLink>
           </Card>
         </div>
       </div>
+
+      <ShopQrSheet
+        open={qrOpen}
+        onClose={() => setQrOpen(false)}
+        id={shop.id}
+        name={shop.name}
+        slug={shop.slug}
+        description={
+          shop.statusCard.status === 'live'
+            ? 'Customers who scan it open your shop. Print it for your counter.'
+            : 'It works once your shop is live, and it never changes: print it now for your counter.'
+        }
+      />
     </div>
   );
 }
@@ -158,14 +174,24 @@ function Stat({ icon, label, value, href }: { icon: ReactNode; label: string; va
   );
 }
 
-function QuickLink({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
-  return (
-    <Link href={href} className="flex min-h-12 items-center gap-3 rounded-control px-3 font-medium hover:bg-subtle">
+function QuickLink({ href, onClick, icon, children }: { href?: string; onClick?: () => void; icon: ReactNode; children: ReactNode }) {
+  const cls = 'flex min-h-12 w-full items-center gap-3 rounded-control px-3 text-left font-medium hover:bg-subtle';
+  const body = (
+    <>
       <span className="text-primary" aria-hidden>
         {icon}
       </span>
       <span className="flex-1">{children}</span>
       <ChevronRight className="size-4 text-muted" aria-hidden />
+    </>
+  );
+  return href ? (
+    <Link href={href} className={cls}>
+      {body}
     </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={cls}>
+      {body}
+    </button>
   );
 }

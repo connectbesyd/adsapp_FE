@@ -1,11 +1,12 @@
 'use client';
 
 import { cn, CountBadge } from '@adsapp/ui';
-import { Bell, Menu, Plus, Search } from 'lucide-react';
+import { Bell, Menu, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useLoginGate } from '@/features/auth/login-gate';
+import { NotificationsMenu } from '@/features/notifications/notifications-menu';
 import { LocationPill } from '@/features/location/location-pill';
 import { useUserSession } from '@/lib/session';
 import { ActionRow, useActionLinks } from './action-links';
@@ -20,6 +21,8 @@ type BarMode = 'full' | 'search' | 'hidden';
 
 /** Below this the page counts as "at the top": the full bar shows. */
 const TOP_ZONE = 64;
+/** The id of a page's own search box (home); the bar leaves search to it while it shows. */
+export const PAGE_SEARCH_ID = 'page-search';
 /** Scroll this far one way before the bar reacts, so small jitters don't flicker it. */
 const SCROLL_STEP = 8;
 
@@ -48,7 +51,11 @@ function useBarMode(locked: boolean): BarMode {
         last = y;
         return;
       }
-      if (y <= TOP_ZONE) setMode('full');
+      // A page with its own search box (home) keeps the full bar while that box is still in
+      // view, so there are never two search bars on screen (17 Dec 2026).
+      const pageSearch = document.getElementById(PAGE_SEARCH_ID);
+      const pageSearchVisible = !!pageSearch && pageSearch.getBoundingClientRect().bottom > 64;
+      if (y <= TOP_ZONE || pageSearchVisible) setMode('full');
       else if (dy > SCROLL_STEP) setMode('hidden');
       else if (dy < -SCROLL_STEP) setMode('search');
       else return; // keep measuring from the same point until the move is big enough
@@ -78,23 +85,19 @@ function useBarMode(locked: boolean): BarMode {
 
 /**
  * Phone top bar (PRD §3). At the top of a page: menu (the sidebar as a
- * drawer, mobile-menu.tsx) + location + search + bell (Profile is in the
- * bottom bar). It slides away while scrolling down and comes back as a
+ * drawer, mobile-menu.tsx) + location + bell with its notifications drop-down
+ * (Profile is in the bottom bar; search sits on the page). It slides away while scrolling down and comes back as a
  * search box only while scrolling up. Search happens right here: matches
  * drop down under the box.
  */
 export function MobileTopBar({ counts }: { counts: ShellCounts }) {
-  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
-  /** Opened from the search button in the full bar (on this page): the bar becomes a search box + Cancel. */
-  const [searchingOn, setSearchingOn] = useState<string | null>(null);
-  const searching = searchingOn === pathname;
   /** The search drop-down is open. */
   const [dropdown, setDropdown] = useState(false);
-  const mode = useBarMode(searching || dropdown);
+  const mode = useBarMode(dropdown);
 
-  const showSearch = searching || mode !== 'full';
+  const showSearch = mode !== 'full';
   return (
     <>
       <MobileMenu open={menuOpen} onClose={closeMenu} counts={counts} />
@@ -104,39 +107,19 @@ export function MobileTopBar({ counts }: { counts: ShellCounts }) {
           'bg-surface sticky top-0 z-30 flex h-16 items-center gap-2 px-4 pt-[env(safe-area-inset-top)] transition-[translate,box-shadow] duration-200 ease-out motion-reduce:transition-none md:hidden',
           mode === 'hidden' && '-translate-y-full',
           // Above the home page's pinned chips (z-30) so the drop-down isn't covered.
+          // Same for the notifications drop-down (a role=dialog panel inside the header).
           dropdown && 'z-40',
-          mode === 'search' &&
-            !searching &&
-            'items-end pb-1 shadow-[0_6px_12px_-10px_rgb(0_0_0/0.35)]',
+          'has-[[role=dialog]]:z-40',
+          mode === 'search' && 'shadow-[0_6px_12px_-10px_rgb(0_0_0/0.35)]',
         )}
       >
         {showSearch ? (
-          <>
-            <LiveSearch
-              className="min-w-0 flex-1"
-              pill
-              autoFocus={searching}
-              onOpenChange={setDropdown}
-            />
-            {searching && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchingOn(null);
-                  setDropdown(false);
-                }}
-                className="text-primary-ink shrink-0 px-1 text-sm font-semibold"
-              >
-                Cancel
-              </button>
-            )}
-          </>
+          <LiveSearch className="min-w-0 flex-1" hints onOpenChange={setDropdown} />
         ) : (
           <FullBar
             unread={counts.unread}
             menuOpen={menuOpen}
             onMenu={() => setMenuOpen(true)}
-            onSearch={() => setSearchingOn(pathname)}
           />
         )}
       </header>
@@ -148,12 +131,10 @@ function FullBar({
   unread,
   menuOpen,
   onMenu,
-  onSearch,
 }: {
   unread: number;
   menuOpen: boolean;
   onMenu: () => void;
-  onSearch: () => void;
 }) {
   const session = useUserSession();
   const { openLogin } = useLoginGate();
@@ -172,19 +153,10 @@ function FullBar({
         <Menu className="size-5" />
       </button>
       <LocationPill compact className="min-w-0 flex-1" />
-      <button type="button" aria-label="Search" onClick={onSearch} className={ROUND}>
-        <Search className="size-5" />
-      </button>
-      <div className="relative">
-        {signedIn ? (
-          <Link
-            href="/notifications"
-            aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
-            className={ROUND}
-          >
-            <Bell className="size-5" />
-          </Link>
-        ) : (
+      {signedIn ? (
+        <NotificationsMenu unread={unread} />
+      ) : (
+        <div className="relative">
           <button
             type="button"
             aria-label="Notifications"
@@ -193,9 +165,9 @@ function FullBar({
           >
             <Bell className="size-5" />
           </button>
-        )}
-        <CountBadge count={unread} className="absolute -top-1 -right-1" />
-      </div>
+          <CountBadge count={unread} className="absolute -top-1 -right-1" />
+        </div>
+      )}
     </>
   );
 }

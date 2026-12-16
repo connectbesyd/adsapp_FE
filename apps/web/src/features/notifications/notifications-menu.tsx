@@ -11,13 +11,13 @@ import { useMarkRead, useNotifications } from '@/queries/account';
 import { NOTIFICATION_ICONS } from './notifications-view';
 
 /** How many of the latest notifications the drop-down shows. */
-const LATEST = 6;
+const LATEST = 5;
 
 /**
- * The header bell on tablets and laptops (U-13, 16 Dec 2026): a tap opens a
+ * The header bell (U-13, 16 Dec 2026): a tap opens a
  * drop-down with the latest notifications, and "See all notifications" opens
- * the full page. The list loads only while the drop-down is open. Phones keep
- * the bell as a link to the page.
+ * the full page. The list loads only while the drop-down is open.
+ * Used in the desktop header and the phone top bar.
  */
 export function NotificationsMenu({ unread }: { unread: number }) {
   const [open, setOpen] = useState(false);
@@ -85,23 +85,23 @@ export function NotificationsMenu({ unread }: { unread: number }) {
           id={panelId}
           role="dialog"
           aria-label="Notifications"
-          className="border-line bg-surface text-ink shadow-pop animate-fade-in absolute top-[calc(100%+8px)] right-0 z-50 flex w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[14px] border"
+          className="border-line bg-surface text-ink shadow-pop animate-fade-in absolute top-[calc(100%+8px)] right-0 z-50 flex w-[min(320px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[12px] border"
         >
-          <div className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-2">
-            <h2 className="text-base font-semibold">Notifications</h2>
+          <div className="flex items-center justify-between gap-3 px-3.5 pt-2.5 pb-1.5">
+            <h2 className="text-sm font-semibold">Notifications</h2>
             {unread > 0 && (
               <button
                 type="button"
                 onClick={() => mark.mutate({ all: true })}
                 disabled={mark.isPending}
-                className="text-primary-ink hover:bg-subtle -mr-2 min-h-9 rounded-full px-3 text-sm font-semibold disabled:opacity-60"
+                className="text-primary-ink hover:bg-subtle -mr-2 min-h-8 rounded-full px-2.5 text-xs font-semibold disabled:opacity-60"
               >
                 Mark all read
               </button>
             )}
           </div>
 
-          <div className="max-h-[min(60dvh,440px)] overflow-y-auto overscroll-contain">
+          <div className="max-h-[min(50dvh,320px)] overflow-y-auto overscroll-contain">
             {list.isPending ? (
               <div className="flex flex-col gap-3 px-4 py-3" aria-busy="true">
                 <span className="sr-only">Loading notifications</span>
@@ -150,7 +150,7 @@ export function NotificationsMenu({ unread }: { unread: number }) {
           <Link
             href="/notifications"
             onClick={() => setOpen(false)}
-            className="border-line text-primary-ink hover:bg-subtle flex min-h-12 items-center justify-center border-t text-sm font-semibold"
+            className="border-line text-primary-ink hover:bg-subtle flex min-h-10 items-center justify-center border-t text-sm font-semibold"
           >
             See all notifications
           </Link>
@@ -166,28 +166,28 @@ function Row({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
     <>
       <span
         className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-full',
+          'flex size-8 shrink-0 items-center justify-center rounded-full',
           n.read ? 'bg-canvas text-muted' : 'bg-primary-soft text-primary-ink',
         )}
       >
-        <Icon className="size-[18px]" aria-hidden />
+        <Icon className="size-4" aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cn('line-clamp-2 text-sm', n.read ? 'font-medium' : 'font-semibold')}>
+        <span className={cn('line-clamp-1 text-sm', n.read ? 'font-medium' : 'font-semibold')}>
           {n.title}
         </span>
-        <span className="text-muted line-clamp-2 text-xs">{n.body}</span>
+        <span className="text-muted line-clamp-1 text-xs">{n.body}</span>
         <span className="text-muted text-xs" suppressHydrationWarning>
           {ago(n.createdAt)}
         </span>
       </span>
       {!n.read && (
-        <span className="bg-primary mt-1.5 size-2.5 shrink-0 rounded-full" aria-label="Unread" />
+        <span className="bg-primary mt-1.5 size-2 shrink-0 rounded-full" aria-label="Unread" />
       )}
     </>
   );
   const cls = cn(
-    'flex w-full gap-3 px-4 py-3 text-left',
+    'flex w-full gap-2.5 px-3.5 py-2.5 text-left',
     !n.read && 'bg-primary-soft/30',
     'hover:bg-subtle',
   );

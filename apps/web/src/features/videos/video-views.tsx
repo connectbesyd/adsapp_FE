@@ -245,7 +245,12 @@ export function VideosFeedView({
           onReport={onReport}
           phoneTop={
             <div className="flex items-center justify-between gap-2 text-white">
-              <div role="radiogroup" aria-label="Sort by" className="flex gap-1">
+              <div
+                role="radiogroup"
+                aria-label="Sort by"
+                // A dark glass pill so the labels read over light video frames too.
+                className="flex gap-0.5 rounded-full bg-black/55 p-1 backdrop-blur-sm"
+              >
                 {SORTS.map((o) => (
                   <button
                     key={o.value}
@@ -254,8 +259,10 @@ export function VideosFeedView({
                     aria-checked={sort === o.value}
                     onClick={() => onSort(o.value)}
                     className={cn(
-                      'h-9 rounded-full px-3 text-sm font-semibold',
-                      sort === o.value ? 'bg-white text-black' : 'text-white/85 hover:bg-white/15',
+                      'h-8 rounded-full px-3 text-sm font-semibold',
+                      sort === o.value
+                        ? 'bg-white text-black'
+                        : 'text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)] hover:bg-white/15',
                     )}
                   >
                     {o.label}

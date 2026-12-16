@@ -2,7 +2,7 @@
 
 import { type BannerList, imageSrcSet } from '@adsapp/shared';
 import { PAGE_WIDE } from '@/lib/image-sizes';
-import { Card, cn, Img } from '@adsapp/ui';
+import { cn, Img } from '@adsapp/ui';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
@@ -29,15 +29,16 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   if (banners.length === 0) return null;
 
   return (
-    <Card
-      className="p-3 sm:p-[18px]"
+    <section
       aria-roledescription="carousel"
       aria-label="Offers in your area"
+      // The banner itself is the card (17 Dec 2026): no white frame around it.
+      className="rounded-card relative overflow-hidden shadow-[0_2px_10px_rgb(0_0_0/0.10)]"
     >
       <div className="relative">
         <div
           ref={track}
-          className="rounded-card flex snap-x snap-mandatory scrollbar-none overflow-x-auto"
+          className="flex snap-x snap-mandatory scrollbar-none overflow-x-auto"
           onScroll={(e) =>
             setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))
           }
@@ -54,13 +55,16 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
                 srcSet={imageSrcSet(b.image)}
                 sizes={PAGE_WIDE}
                 alt=""
-                className="rounded-card aspect-[8/3] w-full object-cover"
+                className="aspect-[8/3] w-full object-cover"
               />
             </Link>
           ))}
         </div>
         {banners.length > 1 && (
-          <div className="absolute inset-x-0 bottom-2.5 flex justify-center gap-1.5" aria-hidden>
+          <div
+            className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full bg-black/35 px-2 py-1.5 backdrop-blur-sm"
+            aria-hidden
+          >
             {banners.map((b, i) => (
               <span
                 key={b.id}
@@ -73,6 +77,6 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
           </div>
         )}
       </div>
-    </Card>
+    </section>
   );
 }
