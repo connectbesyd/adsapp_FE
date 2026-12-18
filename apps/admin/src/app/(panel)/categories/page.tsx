@@ -17,8 +17,11 @@ export default function CategoriesPage() {
     <CategoriesView
       categories={categories.data}
       role={role}
-      onToggleCategory={async (c) =>
-        void (await act(() => adminApi.put(`/admin/categories/${c.id}`, { name: c.name, slug: c.slug, icon: c.icon, sortOrder: c.sortOrder, isActive: !c.isActive }), ['admin-categories'], c.isActive ? 'Category switched off' : 'Category switched on'))
+      onSave={async (id, v) =>
+        void (await act(() => (id ? adminApi.put(`/admin/categories/${id}`, v) : adminApi.post('/admin/categories', v)), ['admin-categories'], id ? 'Category saved' : 'Category added'))
+      }
+      onSetActive={async (c, active) =>
+        void (await act(() => adminApi.put(`/admin/categories/${c.id}`, { name: c.name, slug: c.slug, icon: c.icon, sortOrder: c.sortOrder, isActive: active }), ['admin-categories'], active ? 'Category restored' : 'Category suspended'))
       }
     />
   );

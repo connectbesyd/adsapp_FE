@@ -6,6 +6,7 @@ import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { type Column, DataTable, FilterBar } from '@/components/data-table';
+import { LoadMore } from '@/components/load-more';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { SubscriptionBadge } from '@/components/status';
@@ -239,7 +240,7 @@ export function RevenueView({
 const APPROVAL_TEXT: Record<Approval['type'], string> = { refund: 'Refund', remove_content: 'Remove content', extend_subscription: 'Extend subscription', cancel_subscription: 'Cancel subscription' };
 
 /** Approvals (A-15): the super admin decides; others see their own requests. */
-export function ApprovalsView({ approvals, status, onStatus, role, onDecide }: { approvals: Approval[]; status: Approval['status']; onStatus: (s: Approval['status']) => void; role: AdminRole; onDecide: (a: Approval, approve: boolean, note: string) => Promise<void> }) {
+export function ApprovalsView({ approvals, hasMore, loadingMore, onLoadMore, status, onStatus, role, onDecide }: { approvals: Approval[]; hasMore?: boolean; loadingMore?: boolean; onLoadMore?: () => void; status: Approval['status']; onStatus: (s: Approval['status']) => void; role: AdminRole; onDecide: (a: Approval, approve: boolean, note: string) => Promise<void> }) {
   const [deciding, setDeciding] = useState<{ a: Approval; approve: boolean } | null>(null);
   return (
     <div className="flex flex-col gap-4">
@@ -271,6 +272,7 @@ export function ApprovalsView({ approvals, status, onStatus, role, onDecide }: {
           </Card>
         ))
       )}
+      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={onLoadMore} />
       <ReasonDialog open={deciding !== null} onClose={() => setDeciding(null)} title={deciding?.approve ? 'Approve this request?' : 'Reject this request?'} body={deciding?.approve ? 'It happens now (a refund goes to Razorpay).' : undefined} confirmLabel={deciding?.approve ? 'Approve' : 'Reject'} tone={deciding?.approve ? 'primary' : 'danger'} required={false} onConfirm={(note) => onDecide(deciding!.a, deciding!.approve, note)} />
     </div>
   );

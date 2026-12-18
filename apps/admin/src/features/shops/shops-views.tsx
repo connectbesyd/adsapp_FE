@@ -1,10 +1,11 @@
 'use client';
 
-import { PLAN_CODES, PLAN_LEVEL_NAMES, type AdminRole, type AdminShopDetail, type AdminShopSummary, type Category, type NewShops, type PlanCode, type ShopStatus } from '@adsapp/shared';
+import { PLAN_CODES, PLAN_LEVEL_NAMES, type AdminRole, type AdminShopDetail, type AdminShopSummary, type Category, type PlanCode, type ShopStatus } from '@adsapp/shared';
 import { Badge, Card, CardHeader, Checkbox, EmptyState, Img, Input, KeyValue, Select } from '@adsapp/ui';
 import { MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { type Column, DataTable, FilterBar } from '@/components/data-table';
+import { LoadMore } from '@/components/load-more';
 import { PageHeader } from '@/components/page-header';
 import { PlanBadge, ShopStatusBadge, SubscriptionBadge } from '@/components/status';
 import { When } from '@/components/when';
@@ -60,18 +61,30 @@ function NewShopCard({ shop, role, onMove }: { shop: AdminShopSummary; role: Adm
   );
 }
 
+/** One list of new shops, 50 a page. */
+export interface NewShopList {
+  shops: AdminShopSummary[];
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
+}
+
 /** New shops (A-04): waiting to go live first, then live in the last 7 days. */
-export function NewShopsView({ data, role, onMove }: { data: NewShops; role: AdminRole; onMove: (s: AdminShopSummary, m: ShopMove, r: string) => Promise<void> }) {
+export function NewShopsView({ waiting, recent, role, onMove }: { waiting: NewShopList; recent: NewShopList; role: AdminRole; onMove: (s: AdminShopSummary, m: ShopMove, r: string) => Promise<void> }) {
+  // With more pages the count would be the loaded part only, so it gets a "+".
+  const count = (l: NewShopList) => `${l.shops.length}${l.hasMore ? '+' : ''}`;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="New shops" subtitle="Spot-check shops before and after they go live. Shops go live 1 hour after publishing." />
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">Waiting to go live ({data.waiting.length})</h2>
-        {data.waiting.length === 0 ? <Card><EmptyState title="No shops waiting" /></Card> : data.waiting.map((s) => <NewShopCard key={s.id} shop={s} role={role} onMove={onMove} />)}
+        <h2 className="font-semibold">Waiting to go live ({count(waiting)})</h2>
+        {waiting.shops.length === 0 ? <Card><EmptyState title="No shops waiting" /></Card> : waiting.shops.map((s) => <NewShopCard key={s.id} shop={s} role={role} onMove={onMove} />)}
+        <LoadMore hasMore={waiting.hasMore} loading={waiting.loadingMore} onLoadMore={waiting.onLoadMore} />
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">Live in the last 7 days ({data.recent.length})</h2>
-        {data.recent.length === 0 ? <Card><EmptyState title="No new shops this week" /></Card> : data.recent.map((s) => <NewShopCard key={s.id} shop={s} role={role} onMove={onMove} />)}
+        <h2 className="font-semibold">Live in the last 7 days ({count(recent)})</h2>
+        {recent.shops.length === 0 ? <Card><EmptyState title="No new shops this week" /></Card> : recent.shops.map((s) => <NewShopCard key={s.id} shop={s} role={role} onMove={onMove} />)}
+        <LoadMore hasMore={recent.hasMore} loading={recent.loadingMore} onLoadMore={recent.onLoadMore} />
       </section>
     </div>
   );

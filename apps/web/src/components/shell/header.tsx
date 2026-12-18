@@ -1,13 +1,14 @@
 'use client';
 
-import { Avatar, Button, IconButton } from '@adsapp/ui';
-import { Bell, ChevronDown, TicketPercent } from 'lucide-react';
+import { Button, IconButton } from '@adsapp/ui';
+import { Bell, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useLoginGate } from '@/features/auth/login-gate';
 import { LocationPill } from '@/features/location/location-pill';
 import { NotificationsMenu } from '@/features/notifications/notifications-menu';
 import { useUserSession } from '@/lib/session';
+import { AccountMenu } from './account-menu';
 import { Brand } from './brand';
 import { LiveSearch } from './live-search';
 
@@ -54,13 +55,7 @@ export function Header({ unread }: { unread: number }) {
           {session.status === 'unknown' ? (
             <div className="bg-canvas h-11 w-32 animate-pulse rounded-full" />
           ) : user ? (
-            <Link href="/profile" className="flex min-h-11 items-center gap-2.5 rounded-full pr-1">
-              <Avatar name={user.name ?? 'You'} size="sm" />
-              <span className="hidden max-w-36 truncate font-semibold xl:inline">
-                {user.name ?? 'Your account'}
-              </span>
-              <ChevronDown className="text-muted hidden size-4 xl:block" aria-hidden />
-            </Link>
+            <AccountMenu />
           ) : (
             <Button onClick={() => openLogin()}>Log in</Button>
           )}

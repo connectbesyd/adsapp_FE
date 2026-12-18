@@ -95,3 +95,45 @@
     overscroll-behavior-y: none;
   }
 }
+
+/* The phone menu (mobile-menu.tsx) sliding out, and its menu button holding still while the
+   drawer moves under it: same length and curve as the drawer, the other way. */
+@theme {
+  --animate-drawer-out: drawer-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  --animate-drawer-pin-in: drawer-pin-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-drawer-pin-out: drawer-pin-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  --animate-fade-out: fade-out 220ms ease-in forwards;
+
+  @keyframes drawer-out {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes drawer-pin-in {
+    from {
+      transform: translateX(var(--drawer-w, 0px));
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes drawer-pin-out {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(var(--drawer-w, 0px));
+    }
+  }
+  @keyframes fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+}

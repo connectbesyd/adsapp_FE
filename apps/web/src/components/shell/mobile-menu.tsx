@@ -1,17 +1,21 @@
 'use client';
 
-import { cn, IconButton } from '@adsapp/ui';
-import { ChevronRight, LogIn, UserRound, X } from 'lucide-react';
+import { cn } from '@adsapp/ui';
+import { ChevronRight, LogIn, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useLoginGate } from '@/features/auth/login-gate';
 import { phone as formatPhone } from '@/lib/format';
 import { useUserSession } from '@/lib/session';
 import { ActionRow, useActionLinks } from './action-links';
 import { Brand } from './brand';
+import { MENU_BUTTON, MenuIcon } from './menu-icon';
 import { SIDE_NAV } from './nav-items';
 import { type ShellCounts, SideNavLink } from './side-nav';
+
+/** How long closing takes: the slide out (220 ms) and the arrow folding back into three lines. */
+const CLOSE_MS = 260;
 
 const FOOTER_LINKS = [
   { href: '/help', label: 'Help' },
@@ -23,6 +27,11 @@ const FOOTER_LINKS = [
  * Phone sidebar: the laptop's left column as a drawer from the left, opened
  * by the menu button in the phone top bar. Native <dialog>, so the focus
  * trap, Esc and the blocked page behind come from the browser.
+ *
+ * Its menu button sits exactly where the top bar's one is and holds still
+ * while the drawer slides in under it, turning from three lines into a ←
+ * arrow; closing runs it all backwards, then hands over to the top bar's
+ * button (18 Dec 2026).
  */
 export function MobileMenu({
   open,
@@ -40,12 +49,35 @@ export function MobileMenu({
   const { openLogin } = useLoginGate();
   const [business] = useActionLinks();
   const user = session.user;
+  /** The drawer is on screen: open, or still sliding out after closing. */
+  const [shown, setShown] = useState(open);
+  if (open && !shown) setShown(true);
+  const closing = shown && !open;
+  /** The icon is an arrow. Set a frame after opening, so the three lines show first. */
+  const [arrow, setArrow] = useState(false);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (open) {
+      if (!dialog.open) dialog.showModal();
+      let inner = 0;
+      const outer = requestAnimationFrame(() => {
+        inner = requestAnimationFrame(() => setArrow(true));
+      });
+      return () => {
+        cancelAnimationFrame(outer);
+        cancelAnimationFrame(inner);
+      };
+    }
+    if (!dialog.open) return;
+    // Let the drawer slide out and the arrow fold back before closing for real.
+    const t = window.setTimeout(() => {
+      dialog.close();
+      setArrow(false);
+      setShown(false);
+    }, CLOSE_MS);
+    return () => window.clearTimeout(t);
   }, [open]);
 
   // Close on navigation (back button, a link inside a page behind, …).
@@ -72,21 +104,36 @@ export function MobileMenu({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
+      // --drawer-w is the drawer's width; the menu button moves back by it while the drawer slides.
+      // Not overflow-hidden: the button must show outside the drawer while it is still sliding in.
       className={cn(
-        'bg-surface text-ink m-0 h-dvh max-h-dvh w-[min(20rem,86vw)] max-w-none overflow-hidden p-0 shadow-2xl',
-        'animate-drawer-in backdrop:animate-fade-in backdrop:bg-black/45',
+        'bg-surface text-ink m-0 h-dvh max-h-dvh w-[var(--drawer-w)] max-w-none overflow-visible p-0 shadow-2xl [--drawer-w:min(20rem,86vw)]',
+        'backdrop:bg-black/45',
+        closing
+          ? 'animate-drawer-out backdrop:animate-fade-out'
+          : 'animate-drawer-in backdrop:animate-fade-in',
       )}
     >
-      {open && (
+      {shown && (
         <div className="flex h-full flex-col pt-[env(safe-area-inset-top)]">
-          <header className="flex h-16 shrink-0 items-center justify-between gap-3 pr-2 pl-4">
+          <header className="flex h-16 shrink-0 items-center gap-3 pr-4 pl-4">
             <h2 id={titleId} className="sr-only">
               Menu
             </h2>
+            {/* Same spot as the top bar's menu button (px-4, -ml-1, centred in h-16). */}
+            <button
+              type="button"
+              aria-label="Close menu"
+              onClick={onClose}
+              className={cn(
+                MENU_BUTTON,
+                'active:bg-canvas-hover -ml-1 transition-colors',
+                closing ? 'animate-drawer-pin-out' : 'animate-drawer-pin-in',
+              )}
+            >
+              <MenuIcon arrow={arrow && open} />
+            </button>
             <Brand className="[&>span:last-child]:text-[22px]" />
-            <IconButton label="Close menu" tone="plain" onClick={onClose}>
-              <X className="size-5" />
-            </IconButton>
           </header>
 
           {/* overscroll-contain: reaching the end of the menu doesn't scroll the page behind it. */}

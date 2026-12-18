@@ -63,10 +63,18 @@ export function useOverview() {
   return useQuery({ queryKey: ['overview'], enabled: on, queryFn: () => adminApi.get<AdminOverview>('/admin/overview', { schema: adminOverviewSchema }), refetchInterval: idle ? false : 60_000 });
 }
 
-export function useNewShops() {
+/** One of the two new-shop lists (A-04), 50 a page; polls while someone is using the panel. */
+export function useNewShops(list: 'waiting' | 'recent') {
   const on = useOn();
   const idle = useIdle(POLL_IDLE_MS);
-  return useQuery({ queryKey: ['new-shops'], enabled: on, queryFn: () => adminApi.get<NewShops>('/admin/shops/new', { schema: newShopsSchema }), refetchInterval: idle ? false : 60_000 });
+  return useInfiniteQuery({
+    queryKey: ['new-shops', list],
+    enabled: on,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => adminApi.get<NewShops>('/admin/shops/new', { query: clean({ list, cursor: pageParam }), schema: newShopsSchema }),
+    getNextPageParam: (l) => (list === 'waiting' ? l.waitingNextCursor : l.recentNextCursor) ?? undefined,
+    refetchInterval: idle ? false : 60_000,
+  });
 }
 
 export function useShops(q: Record<string, string>) {
@@ -88,7 +96,13 @@ export function useShop(id: string) {
 
 export function useModeration(view: 'open' | 'handled') {
   const on = useOn();
-  return useQuery({ queryKey: ['moderation', view], enabled: on, queryFn: () => adminApi.get<ModerationQueue>('/admin/moderation', { query: { view }, schema: moderationQueueSchema }) });
+  return useInfiniteQuery({
+    queryKey: ['moderation', view],
+    enabled: on,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => adminApi.get<ModerationQueue>('/admin/moderation', { query: { view, page: pageParam }, schema: moderationQueueSchema }),
+    getNextPageParam: (l) => l.nextPage ?? undefined,
+  });
 }
 
 export function useUsers(q: Record<string, string>) {
@@ -170,7 +184,13 @@ export async function downloadRevenueCsv(q: { groupBy: string; from: string; to:
 
 export function useApprovals(status: string) {
   const on = useOn();
-  return useQuery({ queryKey: ['approvals', status], enabled: on, queryFn: () => adminApi.get<ApprovalList>('/admin/approvals', { query: { status }, schema: approvalListSchema }) });
+  return useInfiniteQuery({
+    queryKey: ['approvals', status],
+    enabled: on,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => adminApi.get<ApprovalList>('/admin/approvals', { query: clean({ status, cursor: pageParam }), schema: approvalListSchema }),
+    getNextPageParam: (l) => l.nextCursor ?? undefined,
+  });
 }
 
 export function usePlans() {

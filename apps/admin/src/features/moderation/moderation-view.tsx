@@ -4,6 +4,7 @@ import { type AdminRole, type ModerationAction, type ModerationGroup, type Moder
 import { Badge, Button, Card, EmptyState, Img, Select, Tabs } from '@adsapp/ui';
 import { AlertTriangle, Flag } from 'lucide-react';
 import { useState } from 'react';
+import { LoadMore } from '@/components/load-more';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { ShopStatusBadge } from '@/components/status';
@@ -48,12 +49,18 @@ export function ModerationView({
   view,
   onViewChange,
   groups,
+  hasMore,
+  loadingMore,
+  onLoadMore,
   role,
   onResolve,
 }: {
   view: 'open' | 'handled';
   onViewChange: (v: 'open' | 'handled') => void;
   groups: ModerationGroup[];
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
   role: AdminRole;
   onResolve: (shopId: string, input: ModerationResolveInput) => Promise<void>;
 }) {
@@ -142,6 +149,7 @@ export function ModerationView({
           );
         })
       )}
+      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={onLoadMore} />
       <ReasonDialog
         open={acting !== null}
         onClose={() => {

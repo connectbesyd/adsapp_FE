@@ -34,7 +34,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Shop pages (/s/<slug>/…) get a side column about that shop only.
   const shopSlug = pathname.match(/^\/s\/([^/]+)/)?.[1];
   // My account (/profile/…) has no right column: the page gets the room (16 Dec 2026).
-  const noRail = /^\/profile(\/|$)/.test(pathname);
+  // An offer or coupon page (/s/<slug>/offers/<id>) has no right column either: the post gets the room.
+  const noRail = /^\/profile(\/|$)/.test(pathname) || /^\/s\/[^/]+\/offers\/[^/]+/.test(pathname);
+  // The profile page itself has its own menu on the left, so the app's side menu is hidden.
+  const profileHome = pathname === '/profile';
 
   const counts = {
     // Live offers in the nearest shops (first page): a lower bound, shown as the prototype's badge.
@@ -52,12 +55,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div
         className={cn(
           'mx-auto grid max-w-[1364px] gap-8 px-3 pt-3 sm:px-4 sm:pt-0 md:grid-cols-[72px_minmax(0,1fr)] md:px-6 md:pt-2.5 lg:grid-cols-[260px_minmax(0,1fr)]',
-          noRail
-            ? 'xl:grid-cols-[275px_minmax(0,1fr)]'
-            : 'xl:grid-cols-[275px_minmax(0,1fr)_322px]',
+          profileHome
+            ? 'grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)]'
+            : noRail
+              ? 'xl:grid-cols-[275px_minmax(0,1fr)]'
+              : 'xl:grid-cols-[275px_minmax(0,1fr)_322px]',
         )}
       >
-        <aside className="hidden md:block">
+        <aside className={cn('hidden md:block', profileHome && 'md:hidden')}>
           <div className="sticky top-[106px] lg:hidden">
             <SideNav counts={counts} compact />
           </div>

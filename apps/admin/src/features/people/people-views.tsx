@@ -1,6 +1,6 @@
 'use client';
 
-import { adminTicketReplySchema, type AdminRole, type AdminTicket, type AdminTicketSummary, type AdminUserDetail, type AdminUserSummary, type LookupResult, type TicketStatus } from '@adsapp/shared';
+import { adminTicketReplySchema, ticketRef, type AdminRole, type AdminTicket, type AdminTicketSummary, type AdminUserDetail, type AdminUserSummary, type LookupResult, type TicketStatus } from '@adsapp/shared';
 import { Badge, type BadgeTone, Button, Card, CardHeader, Checkbox, EmptyState, Field, Input, KeyValue, Select, Tabs, Textarea, cn } from '@adsapp/ui';
 import { errorMessage } from '@adsapp/api';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
@@ -142,7 +142,7 @@ const TICKET_TONE: Record<TicketStatus, BadgeTone> = { open: 'warning', in_progr
 /** Tickets (A-14). */
 export function AdminTicketsView({ tickets, status, onStatus, assigned, onAssigned, state, hasMore, loadingMore, onLoadMore, onRetry }: { tickets: AdminTicketSummary[]; status: '' | TicketStatus; onStatus: (s: '' | TicketStatus) => void; assigned: '' | 'me' | 'unassigned'; onAssigned: (a: '' | 'me' | 'unassigned') => void; state: 'loading' | 'error' | 'ready'; hasMore?: boolean; loadingMore?: boolean; onLoadMore?: () => void; onRetry?: () => void }) {
   const columns: Column<AdminTicketSummary>[] = [
-    { key: 'n', header: '#', cell: (t) => <span className="tabular-nums">{t.number}</span> },
+    { key: 'n', header: 'Ticket ID', cell: (t) => <span className="font-mono text-xs font-semibold whitespace-nowrap">{ticketRef(t.number)}</span> },
     { key: 's', header: 'Subject', cell: (t) => <div className="flex flex-col"><span className="font-semibold">{t.subject}</span><span className="text-xs text-muted">{t.createdBy.name ?? '—'} ({t.createdBy.role}){t.shop ? ` · ${t.shop.name}` : ''}</span></div> },
     { key: 'st', header: 'Status', cell: (t) => <Badge tone={TICKET_TONE[t.status]}>{t.status.replace('_', ' ')}</Badge> },
     { key: 'a', header: 'Assigned', cell: (t) => t.assignedTo?.name ?? <span className="text-muted">Nobody</span> },
@@ -188,7 +188,7 @@ export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket:
   }
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={ticket.subject} subtitle={`#${ticket.number} · from ${ticket.createdBy.name ?? '—'} (${ticket.createdBy.role})${ticket.shop ? ` · ${ticket.shop.name}` : ''}`} back={{ href: '/tickets', label: 'Back to tickets' }} />
+      <PageHeader title={ticket.subject} subtitle={`${ticketRef(ticket.number)} · from ${ticket.createdBy.name ?? '—'} (${ticket.createdBy.role})${ticket.shop ? ` · ${ticket.shop.name}` : ''}`} back={{ href: '/tickets', label: 'Back to tickets' }} />
       <Card className="flex flex-wrap items-end gap-3 p-4">
         <label className="flex flex-col gap-1 text-sm font-medium">Status
           <Select className="h-10 w-40" value={ticket.status} disabled={updating} onChange={(e) => void update({ status: e.target.value as TicketStatus })}>

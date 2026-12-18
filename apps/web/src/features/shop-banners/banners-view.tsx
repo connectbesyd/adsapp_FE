@@ -17,16 +17,17 @@ import { useBannerActions, useShopBanners } from '@/queries/shop-extras';
 import { useOwnerOffers } from '@/queries/shop';
 
 const STATE: Record<BannerState, { label: string; tone: BadgeTone }> = {
+  // Older banners only: since 18 Dec 2026 a banner goes live when saved.
   pending_review: { label: 'Waiting for review', tone: 'warning' },
   active: { label: 'Showing', tone: 'success' },
-  scheduled: { label: 'Approved · starts later', tone: 'primary' },
+  scheduled: { label: 'Starts later', tone: 'primary' },
   paused: { label: 'Paused by Adsapp', tone: 'danger' },
   rejected: { label: 'Not approved', tone: 'danger' },
   removed: { label: 'Removed', tone: 'neutral' },
   ended: { label: 'Ended', tone: 'neutral' },
 };
 
-/** Area banners (S-24): Premium only; every new or edited banner waits for review. */
+/** Area banners (S-24): Premium only; a new or edited banner goes live at once (no review since 18 Dec 2026). */
 export function BannersView() {
   const q = useShopBanners();
   const { end } = useBannerActions();
@@ -187,7 +188,7 @@ function BannerForm({ banner, onDone }: { banner: OwnerBanner | null; onDone: ()
         try {
           if (banner) await update(banner.id, body);
           else await create(body);
-          toast.success('Sent for review. It shows once Adsapp approves it.');
+          toast.success(new Date(body.startsAt) > new Date() ? 'Banner saved. It starts showing on its start date.' : 'Banner saved. It’s showing now.');
           onDone();
         } catch (e) {
           if (isApiError(e, 'PLAN_LIMIT_REACHED')) form.setError('root.server', { message: 'All your banner slots are in use. End a banner first, or choose a package with more banners.' });
@@ -228,14 +229,13 @@ function BannerForm({ banner, onDone }: { banner: OwnerBanner | null; onDone: ()
           {(f) => <Input {...f} type="date" min={startsAt || today()} {...register('endsAt', { required: 'Pick an end date' })} />}
         </Field>
       </div>
-      {banner && banner.status === 'active' && <Notice tone="warning">Saving changes sends the banner for review again; it stops showing until it is approved.</Notice>}
       <FormError errors={formState.errors} />
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" loading={formState.isSubmitting}>
-          Send for review
+          {banner ? 'Save changes' : 'Publish banner'}
         </Button>
       </div>
     </form>

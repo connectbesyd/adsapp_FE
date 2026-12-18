@@ -1,6 +1,6 @@
 'use client';
 
-import { type AppNotification } from '@adsapp/shared';
+import { type AppNotification, type NotificationType } from '@adsapp/shared';
 import { cn, CountBadge, Skeleton } from '@adsapp/ui';
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
@@ -85,23 +85,20 @@ export function NotificationsMenu({ unread }: { unread: number }) {
           id={panelId}
           role="dialog"
           aria-label="Notifications"
-          className="border-line bg-surface text-ink shadow-pop animate-fade-in absolute top-[calc(100%+8px)] right-0 z-50 flex w-[min(320px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[12px] border"
+          className="border-line bg-surface text-ink animate-fade-in absolute top-[calc(100%+10px)] right-0 z-50 flex w-[min(340px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[22px] border p-2 shadow-[0_20px_48px_-16px_rgba(15,23,42,0.28),0_2px_8px_rgba(15,23,42,0.06)]"
         >
-          <div className="flex items-center justify-between gap-3 px-3.5 pt-2.5 pb-1.5">
-            <h2 className="text-sm font-semibold">Notifications</h2>
-            {unread > 0 && (
-              <button
-                type="button"
-                onClick={() => mark.mutate({ all: true })}
-                disabled={mark.isPending}
-                className="text-primary-ink hover:bg-subtle -mr-2 min-h-8 rounded-full px-2.5 text-xs font-semibold disabled:opacity-60"
-              >
-                Mark all read
-              </button>
-            )}
+          <div className="flex items-center justify-between gap-3 px-2.5 pt-1.5 pb-2">
+            <h2 className="font-bold">Notifications</h2>
+            <Link
+              href="/notifications"
+              onClick={() => setOpen(false)}
+              className="text-primary-ink hover:bg-primary-soft -mr-1 flex min-h-8 items-center rounded-full px-2.5 text-sm font-semibold"
+            >
+              See all
+            </Link>
           </div>
 
-          <div className="max-h-[min(50dvh,320px)] overflow-y-auto overscroll-contain">
+          <div className="max-h-[min(60dvh,400px)] overflow-y-auto overscroll-contain">
             {list.isPending ? (
               <div className="flex flex-col gap-3 px-4 py-3" aria-busy="true">
                 <span className="sr-only">Loading notifications</span>
@@ -137,7 +134,7 @@ export function NotificationsMenu({ unread }: { unread: number }) {
                 </p>
               </div>
             ) : (
-              <ul className="divide-line flex flex-col divide-y">
+              <ul className="flex flex-col gap-0.5">
                 {items.map((n) => (
                   <li key={n.id}>
                     <Row n={n} onOpen={() => openOne(n)} />
@@ -146,19 +143,30 @@ export function NotificationsMenu({ unread }: { unread: number }) {
               </ul>
             )}
           </div>
-
-          <Link
-            href="/notifications"
-            onClick={() => setOpen(false)}
-            className="border-line text-primary-ink hover:bg-subtle flex min-h-10 items-center justify-center border-t text-sm font-semibold"
-          >
-            See all notifications
-          </Link>
         </div>
       )}
     </div>
   );
 }
+
+/** A soft colour per kind, so the list reads at a glance (18 Dec 2026). */
+const TONES: Record<NotificationType, string> = {
+  new_offer: 'bg-accent-soft text-accent-ink',
+  new_coupon: 'bg-accent-soft text-accent-ink',
+  coins_update: 'bg-accent-soft text-accent-ink',
+  order_update: 'bg-primary-soft text-primary-ink',
+  new_order: 'bg-primary-soft text-primary-ink',
+  ticket_reply: 'bg-primary-soft text-primary-ink',
+  video_update: 'bg-primary-soft text-primary-ink',
+  banner_update: 'bg-primary-soft text-primary-ink',
+  shop_status: 'bg-success-soft text-success',
+  creator_update: 'bg-success-soft text-success',
+  appointment_update: 'bg-success-soft text-success',
+  report_outcome: 'bg-warning-soft text-warning',
+  event_update: 'bg-warning-soft text-warning',
+  new_appointment: 'bg-warning-soft text-warning',
+  system: 'bg-primary-soft text-primary-ink',
+};
 
 function Row({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
   const Icon = NOTIFICATION_ICONS[n.type] ?? Bell;
@@ -166,31 +174,28 @@ function Row({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
     <>
       <span
         className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-full',
-          n.read ? 'bg-canvas text-muted' : 'bg-primary-soft text-primary-ink',
+          'flex size-9 shrink-0 items-center justify-center rounded-[10px]',
+          TONES[n.type] ?? 'bg-canvas text-muted',
         )}
       >
-        <Icon className="size-4" aria-hidden />
+        <Icon className="size-[18px]" aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={cn('line-clamp-1 text-sm', n.read ? 'font-medium' : 'font-semibold')}>
           {n.title}
         </span>
-        <span className="text-muted line-clamp-1 text-xs">{n.body}</span>
-        <span className="text-muted text-xs" suppressHydrationWarning>
+        <span className="text-muted line-clamp-2 text-xs leading-snug">{n.body}</span>
+        <span className="text-muted mt-0.5 text-[11px]" suppressHydrationWarning>
           {ago(n.createdAt)}
         </span>
       </span>
       {!n.read && (
-        <span className="bg-primary mt-1.5 size-2 shrink-0 rounded-full" aria-label="Unread" />
+        <span className="bg-primary mt-1 size-2 shrink-0 rounded-full" aria-label="Unread" />
       )}
     </>
   );
-  const cls = cn(
-    'flex w-full gap-2.5 px-3.5 py-2.5 text-left',
-    !n.read && 'bg-primary-soft/30',
-    'hover:bg-subtle',
-  );
+  const cls =
+    'hover:bg-subtle flex w-full gap-3 rounded-[14px] px-2.5 py-2.5 text-left transition-colors';
   return n.link ? (
     <Link href={n.link} onClick={onOpen} className={cls}>
       {body}

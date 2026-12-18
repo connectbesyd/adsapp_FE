@@ -15,7 +15,10 @@ export default function ApprovalsPage() {
   const act = useAct();
   return (
     <ApprovalsView
-      approvals={q.data?.approvals ?? []}
+      approvals={q.data?.pages.flatMap((p) => p.approvals) ?? []}
+      hasMore={!!q.hasNextPage}
+      loadingMore={q.isFetchingNextPage}
+      onLoadMore={() => void q.fetchNextPage()}
       status={status}
       onStatus={setStatus}
       role={role}

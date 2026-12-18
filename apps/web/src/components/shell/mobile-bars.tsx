@@ -1,7 +1,7 @@
 'use client';
 
 import { cn, CountBadge } from '@adsapp/ui';
-import { Bell, Menu, Plus } from 'lucide-react';
+import { Bell, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -11,6 +11,7 @@ import { LocationPill } from '@/features/location/location-pill';
 import { useUserSession } from '@/lib/session';
 import { ActionRow, useActionLinks } from './action-links';
 import { LiveSearch } from './live-search';
+import { MENU_BUTTON, MenuIcon } from './menu-icon';
 import { MobileMenu } from './mobile-menu';
 import { BOTTOM_NAV, isActiveWithType, type NavItem } from './nav-items';
 import { type ShellCounts } from './side-nav';
@@ -116,11 +117,7 @@ export function MobileTopBar({ counts }: { counts: ShellCounts }) {
         {showSearch ? (
           <LiveSearch className="min-w-0 flex-1" hints onOpenChange={setDropdown} />
         ) : (
-          <FullBar
-            unread={counts.unread}
-            menuOpen={menuOpen}
-            onMenu={() => setMenuOpen(true)}
-          />
+          <FullBar unread={counts.unread} menuOpen={menuOpen} onMenu={() => setMenuOpen(true)} />
         )}
       </header>
     </>
@@ -148,9 +145,10 @@ function FullBar({
         aria-expanded={menuOpen}
         aria-controls="mobile-menu"
         onClick={onMenu}
-        className={cn(ROUND, '-ml-1')}
+        className={cn(MENU_BUTTON, 'active:bg-canvas-hover -ml-1 transition-colors')}
       >
-        <Menu className="size-5" />
+        {/* Three lines here; the drawer's copy of this button turns them into an arrow. */}
+        <MenuIcon />
       </button>
       <LocationPill compact className="min-w-0 flex-1" />
       {signedIn ? (

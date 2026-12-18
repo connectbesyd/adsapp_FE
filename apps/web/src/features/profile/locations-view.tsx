@@ -145,12 +145,14 @@ export function LocationsView({
   );
 }
 
-function LocationForm({
+export function LocationForm({
   initial,
   onSubmit,
+  submitLabel = 'Save location',
 }: {
   initial: SavedLocation | null;
   onSubmit: (v: SavedLocationInput) => Promise<void>;
+  submitLabel?: string;
 }) {
   const browse = useBrowseLocation();
   const [gpsError, setGpsError] = useState<string | null>(null);
@@ -271,7 +273,7 @@ function LocationForm({
       <Checkbox label="Make this my default location" {...register('isDefault')} />
       <FormError errors={formState.errors} />
       <Button type="submit" size="lg" block loading={formState.isSubmitting}>
-        Save location
+        {submitLabel}
       </Button>
     </form>
   );

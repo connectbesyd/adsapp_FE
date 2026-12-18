@@ -1,6 +1,6 @@
 'use client';
 
-import { createTicketSchema, type CreateTicketInput, type Ticket, ticketMessageInputSchema, type TicketStatus, type TicketSummary } from '@adsapp/shared';
+import { createTicketSchema, type CreateTicketInput, type Ticket, ticketMessageInputSchema, ticketRef, type TicketStatus, type TicketSummary } from '@adsapp/shared';
 import { Badge, type BadgeTone, Button, Card, cn, EmptyState, Field, Input, Sheet, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { LifeBuoy, Plus } from 'lucide-react';
@@ -51,7 +51,7 @@ export function TicketsView({
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{t.subject}</p>
                 <p className="text-sm text-muted">
-                  #{t.number} · updated <When>{ago(t.updatedAt)}</When>
+                  {ticketRef(t.number)} · updated <When>{ago(t.updatedAt)}</When>
                 </p>
               </div>
               <TicketStatusChip status={t.status} />
@@ -94,7 +94,7 @@ export function TicketView({ basePath, ticket, onReply }: { basePath: string; ti
   const { register, handleSubmit, formState } = form;
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title={ticket.subject} subtitle={`#${ticket.number}`} back={{ href: basePath, label: 'Back to tickets' }} actions={<TicketStatusChip status={ticket.status} />} />
+      <PageHeader title={ticket.subject} subtitle={ticketRef(ticket.number)} back={{ href: basePath, label: 'Back to tickets' }} actions={<TicketStatusChip status={ticket.status} />} />
       <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
         {ticket.messages.map((m) => (
           <div key={m.id} className={cn('flex max-w-[85%] flex-col gap-1 rounded-card px-4 py-3', m.from === 'customer' ? 'self-end bg-primary-soft' : 'self-start bg-canvas')}>

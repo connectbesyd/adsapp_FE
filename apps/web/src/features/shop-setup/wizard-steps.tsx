@@ -69,6 +69,8 @@ export function BasicsStep({
     defaultValues: { name: shop?.name ?? '', categoryId: shop?.category?.id ?? '', description: shop?.description ?? '', logo: shop?.logo?.key ?? null, referralCode: '' },
   });
   const { register, handleSubmit, formState, control } = form;
+  // A category suspended after the shop picked it isn't in the active list; keep showing it so it stays selected.
+  const choices = shop?.category && !categories.some((c) => c.id === shop.category!.id) ? [...categories, shop.category] : categories;
   return (
     <form
       noValidate
@@ -94,7 +96,7 @@ export function BasicsStep({
               Category <span className="text-danger">*</span>
             </legend>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {categories.map((c) => (
+              {choices.map((c) => (
                 <label key={c.id} className={cn('flex cursor-pointer flex-col items-center gap-1.5 rounded-control border p-2 text-center text-xs leading-tight has-focus-visible:ring-2 has-focus-visible:ring-primary/40', field.value === c.id ? 'border-primary bg-primary-soft font-semibold' : 'border-line hover:bg-subtle')}>
                   <input type="radio" className="sr-only" name={field.name} value={c.id} checked={field.value === c.id} onChange={() => field.onChange(c.id)} />
                   <CategoryIcon icon={c.icon} slug={c.slug} className="size-11" iconClassName="size-5" />

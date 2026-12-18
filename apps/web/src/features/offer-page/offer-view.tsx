@@ -2,7 +2,7 @@
 
 import { type OfferPage, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Badge, Button, Card, IconButton } from '@adsapp/ui';
-import { CalendarClock, Check, ChevronRight, Flag, TicketPercent } from 'lucide-react';
+import { CalendarClock, Check, ChevronRight, Clock, Flag, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
 import { LikeButton } from '@/components/like-button';
 import { SaveButton } from '@/components/save-button';
@@ -39,6 +39,129 @@ export function OfferView({
   const save = useSave('offers', offer.id, offer.saved);
   const [viewing, setViewing] = useState<number | null>(null);
 
+  if (offer.kind === 'coupon') {
+    const termLines = (offer.terms ?? '')
+      .split('\n')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    return (
+      <div className="flex flex-col gap-4 sm:gap-8">
+        <Card className="flex flex-col gap-6 p-4 sm:p-6">
+          <div className="flex items-center gap-2">
+            <BackButton fallback={`/s/${shop.slug}`} />
+            <Link
+              href={`/s/${shop.slug}`}
+              className="rounded-control hover:bg-subtle flex min-w-0 flex-1 items-center gap-3"
+            >
+              <Avatar src={shop.logo?.sizes.sm} srcSet={imageSrcSet(shop.logo)} name={shop.name} />
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 text-base font-semibold break-words">{shop.name}</p>
+                <p className="text-muted text-sm">
+                  {d != null && `${distance(d)} away · `}
+                  <span className={shop.isOpenNow ? 'text-success' : 'text-danger'}>
+                    {shop.isOpenNow ? 'Open now' : 'Closed now'}
+                  </span>
+                </p>
+              </div>
+            </Link>
+            <Link
+              href={`/s/${shop.slug}`}
+              className="text-primary-ink hover:bg-subtle rounded-control flex shrink-0 items-center gap-1 px-2 py-1 text-sm font-semibold"
+            >
+              View store <ChevronRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-8">
+            <div className="flex flex-col gap-5">
+              <CouponArt
+                design={offer.couponDesign}
+                discountLabel={offer.discountLabel}
+                className="min-h-48 self-stretch"
+              />
+              {termLines.length > 0 && (
+                <section className="flex flex-col gap-2">
+                  <h2 className="font-semibold">Terms</h2>
+                  <ul className="text-ink/80 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+                    {termLines.map((t, i) => (
+                      <li key={i}>{t}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              <div className="border-line flex items-center gap-2.5 border-t pt-4">
+                <LikeButton liked={like.liked} likeCount={like.likeCount} onToggle={like.toggle} />
+                <ShareButton
+                  variant="button"
+                  title={offer.title}
+                  text={`${offer.discountLabel} at ${shop.name} on Adsapp`}
+                  path={path}
+                />
+                <button
+                  type="button"
+                  onClick={onReport}
+                  className="text-muted hover:text-ink rounded-control ml-auto flex items-center gap-1.5 px-2 py-2 text-sm font-medium"
+                >
+                  <Flag className="size-4" aria-hidden /> Report
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4">
+              {offer.premium && <PremiumBadge className="h-7 self-start" />}
+              <h1 className="text-2xl leading-snug font-bold sm:text-3xl">{offer.title}</h1>
+              <p className="text-muted flex flex-wrap items-center gap-2 text-sm">
+                <CalendarClock className="size-4" aria-hidden />
+                {date(offer.validFrom, false)} – {date(offer.validTo)} ·{' '}
+                <span className="text-warning font-semibold">
+                  <When>{endsIn(offer.validTo)}</When>
+                </span>
+              </p>
+
+              {coupon && (
+                <div className="rounded-card bg-primary-soft flex flex-col gap-3 p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <p className="text-primary-ink font-semibold">
+                      {coupon.remaining} coupons left
+                    </p>
+                    <p className="text-muted">One per person</p>
+                  </div>
+                  {coupon.claimed ? (
+                    <Link
+                      href="/wallet"
+                      className="rounded-control bg-success-soft text-success flex h-12 items-center justify-center gap-2 font-semibold"
+                    >
+                      <Check className="size-5" aria-hidden /> In your wallet — show it at the shop
+                    </Link>
+                  ) : (
+                    <Button
+                      size="lg"
+                      block
+                      loading={claiming}
+                      disabled={coupon.remaining <= 0}
+                      onClick={onGetCoupon}
+                    >
+                      {coupon.remaining <= 0 ? 'All coupons claimed' : 'Get coupon'}
+                    </Button>
+                  )}
+                  {!shop.isOpenNow && (
+                    <p className="rounded-control bg-warning-soft text-warning flex items-start gap-2 p-3 text-sm">
+                      <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                      <span>
+                        Store is closed right now. Get the coupon today and redeem it when they
+                        open, by {date(coupon.expiresAt, false)}.
+                      </span>
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
       <Card className="flex flex-col gap-4 p-4 sm:p-[18px]">
@@ -63,25 +186,15 @@ export function OfferView({
         </div>
 
         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          {offer.kind === 'coupon' ? (
-            <CouponArt
-              design={offer.couponDesign}
-              discountLabel={offer.discountLabel}
-              title={offer.title}
-              shopName={shop.name}
-              className="self-start"
-            />
-          ) : (
-            <PhotoFrame
-              photos={offerPhotos(offer)}
-              alt={offer.title}
-              sizes={OFFER_PAGE}
-              priority
-              className="self-start"
-              onTap={setViewing}
-              onDoubleTap={like.like}
-            />
-          )}
+          <PhotoFrame
+            photos={offerPhotos(offer)}
+            alt={offer.title}
+            sizes={OFFER_PAGE}
+            priority
+            className="self-start"
+            onTap={setViewing}
+            onDoubleTap={like.like}
+          />
           {viewing !== null && (
             <PhotoViewer
               photos={offerPhotos(offer)}
@@ -162,20 +275,14 @@ export function OfferView({
 
             <div className="mt-auto flex items-center gap-2.5">
               <LikeButton liked={like.liked} likeCount={like.likeCount} onToggle={like.toggle} />
-              {offer.kind === 'offer' && (
-                <SaveButton what="offer" saved={save.saved} onToggle={save.toggle} />
-              )}
+              <SaveButton what="offer" saved={save.saved} onToggle={save.toggle} />
               <ShareButton
                 variant="button"
                 title={offer.title}
                 text={`${offer.discountLabel} at ${shop.name} on Adsapp`}
                 path={path}
               />
-              <IconButton
-                label={offer.kind === 'coupon' ? 'Report this coupon' : 'Report this offer'}
-                className="ml-auto"
-                onClick={onReport}
-              >
+              <IconButton label="Report this offer" className="ml-auto" onClick={onReport}>
                 <Flag className="size-5" />
               </IconButton>
             </div>
