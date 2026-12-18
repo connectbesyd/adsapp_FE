@@ -1,7 +1,7 @@
 'use client';
 
 import { cn, CountBadge } from '@adsapp/ui';
-import { Bell, Plus } from 'lucide-react';
+import { Bell, Plus, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -26,6 +26,12 @@ const TOP_ZONE = 64;
 export const PAGE_SEARCH_ID = 'page-search';
 /** Scroll this far one way before the bar reacts, so small jitters don't flicker it. */
 const SCROLL_STEP = 8;
+/**
+ * Put this attribute on a page's own scroll box (the videos feed) so the bar hides and comes
+ * back with that box's scrolling, as it does with the window's (18 Dec 2026). With the value
+ * "full" it comes back as the full bar (menu, location, bell), not the search box.
+ */
+export const BAR_SCROLL_ATTR = 'data-bar-scroll';
 
 /**
  * full at the top of the page, hidden while scrolling down, search-only
@@ -42,11 +48,15 @@ function useBarMode(locked: boolean): BarMode {
   }, [locked]);
 
   useEffect(() => {
-    let last = Math.max(0, window.scrollY);
+    // What is scrolling: the window, or a page's own scroll box marked with
+    // BAR_SCROLL_ATTR (the videos feed scrolls inside its box, not the window).
+    let source: Element | null = null;
+    const posOf = (el: Element | null) => Math.max(0, el ? el.scrollTop : window.scrollY);
+    let last = posOf(null);
     let frame = 0;
     const read = () => {
       frame = 0;
-      const y = Math.max(0, window.scrollY);
+      const y = posOf(source);
       const dy = y - last;
       if (lockedRef.current) {
         last = y;
@@ -58,17 +68,28 @@ function useBarMode(locked: boolean): BarMode {
       const pageSearchVisible = !!pageSearch && pageSearch.getBoundingClientRect().bottom > 64;
       if (y <= TOP_ZONE || pageSearchVisible) setMode('full');
       else if (dy > SCROLL_STEP) setMode('hidden');
-      else if (dy < -SCROLL_STEP) setMode('search');
+      // The videos feed (data-bar-scroll="full") gets the full bar back, never the search box.
+      else if (dy < -SCROLL_STEP)
+        setMode(source?.getAttribute(BAR_SCROLL_ATTR) === 'full' ? 'full' : 'search');
       else return; // keep measuring from the same point until the move is big enough
       last = y;
     };
-    const onScroll = () => {
+    const onScroll = (e: Event) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (el && !el.hasAttribute(BAR_SCROLL_ATTR)) return; // carousels, drawers, lists
+      if (el !== source) {
+        // Switched between the window and a scroll box: start measuring afresh.
+        source = el;
+        last = posOf(el);
+        return;
+      }
       if (!frame) frame = requestAnimationFrame(read);
     };
     read();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    // Capture, because scroll events from inside a box don't bubble up to the document.
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('scroll', onScroll, { capture: true });
       cancelAnimationFrame(frame);
     };
   }, [pathname]);
@@ -86,7 +107,7 @@ function useBarMode(locked: boolean): BarMode {
 
 /**
  * Phone top bar (PRD §3). At the top of a page: menu (the sidebar as a
- * drawer, mobile-menu.tsx) + location + bell with its notifications drop-down
+ * drawer, mobile-menu.tsx) + location + coupon wallet + bell with its notifications drop-down
  * (Profile is in the bottom bar; search sits on the page). It slides away while scrolling down and comes back as a
  * search box only while scrolling up. Search happens right here: matches
  * drop down under the box.
@@ -151,6 +172,16 @@ function FullBar({
         <MenuIcon />
       </button>
       <LocationPill compact className="min-w-0 flex-1" />
+      {/* The coupon wallet: the coupons this person has claimed (18 Dec 2026). Guests log in first. */}
+      {signedIn ? (
+        <Link href="/wallet" aria-label="My coupons" className={ROUND}>
+          <TicketPercent className="size-5" aria-hidden />
+        </Link>
+      ) : (
+        <button type="button" aria-label="My coupons" onClick={() => openLogin()} className={ROUND}>
+          <TicketPercent className="size-5" aria-hidden />
+        </button>
+      )}
       {signedIn ? (
         <NotificationsMenu unread={unread} />
       ) : (

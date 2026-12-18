@@ -4,6 +4,7 @@ import { type BannerList, type Category, type FeedItem } from '@adsapp/shared';
 import { Button, Card, cn, EmptyState, ErrorState } from '@adsapp/ui';
 import { SearchX } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { FULL_WIDTH_ON_PHONE, POST_LIST } from '@/components/feed-post';
 import { OfferCard, OfferCardSkeleton } from '@/components/offer-card';
 import { LiveSearch } from '@/components/shell/live-search';
 import { PAGE_SEARCH_ID } from '@/components/shell/mobile-bars';
@@ -54,17 +55,23 @@ export function HomeView(p: HomeViewProps) {
           card, a small grey gap below the top bar (17 Dec 2026). */}
       <div
         id={PAGE_SEARCH_ID}
-        className="bg-surface rounded-card relative z-20 -mt-1 -mb-1 p-2.5 sm:mt-2 md:hidden"
+        className={cn(
+          'bg-surface rounded-card relative z-20 -mt-1 -mb-1 p-2.5 sm:mt-2 md:hidden',
+          FULL_WIDTH_ON_PHONE,
+        )}
       >
         <LiveSearch hints />
       </div>
-      <BannerCarousel banners={p.banners} />
+      <BannerCarousel
+        banners={p.banners}
+        className={cn(FULL_WIDTH_ON_PHONE, 'max-sm:shadow-none')}
+      />
       <QuickLinks />
       {/* Heading + categories in a white card, then the filter chips in a matching white card
           (16 Dec 2026). While a filter is on they stay pinned under the top bar; the strip around the
           card keeps the page grey to hide the posts scrolling under it. */}
       {(p.categories.length > 0 || p.categoriesLoading) && (
-        <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
+        <Card className={cn('flex flex-col gap-3 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
           <h2 className="text-ink text-base font-bold">What are you looking for?</h2>
           {p.categories.length > 0 ? (
             <CategoryStrip
@@ -80,18 +87,19 @@ export function HomeView(p: HomeViewProps) {
       <div
         className={cn(
           // -my-2 cancels py-2, so the gap around the filter card matches the page's other gaps.
-          'bg-canvas -mx-3 -my-2 px-3 py-2 sm:-mx-4 sm:px-4 md:mx-0 md:px-0',
+          // On phones the card runs edge to edge (no grey sides), as wide as the posts.
+          'bg-canvas -mx-3 -my-2 py-2 sm:-mx-4 sm:px-4 md:mx-0 md:px-0',
           // Pinned under the top bar only while a filter is on (16 Dec 2026).
           filtersOn &&
             'sticky top-[var(--mobile-bar,4rem)] z-30 transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-24 md:z-20',
         )}
       >
-        <Card className="px-3 py-2.5 sm:px-4">
+        <Card className="px-3 py-2.5 max-sm:rounded-none sm:px-4">
           <FeedFilterBar filters={p.filters} onChange={p.onFiltersChange} />
         </Card>
       </div>
 
-      <section aria-label="Offers near you" className="flex flex-col gap-4">
+      <section aria-label="Offers near you" className={POST_LIST}>
         {p.status === 'loading' ? (
           <>
             <OfferCardSkeleton />

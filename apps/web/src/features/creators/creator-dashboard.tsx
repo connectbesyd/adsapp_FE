@@ -18,7 +18,16 @@ import {
   Skeleton,
   Textarea,
 } from '@adsapp/ui';
-import { Clapperboard, Copy, ExternalLink, Pencil, Share2, Trophy } from 'lucide-react';
+import {
+  Clapperboard,
+  Copy,
+  ExternalLink,
+  Pencil,
+  Share2,
+  Store,
+  Trophy,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -30,9 +39,16 @@ import { date } from '@/lib/format';
 import { CategoryPicker } from './creator-apply-form';
 
 const SERIES = '#3862FD';
+/** Shops in the chart, stacked on users. */
+const SHOPS_SERIES = '#E5197A';
 const GRID = 'var(--color-line)';
 const MUTED = 'var(--color-muted)';
-const TOOLTIP_STYLE = { background: 'var(--color-surface)', border: '1px solid var(--color-line)', borderRadius: 8, color: 'var(--color-ink)' };
+const TOOLTIP_STYLE = {
+  background: 'var(--color-surface)',
+  border: '1px solid var(--color-line)',
+  borderRadius: 8,
+  color: 'var(--color-ink)',
+};
 const shortDate = (d: string) =>
   new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', {
     day: 'numeric',
@@ -97,45 +113,71 @@ export function CreatorDashboardView({
               Your code is switched off. New sign-ups can't use it. Contact support to know why.
             </Notice>
           )}
-          <p className="text-muted text-sm break-all">{code.link}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={<Copy className="size-4" />}
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(code.link)
-                  .then(() => toast.success('Link copied'))
-              }
-            >
-              Copy link
-            </Button>
-            {typeof navigator !== 'undefined' && 'share' in navigator && (
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<Share2 className="size-4" />}
-                onClick={() =>
-                  void navigator
-                    .share({
-                      title: 'Join Adsapp',
-                      text: `Join Adsapp with my code ${code.code}`,
-                      url: code.link,
-                    })
-                    .catch(() => undefined)
-                }
-              >
-                Share
-              </Button>
-            )}
-          </div>
-          <p className="text-muted text-sm">
-            New users who join with your code and verify their phone get coins, and you get a point.
-          </p>
+          {code.usersOpen ? (
+            <>
+              <p className="text-muted text-sm break-all">{code.link}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={<Copy className="size-4" />}
+                  onClick={() =>
+                    void navigator.clipboard
+                      .writeText(code.link)
+                      .then(() => toast.success('Link copied'))
+                  }
+                >
+                  Copy link
+                </Button>
+                {typeof navigator !== 'undefined' && 'share' in navigator && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    leftIcon={<Share2 className="size-4" />}
+                    onClick={() =>
+                      void navigator
+                        .share({
+                          title: 'Join Adsapp',
+                          text: `Join Adsapp with my code ${code.code}`,
+                          url: code.link,
+                        })
+                        .catch(() => undefined)
+                    }
+                  >
+                    Share
+                  </Button>
+                )}
+              </div>
+              <p className="text-muted text-sm">
+                New users who join with your code and verify their phone get coins, and you get a
+                point. Shops can type your code when they list their business; they count below too.
+              </p>
+            </>
+          ) : (
+            <>
+              <div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={<Copy className="size-4" />}
+                  onClick={() =>
+                    void navigator.clipboard
+                      .writeText(code.code)
+                      .then(() => toast.success('Code copied'))
+                  }
+                >
+                  Copy code
+                </Button>
+              </div>
+              <Notice tone="info">
+                Shops can type your code now when they list their business; they count below. New
+                users can join with it once Adsapp opens creator codes.
+              </Notice>
+            </>
+          )}
         </Card>
       ) : (
-        <Notice tone="info">Creator codes open soon. You'll see your code and link here.</Notice>
+        <Notice tone="info">Your creator code will show here once it's ready.</Notice>
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -147,20 +189,28 @@ export function CreatorDashboardView({
           icon={<Trophy className="text-warning size-4" aria-hidden />}
         />
         <Stat
-          label="Sign-ups today"
-          value={n(data.signups.today)}
-          sub={`${n(data.signups.last30Days)} in 30 days`}
+          label="Users joined"
+          value={n(data.signups.total)}
+          sub={[
+            `${n(data.signups.today)} today · ${n(data.signups.last30Days)} in 30 days`,
+            data.signups.waiting ? `${n(data.signups.waiting)} waiting for a phone` : null,
+          ]}
+          icon={<Users className="size-4" style={{ color: SERIES }} aria-hidden />}
         />
         <Stat
-          label="All sign-ups"
-          value={n(data.signups.total)}
-          sub={data.signups.waiting ? `${n(data.signups.waiting)} waiting for a phone` : undefined}
+          label="Shops joined"
+          value={n(data.shops.total)}
+          sub={[
+            `${n(data.shops.today)} today · ${n(data.shops.last30Days)} in 30 days`,
+            `${n(data.shops.live)} live now`,
+          ]}
+          icon={<Store className="size-4" style={{ color: SHOPS_SERIES }} aria-hidden />}
         />
       </div>
 
       <Card className="flex flex-col gap-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Code sign-ups per day</h2>
+          <h2 className="font-semibold">Joined with your code, per day</h2>
           <Segmented
             size="sm"
             label="Period"
@@ -176,7 +226,7 @@ export function CreatorDashboardView({
         <div
           className="h-44"
           role="img"
-          aria-label={`Code sign-ups: ${data.series.reduce((a, p) => a + p.count, 0)} in the last ${days} days`}
+          aria-label={`Joined with your code in the last ${days} days: ${data.series.reduce((a, p) => a + p.count, 0)} users, ${data.series.reduce((a, p) => a + p.shops, 0)} shops`}
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.series} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
@@ -200,11 +250,26 @@ export function CreatorDashboardView({
                 cursor={{ fill: 'var(--color-subtle)' }}
                 contentStyle={TOOLTIP_STYLE}
                 labelFormatter={(d) => shortDate(String(d))}
-                formatter={(v) => [String(v), 'Sign-ups']}
+                formatter={(v, name) => [String(v), name === 'shops' ? 'Shops' : 'Users']}
               />
-              <Bar dataKey="count" fill={SERIES} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="count" stackId="joined" fill={SERIES} isAnimationActive={false} />
+              <Bar
+                dataKey="shops"
+                stackId="joined"
+                fill={SHOPS_SERIES}
+                radius={[3, 3, 0, 0]}
+                isAnimationActive={false}
+              />
             </BarChart>
           </ResponsiveContainer>
+        </div>
+        <div className="text-muted flex gap-4 text-xs" aria-hidden>
+          <span className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-sm" style={{ background: SERIES }} /> Users
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-sm" style={{ background: SHOPS_SERIES }} /> Shops
+          </span>
         </div>
       </Card>
 
@@ -272,9 +337,11 @@ function Stat({
 }: {
   label: string;
   value: string;
-  sub?: string;
+  /** One line, or several (empty ones skipped). */
+  sub?: string | (string | null)[];
   icon?: ReactNode;
 }) {
+  const lines = (Array.isArray(sub) ? sub : [sub]).filter(Boolean);
   return (
     <Card className="flex flex-col gap-0.5 p-4">
       <p className="text-muted flex items-center gap-1.5 text-sm font-semibold">
@@ -282,7 +349,11 @@ function Stat({
         {label}
       </p>
       <p className="text-2xl font-semibold tabular-nums">{value}</p>
-      {sub && <p className="text-muted text-xs">{sub}</p>}
+      {lines.map((l) => (
+        <p key={l} className="text-muted text-xs">
+          {l}
+        </p>
+      ))}
     </Card>
   );
 }

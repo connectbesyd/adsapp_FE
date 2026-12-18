@@ -302,6 +302,21 @@ export function useMyCreator() {
   });
 }
 
+/**
+ * Whether this account is an approved creator, for the menus' creator shortcut. Customer
+ * accounts only (shop accounts can't be creators); shares the cache with useMyCreator.
+ */
+export function useIsCreator(): boolean {
+  const { enabled, uid, customer } = useAuthed();
+  const me = useQuery({
+    queryKey: ['my-creator', uid],
+    enabled: enabled && customer,
+    queryFn: () => userApi.get<MyCreator>('/me/creator', { schema: myCreatorSchema }),
+    staleTime: 5 * 60_000,
+  });
+  return customer && me.data?.state === 'approved';
+}
+
 export function useCreatorDashboard(days: 7 | 30 | 90, enabled: boolean) {
   const { uid } = useAuthed();
   return useQuery({

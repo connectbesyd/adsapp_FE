@@ -6,13 +6,15 @@ import {
   Badge,
   Button,
   Card,
+  cn,
   EmptyState,
   ErrorState,
   Sheet,
   Skeleton,
   Tabs,
 } from '@adsapp/ui';
-import { MapPin, QrCode, TicketPercent } from 'lucide-react';
+import { CircleCheck, CircleX, Copy, MapPin, QrCode, TicketPercent } from 'lucide-react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -97,7 +99,7 @@ export function WalletView({
           />
         </Card>
       ) : (
-        <ul className="flex flex-col gap-4">
+        <ul className="flex flex-col gap-3 sm:gap-4">
           {coupons.map((c) => (
             <li key={c.claimId}>
               <CouponCard
@@ -122,6 +124,11 @@ export function WalletView({
   );
 }
 
+/**
+ * One coupon as a clean ticket (18 Dec 2026): shop, discount, title and terms on top; a
+ * perforated line with cut-outs; then the code (copy), when it ends, and "Show QR code" across
+ * the bottom. A coupon not yet scratched on this device shows the scratch panel in its place.
+ */
 function CouponCard({
   coupon,
   scratched,
@@ -137,39 +144,51 @@ function CouponCard({
   const active = coupon.status === 'active';
 
   return (
-    <Card className="flex flex-col overflow-hidden sm:flex-row">
-      <div className="flex flex-1 flex-col gap-3 p-4 sm:p-[18px]">
-        <Link href={`/s/${shop.slug}`} className="flex items-center gap-3">
-          <Avatar
-            src={shop.logo?.sizes.sm}
-            srcSet={imageSrcSet(shop.logo)}
-            name={shop.name}
-            size="sm"
-          />
-          <div className="min-w-0">
-            <p className="line-clamp-2 font-semibold break-words">{shop.name}</p>
-            <p className="text-muted flex flex-wrap items-center gap-x-1.5 text-sm">
-              {d != null && (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="size-3.5" aria-hidden /> {distance(d)}
+    <Card className="relative flex flex-col overflow-hidden">
+      <div className={cn('flex flex-col gap-3 p-4 sm:p-[18px]', !active && 'opacity-70')}>
+        <div className="flex items-start gap-3">
+          <Link href={`/s/${shop.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
+            <Avatar
+              src={shop.logo?.sizes.sm}
+              srcSet={imageSrcSet(shop.logo)}
+              name={shop.name}
+              size="sm"
+            />
+            <div className="min-w-0">
+              <p className="line-clamp-1 font-semibold break-words">{shop.name}</p>
+              <p className="text-muted truncate text-xs">
+                {d != null && (
+                  <>
+                    <MapPin className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />
+                    {distance(d)} ·{' '}
+                  </>
+                )}
+                <span className={shop.isOpenNow ? 'text-success' : 'text-danger'}>
+                  {shop.isOpenNow ? 'Open now' : 'Closed'}
                 </span>
-              )}
-              <span className={shop.isOpenNow ? 'text-success' : 'text-danger'}>
-                {shop.isOpenNow ? 'Open now' : 'Closed'}
-              </span>
-              <span>· {todaysHours(shop.timings)}</span>
-            </p>
-          </div>
-        </Link>
-        <div className="flex flex-col gap-1">
-          <Badge tone="solid" className="self-start">
+                {' · '}
+                {todaysHours(shop.timings)}
+              </p>
+            </div>
+          </Link>
+          <Badge tone="solid" className="shrink-0">
             {offer.discountLabel}
           </Badge>
+        </div>
+        <div className="flex flex-col gap-1">
           <p className="leading-snug font-semibold break-words">{offer.title}</p>
           {offer.terms && <p className="text-muted line-clamp-2 text-sm">{offer.terms}</p>}
         </div>
       </div>
-      <div className="border-line bg-subtle flex flex-col items-center justify-center gap-2 border-t border-dashed p-4 sm:w-56 sm:border-t-0 sm:border-l">
+
+      {/* The tear line: a dashed rule with a cut-out at each end, in the page colour. */}
+      <div className="relative h-0" aria-hidden>
+        <div className="border-line mx-4 border-t-2 border-dashed" />
+        <span className="bg-canvas absolute top-1/2 -left-3 size-6 -translate-y-1/2 rounded-full" />
+        <span className="bg-canvas absolute top-1/2 -right-3 size-6 -translate-y-1/2 rounded-full" />
+      </div>
+
+      <div className="flex flex-col gap-3 p-4 sm:p-[18px]">
         {active && !scratched ? (
           <ScratchPanel
             className="w-full rounded-[14px]"
@@ -177,28 +196,52 @@ function CouponCard({
             label="Scratch for code"
             onReveal={() => markScratched(coupon.claimId)}
           >
-            <div className="bg-surface flex h-24 flex-col items-center justify-center gap-1 rounded-[14px] text-center">
+            <div className="border-line flex h-20 flex-col items-center justify-center gap-0.5 rounded-[14px] border-2 border-dashed text-center">
               <p className="text-muted text-xs">Your code</p>
               <p className="font-mono text-2xl font-bold tracking-[0.18em]">{coupon.code}</p>
             </div>
           </ScratchPanel>
         ) : active ? (
           <>
-            <p className="font-mono text-2xl font-bold tracking-[0.18em]">{coupon.code}</p>
-            <p className="text-muted text-sm" suppressHydrationWarning>
-              Use by {date(coupon.expiresAt, false)} ·{' '}
-              {endsIn(coupon.expiresAt).replace('Ends', 'ends')}
-            </p>
-            <Button size="sm" leftIcon={<QrCode className="size-4" />} onClick={onShow}>
-              Show QR
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-muted text-xs font-semibold tracking-wide uppercase">Code</p>
+                <button
+                  type="button"
+                  aria-label={`Copy code ${coupon.code}`}
+                  onClick={() =>
+                    void navigator.clipboard
+                      .writeText(coupon.code)
+                      .then(() => toast.success('Code copied'))
+                      .catch(() => undefined)
+                  }
+                  className="border-line flex items-center gap-2 rounded-[10px] border-2 border-dashed px-3 py-1.5"
+                >
+                  <span className="font-mono text-xl font-bold tracking-[0.16em]">
+                    {coupon.code}
+                  </span>
+                  <Copy className="text-muted size-4 shrink-0" aria-hidden />
+                </button>
+              </div>
+              <div className="text-right" suppressHydrationWarning>
+                <p className="text-muted text-xs">Use by {date(coupon.expiresAt, false)}</p>
+                <p className="text-warning text-sm font-semibold">{endsIn(coupon.expiresAt)}</p>
+              </div>
+            </div>
+            <Button block leftIcon={<QrCode className="size-4" />} onClick={onShow}>
+              Show QR code
             </Button>
           </>
         ) : coupon.status === 'redeemed' ? (
-          <Badge tone="success">
+          <p className="text-success flex items-center gap-1.5 text-sm font-semibold">
+            <CircleCheck className="size-4" aria-hidden />
             Used {coupon.redeemedAt ? date(coupon.redeemedAt, false) : ''}
-          </Badge>
+          </p>
         ) : (
-          <Badge tone="danger">Expired {date(coupon.expiresAt, false)}</Badge>
+          <p className="text-muted flex items-center gap-1.5 text-sm font-semibold">
+            <CircleX className="size-4" aria-hidden />
+            Expired {date(coupon.expiresAt, false)}
+          </p>
         )}
       </div>
     </Card>

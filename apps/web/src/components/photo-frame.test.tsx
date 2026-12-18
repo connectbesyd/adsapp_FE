@@ -129,7 +129,7 @@ describe('PhotoFrame', () => {
     const { rerender } = render(<PhotoFrame photos={[photo(1), photo(2)]} alt="Sale" />);
     const img = screen.getAllByRole('img')[0]!;
     expect(img.getAttribute('srcset')).toContain('https://cdn.test/p1/sm.webp 480w');
-    expect(img.getAttribute('sizes')).toBe('(min-width: 472px) 416px, calc(100vw - 24px - 32px)');
+    expect(img.getAttribute('sizes')).toBe('(min-width: 640px) 416px, 100vw');
     expect(img.getAttribute('loading')).toBe('lazy');
     rerender(<PhotoFrame photos={[photo(1), photo(2)]} alt="Sale" priority />);
     expect(screen.getAllByRole('img')[0]!.getAttribute('loading')).toBe('eager');

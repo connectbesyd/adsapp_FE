@@ -19,7 +19,7 @@ describe('columnImageSizes', () => {
   });
 
   it('feed photos stop at 416 px, the width of a 520 px tall 4:5 frame', () => {
-    expect(FEED_PHOTO).toBe('(min-width: 472px) 416px, calc(100vw - 24px - 32px)');
+    expect(FEED_PHOTO).toBe('(min-width: 640px) 416px, 100vw');
   });
 
   it('leaves out the card padding for pictures on the page itself', () => {

@@ -1,5 +1,8 @@
+'use client';
+
 import { Bike, CalendarClock, Clapperboard, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
+import { useIsCreator } from '@/queries/community';
 
 export interface QuickLink {
   href: string;
@@ -10,8 +13,8 @@ export interface QuickLink {
   tone: string;
 }
 
-/** Also shown in the laptop side column (components/shell/side-nav.tsx). */
-export const QUICK_LINKS: QuickLink[] = [
+/** Also shown in the laptop side column and the phone + menu (components/shell/action-links.tsx). */
+const QUICK_LINKS: QuickLink[] = [
   {
     href: '/shops?appointments=true',
     label: 'Book a token',
@@ -36,13 +39,28 @@ export const QUICK_LINKS: QuickLink[] = [
 ];
 
 /**
+ * The shortcuts for this account: an approved creator gets "Creator dashboard" in place of
+ * "Become a creator" (same /creator page, which shows the dashboard once approved).
+ */
+export function useQuickLinks(): QuickLink[] {
+  const creator = useIsCreator();
+  if (!creator) return QUICK_LINKS;
+  return QUICK_LINKS.map((q) =>
+    q.href === '/creator'
+      ? { ...q, label: 'Creator dashboard', hint: 'Your codes, sign-ups and reels' }
+      : q,
+  );
+}
+
+/**
  * Home shortcuts: shops that take bookings or deliver nearby (U-35, U-11), and the creator programme (CR-01).
  * Tablets only: phones have them in the bottom bar's + menu, laptops in the side column.
  */
 export function QuickLinks() {
+  const links = useQuickLinks();
   return (
     <nav aria-label="Shortcuts" className="hidden grid-cols-3 gap-3 md:grid lg:hidden">
-      {QUICK_LINKS.map(({ href, label, hint, icon: Icon, tone }) => (
+      {links.map(({ href, label, hint, icon: Icon, tone }) => (
         <Link
           key={href}
           href={href}

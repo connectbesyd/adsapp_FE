@@ -4,7 +4,7 @@ import { cn } from '@adsapp/ui';
 import { CalendarHeart, ClipboardList, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { type ComponentProps } from 'react';
-import { QUICK_LINKS } from '@/features/feed/quick-links';
+import { useQuickLinks } from '@/features/feed/quick-links';
 import { useUserSession } from '@/lib/session';
 
 export interface ActionLink {
@@ -23,6 +23,7 @@ export interface ActionLink {
 export function useActionLinks(): ActionLink[] {
   const session = useUserSession();
   const owner = session.user?.role === 'owner';
+  const quickLinks = useQuickLinks();
   return [
     owner
       ? {
@@ -43,7 +44,7 @@ export function useActionLinks(): ActionLink[] {
       subtitle: 'Build Your Audience',
       icon: CalendarHeart,
     },
-    ...QUICK_LINKS.map((q) => ({
+    ...quickLinks.map((q) => ({
       href: q.href,
       title: q.label,
       subtitle: q.hint,

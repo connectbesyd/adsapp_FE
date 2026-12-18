@@ -4,6 +4,7 @@ import { type FeedItem, type ShopCard } from '@adsapp/shared';
 import { Button, Card, EmptyState, ErrorState, Skeleton, Tabs } from '@adsapp/ui';
 import { SearchX } from 'lucide-react';
 import { useState } from 'react';
+import { POST_LIST } from '@/components/feed-post';
 import { OfferCard } from '@/components/offer-card';
 import { PageHeader } from '@/components/page-header';
 import { ShopListCard } from '@/components/shop-list-card';
@@ -75,8 +76,16 @@ export function SearchView({
               onChange={setTab}
               items={[
                 // A count only once the whole list is loaded: a first page's 20 isn't the total.
-                { value: 'offers', label: 'Offers', count: more.offers.hasMore ? undefined : offers.length },
-                { value: 'shops', label: 'Shops', count: more.shops.hasMore ? undefined : shops.length },
+                {
+                  value: 'offers',
+                  label: 'Offers',
+                  count: more.offers.hasMore ? undefined : offers.length,
+                },
+                {
+                  value: 'shops',
+                  label: 'Shops',
+                  count: more.shops.hasMore ? undefined : shops.length,
+                },
               ]}
             />
           </Card>
@@ -95,7 +104,7 @@ export function SearchView({
               />
             </Card>
           ) : tab === 'offers' ? (
-            <>
+            <section aria-label="Offers" className={POST_LIST}>
               {offers.map((o) => (
                 <OfferCard
                   key={o.offer.id}
@@ -106,11 +115,16 @@ export function SearchView({
                 />
               ))}
               {more.offers.hasMore && (
-                <Button variant="outline" size="lg" loading={more.offers.loading} onClick={more.offers.onLoad}>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  loading={more.offers.loading}
+                  onClick={more.offers.onLoad}
+                >
                   Show more offers
                 </Button>
               )}
-            </>
+            </section>
           ) : (
             <>
               <ul className="flex flex-col gap-3">
@@ -121,7 +135,12 @@ export function SearchView({
                 ))}
               </ul>
               {more.shops.hasMore && (
-                <Button variant="outline" size="lg" loading={more.shops.loading} onClick={more.shops.onLoad}>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  loading={more.shops.loading}
+                  onClick={more.shops.onLoad}
+                >
                   Show more shops
                 </Button>
               )}

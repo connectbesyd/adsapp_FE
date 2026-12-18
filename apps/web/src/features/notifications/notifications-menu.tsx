@@ -98,7 +98,7 @@ export function NotificationsMenu({ unread }: { unread: number }) {
             </Link>
           </div>
 
-          <div className="max-h-[min(60dvh,400px)] overflow-y-auto overscroll-contain">
+          <div className="scrollbar-none max-h-[min(60dvh,400px)] overflow-y-auto overscroll-contain">
             {list.isPending ? (
               <div className="flex flex-col gap-3 px-4 py-3" aria-busy="true">
                 <span className="sr-only">Loading notifications</span>

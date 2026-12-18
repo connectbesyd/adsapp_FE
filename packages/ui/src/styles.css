@@ -210,6 +210,19 @@
   mask-image: linear-gradient(to right, #000 85%, transparent);
 }
 
+/*
+ * No grey scrollbars anywhere (page, side menu, drawers, lists), web and admin; everything
+ * still scrolls by touch, wheel and keys (owner, 18 Dec 2026).
+ */
+@layer base {
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {

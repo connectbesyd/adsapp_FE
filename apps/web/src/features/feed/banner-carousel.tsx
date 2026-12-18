@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 type Banner = BannerList['banners'][number];
 
 /** Area banners first, rotating (U-04). Order comes from the server. */
-export function BannerCarousel({ banners }: { banners: Banner[] }) {
+export function BannerCarousel({ banners, className }: { banners: Banner[]; className?: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
 
@@ -33,7 +33,10 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
       aria-roledescription="carousel"
       aria-label="Offers in your area"
       // The banner itself is the card (17 Dec 2026): no white frame around it.
-      className="rounded-card relative overflow-hidden shadow-[0_2px_10px_rgb(0_0_0/0.10)]"
+      className={cn(
+        'rounded-card relative overflow-hidden shadow-[0_2px_10px_rgb(0_0_0/0.10)]',
+        className,
+      )}
     >
       <div className="relative">
         <div

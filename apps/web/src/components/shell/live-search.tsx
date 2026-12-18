@@ -219,12 +219,13 @@ export function LiveSearch({
             'placeholder:text-muted focus:bg-surface w-full pl-12 text-base',
             hints ? 'h-11 rounded-[12px]' : 'h-11',
             hints && voice.supported ? 'pr-[4.25rem]' : 'pr-10',
-            ' focus:ring-2 focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden',
+            'focus:ring-2 focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden',
             !hints && (pill ? 'rounded-full' : 'rounded-control'),
             tone === 'onCanvas'
               ? 'bg-surface focus:ring-primary/50 border-0'
-              : // A grey box with no border on the white bars (16 Dec 2026); the blue ring shows it while typing.
-                'bg-canvas focus:ring-primary/50 border-0',
+              : // White with a thin border on the white bars, no grey fill (18 Dec 2026); the blue
+                // ring shows it while typing.
+                'bg-surface border-line focus:ring-primary/50 border',
           )}
         />
         {q && (

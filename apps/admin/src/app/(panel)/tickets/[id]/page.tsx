@@ -3,7 +3,7 @@
 import { adminTicketSchema } from '@adsapp/shared';
 import { Card, ErrorState, Spinner } from '@adsapp/ui';
 import { useParams } from 'next/navigation';
-import { AdminTicketView } from '@/features/people/people-views';
+import { AdminTicketView } from '@/features/people/ticket-view';
 import { adminApi } from '@/lib/api';
 import { useAccounts, useAct, useTicket } from '@/lib/queries';
 import { useAdminSession } from '@/lib/session';

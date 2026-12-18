@@ -27,7 +27,7 @@ export function ShareButton({
   variant?: 'icon' | 'button' | 'overlay';
   /** Extra classes for the overlay button's circle (e.g. a lighter look beside the video on laptops). */
   overlayClassName?: string;
-  /** Extra classes for the 'button' variant (e.g. full width in a grid). */
+  /** Extra classes for the 'button' and 'icon' variants (e.g. full width in a grid). */
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -62,7 +62,7 @@ export function ShareButton({
           <Send className="size-6" />
         </OverlayAction>
       ) : variant === 'icon' ? (
-        <IconButton label="Share" onClick={() => void share()}>
+        <IconButton label="Share" onClick={() => void share()} className={className}>
           <Send className="size-5" />
         </IconButton>
       ) : (

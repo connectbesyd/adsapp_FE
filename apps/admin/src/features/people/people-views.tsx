@@ -1,18 +1,14 @@
 'use client';
 
-import { adminTicketReplySchema, ticketRef, type AdminRole, type AdminTicket, type AdminTicketSummary, type AdminUserDetail, type AdminUserSummary, type LookupResult, type TicketStatus } from '@adsapp/shared';
-import { Badge, type BadgeTone, Button, Card, CardHeader, Checkbox, EmptyState, Field, Input, KeyValue, Select, Tabs, Textarea, cn } from '@adsapp/ui';
-import { errorMessage } from '@adsapp/api';
-import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
+import { ticketRef, type AdminRole, type AdminTicketSummary, type AdminUserDetail, type AdminUserSummary, type LookupResult, type TicketStatus } from '@adsapp/shared';
+import { Badge, type BadgeTone, Button, Card, CardHeader, EmptyState, Input, KeyValue, Select } from '@adsapp/ui';
 import { Search } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
-import { useForm } from 'react-hook-form';
 import { type Column, DataTable, FilterBar } from '@/components/data-table';
-import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
+import { TICKET_TONE } from './ticket-view';
 import { When } from '@/components/when';
-import { applyServerError } from '@/lib/forms';
 import { ago, date, dateTime, phone, rupees } from '@/lib/format';
 
 const USER_STATUS: Record<AdminUserSummary['status'], BadgeTone> = { active: 'success', blocked: 'danger', deleted: 'neutral' };
@@ -137,7 +133,6 @@ export function LookupView({ q, onSearch, result, state }: { q: string; onSearch
   );
 }
 
-const TICKET_TONE: Record<TicketStatus, BadgeTone> = { open: 'warning', in_progress: 'primary', resolved: 'success' };
 
 /** Tickets (A-14). */
 export function AdminTicketsView({ tickets, status, onStatus, assigned, onAssigned, state, hasMore, loadingMore, onLoadMore, onRetry }: { tickets: AdminTicketSummary[]; status: '' | TicketStatus; onStatus: (s: '' | TicketStatus) => void; assigned: '' | 'me' | 'unassigned'; onAssigned: (a: '' | 'me' | 'unassigned') => void; state: 'loading' | 'error' | 'ready'; hasMore?: boolean; loadingMore?: boolean; onLoadMore?: () => void; onRetry?: () => void }) {
@@ -165,77 +160,6 @@ export function AdminTicketsView({ tickets, status, onStatus, assigned, onAssign
         </Select>
       </FilterBar>
       <DataTable columns={columns} rows={tickets} rowKey={(t) => t.id} rowHref={(t) => `/tickets/${t.id}`} state={state} onRetry={onRetry} hasMore={hasMore} loadingMore={loadingMore} onLoadMore={onLoadMore} empty="No tickets." caption="Tickets" />
-    </div>
-  );
-}
-
-export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket: AdminTicket; admins: { id: string; name: string | null }[]; onUpdate: (patch: { status?: TicketStatus; assignedToId?: string | null }) => Promise<void>; onReply: (body: string, internal: boolean) => Promise<void> }) {
-  const form = useForm<{ body: string; internal: boolean }>({ resolver: standardSchemaResolver(adminTicketReplySchema) as never, defaultValues: { body: '', internal: false } });
-  const [tab, setTab] = useState<'reply' | 'note'>('reply');
-  // Status and assignee save on change; a refusal (role, unknown admin…) is shown, not dropped.
-  const [updating, setUpdating] = useState(false);
-  const [updateError, setUpdateError] = useState<string | null>(null);
-  async function update(patch: { status?: TicketStatus; assignedToId?: string | null }) {
-    setUpdating(true);
-    setUpdateError(null);
-    try {
-      await onUpdate(patch);
-    } catch (e) {
-      setUpdateError(errorMessage(e));
-    } finally {
-      setUpdating(false);
-    }
-  }
-  return (
-    <div className="flex flex-col gap-4">
-      <PageHeader title={ticket.subject} subtitle={`${ticketRef(ticket.number)} · from ${ticket.createdBy.name ?? '—'} (${ticket.createdBy.role})${ticket.shop ? ` · ${ticket.shop.name}` : ''}`} back={{ href: '/tickets', label: 'Back to tickets' }} />
-      <Card className="flex flex-wrap items-end gap-3 p-4">
-        <label className="flex flex-col gap-1 text-sm font-medium">Status
-          <Select className="h-10 w-40" value={ticket.status} disabled={updating} onChange={(e) => void update({ status: e.target.value as TicketStatus })}>
-            <option value="open">Open</option>
-            <option value="in_progress">In progress</option>
-            <option value="resolved">Resolved</option>
-          </Select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">Assigned to
-          <Select className="h-10 w-48" value={ticket.assignedTo?.id ?? ''} disabled={updating} onChange={(e) => void update({ assignedToId: e.target.value || null })}>
-            <option value="">Nobody</option>
-            {admins.map((a) => <option key={a.id} value={a.id}>{a.name ?? a.id}</option>)}
-          </Select>
-        </label>
-        {updateError && <p role="alert" className="basis-full text-sm text-danger">{updateError}</p>}
-      </Card>
-      <Card className="flex flex-col gap-3 p-5">
-        {ticket.messages.map((m) => (
-          <div key={m.id} className={cn('flex max-w-[85%] flex-col gap-1 rounded-card px-4 py-3', m.internal ? 'self-end border border-dashed border-warning bg-warning-soft' : m.from === 'adsapp' ? 'self-end bg-primary-soft' : 'self-start bg-canvas')}>
-            <p className="text-sm font-semibold">{m.authorName ?? (m.from === 'adsapp' ? 'Adsapp' : 'Customer')}{m.internal && ' · internal note'}</p>
-            <p className="text-[15px] whitespace-pre-line">{m.body}</p>
-            <p className="text-xs text-muted">{dateTime(m.createdAt)}</p>
-          </div>
-        ))}
-      </Card>
-      <Card className="flex flex-col gap-3 p-5">
-        <Tabs label="Write" value={tab} onChange={(t) => { setTab(t); form.setValue('internal', t === 'note'); }} items={[{ value: 'reply', label: 'Reply to customer' }, { value: 'note', label: 'Internal note' }]} />
-        <form
-          noValidate
-          className="flex flex-col gap-3"
-          onSubmit={form.handleSubmit(async (v) => {
-            try {
-              await onReply(v.body, tab === 'note');
-              form.reset({ body: '', internal: tab === 'note' });
-            } catch (e) {
-              applyServerError(form, e);
-            }
-          })}
-        >
-          <Field label={tab === 'note' ? 'Only the team sees this' : 'The customer gets this by notification'} error={form.formState.errors.body?.message}>
-            {(p) => <Textarea {...p} rows={4} maxLength={2000} {...form.register('body')} />}
-          </Field>
-          <Checkbox className="hidden" {...form.register('internal')} label="Internal" />
-          <FormError errors={form.formState.errors} />
-          <Button type="submit" className="self-end" loading={form.formState.isSubmitting}>{tab === 'note' ? 'Add note' : 'Send reply'}</Button>
-        </form>
-      </Card>
     </div>
   );
 }

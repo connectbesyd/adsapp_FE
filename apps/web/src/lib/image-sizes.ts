@@ -65,11 +65,11 @@ export const fixedImageSizes = (px: number) => `${px}px`;
 /** One picture across a card (the shop page's cover). */
 export const FEED_SINGLE = columnImageSizes();
 /**
- * Feed posts (offer and event cards, PhotoFrame): across the card, but never wider than 416 px
- * (the frame's 520 px height cap at 4:5). A card is 416 px inside from a 472 px wide screen
- * (12 px page and 16 px card padding a side), and every wider breakpoint is wider still.
+ * Feed posts (offer cards, PhotoFrame): across the whole screen on phones, where posts run
+ * edge to edge (under `sm`, 18 Dec 2026); from `sm` across the card but never wider than 416 px
+ * (the frame's 520 px height cap at 4:5).
  */
-export const FEED_PHOTO = '(min-width: 472px) 416px, calc(100vw - 24px - 32px)';
+export const FEED_PHOTO = '(min-width: 640px) 416px, 100vw';
 /** The offer page: across the card on phones, the left half of it from `md` (20 px gap). */
 export const OFFER_PAGE = columnImageSizes({ base: [1, 0], md: [2, 20] });
 /** Full-width strips on the page itself (area banners). */

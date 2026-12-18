@@ -12,6 +12,7 @@ import {
   type BadgeTone,
   Button,
   Card,
+  cn,
   EmptyState,
   ErrorState,
   Input,
@@ -21,6 +22,14 @@ import {
 import { CalendarDays, CalendarPlus, Flag, MapPin, Pencil, Search, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import {
+  PLAIN_ON_PHONE,
+  POST_ACTIONS,
+  POST_CARD,
+  POST_LIST,
+  POST_PHOTO,
+  POST_ROW,
+} from '@/components/feed-post';
 import { LikeButton } from '@/components/like-button';
 import { PhotoFrame } from '@/components/photo-frame';
 import { PhotoViewer } from '@/components/photo-viewer';
@@ -31,6 +40,7 @@ import { date, dateTime, distance, haversine, plural, rupees, time } from '@/lib
 import { type ListSort } from '@/queries/community';
 import { useLike } from '@/queries/actions';
 import { BackButton } from '@/components/back-button';
+import { PostMenu } from '@/components/post-menu';
 
 /** "14 Dec at 6:00 PM – 9:00 PM", or both dates when it runs over days (India time). */
 export function eventWhen(startsAt: string, endsAt: string): string {
@@ -43,7 +53,10 @@ function photosOf(e: { images: EventCardData['images']; poster: EventCardData['p
   return e.images.length ? e.images : e.poster ? [e.poster] : [];
 }
 
-/** One event in the feed (U-30): photos, title, when and where, like and share. */
+/**
+ * One event in the feed (U-30): photos, title, when and where, then like and share under the
+ * photo (18 Dec 2026, like the offer card). On phones it reads like a social feed post (feed-post.ts).
+ */
 export function EventCard({
   event,
   origin,
@@ -58,8 +71,8 @@ export function EventCard({
   const by = event.postedBy;
   return (
     <article aria-label={event.title}>
-      <Card className="flex flex-col gap-3.5 p-4 sm:p-[18px]">
-        <header className="flex items-center gap-3">
+      <Card className={POST_CARD}>
+        <header className={cn('flex items-center gap-3', POST_ROW)}>
           {by.shop ? (
             <Link href={`/s/${by.shop.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
               <Avatar
@@ -76,19 +89,9 @@ export function EventCard({
               <p className="line-clamp-2 text-sm font-semibold break-words">{by.name}</p>
             </div>
           )}
-          <LikeButton
-            liked={like.liked}
-            likeCount={like.likeCount}
-            onToggle={like.toggle}
-            variant="round"
-          />
-          <ShareButton
-            title={event.title}
-            text={`${event.title} · ${event.placeName} on Adsapp`}
-            path={href}
-          />
+          <PostMenu target={{ type: 'event', id: event.id }} what="event" />
         </header>
-        <Link href={href} className="flex flex-col gap-1.5">
+        <Link href={href} className={cn('flex flex-col gap-1.5', POST_ROW)}>
           <h2 className="text-base leading-snug font-semibold break-words">{event.title}</h2>
           <p className="text-muted flex items-center gap-1.5 text-sm">
             <CalendarDays className="size-4 shrink-0" aria-hidden />
@@ -108,6 +111,7 @@ export function EventCard({
             alt={event.title}
             onTap={setViewing}
             onDoubleTap={like.like}
+            className={POST_PHOTO}
           />
         )}
         {viewing !== null && (
@@ -119,6 +123,23 @@ export function EventCard({
             onClose={() => setViewing(null)}
           />
         )}
+        <footer className={POST_ACTIONS}>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <LikeButton
+              liked={like.liked}
+              likeCount={like.likeCount}
+              onToggle={like.toggle}
+              variant="round"
+              className={PLAIN_ON_PHONE}
+            />
+            <ShareButton
+              title={event.title}
+              text={`${event.title} · ${event.placeName} on Adsapp`}
+              path={href}
+              className={PLAIN_ON_PHONE}
+            />
+          </div>
+        </footer>
       </Card>
     </article>
   );
@@ -223,7 +244,7 @@ export function EventsFeedView({
           />
         </Card>
       ) : (
-        <>
+        <section aria-label="Events" className={POST_LIST}>
           {items.map((e) => (
             <EventCard key={e.id} event={e} origin={origin} />
           ))}
@@ -232,7 +253,7 @@ export function EventsFeedView({
               Show more events
             </Button>
           )}
-        </>
+        </section>
       )}
     </div>
   );
