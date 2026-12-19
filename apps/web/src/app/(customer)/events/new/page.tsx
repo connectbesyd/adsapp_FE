@@ -44,7 +44,11 @@ function NewEvent() {
           icon={<Smartphone className="size-6" />}
           title="Verify your mobile number to post an event"
           body="We send a code on WhatsApp. People coming to your event, and Adsapp, can then reach a real person."
-          action={<Button onClick={() => void verifiedPhone('Events need a verified mobile number.')}>Verify mobile number</Button>}
+          action={
+            <Button onClick={() => void verifiedPhone('Events need a verified mobile number.')}>
+              Verify mobile number
+            </Button>
+          }
         />
       </Card>
     );

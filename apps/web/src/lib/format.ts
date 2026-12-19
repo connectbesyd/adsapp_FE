@@ -23,7 +23,32 @@ export function dateTime(iso: string): string {
 /** "21 Nov 2026". */
 /** "Sat, 21 Nov" in India time. */
 export function weekdayDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: IST });
+  return new Date(iso).toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: IST,
+  });
+}
+
+/** "Tue, 22 Dec 2026". */
+export function fullDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: IST,
+  });
+}
+
+/** { month: "DEC", day: "22" } for a calendar tile (India time). */
+export function monthDay(iso: string): { month: string; day: string } {
+  const d = new Date(iso);
+  return {
+    month: d.toLocaleDateString('en-IN', { month: 'short', timeZone: IST }).toUpperCase(),
+    day: d.toLocaleDateString('en-IN', { day: 'numeric', timeZone: IST }),
+  };
 }
 
 export function date(iso: string, withYear = true): string {
@@ -38,7 +63,12 @@ export function date(iso: string, withYear = true): string {
 /** "10:20 AM". */
 export function time(iso: string): string {
   return new Date(iso)
-    .toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST })
+    .toLocaleTimeString('en-IN', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+      timeZone: IST,
+    })
     .toUpperCase();
 }
 
@@ -59,6 +89,16 @@ const istDay = (ms: number) => Math.floor((ms + 330 * 60_000) / 86_400_000);
  * calendar days, not 24-hour blocks (an offer ending tomorrow at 9 AM, seen
  * tonight, ends tomorrow). An end at exactly midnight belongs to the day before.
  */
+/** "In 3 days", "Tomorrow", "Today", "Happening now", "Ended": in India calendar days. */
+export function startsIn(startsAt: string, endsAt: string, now = Date.now()): string {
+  const start = new Date(startsAt).getTime();
+  if (start <= now) return new Date(endsAt).getTime() > now ? 'Happening now' : 'Ended';
+  const days = istDay(start) - istDay(now);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  return `In ${days} days`;
+}
+
 export function endsIn(iso: string, now = Date.now()): string {
   const end = new Date(iso).getTime();
   if (end - now <= 0) return 'Ended';
@@ -91,7 +131,8 @@ export function haversine(a: { lat: number; lng: number }, b: { lat: number; lng
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
   const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 

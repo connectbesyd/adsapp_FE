@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  type EventCard as EventCardData,
-  type EventPage,
-  type MyEvent,
-  imageSrcSet,
-} from '@adsapp/shared';
+import { type EventCard as EventCardData, type MyEvent, imageSrcSet } from '@adsapp/shared';
 import {
   Avatar,
   Badge,
@@ -17,7 +12,7 @@ import {
   ErrorState,
   Skeleton,
 } from '@adsapp/ui';
-import { CalendarDays, CalendarPlus, Flag, MapPin, Pencil, Search, Trash2, X } from 'lucide-react';
+import { CalendarDays, CalendarPlus, MapPin, Pencil, Search, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -49,7 +44,7 @@ export function eventWhen(startsAt: string, endsAt: string): string {
     : `${dateTime(startsAt)} – ${dateTime(endsAt)}`;
 }
 
-function photosOf(e: { images: EventCardData['images']; poster: EventCardData['poster'] }) {
+export function photosOf(e: { images: EventCardData['images']; poster: EventCardData['poster'] }) {
   return e.images.length ? e.images : e.poster ? [e.poster] : [];
 }
 
@@ -271,96 +266,6 @@ export function EventsFeedView({
   );
 }
 
-/** A shared event link (U-19, U-30). */
-export function EventView({ event, onReport }: { event: EventPage; onReport: () => void }) {
-  const like = useLike('events', event.id, { liked: event.liked, likeCount: event.likeCount });
-  const by = event.postedBy;
-  const photos = photosOf(event);
-  return (
-    <div className="flex flex-col gap-4 sm:gap-6">
-      <Card className="flex flex-col gap-4 overflow-hidden p-4 sm:p-6">
-        {photos.length > 0 && (
-          <PhotoFrame photos={photos} alt={event.title} onDoubleTap={like.like} priority />
-        )}
-        <div className="flex items-start gap-3">
-          <BackButton fallback="/events" />
-          <h1 className="min-w-0 flex-1 self-center text-xl leading-tight font-semibold sm:text-2xl">
-            {event.title}
-          </h1>
-          <LikeButton
-            liked={like.liked}
-            likeCount={like.likeCount}
-            onToggle={like.toggle}
-            variant="round"
-          />
-          <ShareButton
-            title={event.title}
-            text={`${event.title} · ${event.placeName} on Adsapp`}
-            path={`/events/${event.id}`}
-          />
-        </div>
-        {/* Each group holds only its dt and dd (a valid <dl>); the icon sits inside the dt. */}
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <div className="relative pl-8">
-            <dt className="text-muted text-sm">
-              <CalendarDays className="text-primary absolute top-0.5 left-0 size-5" aria-hidden />
-              When
-            </dt>
-            <dd className="font-medium">
-              <When>{eventWhen(event.startsAt, event.endsAt)}</When>
-            </dd>
-          </div>
-          <div className="relative pl-8">
-            <dt className="text-muted text-sm">
-              <MapPin className="text-primary absolute top-0.5 left-0 size-5" aria-hidden />
-              Where
-            </dt>
-            <dd className="font-medium break-words">
-              <a
-                className="hover:underline"
-                href={`https://www.google.com/maps/search/?api=1&query=${event.location.lat},${event.location.lng}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {event.placeName}
-              </a>
-            </dd>
-          </div>
-        </dl>
-        <p className="text-sm leading-relaxed whitespace-pre-line">{event.description}</p>
-        <div className="border-line flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-          {by.shop ? (
-            <Link href={`/s/${by.shop.slug}`} className="flex items-center gap-3">
-              <Avatar
-                src={by.shop.logo?.sizes.sm}
-                srcSet={imageSrcSet(by.shop.logo)}
-                name={by.shop.name}
-                size="sm"
-              />
-              <span>
-                <span className="text-muted block text-sm">Posted by</span>
-                <span className="font-semibold">{by.shop.name}</span>
-              </span>
-            </Link>
-          ) : (
-            <p className="text-muted text-sm">
-              Posted by <strong className="text-ink">{by.name}</strong>
-            </p>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            leftIcon={<Flag className="size-4" />}
-            onClick={onReport}
-          >
-            Report
-          </Button>
-        </div>
-      </Card>
-    </div>
-  );
-}
-
 const STATE: Record<MyEvent['state'], { label: string; tone: BadgeTone }> = {
   draft: { label: 'Draft · not paid', tone: 'warning' },
   live: { label: 'Live', tone: 'success' },
@@ -437,7 +342,14 @@ export function MyEventsView({
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={s.tone}>{s.label}</Badge>
                       {e.likeCount > 0 && (
-                        <span className="text-muted text-sm">{plural(e.likeCount, 'like')}</span>
+                        <span className="text-muted text-sm">
+                          {plural(e.likeCount, 'like')}
+                          {e.goingCount > 0 && (
+                            <span className="text-muted text-sm">
+                              {e.goingCount.toLocaleString('en-IN')} going
+                            </span>
+                          )}
+                        </span>
                       )}
                     </div>
                     <p className="font-semibold">{e.title}</p>

@@ -2,6 +2,8 @@
 
 import { errorMessage, isApiError } from '@adsapp/api';
 import {
+  type EventGoingState,
+  eventGoingStateSchema,
   type FollowState,
   followStateSchema,
   type LikeState,
@@ -44,14 +46,22 @@ export function useClaimCoupon() {
         if (!(await verifiedPhone(why))) return;
         setClaimingId(c.couponId);
         const post = () =>
-          userApi.post<WalletCoupon>(`/coupons/${c.couponId}/claim`, {}, { schema: walletCouponSchema });
+          userApi.post<WalletCoupon>(
+            `/coupons/${c.couponId}/claim`,
+            {},
+            { schema: walletCouponSchema },
+          );
         try {
           let w: WalletCoupon;
           try {
             w = await post();
           } catch (e) {
             // Our copy of the profile was out of date: verify, then try once more.
-            if (!isApiError(e, 'PHONE_NOT_VERIFIED') || !(await verifiedPhone(why, { recheck: true }))) throw e;
+            if (
+              !isApiError(e, 'PHONE_NOT_VERIFIED') ||
+              !(await verifiedPhone(why, { recheck: true }))
+            )
+              throw e;
             w = await post();
           }
           showScratch(w);
@@ -176,6 +186,57 @@ export function useLike(
     toggle: () => requireLogin(() => send(!state.liked), reason),
     /** Double-tap on the photo: only ever likes. */
     like: () => requireLogin(() => (state.liked ? undefined : send(true)), reason),
+  };
+}
+
+/**
+ * "I'm going" on an event (19 Dec 2026). The button turns at once and the
+ * server's answer sets the count; a refusal (event ended, too many taps) puts
+ * it back. Guests log in first.
+ */
+export function useGoing(id: string, initial: { going: boolean | null; goingCount: number }) {
+  const { requireLogin } = useLoginGate();
+  const qc = useQueryClient();
+  const [state, setState] = useState<EventGoingState>({
+    going: initial.going ?? false,
+    goingCount: initial.goingCount,
+  });
+  const busy = useRef(false);
+  const answeredAt = useRef(0);
+
+  // Same as likes: a page fetched before the tap may arrive late with the old value.
+  useEffect(() => {
+    if (busy.current || Date.now() - answeredAt.current < LIKE_SETTLE_MS) return;
+    setState({ going: initial.going ?? false, goingCount: initial.goingCount });
+  }, [initial.going, initial.goingCount]);
+
+  function send(go: boolean) {
+    if (busy.current) return;
+    busy.current = true;
+    const before = state;
+    setState({ going: go, goingCount: Math.max(0, before.goingCount + (go ? 1 : -1)) });
+    const req = go
+      ? userApi.put<EventGoingState>(`/events/${id}/going`, {}, { schema: eventGoingStateSchema })
+      : userApi.delete<EventGoingState>(`/events/${id}/going`, { schema: eventGoingStateSchema });
+    req
+      .then((s) => {
+        answeredAt.current = Date.now();
+        setState(s);
+        markStale(qc, ['event']);
+      })
+      .catch((e: unknown) => {
+        setState(before);
+        toast.error(errorMessage(e));
+      })
+      .finally(() => {
+        busy.current = false;
+      });
+  }
+
+  return {
+    going: state.going,
+    goingCount: state.goingCount,
+    toggle: () => requireLogin(() => send(!state.going), "Log in to say you're going."),
   };
 }
 

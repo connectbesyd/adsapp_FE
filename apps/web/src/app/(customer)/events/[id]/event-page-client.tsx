@@ -3,7 +3,7 @@
 import { type EventPage } from '@adsapp/shared';
 import { useState } from 'react';
 import { useLoginGate } from '@/features/auth/login-gate';
-import { EventView } from '@/features/events/event-views';
+import { EventView } from '@/features/events/event-page';
 import { ReportSheet } from '@/features/report/report-sheet';
 import { sendReport, uploadReportPhoto } from '@/queries/account';
 import { useEvent } from '@/queries/community';
@@ -16,8 +16,17 @@ export function EventPageClient({ initial }: { initial: EventPage }) {
   const [reporting, setReporting] = useState(false);
   return (
     <>
-      <EventView event={event} onReport={() => requireLogin(() => setReporting(true), 'Log in to report an event.')} />
-      <ReportSheet open={reporting} onClose={() => setReporting(false)} target={{ type: 'event', id: event.id, name: 'this event' }} onSubmit={sendReport} uploadPhoto={uploadReportPhoto} />
+      <EventView
+        event={event}
+        onReport={() => requireLogin(() => setReporting(true), 'Log in to report an event.')}
+      />
+      <ReportSheet
+        open={reporting}
+        onClose={() => setReporting(false)}
+        target={{ type: 'event', id: event.id, name: 'this event' }}
+        onSubmit={sendReport}
+        uploadPhoto={uploadReportPhoto}
+      />
     </>
   );
 }

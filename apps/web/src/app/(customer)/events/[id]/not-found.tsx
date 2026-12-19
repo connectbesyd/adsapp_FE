@@ -8,7 +8,11 @@ export default function NotFound() {
       <EmptyState
         title="This event isn’t on Adsapp any more"
         body="It may have ended or been removed, or the link may be wrong."
-        action={<Link href="/events" className="font-semibold text-primary-ink hover:underline">See events near you</Link>}
+        action={
+          <Link href="/events" className="text-primary-ink font-semibold hover:underline">
+            See events near you
+          </Link>
+        }
       />
     </Card>
   );

@@ -38,7 +38,8 @@ export function usePayEvent() {
       toast.success('Paid. Your event is live.');
       return live;
     } catch (err) {
-      if ((err as Error).name !== 'AbortError') toast.error(isApiError(err) || !(err instanceof Error) ? errorMessage(err) : err.message);
+      if ((err as Error).name !== 'AbortError')
+        toast.error(isApiError(err) || !(err instanceof Error) ? errorMessage(err) : err.message);
       return null;
     } finally {
       setPayingId(null);

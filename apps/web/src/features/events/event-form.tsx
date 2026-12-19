@@ -1,7 +1,30 @@
 'use client';
 
-import { EVENT_LIMITS, eventInputSchema, type EventInput, type EventPricing, type MyEvent, OFFER_PHOTOS } from '@adsapp/shared';
-import { Badge, Button, Card, cn, DateTimeField, Field, Input, Notice, StickyActionBar, Switch, Textarea } from '@adsapp/ui';
+import {
+  EVENT_CATEGORIES,
+  EVENT_CATEGORY_LABELS,
+  type EventCategory,
+  EVENT_LIMITS,
+  eventInputSchema,
+  type EventInput,
+  type EventPricing,
+  type MyEvent,
+  OFFER_PHOTOS,
+} from '@adsapp/shared';
+import {
+  Badge,
+  Button,
+  Card,
+  Chip,
+  cn,
+  DateTimeField,
+  Field,
+  Input,
+  Notice,
+  StickyActionBar,
+  Switch,
+  Textarea,
+} from '@adsapp/ui';
 import { ArrowRight, CalendarDays, Check, Eye, ImagePlus, Lock, MapPin, Store } from 'lucide-react';
 import { type BaseSyntheticEvent, type CSSProperties, type ReactNode, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -35,6 +58,7 @@ function lengthOf(startsAt: string, endsAt: string): string {
 interface Values {
   title: string;
   description: string;
+  category: EventCategory;
   startsAt: string;
   endsAt: string;
   tagMyShop: boolean;
@@ -69,14 +93,20 @@ export function EventForm({
   onSave: (body: EventInput, pay: boolean) => Promise<void>;
 }) {
   const locked = event?.paid ?? false;
-  const [photos, setPhotos] = useState<UploadedImage[]>(event?.images.length ? event.images : event?.poster ? [event.poster] : []);
+  const [photos, setPhotos] = useState<UploadedImage[]>(
+    event?.images.length ? event.images : event?.poster ? [event.poster] : [],
+  );
   // The feed's fixed frame (4:5), so the tiles show what the feed shows.
   const ratio = FRAME_RATIO;
-  const [place, setPlace] = useState<PlacedAt>({ location: event?.location ?? null, placeName: event?.placeName ?? '' });
+  const [place, setPlace] = useState<PlacedAt>({
+    location: event?.location ?? null,
+    placeName: event?.placeName ?? '',
+  });
   const form = useForm<Values>({
     defaultValues: {
       title: event?.title ?? '',
       description: event?.description ?? '',
+      category: event?.category ?? 'other',
       startsAt: toLocal(event?.startsAt),
       endsAt: toLocal(event?.endsAt),
       tagMyShop: !!event?.shop,
@@ -86,7 +116,10 @@ export function EventForm({
     },
   });
   const { register, handleSubmit, formState, setError, clearErrors, control } = form;
-  const [title, description, startsAt, endsAt] = useWatch({ control, name: ['title', 'description', 'startsAt', 'endsAt'] });
+  const [title, description, startsAt, endsAt] = useWatch({
+    control,
+    name: ['title', 'description', 'startsAt', 'endsAt'],
+  });
   // `images`, `location` and `placeName` aren't registered inputs: an error set
   // on them stays until cleared by hand, and while it stays handleSubmit never
   // calls the submit function. Clear them before every submit and on change.
@@ -107,6 +140,7 @@ export function EventForm({
       const body: EventInput = {
         title: v.title,
         description: v.description,
+        category: v.category,
         startsAt: toIso(v.startsAt),
         endsAt: toIso(v.endsAt),
         location: place.location ?? { lat: NaN, lng: NaN },
@@ -123,19 +157,38 @@ export function EventForm({
           const f = String(i.path[0] ?? '');
           if (f === 'location') continue;
           if (f === 'placeName') {
-            if (place.location) setError('placeName', { message: place.placeName.trim() ? `Use 2 to ${EVENT_LIMITS.PLACE_NAME_MAX} characters for the place name` : 'Give the place a name, like “Town Hall, Kakkanad”' });
+            if (place.location)
+              setError('placeName', {
+                message: place.placeName.trim()
+                  ? `Use 2 to ${EVENT_LIMITS.PLACE_NAME_MAX} characters for the place name`
+                  : 'Give the place a name, like “Town Hall, Kakkanad”',
+              });
             continue;
           }
           // Plain words for the schema's own (title: 3 to TITLE_MAX after trimming, description: not empty).
           if (f === 'title') {
-            setError('title', { message: v.title.trim() ? `Use 3 to ${EVENT_LIMITS.TITLE_MAX} characters for the title` : 'Give the event a title' });
+            setError('title', {
+              message: v.title.trim()
+                ? `Use 3 to ${EVENT_LIMITS.TITLE_MAX} characters for the title`
+                : 'Give the event a title',
+            });
             continue;
           }
           if (f === 'description') {
-            setError('description', { message: v.description.trim() ? i.message : 'Tell people what the event is about' });
+            setError('description', {
+              message: v.description.trim() ? i.message : 'Tell people what the event is about',
+            });
             continue;
           }
-          if (f in v) setError(f as keyof Values, { message: f === 'startsAt' || f === 'endsAt' ? (i.message.includes('after') ? i.message : 'Pick a date and time') : i.message });
+          if (f in v)
+            setError(f as keyof Values, {
+              message:
+                f === 'startsAt' || f === 'endsAt'
+                  ? i.message.includes('after')
+                    ? i.message
+                    : 'Pick a date and time'
+                  : i.message,
+            });
         }
         return;
       }
@@ -149,7 +202,10 @@ export function EventForm({
 
   const canPay = (!event || event.state === 'draft') && !!pricing?.available;
   // Only when both are set and the end is after the start; the schema says what is wrong on save.
-  const runs = startsAt && endsAt && Date.parse(toIso(endsAt)) > Date.parse(toIso(startsAt)) ? { startsAt: toIso(startsAt), endsAt: toIso(endsAt) } : null;
+  const runs =
+    startsAt && endsAt && Date.parse(toIso(endsAt)) > Date.parse(toIso(startsAt))
+      ? { startsAt: toIso(startsAt), endsAt: toIso(endsAt) }
+      : null;
   const fixed = locked ? (
     <Badge>
       <Lock className="size-3" aria-hidden /> Fixed
@@ -160,30 +216,51 @@ export function EventForm({
     <form noValidate onSubmit={submit(false)} className="flex flex-col gap-4 sm:gap-5">
       <PageHeader
         title={event ? 'Edit event' : 'Post an event'}
-        subtitle={event ? undefined : 'Fairs, sales, concerts, classes: show people nearby what is on.'}
+        subtitle={
+          event ? undefined : 'Fairs, sales, concerts, classes: show people nearby what is on.'
+        }
         back={{ href: event ? '/events/mine' : '/events', label: 'Back' }}
       />
       {locked && (
-        <Notice tone="info" icon={<Lock className="size-5" />} title="Paid — date and place are fixed">
+        <Notice
+          tone="info"
+          icon={<Lock className="size-5" />}
+          title="Paid — date and place are fixed"
+        >
           You can still change the title, description and photos.
         </Notice>
       )}
       {(!event || event.state === 'draft') && <HowItWorks pricing={pricing} saved={!!event} />}
 
-      <Step n={1} title="Photos" subtitle="A poster or flyer makes the best cover." done={photos.length > 0} aside={<Badge tone="primary">{`${photos.length} of ${OFFER_PHOTOS.MAX}`}</Badge>}>
+      <Step
+        n={1}
+        title="Photos"
+        subtitle="A poster or flyer makes the best cover."
+        done={photos.length > 0}
+        aside={<Badge tone="primary">{`${photos.length} of ${OFFER_PHOTOS.MAX}`}</Badge>}
+      >
         <div className="grid gap-4 sm:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] sm:items-start">
           {/*
             Tiles take the shape the feed gives every post: 4:5 (FRAME_RATIO), so what is cut here
             is what the feed cuts. Phones: the cover across the card, the other two side by side
             under it. From sm: a mosaic (cover left, two stacked right).
           */}
-          <div className={'grid grid-cols-2 gap-2.5 sm:grid-cols-[2fr_1fr] sm:grid-rows-2'} style={{ '--r': String(ratio) } as CSSProperties}>
+          <div
+            className={'grid grid-cols-2 gap-2.5 sm:grid-cols-[2fr_1fr] sm:grid-rows-2'}
+            style={{ '--r': String(ratio) } as CSSProperties}
+          >
             {Array.from({ length: OFFER_PHOTOS.MAX }, (_, i) => {
               const photo = photos[i];
               const cover = i === 0;
               const tile = cover
-                ? cn('col-span-2 sm:col-span-1 sm:row-span-2', photo ? 'aspect-(--r)' : 'aspect-[3/2] sm:aspect-(--r)')
-                : cn('min-h-0 aspect-(--r) sm:aspect-auto', photos.length === 0 && 'hidden sm:block');
+                ? cn(
+                    'col-span-2 sm:col-span-1 sm:row-span-2',
+                    photo ? 'aspect-(--r)' : 'aspect-[3/2] sm:aspect-(--r)',
+                  )
+                : cn(
+                    'min-h-0 aspect-(--r) sm:aspect-auto',
+                    photos.length === 0 && 'hidden sm:block',
+                  );
               if (photo)
                 return (
                   <div key={photo.key} className={cn('relative', tile)}>
@@ -192,11 +269,18 @@ export function EventForm({
                       labelHidden
                       aspect="fill"
                       value={photo}
-                      onChange={(x) => changePhotos((all) => (x ? all.map((y, j) => (j === i ? x : y)) : all.filter((_, j) => j !== i)))}
+                      onChange={(x) =>
+                        changePhotos((all) =>
+                          x ? all.map((y, j) => (j === i ? x : y)) : all.filter((_, j) => j !== i),
+                        )
+                      }
                       upload={upload}
                     />
                     {cover && (
-                      <Badge tone="solid" className="pointer-events-none absolute top-2 left-2 shadow">
+                      <Badge
+                        tone="solid"
+                        className="pointer-events-none absolute top-2 left-2 shadow"
+                      >
                         Cover
                       </Badge>
                     )}
@@ -221,7 +305,10 @@ export function EventForm({
                         'Add photo'
                       )
                     }
-                    onChange={(x) => x && changePhotos((all) => (all.length < OFFER_PHOTOS.MAX ? [...all, x] : all))}
+                    onChange={(x) =>
+                      x &&
+                      changePhotos((all) => (all.length < OFFER_PHOTOS.MAX ? [...all, x] : all))
+                    }
                     upload={upload}
                   />
                 </div>
@@ -236,13 +323,62 @@ export function EventForm({
         </div>
       </Step>
 
-      <Step n={2} title="Details" subtitle="Tell people what is happening." done={!!title.trim() && !!description.trim()}>
-        <Field label="Title" required error={formState.errors.title?.message} hint={<Counter n={title.length} max={EVENT_LIMITS.TITLE_MAX} />}>
-          {(p) => <Input {...p} maxLength={EVENT_LIMITS.TITLE_MAX} placeholder="Christmas fair at Town Hall" {...register('title')} />}
+      <Step
+        n={2}
+        title="Details"
+        subtitle="Tell people what is happening."
+        done={!!title.trim() && !!description.trim()}
+      >
+        <Field
+          label="Title"
+          required
+          error={formState.errors.title?.message}
+          hint={<Counter n={title.length} max={EVENT_LIMITS.TITLE_MAX} />}
+        >
+          {(p) => (
+            <Input
+              {...p}
+              maxLength={EVENT_LIMITS.TITLE_MAX}
+              placeholder="Christmas fair at Town Hall"
+              {...register('title')}
+            />
+          )}
         </Field>
-        <Field label="About the event" required error={formState.errors.description?.message} hint={<Counter n={description.length} max={EVENT_LIMITS.DESCRIPTION_MAX} />}>
-          {(p) => <Textarea {...p} rows={5} maxLength={EVENT_LIMITS.DESCRIPTION_MAX} placeholder="What is on, who it is for, entry fee or free, what to bring…" {...register('description')} />}
+        <Field
+          label="About the event"
+          required
+          error={formState.errors.description?.message}
+          hint={<Counter n={description.length} max={EVENT_LIMITS.DESCRIPTION_MAX} />}
+        >
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={5}
+              maxLength={EVENT_LIMITS.DESCRIPTION_MAX}
+              placeholder="What is on, who it is for, entry fee or free, what to bring…"
+              {...register('description')}
+            />
+          )}
         </Field>
+        <Controller
+          control={control}
+          name="category"
+          render={({ field }) => (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-sm font-medium">Type of event</legend>
+              <div className="flex flex-wrap gap-2">
+                {EVENT_CATEGORIES.map((c) => (
+                  <Chip key={c} selected={field.value === c} onClick={() => field.onChange(c)}>
+                    {EVENT_CATEGORY_LABELS[c]}
+                  </Chip>
+                ))}
+              </div>
+              <span className="text-muted text-sm">
+                Shown as a tag on the event. You can change it later.
+              </span>
+            </fieldset>
+          )}
+        />
         {isOwner && (
           <Controller
             control={control}
@@ -253,7 +389,12 @@ export function EventForm({
                   <Store className="size-[18px]" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <Switch checked={field.value} onChange={field.onChange} label="Show on my shop's page" description="People who visit your shop see it too." />
+                  <Switch
+                    checked={field.value}
+                    onChange={field.onChange}
+                    label="Show on my shop's page"
+                    description="People who visit your shop see it too."
+                  />
                 </div>
               </div>
             )}
@@ -264,16 +405,50 @@ export function EventForm({
       <Step
         n={3}
         title="Date and time"
-        subtitle={locked ? 'Fixed once paid.' : pricing ? `It can run for up to ${plural(pricing.maxDays, 'day')}.` : 'When it starts and ends.'}
+        subtitle={
+          locked
+            ? 'Fixed once paid.'
+            : pricing
+              ? `It can run for up to ${plural(pricing.maxDays, 'day')}.`
+              : 'When it starts and ends.'
+        }
         done={!!startsAt && !!endsAt}
         aside={fixed}
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Starts" required error={formState.errors.startsAt?.message}>
-            {(p) => <Controller control={control} name="startsAt" render={({ field }) => <DateTimeField {...p} {...field} timeLabel="Start time" defaultTime="18:00" disabled={locked} />} />}
+            {(p) => (
+              <Controller
+                control={control}
+                name="startsAt"
+                render={({ field }) => (
+                  <DateTimeField
+                    {...p}
+                    {...field}
+                    timeLabel="Start time"
+                    defaultTime="18:00"
+                    disabled={locked}
+                  />
+                )}
+              />
+            )}
           </Field>
           <Field label="Ends" required error={formState.errors.endsAt?.message}>
-            {(p) => <Controller control={control} name="endsAt" render={({ field }) => <DateTimeField {...p} {...field} timeLabel="End time" defaultTime="21:00" disabled={locked} />} />}
+            {(p) => (
+              <Controller
+                control={control}
+                name="endsAt"
+                render={({ field }) => (
+                  <DateTimeField
+                    {...p}
+                    {...field}
+                    timeLabel="End time"
+                    defaultTime="21:00"
+                    disabled={locked}
+                  />
+                )}
+              />
+            )}
           </Field>
         </div>
         {runs && (
@@ -286,7 +461,13 @@ export function EventForm({
         )}
       </Step>
 
-      <Step n={4} title="Place" subtitle="Pin it so people nearby can find it." done={!!place.location && place.placeName.trim().length >= 2} aside={fixed}>
+      <Step
+        n={4}
+        title="Place"
+        subtitle="Pin it so people nearby can find it."
+        done={!!place.location && place.placeName.trim().length >= 2}
+        aside={fixed}
+      >
         <LocationField
           label="Where is it?"
           value={place}
@@ -302,11 +483,22 @@ export function EventForm({
 
       <FormError errors={formState.errors} />
       <StickyActionBar>
-        <Button type="submit" variant={canPay ? 'outline' : 'primary'} size="lg" className="flex-1" loading={formState.isSubmitting}>
+        <Button
+          type="submit"
+          variant={canPay ? 'outline' : 'primary'}
+          size="lg"
+          className="flex-1"
+          loading={formState.isSubmitting}
+        >
           {event ? 'Save changes' : 'Save draft'}
         </Button>
         {canPay && pricing && (
-          <Button size="lg" className="flex-[2]" loading={formState.isSubmitting} onClick={() => void submit(true)()}>
+          <Button
+            size="lg"
+            className="flex-[2]"
+            loading={formState.isSubmitting}
+            onClick={() => void submit(true)()}
+          >
             Save and pay {rupees(pricing.priceWithGst)}
           </Button>
         )}
@@ -316,7 +508,21 @@ export function EventForm({
 }
 
 /** One numbered part of the form; the number becomes a tick once it is filled in. */
-function Step({ n, title, subtitle, done, aside, children }: { n: number; title: string; subtitle: string; done: boolean; aside?: ReactNode; children: ReactNode }) {
+function Step({
+  n,
+  title,
+  subtitle,
+  done,
+  aside,
+  children,
+}: {
+  n: number;
+  title: string;
+  subtitle: string;
+  done: boolean;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <Card className="flex flex-col gap-5 p-4 sm:p-6">
       <header className="flex items-start gap-3">
@@ -367,11 +573,24 @@ function Counter({ n, max }: { n: number; max: number }) {
  */
 function HowItWorks({ pricing, saved }: { pricing: EventPricing | null; saved: boolean }) {
   const open = pricing?.available ?? false;
-  const steps = ['Save a draft', open && pricing ? `Pay ${rupees(pricing.priceWithGst)}` : 'Pay', 'Goes live'];
+  const steps = [
+    'Save a draft',
+    open && pricing ? `Pay ${rupees(pricing.priceWithGst)}` : 'Pay',
+    'Goes live',
+  ];
   return (
-    <section aria-labelledby="event-how" className="rounded-card bg-primary relative overflow-hidden p-5 text-white sm:p-6">
-      <span className="pointer-events-none absolute -top-16 -right-16 size-36 rounded-full bg-white/10" aria-hidden />
-      <span className="pointer-events-none absolute -right-6 -bottom-20 hidden size-32 rounded-full bg-white/10 sm:block" aria-hidden />
+    <section
+      aria-labelledby="event-how"
+      className="rounded-card bg-primary relative overflow-hidden p-5 text-white sm:p-6"
+    >
+      <span
+        className="pointer-events-none absolute -top-16 -right-16 size-36 rounded-full bg-white/10"
+        aria-hidden
+      />
+      <span
+        className="pointer-events-none absolute -right-6 -bottom-20 hidden size-32 rounded-full bg-white/10 sm:block"
+        aria-hidden
+      />
       <div className="relative flex flex-col gap-3 pr-12 sm:pr-28">
         <h2 id="event-how" className="text-base font-semibold sm:text-xl">
           Get people to your event
@@ -413,7 +632,17 @@ function eventDays(startsAt: string, endsAt: string): string {
 }
 
 /** The event as it will show in "Events near you", filled in as the form is. */
-function Preview({ cover, title, runs, placeName }: { cover: UploadedImage | null; title: string; runs: { startsAt: string; endsAt: string } | null; placeName: string }) {
+function Preview({
+  cover,
+  title,
+  runs,
+  placeName,
+}: {
+  cover: UploadedImage | null;
+  title: string;
+  runs: { startsAt: string; endsAt: string } | null;
+  placeName: string;
+}) {
   const missing = 'text-muted font-normal italic';
   return (
     <Card className="flex flex-col gap-3 p-4 sm:p-6">
@@ -432,14 +661,25 @@ function Preview({ cover, title, runs, placeName }: { cover: UploadedImage | nul
           )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1 py-0.5">
-          <span className={cn('line-clamp-2 leading-snug font-semibold break-words', !title.trim() && missing)}>{title.trim() || 'Your event title'}</span>
+          <span
+            className={cn(
+              'line-clamp-2 leading-snug font-semibold break-words',
+              !title.trim() && missing,
+            )}
+          >
+            {title.trim() || 'Your event title'}
+          </span>
           <span className="text-muted flex items-center gap-1.5 text-xs">
             <CalendarDays className="size-3.5 shrink-0" aria-hidden />
-            <span className={cn(!runs && missing)}>{runs ? eventDays(runs.startsAt, runs.endsAt) : 'Date'}</span>
+            <span className={cn(!runs && missing)}>
+              {runs ? eventDays(runs.startsAt, runs.endsAt) : 'Date'}
+            </span>
           </span>
           <span className="text-muted flex items-center gap-1.5 text-xs">
             <MapPin className="size-3.5 shrink-0" aria-hidden />
-            <span className={cn('truncate', !placeName.trim() && missing)}>{placeName.trim() || 'Place'}</span>
+            <span className={cn('truncate', !placeName.trim() && missing)}>
+              {placeName.trim() || 'Place'}
+            </span>
           </span>
         </span>
       </div>
