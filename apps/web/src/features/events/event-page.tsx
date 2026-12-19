@@ -48,7 +48,8 @@ function whenLines(startsAt: string, endsAt: string): [string, string] {
  * A shared event link (U-19, U-30; design of 19 Dec 2026). Phones: the photo
  * across the screen with round buttons on it, the details on a white sheet
  * over its bottom edge, and like + "I'm going" in a bar above the tab bar.
- * From `md`: the photo on the left, the details on the right.
+ * From `md`: a card; when the card is wide enough (container query), the
+ * photo on the left and the details on the right, else one column.
  */
 export function EventView({ event, onReport }: { event: EventPage; onReport: () => void }) {
   const like = useLike('events', event.id, { liked: event.liked, likeCount: event.likeCount });
@@ -90,7 +91,7 @@ export function EventView({ event, onReport }: { event: EventPage; onReport: () 
   );
 
   return (
-    <Card className="flex flex-col gap-4 max-md:-mx-3 max-md:-mt-3 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none md:p-6">
+    <Card className="@container flex flex-col gap-4 max-md:-mx-3 max-md:-mt-3 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none md:p-6">
       {/* Tablet and laptop: back, where it came from, share and more. */}
       <div className="hidden items-center gap-3 md:flex">
         <BackButton fallback="/events" className="bg-canvas hover:bg-canvas-hover" />
@@ -107,7 +108,7 @@ export function EventView({ event, onReport }: { event: EventPage; onReport: () 
         </div>
       </div>
 
-      <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-8">
+      <div className="grid md:gap-6 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @2xl:gap-8">
         <div className="relative md:self-start">
           {photos.length > 0 ? (
             <PhotoFrame
@@ -173,7 +174,7 @@ export function EventView({ event, onReport }: { event: EventPage; onReport: () 
                   href={calendarLink(event, `${env.siteUrl}${path}`)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="bg-primary-soft text-primary-ink hover:bg-primary-soft-hover flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold"
+                  className="bg-primary-soft text-primary-ink hover:bg-primary-soft-hover flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap"
                 >
                   Add to calendar
                 </a>
@@ -188,7 +189,7 @@ export function EventView({ event, onReport }: { event: EventPage; onReport: () 
                   href={directionsLink(event)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="bg-canvas text-ink hover:bg-canvas-hover flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold"
+                  className="bg-canvas text-ink hover:bg-canvas-hover flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap"
                 >
                   Directions
                 </a>

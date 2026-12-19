@@ -14,7 +14,7 @@ import {
 } from '@adsapp/ui';
 import { CalendarDays, CalendarPlus, MapPin, Pencil, Search, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   FULL_WIDTH_ON_PHONE,
   PLAIN_ON_PHONE,
@@ -26,7 +26,6 @@ import {
 } from '@/components/feed-post';
 import { LikeButton } from '@/components/like-button';
 import { PhotoFrame } from '@/components/photo-frame';
-import { PhotoViewer } from '@/components/photo-viewer';
 import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
 import { LocationPrompt } from '@/features/location/location-prompt';
@@ -61,8 +60,7 @@ export function EventCard({
 }) {
   const href = `/events/${event.id}`;
   const like = useLike('events', event.id, { liked: event.liked, likeCount: event.likeCount });
-  // A photo opens full screen on top of the feed (14 Dec 2026); the title opens the event.
-  const [viewing, setViewing] = useState<number | null>(null);
+  const router = useRouter();
   const by = event.postedBy;
   return (
     <article aria-label={event.title}>
@@ -104,18 +102,10 @@ export function EventCard({
           <PhotoFrame
             photos={photosOf(event)}
             alt={event.title}
-            onTap={setViewing}
+            // A tap opens the event page (19 Dec 2026, was a full-screen photo); a double tap likes it.
+            onTap={() => router.push(href)}
             onDoubleTap={like.like}
             className={POST_PHOTO}
-          />
-        )}
-        {viewing !== null && (
-          <PhotoViewer
-            photos={photosOf(event)}
-            start={viewing}
-            alt={event.title}
-            link={{ href, label: 'View event' }}
-            onClose={() => setViewing(null)}
           />
         )}
         <footer className={POST_ACTIONS}>
@@ -342,13 +332,11 @@ export function MyEventsView({
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={s.tone}>{s.label}</Badge>
                       {e.likeCount > 0 && (
+                        <span className="text-muted text-sm">{plural(e.likeCount, 'like')}</span>
+                      )}
+                      {e.goingCount > 0 && (
                         <span className="text-muted text-sm">
-                          {plural(e.likeCount, 'like')}
-                          {e.goingCount > 0 && (
-                            <span className="text-muted text-sm">
-                              {e.goingCount.toLocaleString('en-IN')} going
-                            </span>
-                          )}
+                          {e.goingCount.toLocaleString('en-IN')} going
                         </span>
                       )}
                     </div>

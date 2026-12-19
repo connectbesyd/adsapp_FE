@@ -150,6 +150,8 @@ export function StickyActionBar({
 }) {
   return (
     <div
+      // Lets an app run the bar edge to edge on phones (the web app's globals.css).
+      data-action-bar=""
       className={cn(
         'border-line bg-surface lg:rounded-card sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex gap-3 border-t p-3 lg:bottom-0 lg:border lg:p-4',
         className,

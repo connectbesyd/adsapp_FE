@@ -2,7 +2,7 @@
 
 import { type ShopCard, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Card, IconButton } from '@adsapp/ui';
-import { Plus, UserCheck } from 'lucide-react';
+import { Check, Store } from 'lucide-react';
 import Link from 'next/link';
 import { distance } from '@/lib/format';
 
@@ -49,7 +49,11 @@ export function RightRail({
                 aria-pressed={isFollowing}
                 onClick={() => onFollow(shop)}
               >
-                {isFollowing ? <UserCheck className="size-5" /> : <Plus className="size-5" />}
+                {isFollowing ? (
+                  <Check className="size-5" strokeWidth={2.5} />
+                ) : (
+                  <Store className="size-5" />
+                )}
               </IconButton>
             </li>
           );

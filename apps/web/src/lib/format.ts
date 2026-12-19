@@ -33,13 +33,10 @@ export function weekdayDate(iso: string): string {
 
 /** "Tue, 22 Dec 2026". */
 export function fullDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-IN', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: IST,
-  });
+  const d = new Date(iso);
+  const part = (o: Intl.DateTimeFormatOptions) =>
+    d.toLocaleDateString('en-IN', { ...o, timeZone: IST });
+  return `${part({ weekday: 'short' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })} ${part({ year: 'numeric' })}`;
 }
 
 /** { month: "DEC", day: "22" } for a calendar tile (India time). */

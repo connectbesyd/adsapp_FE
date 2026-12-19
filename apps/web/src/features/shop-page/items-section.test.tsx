@@ -73,3 +73,43 @@ describe('picking a combination (16 Dec 2026)', () => {
     expect(picked()).toEqual(['2 kg']);
   });
 });
+
+describe('in the cart: − count + (20 Dec 2026)', () => {
+  const tea: PublicItem = { ...cake, id: 'i3', name: 'Tea', optionNames: [], variants: [] };
+
+  it('shows the count in place of Add; + and − change it, − at 1 is a bin that removes', () => {
+    const onSet = vi.fn();
+    const { rerender } = render(
+      <ItemsSection
+        items={[tea]}
+        canOrder
+        onAdd={vi.fn()}
+        quantities={{ 'i3/': 2 }}
+        onSetQuantity={onSet}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Tea in cart' }).textContent).toContain('2');
+    fireEvent.click(screen.getByRole('button', { name: 'One more Tea' }));
+    expect(onSet).toHaveBeenLastCalledWith(tea, null, 3);
+    fireEvent.click(screen.getByRole('button', { name: 'One less Tea' }));
+    expect(onSet).toHaveBeenLastCalledWith(tea, null, 1);
+
+    rerender(
+      <ItemsSection
+        items={[tea]}
+        canOrder
+        onAdd={vi.fn()}
+        quantities={{ 'i3/': 1 }}
+        onSetQuantity={onSet}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Tea from cart' }));
+    expect(onSet).toHaveBeenLastCalledWith(tea, null, 0);
+
+    rerender(
+      <ItemsSection items={[tea]} canOrder onAdd={vi.fn()} quantities={{}} onSetQuantity={onSet} />,
+    );
+    expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
+  });
+});

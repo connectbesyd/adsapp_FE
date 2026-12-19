@@ -93,3 +93,39 @@
     }
   }
 }
+
+/*
+ * Phones: every page's cards run edge to edge, like the feed, with no grey strip down the
+ * two sides (owner, 20 Dec 2026). The app frame keeps 12 px of side padding (px-3) for
+ * headings and plain text; a top-level card pulls out over it. Left alone: cards inside
+ * another card or a dialog, side-by-side tiles (in a grid-cols-2/3/4 or a flex row),
+ * side-scrolling strips (overflow-x-auto), and anything marked .keep-inset (already full
+ * width some other way). The form's sticky Save bar (StickyActionBar) goes edge to edge too.
+ */
+@layer utilities {
+  @media (width < 40rem) {
+    main
+      .rounded-card:not(
+        .rounded-card .rounded-card,
+        [role='dialog'] .rounded-card,
+        .grid-cols-2 .rounded-card,
+        .grid-cols-3 .rounded-card,
+        .grid-cols-4 .rounded-card,
+        .overflow-x-auto .rounded-card,
+        .flex:not(.flex-col) > *,
+        .keep-inset,
+        .keep-inset .rounded-card
+      ),
+    main
+      [data-action-bar]:not(
+        .rounded-card [data-action-bar],
+        [role='dialog'] [data-action-bar],
+        .keep-inset [data-action-bar]
+      ) {
+      margin-inline: -0.75rem;
+      border-radius: 0;
+      border-inline-width: 0;
+      box-shadow: none;
+    }
+  }
+}

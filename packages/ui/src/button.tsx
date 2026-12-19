@@ -52,7 +52,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center font-semibold whitespace-nowrap transition-colors select-none disabled:cursor-not-allowed',
+        // A short press-in on tap, so every button answers the finger (owner, 20 Dec 2026).
+        'inline-flex shrink-0 items-center justify-center font-semibold whitespace-nowrap transition-[color,background-color,border-color,transform] duration-150 select-none enabled:active:scale-[0.96] disabled:cursor-not-allowed motion-reduce:enabled:active:scale-100',
         variants[variant],
         sizes[size],
         block && 'w-full',
@@ -94,7 +95,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       aria-label={label}
       title={label}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex shrink-0 items-center justify-center rounded-full transition-[color,background-color,transform] duration-150 enabled:active:scale-90 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:enabled:active:scale-100',
         size === 'md' ? 'size-11' : 'size-9 pointer-coarse:size-11',
         tones[tone],
         className,

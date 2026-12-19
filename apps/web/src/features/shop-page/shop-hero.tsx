@@ -6,14 +6,14 @@ import { Avatar, Badge, Button, Card, cn, IconButton, Img } from '@adsapp/ui';
 import {
   ArrowRight,
   ArrowUpRight,
+  Check,
   Flag,
   MapPin,
   Megaphone,
   ScanQrCode,
   ShoppingBag,
+  Store,
   Ticket,
-  UserCheck,
-  UserPlus,
 } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
@@ -63,7 +63,8 @@ export function ShopHero({
     <div className="flex flex-col gap-2 sm:gap-4">
       <Card
         className={cn(
-          'flex flex-col items-center overflow-hidden p-3 text-center sm:p-[18px]',
+          // On phones the banner sits right under the top bar, no grey strip (owner, 20 Dec 2026).
+          'flex flex-col items-center overflow-hidden p-3 text-center max-sm:-mt-3 sm:p-[18px]',
           FULL_WIDTH_ON_PHONE,
         )}
       >
@@ -131,7 +132,11 @@ export function ShopHero({
               loading={followBusy}
               aria-pressed={following}
               leftIcon={
-                following ? <UserCheck className="size-4" /> : <UserPlus className="size-4" />
+                following ? (
+                  <Check className="size-4" strokeWidth={2.5} />
+                ) : (
+                  <Store className="size-4" />
+                )
               }
               onClick={onFollow}
             >

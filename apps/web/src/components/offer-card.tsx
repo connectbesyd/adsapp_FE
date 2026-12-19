@@ -4,7 +4,7 @@ import { type FeedItem, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Badge, Button, Card, cn } from '@adsapp/ui';
 import { Clock, MapPin, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { CouponArt } from '@/features/coupons/coupon-art';
 import { useLike, useSave } from '@/queries/actions';
 import { PLAIN_ON_PHONE, POST_ACTIONS, POST_CARD, POST_PHOTO, POST_ROW } from './feed-post';
@@ -12,7 +12,6 @@ import { FollowChip } from './follow-chip';
 import { LikeButton } from './like-button';
 import { SaveButton } from './save-button';
 import { offerPhotos, PhotoFrame } from './photo-frame';
-import { PhotoViewer } from './photo-viewer';
 import { PostMenu } from './post-menu';
 import { ago, distance, endsIn } from '@/lib/format';
 import { PremiumBadge } from './premium-badge';
@@ -47,8 +46,7 @@ export function OfferCard({
   const { offer, coupon, shop } = item;
   const href = `/s/${shop.slug}/offers/${offer.id}`;
   const photos = offerPhotos(offer);
-  // Tapping a photo opens it full screen on top of the feed (14 Dec 2026); the title opens the offer.
-  const [viewing, setViewing] = useState<number | null>(null);
+  const router = useRouter();
   const like = useLike('offers', offer.id, { liked: item.liked, likeCount: offer.likeCount });
   const save = useSave('offers', offer.id, item.saved);
 
@@ -112,19 +110,11 @@ export function OfferCard({
           <PhotoFrame
             photos={photos}
             alt={offer.title}
-            onTap={setViewing}
+            // A tap opens the offer page (19 Dec 2026, was a full-screen photo with "View offer").
+            onTap={() => router.push(href)}
             onDoubleTap={like.like}
             priority={priority}
             className={POST_PHOTO}
-          />
-        )}
-        {viewing !== null && (
-          <PhotoViewer
-            photos={photos}
-            start={viewing}
-            alt={offer.title}
-            link={{ href, label: 'View offer' }}
-            onClose={() => setViewing(null)}
           />
         )}
 

@@ -10,9 +10,9 @@ import {
 import { Card, cn, ConfirmDialog, EmptyState, Img, Tabs } from '@adsapp/ui';
 import { Bike, ShoppingBag, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { OfferTile } from '@/components/offer-tile';
-import { cartCount, cartStore, cartSubtotal, useCart } from '@/lib/cart';
+import { cartCount, cartStore, cartSubtotal, lineKey, useCart } from '@/lib/cart';
 import { haversine, rupees } from '@/lib/format';
 import { columnImageSizes } from '@/lib/image-sizes';
 import { useBrowseLocation } from '@/lib/location';
@@ -57,6 +57,29 @@ export function ShopView(p: ShopViewProps) {
     null,
   );
   const sectionsRef = useRef<HTMLDivElement>(null);
+  // "Order online" in the shop list opens on the items: go straight to them, not the shop's
+  // top (owner, 20 Dec 2026). Events, videos and photos above load a moment later and push
+  // the items down, so stay on them while the page settles, until the person scrolls.
+  useEffect(() => {
+    const el = sectionsRef.current;
+    if (p.initialTab !== 'items' || !el) return;
+    const go = () => el.scrollIntoView({ block: 'start' });
+    go();
+    const grows = new ResizeObserver(go);
+    grows.observe(document.body);
+    const stop = () => {
+      grows.disconnect();
+      window.clearTimeout(timer);
+      for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const)
+        window.removeEventListener(e, stop);
+    };
+    const timer = window.setTimeout(stop, 4000);
+    for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const)
+      window.addEventListener(e, stop, { passive: true });
+    return stop;
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const distanceM = location && shop.location ? haversine(location, shop.location) : null;
   const ref = { shopId: shop.id, shopSlug: shop.slug, shopName: shop.name };
 
@@ -81,6 +104,9 @@ export function ShopView(p: ShopViewProps) {
   }
 
   const inThisCart = cart?.shopId === shop.id ? cart : null;
+  const quantities = Object.fromEntries(
+    (inThisCart?.lines ?? []).map((l) => [lineKey(l), l.quantity]),
+  );
 
   return (
     <div className="flex flex-col gap-2 sm:gap-4">
@@ -133,7 +159,7 @@ export function ShopView(p: ShopViewProps) {
 
       <ShopExtras shop={shop} />
 
-      <div ref={sectionsRef} className="scroll-mt-20">
+      <div ref={sectionsRef} className="scroll-mt-2 md:scroll-mt-20">
         <Card className={cn('flex flex-col gap-4 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
           <Tabs<Tab>
             label="Shop sections"
@@ -173,6 +199,10 @@ export function ShopView(p: ShopViewProps) {
               items={p.items}
               canOrder={canOrder}
               onAdd={(i, size) => addToCart(i, size)}
+              quantities={quantities}
+              onSetQuantity={(i, size, q) =>
+                cartStore.setQuantity(lineKey({ itemId: i.id, variantId: size?.id ?? null }), q)
+              }
               onItemTap={p.onItemTap}
               hasMore={p.itemsHasMore}
               loadingMore={p.loadingMoreItems}

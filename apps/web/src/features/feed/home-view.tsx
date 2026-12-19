@@ -94,7 +94,8 @@ export function HomeView(p: HomeViewProps) {
             'sticky top-[var(--mobile-bar,4rem)] z-30 transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-24 md:z-20',
         )}
       >
-        <Card className="px-3 py-2.5 max-sm:rounded-none sm:px-4">
+        {/* keep-inset: the strip around it already runs edge to edge (globals.css). */}
+        <Card className="keep-inset px-3 py-2.5 max-sm:rounded-none sm:px-4">
           <FeedFilterBar filters={p.filters} onChange={p.onFiltersChange} />
         </Card>
       </div>
