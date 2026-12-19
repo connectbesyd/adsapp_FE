@@ -55,4 +55,3 @@ export function playRevealSound(): void {
   const r = getRig();
   if (r) playReveal(r.ac, r.out, r.noise);
 }
-

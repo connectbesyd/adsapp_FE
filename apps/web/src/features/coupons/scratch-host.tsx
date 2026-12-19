@@ -65,12 +65,10 @@ export function ScratchHost() {
               title={coupon.offer.title}
               code={coupon.code}
               qrToken={coupon.qrToken}
-              scratch={{
-                ref: scratchRef,
-                onReveal: () => {
-                  markScratched(coupon.claimId);
-                  setRevealedId(coupon.claimId);
-                },
+              scratchRef={scratchRef}
+              onReveal={() => {
+                markScratched(coupon.claimId);
+                setRevealedId(coupon.claimId);
               }}
             />
             {revealed && (

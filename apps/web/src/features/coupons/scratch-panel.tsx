@@ -243,20 +243,20 @@ export function ScratchPanel({
           <span className="text-sm font-semibold">{label}</span>
         </div>
       ) : (
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute inset-0 flex items-center justify-center gap-2 transition-opacity duration-300',
-          light ? 'text-white' : 'text-[#2b2113]',
-          started && 'opacity-0',
-        )}
-      >
-        <Coins className="size-5 drop-shadow-sm" />
-        <span className="text-sm font-bold tracking-[0.14em] uppercase drop-shadow-sm">
-          {label}
-        </span>
-        <Pointer className="animate-scratch-hint absolute top-1/2 left-1/2 size-6 drop-shadow-md motion-reduce:animate-none" />
-      </div>
+        <div
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-0 flex items-center justify-center gap-2 transition-opacity duration-300',
+            light ? 'text-white' : 'text-[#2b2113]',
+            started && 'opacity-0',
+          )}
+        >
+          <Coins className="size-5 drop-shadow-sm" />
+          <span className="text-sm font-bold tracking-[0.14em] uppercase drop-shadow-sm">
+            {label}
+          </span>
+          <Pointer className="animate-scratch-hint absolute top-1/2 left-1/2 size-6 drop-shadow-md motion-reduce:animate-none" />
+        </div>
       )}
 
       <p aria-live="polite" className="sr-only">

@@ -19,7 +19,8 @@ function splitDiscount(label: string): [string, string | null] {
  * The coupon in the claim sheet (U-14, design of 19 Dec 2026): the offer on
  * top in the owner's template colours, a tear line with cut-out notches, and
  * below it a white panel with the QR (the shop scans it), the code and a copy
- * button. With `scratch`, that panel is under a grey striped foil.
+ * button. With `onReveal`, that panel is under a grey striped foil (scratchable;
+ * `scratchRef` lets a button scratch it off).
  * The notches are painted in `bg-surface`, the sheet's colour.
  */
 export function CouponPrize({
@@ -28,14 +29,17 @@ export function CouponPrize({
   title,
   code,
   qrToken,
-  scratch,
+  onReveal,
+  scratchRef,
 }: {
   design?: CouponDesign;
   discountLabel: string;
   title: string;
   code: string;
   qrToken: string;
-  scratch?: { onReveal: () => void; ref?: Ref<ScratchHandle> };
+  /** Put the code under a scratch-off foil; runs once it's revealed. */
+  onReveal?: () => void;
+  scratchRef?: Ref<ScratchHandle>;
 }) {
   const t = COUPON_TEMPLATES[design] ?? COUPON_TEMPLATES.classic;
   const Icon = t.icon;
@@ -102,7 +106,10 @@ export function CouponPrize({
         </p>
         <p className="flex flex-wrap items-baseline gap-x-2 break-words">
           <span
-            className={cn('text-[clamp(2.5rem,13vw,3.5rem)] leading-none font-extrabold', t.discount)}
+            className={cn(
+              'text-[clamp(2.5rem,13vw,3.5rem)] leading-none font-extrabold',
+              t.discount,
+            )}
             style={t.discountStyle}
           >
             {amount}
@@ -124,13 +131,13 @@ export function CouponPrize({
       </div>
 
       <div className="relative p-4">
-        {scratch ? (
+        {onReveal ? (
           <ScratchPanel
-            ref={scratch.ref}
+            ref={scratchRef}
             design={design}
             foil="plain"
             label="Scratch to reveal your code"
-            onReveal={scratch.onReveal}
+            onReveal={onReveal}
             className="rounded-[14px]"
           >
             {codePanel}
