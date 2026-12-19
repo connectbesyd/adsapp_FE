@@ -11,10 +11,11 @@ import {
   ErrorState,
   Segmented,
   Skeleton,
+  Spinner,
 } from '@adsapp/ui';
 import { BadgeCheck, Clapperboard, Flag, MapPin, Play, Plus, Store, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
 import { LocationPrompt } from '@/features/location/location-prompt';
@@ -150,6 +151,35 @@ const SORTS: { value: ListSort; label: string }[] = [
   { value: 'newest', label: 'Newest' },
 ];
 
+/**
+ * Phones, while the first videos load: the same full-screen black box as ShortsViewer, with its
+ * top controls and a faint outline of the video's details, instead of the page header and a grey
+ * box that the player then jumps over.
+ */
+function PhoneVideoLoading({ top }: { top: ReactNode }) {
+  return (
+    <div
+      aria-busy="true"
+      className="fixed inset-x-0 top-[var(--mobile-bar,4rem)] bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 bg-black transition-[top] duration-200 ease-out motion-reduce:transition-none md:hidden"
+    >
+      <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent p-3">
+        {top}
+      </div>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <Spinner label="Loading videos" />
+      </div>
+      <div className="absolute inset-x-0 bottom-0 flex animate-pulse flex-col gap-2.5 p-4 motion-reduce:animate-none">
+        <div className="flex items-center gap-2">
+          <div className="size-9 rounded-full bg-white/15" />
+          <div className="h-3.5 w-32 rounded-full bg-white/15" />
+        </div>
+        <div className="h-3.5 w-3/4 rounded-full bg-white/15" />
+        <div className="h-3 w-1/2 rounded-full bg-white/10" />
+      </div>
+    </div>
+  );
+}
+
 /** Videos near you (U-24) in a Shorts-style viewer. */
 export function VideosFeedView({
   origin,
@@ -177,13 +207,60 @@ export function VideosFeedView({
 }) {
   if (!origin && status !== 'loading') return <LocationPrompt />;
   const viewer = status === 'ready' && items.length > 0;
+  /** Phones show the full-screen player while loading too, so nothing jumps when it arrives. */
+  const phoneFull = viewer || status === 'loading';
+  // Sort and post buttons over the video on phones (the page header is hidden there).
+  const phoneTop = (
+    <div className="flex items-center justify-between gap-2 text-white">
+      <div
+        role="radiogroup"
+        aria-label="Sort by"
+        // A dark glass pill so the labels read over light video frames too.
+        className="flex gap-0.5 rounded-full bg-black/55 p-1 backdrop-blur-sm"
+      >
+        {SORTS.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={sort === o.value}
+            onClick={() => onSort(o.value)}
+            className={cn(
+              'h-8 rounded-full px-3 text-sm font-semibold',
+              sort === o.value
+                ? 'bg-white text-black'
+                : 'text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)] hover:bg-white/15',
+            )}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <Link
+          href="/videos/mine"
+          aria-label="My videos"
+          className="flex size-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm"
+        >
+          <Clapperboard className="size-5" aria-hidden />
+        </Link>
+        <Link
+          href="/videos/new"
+          aria-label="Post a video"
+          className="bg-primary flex size-10 items-center justify-center rounded-full"
+        >
+          <Plus className="size-5" aria-hidden />
+        </Link>
+      </div>
+    </div>
+  );
   return (
     <div className="flex flex-col gap-4">
       {/* On phones the viewer fills the screen and carries these controls itself. */}
       <div
         className={cn(
           'flex-wrap items-center gap-3 pt-4 sm:pt-0',
-          viewer ? 'hidden md:flex' : 'flex',
+          phoneFull ? 'hidden md:flex' : 'flex',
         )}
       >
         <BackButton fallback="/" />
@@ -212,7 +289,7 @@ export function VideosFeedView({
           </Link>
         </div>
       </div>
-      <div className={viewer ? 'hidden md:block' : undefined}>
+      <div className={phoneFull ? 'hidden md:block' : undefined}>
         <Segmented<ListSort>
           label="Sort by"
           size="sm"
@@ -222,7 +299,10 @@ export function VideosFeedView({
         />
       </div>
       {status === 'loading' ? (
-        <Skeleton className="mx-auto aspect-[9/16] h-[calc(100dvh-14rem)] max-w-full" />
+        <>
+          <PhoneVideoLoading top={phoneTop} />
+          <Skeleton className="mx-auto hidden aspect-[9/16] h-[calc(100dvh-14rem)] max-w-full md:block" />
+        </>
       ) : status === 'error' ? (
         <Card>
           <ErrorState onRetry={onRetry} />
@@ -243,50 +323,7 @@ export function VideosFeedView({
           loadingMore={loadingMore}
           onLoadMore={onLoadMore}
           onReport={onReport}
-          phoneTop={
-            <div className="flex items-center justify-between gap-2 text-white">
-              <div
-                role="radiogroup"
-                aria-label="Sort by"
-                // A dark glass pill so the labels read over light video frames too.
-                className="flex gap-0.5 rounded-full bg-black/55 p-1 backdrop-blur-sm"
-              >
-                {SORTS.map((o) => (
-                  <button
-                    key={o.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={sort === o.value}
-                    onClick={() => onSort(o.value)}
-                    className={cn(
-                      'h-8 rounded-full px-3 text-sm font-semibold',
-                      sort === o.value
-                        ? 'bg-white text-black'
-                        : 'text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)] hover:bg-white/15',
-                    )}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <Link
-                  href="/videos/mine"
-                  aria-label="My videos"
-                  className="flex size-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm"
-                >
-                  <Clapperboard className="size-5" aria-hidden />
-                </Link>
-                <Link
-                  href="/videos/new"
-                  aria-label="Post a video"
-                  className="bg-primary flex size-10 items-center justify-center rounded-full"
-                >
-                  <Plus className="size-5" aria-hidden />
-                </Link>
-              </div>
-            </div>
-          }
+          phoneTop={phoneTop}
         />
       )}
     </div>

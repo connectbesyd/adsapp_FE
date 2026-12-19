@@ -15,14 +15,13 @@ import {
   cn,
   EmptyState,
   ErrorState,
-  Input,
-  Segmented,
   Skeleton,
 } from '@adsapp/ui';
-import { CalendarDays, CalendarPlus, Flag, MapPin, Pencil, Search, Trash2 } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Flag, MapPin, Pencil, Search, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
+  FULL_WIDTH_ON_PHONE,
   PLAIN_ON_PHONE,
   POST_ACTIONS,
   POST_CARD,
@@ -40,6 +39,7 @@ import { date, dateTime, distance, haversine, plural, rupees, time } from '@/lib
 import { type ListSort } from '@/queries/community';
 import { useLike } from '@/queries/actions';
 import { BackButton } from '@/components/back-button';
+import { EventFilterBar } from './event-filter-bar';
 import { PostMenu } from '@/components/post-menu';
 
 /** "14 Dec at 6:00 PM – 9:00 PM", or both dates when it runs over days (India time). */
@@ -172,54 +172,66 @@ export function EventsFeedView({
 }) {
   if (!origin && status !== 'loading') return <LocationPrompt />;
   return (
-    <div className="flex flex-col gap-4 sm:gap-6">
-      <div className="flex flex-wrap items-center gap-3 pt-4 sm:pt-0">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="text-xl font-semibold sm:text-2xl">Events near you</h1>
+    // Same layout as home's feed (18 Dec 2026): white section cards, edge to edge with square
+    // corners on phones, a small grey gap between them, rounded cards from `sm` up.
+    <div className="flex flex-col gap-3 sm:gap-4">
+      <Card
+        className={cn(
+          'flex flex-col gap-4 p-4 max-sm:mt-2 sm:flex-row sm:items-center sm:p-[18px]',
+          FULL_WIDTH_ON_PHONE,
+        )}
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h1 className="text-xl font-bold sm:text-2xl">Events near you</h1>
           <p className="text-muted text-sm">Fairs, concerts, sales and more around you.</p>
         </div>
-        <div className="flex gap-2">
+        {/* Phones: two equal buttons under the title; wider screens: on the title's right. */}
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
           <Link
             href="/events/mine"
-            className="rounded-control hover:bg-subtle inline-flex h-11 items-center px-3 text-sm font-semibold"
+            className="rounded-control border-line hover:bg-subtle inline-flex h-11 items-center justify-center border px-4 text-sm font-semibold"
           >
             My events
           </Link>
           <Link
             href="/events/new"
-            className="rounded-control bg-primary hover:bg-primary-hover inline-flex h-11 items-center gap-2 px-4 text-sm font-semibold text-white"
+            className="rounded-control bg-primary hover:bg-primary-hover inline-flex h-11 items-center justify-center gap-2 px-4 text-sm font-semibold whitespace-nowrap text-white"
           >
             <CalendarPlus className="size-4" aria-hidden /> Post an event
           </Link>
         </div>
-      </div>
-      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-[18px]">
-        <div className="relative flex-1">
+      </Card>
+      {/* Search and filter chips in two white cards, like home (19 Dec 2026). */}
+      <div className={cn('bg-surface rounded-card p-2.5', FULL_WIDTH_ON_PHONE)}>
+        <label className="relative block">
+          <span className="sr-only">Search events</span>
           <Search
-            className="text-muted pointer-events-none absolute top-3 left-3.5 size-5"
+            className="text-muted pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
             aria-hidden
           />
-          <Input
+          <input
             type="search"
-            aria-label="Search events"
+            enterKeyHint="search"
             placeholder="Search events or places"
             value={q}
             onChange={(e) => onQ(e.target.value)}
-            className="pl-11"
             maxLength={60}
+            className="placeholder:text-muted bg-surface border-line focus:ring-primary/50 h-11 w-full rounded-[12px] border pr-10 pl-12 text-base focus:ring-2 focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"
           />
-        </div>
-        <Segmented<ListSort>
-          label="Sort by"
-          size="sm"
-          value={sort}
-          onChange={onSort}
-          options={[
-            { value: 'popular', label: 'Popular' },
-            { value: 'distance', label: 'Nearest' },
-            { value: 'newest', label: 'Newest' },
-          ]}
-        />
+          {q && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => onQ('')}
+              className="text-muted hover:bg-subtle absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </label>
+      </div>
+      <Card className={cn('px-3 py-2.5 sm:px-4', FULL_WIDTH_ON_PHONE)}>
+        <EventFilterBar sort={sort} onSort={onSort} />
       </Card>
       {status === 'loading' ? (
         <>

@@ -220,7 +220,7 @@ function BarChip({
       type="button"
       aria-pressed={pressed ? selected : undefined}
       className={cn(
-        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[12px] border px-3.5 text-sm font-medium whitespace-nowrap shadow-[0_1px_3px_rgb(0_0_0/0.08)] transition-colors pointer-coarse:h-11',
+        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[8px] border px-3.5 text-sm font-medium whitespace-nowrap transition-colors pointer-coarse:h-11',
         selected
           ? 'border-primary bg-primary-soft text-primary-ink'
           : 'border-line bg-surface text-ink hover:bg-subtle',
