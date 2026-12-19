@@ -6,14 +6,8 @@ import { Check, Copy } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { type Ref, useState } from 'react';
 import { toast } from 'sonner';
-import { COUPON_TEMPLATES } from './coupon-art';
+import { COUPON_TEMPLATES, couponLine, splitDiscount } from './coupon-art';
 import { type ScratchHandle, ScratchPanel } from './scratch-panel';
-
-/** "₹100 off" → ["₹100", "off"], so the amount can be big and "off" smaller. */
-function splitDiscount(label: string): [string, string | null] {
-  const m = /^(.+?)\s+(off)$/i.exec(label.trim());
-  return m ? [m[1]!, m[2]!] : [label, null];
-}
 
 /**
  * The coupon in the claim sheet (U-14, design of 19 Dec 2026): the offer on
@@ -44,6 +38,7 @@ export function CouponPrize({
   const t = COUPON_TEMPLATES[design] ?? COUPON_TEMPLATES.classic;
   const Icon = t.icon;
   const [amount, suffix] = splitDiscount(discountLabel);
+  const line = couponLine(title, discountLabel);
   const [copied, setCopied] = useState(false);
 
   const codePanel = (
@@ -107,7 +102,7 @@ export function CouponPrize({
         <p className="flex flex-wrap items-baseline gap-x-2 break-words">
           <span
             className={cn(
-              'text-[clamp(2.5rem,13vw,3.5rem)] leading-none font-extrabold',
+              'text-[clamp(2.5rem,11vw,3.5rem)] leading-none font-extrabold',
               t.discount,
             )}
             style={t.discountStyle}
@@ -120,7 +115,9 @@ export function CouponPrize({
             </span>
           )}
         </p>
-        <p className="line-clamp-2 text-base leading-snug font-medium opacity-95">{title}</p>
+        {line && (
+          <p className="line-clamp-2 text-base leading-snug font-medium opacity-95">{line}</p>
+        )}
       </div>
 
       {/* The tear line, with a notch cut out at each end. */}

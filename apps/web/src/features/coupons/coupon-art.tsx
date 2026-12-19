@@ -124,6 +124,25 @@ export const COUPON_TEMPLATES: Record<CouponDesign, Template> = {
   },
 };
 
+/** "₹100 OFF" → ["₹100", "off"], so the amount can be big and "off" smaller (always lower case). */
+export function splitDiscount(label: string): [string, string | null] {
+  const m = /^(.+?)\s+(off)$/i.exec(label.trim());
+  return m ? [m[1]!, m[2]!.toLowerCase()] : [label, null];
+}
+
+/**
+ * The short line under the amount: the title without the discount it starts
+ * with ("₹100 off on bills above ₹999" → "on bills above ₹999"), else the title.
+ */
+export function couponLine(title: string | undefined, discountLabel: string): string | null {
+  const t = title?.trim();
+  if (!t) return null;
+  const label = discountLabel.trim().toLowerCase();
+  if (!t.toLowerCase().startsWith(label)) return t;
+  const rest = t.slice(label.length).replace(/^[\s:,–—-]+/, '');
+  return rest || null;
+}
+
 export function CouponArt({
   design = 'classic',
   discountLabel,
@@ -138,7 +157,7 @@ export function CouponArt({
   discountLabel: string;
   title?: string;
   shopName?: string;
-  /** card: full width (feed, offer page); mini: a 4:5 thumbnail (lists, picker). */
+  /** card: full width, the same in the feed and on the offer page; mini: a 4:5 thumbnail (lists, picker). */
   size?: 'card' | 'mini';
   /** Background class behind the card, so the notches look cut out. */
   notch?: string;
@@ -176,13 +195,15 @@ export function CouponArt({
     );
   }
 
+  const [amount, suffix] = splitDiscount(discountLabel);
+  const line = couponLine(title, discountLabel);
   return (
     <div
       role="img"
       aria-label={`Coupon: ${discountLabel}${title ? `, ${title}` : ''}${shopName ? ` at ${shopName}` : ''}`}
       style={t.rootStyle}
       className={cn(
-        'rounded-card relative flex min-h-40 overflow-hidden shadow-sm',
+        'rounded-card relative flex min-h-44 overflow-hidden shadow-sm',
         t.root,
         className,
       )}
@@ -193,31 +214,32 @@ export function CouponArt({
         </div>
       )}
 
-      <div className="relative flex min-w-0 flex-1 flex-col justify-between gap-3 p-4 pr-3 sm:p-5">
-        <p
-          className={cn(
-            'flex items-center gap-1.5 text-xs font-semibold tracking-[0.16em] uppercase opacity-90',
-            t.text,
-          )}
-        >
+      <div className="relative flex min-w-0 flex-1 flex-col justify-between gap-4 py-5 pr-4 pl-5">
+        <p className={cn('flex items-center gap-2 text-sm font-semibold', t.text)}>
           <Icon className="size-4" aria-hidden />
           {t.tag}
         </p>
-        <p
-          className={cn(
-            'text-[clamp(1.75rem,7vw,2.5rem)] leading-none font-extrabold break-words',
-            t.discount,
+        <div className="flex flex-col gap-1.5">
+          <p className="flex flex-wrap items-baseline gap-x-2 break-words">
+            <span
+              className={cn(
+                'text-[clamp(2.5rem,11vw,3.5rem)] leading-none font-extrabold',
+                t.discount,
+              )}
+              style={t.discountStyle}
+            >
+              {amount}
+            </span>
+            {suffix && (
+              <span className={cn('text-2xl font-bold', t.discount)} style={t.discountStyle}>
+                {suffix}
+              </span>
+            )}
+          </p>
+          {line && (
+            <p className={cn('line-clamp-2 text-base leading-snug font-medium', t.text)}>{line}</p>
           )}
-          style={t.discountStyle}
-        >
-          {discountLabel}
-        </p>
-        {(title || shopName) && (
-          <div className={cn('min-w-0', t.text)}>
-            {title && <p className="line-clamp-2 text-sm leading-snug font-medium">{title}</p>}
-            {shopName && <p className="truncate text-sm opacity-85">{shopName}</p>}
-          </div>
-        )}
+        </div>
       </div>
 
       {/* Perforation with the cut-out notches. */}
@@ -225,10 +247,7 @@ export function CouponArt({
         <span className={cn('absolute -top-3 -left-3 size-6 rounded-full', notch)} />
         <span className={cn('absolute -bottom-3 -left-3 size-6 rounded-full', notch)} />
       </div>
-      <div
-        aria-hidden
-        className={cn('relative flex w-16 items-center justify-center sm:w-20', t.text)}
-      >
+      <div aria-hidden className={cn('relative flex w-16 items-center justify-center', t.text)}>
         {t.stub}
       </div>
     </div>

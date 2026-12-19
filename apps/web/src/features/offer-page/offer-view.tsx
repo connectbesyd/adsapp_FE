@@ -77,7 +77,9 @@ export function OfferView({
               <CouponArt
                 design={offer.couponDesign}
                 discountLabel={offer.discountLabel}
-                className="min-h-48 self-stretch"
+                title={offer.title}
+                shopName={shop.name}
+                className="md:min-h-64"
               />
               {termLines.length > 0 && (
                 <section className="flex flex-col gap-2">
