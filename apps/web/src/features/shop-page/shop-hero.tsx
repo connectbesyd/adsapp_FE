@@ -2,7 +2,7 @@
 
 import { type PublicShop, imageSrcSet } from '@adsapp/shared';
 import { FEED_SINGLE } from '@/lib/image-sizes';
-import { Avatar, Badge, Button, Card, IconButton, Img } from '@adsapp/ui';
+import { Avatar, Badge, Button, Card, cn, IconButton, Img } from '@adsapp/ui';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -24,6 +24,7 @@ import { ShopQrSheet } from './shop-qr-sheet';
 import { ShopSocialRow } from './shop-social-row';
 import { todaysHours } from './timings';
 import { BackButton } from '@/components/back-button';
+import { FULL_WIDTH_ON_PHONE } from '@/components/feed-post';
 
 /**
  * Top of the shop page (U-08): banner, centred logo and name, followers and
@@ -59,9 +60,15 @@ export function ShopHero({
     .join(' · ');
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
-      <Card className="flex flex-col items-center overflow-hidden p-3 text-center sm:p-[18px]">
-        <div className="bg-primary-soft relative aspect-[3/1] w-full overflow-hidden rounded-[14px]">
+    <div className="flex flex-col gap-2 sm:gap-4">
+      <Card
+        className={cn(
+          'flex flex-col items-center overflow-hidden p-3 text-center sm:p-[18px]',
+          FULL_WIDTH_ON_PHONE,
+        )}
+      >
+        {/* Taller than the old 3:1 (owner, 19 Dec 2026); on phones it runs edge to edge across the top. */}
+        <div className="bg-primary-soft relative aspect-[2/1] w-full overflow-hidden rounded-[14px] max-sm:-mx-3 max-sm:-mt-3 max-sm:w-[calc(100%+1.5rem)] max-sm:rounded-none sm:aspect-[5/2]">
           {cover && (
             <Img
               src={cover.url}

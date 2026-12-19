@@ -41,6 +41,7 @@ import {
 import { LocationForm } from '@/features/profile/locations-view';
 import { applyServerError } from '@/lib/forms';
 import { phone } from '@/lib/format';
+import { FULL_WIDTH_ON_PHONE } from '@/components/feed-post';
 
 /** Profile (U-18, U-20): name, contacts (changed by OTP), offer alerts, appearance, links. */
 export function ProfileView({
@@ -73,15 +74,15 @@ export function ProfileView({
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader title="Profile" />
       {/* Phones: settings, then the menu, then log out. Wider: the menu is a left sidebar. */}
-      <div className="grid items-start gap-4 sm:grid-cols-[210px_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-6 sm:gap-y-6 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-4 sm:col-start-2 sm:row-start-1 sm:gap-6 md:max-w-[655px]">
+      <div className="grid items-start gap-2 sm:grid-cols-[210px_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-6 sm:gap-y-6 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-2 sm:col-start-2 sm:row-start-1 sm:gap-6 md:max-w-[655px]">
           <Completion
             profile={profile}
             locations={locations}
             onChange={setChanging}
             onAddAddress={() => setAddressOpen(true)}
           />
-          <Card className="flex flex-col gap-5 p-4 sm:p-[18px]">
+          <Card className={cn('flex flex-col gap-5 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
             <NameForm name={profile.name ?? ''} onSave={onSaveName} />
             <ContactRow
               label="Mobile number"
@@ -104,7 +105,7 @@ export function ProfileView({
             onSave={onSaveLocation}
           />
 
-          <Card className="p-4 sm:p-[18px]">
+          <Card className={cn('p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
             <Switch
               label="New offers from shops I follow"
               description="In the bell, and as a browser notification if you allow it."
@@ -117,7 +118,12 @@ export function ProfileView({
             />
           </Card>
 
-          <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-[18px]">
+          <Card
+            className={cn(
+              'flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-[18px]',
+              FULL_WIDTH_ON_PHONE,
+            )}
+          >
             <div className="flex flex-col">
               <span className="font-medium">Appearance</span>
               <span className="text-muted text-sm">System follows your phone or computer.</span>
@@ -125,8 +131,13 @@ export function ProfileView({
             <ThemeSetting className="self-start sm:self-auto" />
           </Card>
         </div>
-        <div className="flex min-w-0 flex-col gap-4 sm:sticky sm:top-4 sm:col-start-1 sm:row-span-2 sm:row-start-1 sm:max-h-[calc(100dvh-2rem)] sm:gap-6 sm:self-start sm:overflow-y-auto md:top-[106px] md:max-h-[calc(100dvh-106px)]">
-          <Card className="divide-line flex flex-col divide-y overflow-hidden">
+        <div className="flex min-w-0 flex-col gap-2 sm:sticky sm:top-4 sm:col-start-1 sm:row-span-2 sm:row-start-1 sm:max-h-[calc(100dvh-2rem)] sm:gap-6 sm:self-start sm:overflow-y-auto md:top-[106px] md:max-h-[calc(100dvh-106px)]">
+          <Card
+            className={cn(
+              'divide-line flex flex-col divide-y overflow-hidden',
+              FULL_WIDTH_ON_PHONE,
+            )}
+          >
             {profile.role === 'owner' ? (
               <LinkRow href="/shop" icon={<Store className="size-5" />}>
                 My shop dashboard
@@ -165,7 +176,12 @@ export function ProfileView({
             )}
           </Card>
 
-          <Card className="divide-line flex flex-col divide-y overflow-hidden">
+          <Card
+            className={cn(
+              'divide-line flex flex-col divide-y overflow-hidden',
+              FULL_WIDTH_ON_PHONE,
+            )}
+          >
             <LinkRow href="/profile/locations" icon={<MapPin className="size-5" />}>
               Saved locations
             </LinkRow>
@@ -390,7 +406,7 @@ function Completion({
   // Hidden once everything is filled in, and while addresses load (no flash of 75%).
   if (locations === undefined || done === steps.length) return null;
   return (
-    <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
+    <Card className={cn('flex flex-col gap-3 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-semibold">Complete your profile</h2>
         <span className="text-primary-ink text-sm font-semibold">{pct}%</span>
@@ -433,7 +449,10 @@ function AddressCard({
     : 'Not added';
 
   return (
-    <Card id="address" className="flex scroll-mt-28 flex-col overflow-hidden">
+    <Card
+      id="address"
+      className={cn('flex scroll-mt-28 flex-col overflow-hidden', FULL_WIDTH_ON_PHONE)}
+    >
       <button
         type="button"
         aria-expanded={open}

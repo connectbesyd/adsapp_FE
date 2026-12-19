@@ -17,7 +17,7 @@ interface LoginGate {
   requireLogin: (action?: () => void, reason?: string) => void;
   openLogin: (reason?: string) => void;
   /**
-   * Ordering, booking an appointment and posting an event need a phone
+   * Ordering, booking an appointment, posting an event and claiming a coupon need a phone
    * verified by a WhatsApp code (the server answers PHONE_NOT_VERIFIED
    * otherwise). Resolves true at once when the logged-in account has one;
    * otherwise opens the "Verify your mobile number" sheet and resolves true

@@ -8,7 +8,7 @@ import { CodeStep, ContactStep } from './otp-steps';
 /**
  * Adds or replaces the account's mobile number, proved by a WhatsApp code
  * (POST /me/contact/otp + /me/contact/verify). Needed before ordering,
- * booking an appointment or posting an event (PHONE_NOT_VERIFIED).
+ * booking an appointment, posting an event or claiming a coupon (PHONE_NOT_VERIFIED).
  * PHONE_IN_USE and the code errors come from the server.
  */
 export function VerifyPhoneFlow({ onDone }: { onDone: () => void }) {

@@ -22,12 +22,14 @@ import { userApi } from '@/lib/api';
 import { track } from '@/lib/track';
 
 /**
- * Get coupon (U-14): login at the moment of value, then the server decides
- * (one per person, sold out, expired, own shop). A claimed coupon opens the
- * scratch card, where the customer scratches to see the code.
+ * Get coupon (U-14): login at the moment of value, then a phone verified by a
+ * WhatsApp code (decided 19 Dec 2026, so fake email accounts can't empty a
+ * shop's coupons), then the server decides (one per person, sold out,
+ * expired, own shop). A claimed coupon opens the scratch card, where the
+ * customer scratches to see the code.
  */
 export function useClaimCoupon() {
-  const { requireLogin } = useLoginGate();
+  const { requireLogin, verifiedPhone } = useLoginGate();
   const qc = useQueryClient();
   const router = useRouter();
   const [claimingId, setClaimingId] = useState<string | null>(null);
@@ -37,24 +39,36 @@ export function useClaimCoupon() {
     // Inside the tap: lets iPhones play the dispenser sound when the sheet opens.
     unlockSound();
     requireLogin(() => {
-      setClaimingId(c.couponId);
-      userApi
-        .post<WalletCoupon>(`/coupons/${c.couponId}/claim`, {}, { schema: walletCouponSchema })
-        .then((w) => showScratch(w))
-        .catch((e: unknown) => {
+      void (async () => {
+        const why = 'Coupons need a verified mobile number, so each person gets only their own.';
+        if (!(await verifiedPhone(why))) return;
+        setClaimingId(c.couponId);
+        const post = () =>
+          userApi.post<WalletCoupon>(`/coupons/${c.couponId}/claim`, {}, { schema: walletCouponSchema });
+        try {
+          let w: WalletCoupon;
+          try {
+            w = await post();
+          } catch (e) {
+            // Our copy of the profile was out of date: verify, then try once more.
+            if (!isApiError(e, 'PHONE_NOT_VERIFIED') || !(await verifiedPhone(why, { recheck: true }))) throw e;
+            w = await post();
+          }
+          showScratch(w);
+        } catch (e: unknown) {
           if (isApiError(e, 'ALREADY_CLAIMED')) {
             toast.info(errorMessage(e), {
               action: { label: 'Open wallet', onClick: () => router.push('/wallet') },
             });
           } else toast.error(errorMessage(e));
-        })
-        .finally(() => {
+        } finally {
           setClaimingId(null);
           void qc.invalidateQueries({ queryKey: ['shop'] });
           void qc.invalidateQueries({ queryKey: ['offer'] });
           void qc.invalidateQueries({ queryKey: ['wallet'] });
           void qc.invalidateQueries({ queryKey: ['feed'] });
-        });
+        }
+      })();
     }, 'Log in to get this coupon. It goes into your wallet.');
   }
 

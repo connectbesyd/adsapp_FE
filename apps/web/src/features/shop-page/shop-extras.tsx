@@ -1,13 +1,14 @@
 'use client';
 
 import { imageSrcSet, type PublicShop } from '@adsapp/shared';
-import { Card, CardHeader } from '@adsapp/ui';
+import { Card, CardHeader, cn } from '@adsapp/ui';
 import { CalendarClock, CalendarDays, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { When } from '@/components/when';
 import { eventWhen } from '@/features/events/event-views';
 import { ShortPlayer } from '@/features/videos/video-views';
 import { useShopVideos } from '@/queries/community';
+import { FULL_WIDTH_ON_PHONE } from '@/components/feed-post';
 
 /**
  * The shop page's extras: "Book a token" when the server says the shop takes
@@ -21,7 +22,12 @@ export function ShopExtras({ shop }: { shop: PublicShop }) {
     <>
       {shop.takesAppointments && (
         <Link href={`/s/${shop.slug}/book`} className="block">
-          <Card className="hover:bg-subtle flex items-center gap-3 p-4 sm:p-[18px]">
+          <Card
+            className={cn(
+              'hover:bg-subtle flex items-center gap-3 p-4 sm:p-[18px]',
+              FULL_WIDTH_ON_PHONE,
+            )}
+          >
             <span className="bg-primary-soft text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full">
               <CalendarClock className="size-5" aria-hidden />
             </span>
@@ -37,7 +43,7 @@ export function ShopExtras({ shop }: { shop: PublicShop }) {
       )}
       {/* On laptops the events sit in the side column (ShopRail). */}
       {shop.events.length > 0 && (
-        <Card className="flex flex-col gap-3 p-4 sm:p-[18px] xl:hidden">
+        <Card className={cn('flex flex-col gap-3 p-4 sm:p-[18px] xl:hidden', FULL_WIDTH_ON_PHONE)}>
           <CardHeader title="Events here" />
           <ul className="-mx-1 flex scrollbar-none gap-3 overflow-x-auto px-1">
             {shop.events.map((e) => (
@@ -70,7 +76,7 @@ export function ShopExtras({ shop }: { shop: PublicShop }) {
         </Card>
       )}
       {vids.length > 0 && (
-        <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
+        <Card className={cn('flex flex-col gap-3 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
           <CardHeader title="Videos" />
           <ul className="-mx-1 flex scrollbar-none gap-3 overflow-x-auto px-1">
             {vids.map((v) => (

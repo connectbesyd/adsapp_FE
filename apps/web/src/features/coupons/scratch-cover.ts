@@ -55,6 +55,35 @@ export const COVERS: Record<CouponDesign, CoverPalette> = {
   },
 };
 
+/**
+ * The plain foil of the claim sheet's card (19 Dec 2026): light grey with
+ * white diagonal stripes, so the coupon around it stays the eye-catcher.
+ * `stops` colour the flakes; drawn by paintStripes.
+ */
+export const PLAIN_COVER: CoverPalette = {
+  stops: ['#c3c8d2', '#dde0e6', '#aeb4c0'],
+  sheen: 'rgba(255,255,255,0.55)',
+  sparkle: 'transparent',
+  ink: 'dark',
+  confetti: [],
+};
+
+/** Paints the plain foil at `width` × `height` CSS pixels (the context is already scaled). */
+export function paintStripes(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#dde0e6';
+  ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = PLAIN_COVER.sheen;
+  ctx.lineWidth = 9;
+  for (let x = -height; x < width + height; x += 24) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + height, height);
+    ctx.stroke();
+  }
+}
+
 /** The same sparkles every time for a card (seeded), so a resize doesn't reshuffle them. */
 function seeded(seed: number) {
   let s = seed || 1;

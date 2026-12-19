@@ -27,9 +27,9 @@ function DeleteAccount() {
   return (
     <DeleteAccountView
       profile={profile.data}
-      onSendCode={async (channel) => void (await userApi.post('/me/delete/otp', { channel }))}
-      onDelete={async (channel, code) => {
-        await userApi.post('/me/delete', { channel, code });
+      onSendCode={async (channel, confirm) => void (await userApi.post('/me/delete/otp', { channel, confirm }))}
+      onDelete={async (channel, code, confirm) => {
+        await userApi.post('/me/delete', { channel, code, confirm });
         userApi.session.clear();
         qc.clear();
         // The cart is kept on the device: don't hand it to the next person on this phone.

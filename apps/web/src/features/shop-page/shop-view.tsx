@@ -7,7 +7,7 @@ import {
   type PublicOffer,
   type PublicShop,
 } from '@adsapp/shared';
-import { Card, ConfirmDialog, EmptyState, Img, Tabs } from '@adsapp/ui';
+import { Card, cn, ConfirmDialog, EmptyState, Img, Tabs } from '@adsapp/ui';
 import { Bike, ShoppingBag, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
@@ -16,6 +16,7 @@ import { cartCount, cartStore, cartSubtotal, useCart } from '@/lib/cart';
 import { haversine, rupees } from '@/lib/format';
 import { columnImageSizes } from '@/lib/image-sizes';
 import { useBrowseLocation } from '@/lib/location';
+import { FULL_WIDTH_ON_PHONE } from '@/components/feed-post';
 import { ItemsSection } from './items-section';
 import { ShopExtras } from './shop-extras';
 import { NearbyShops } from './nearby-shops';
@@ -82,7 +83,7 @@ export function ShopView(p: ShopViewProps) {
   const inThisCart = cart?.shopId === shop.id ? cart : null;
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
+    <div className="flex flex-col gap-2 sm:gap-4">
       <ShopHero
         shop={shop}
         distanceM={distanceM}
@@ -101,7 +102,7 @@ export function ShopView(p: ShopViewProps) {
       />
 
       {shop.delivery && (
-        <Card className="flex items-start gap-3 p-4 sm:p-[18px]">
+        <Card className={cn('flex items-start gap-3 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
           <span className="bg-primary-soft text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full">
             <Bike className="size-5" aria-hidden />
           </span>
@@ -133,7 +134,7 @@ export function ShopView(p: ShopViewProps) {
       <ShopExtras shop={shop} />
 
       <div ref={sectionsRef} className="scroll-mt-20">
-        <Card className="flex flex-col gap-4 p-4 sm:p-[18px]">
+        <Card className={cn('flex flex-col gap-4 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
           <Tabs<Tab>
             label="Shop sections"
             value={tab}

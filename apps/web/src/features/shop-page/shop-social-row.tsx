@@ -9,6 +9,7 @@ import {
   WhatsappIcon,
   YoutubeIcon,
 } from '@/components/brand-icons';
+import { FULL_WIDTH_ON_PHONE } from '@/components/feed-post';
 
 interface Link {
   key: string;
@@ -84,7 +85,7 @@ export function ShopSocialRow({ shop }: { shop: PublicShop }) {
   if (links.length === 0) return null;
 
   return (
-    <Card className="p-3 sm:p-4">
+    <Card className={cn('p-3 sm:p-4', FULL_WIDTH_ON_PHONE)}>
       <ul className="flex flex-wrap items-center justify-around gap-2">
         {links.map(({ key, label, href, icon: Icon, tone, external }) => (
           <li key={key}>
