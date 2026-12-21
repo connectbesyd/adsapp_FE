@@ -5,19 +5,22 @@ import {
   packagePriceWithPacks,
   withGst,
   type BillingOverview,
+  type CancelReason,
+  CANCEL_REFUND,
   type PackageFeature,
   type PlanList,
   type PublicPackage,
   type ShopPayment,
   type SubscriptionSummary,
 } from '@adsapp/shared';
-import { Badge, Button, Card, CardHeader, ConfirmDialog, Notice, UsageMeter } from '@adsapp/ui';
+import { Badge, Button, Card, CardHeader, Notice, UsageMeter } from '@adsapp/ui';
 import { Bike, CalendarClock, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { PackagePicker } from '@/features/business/package-picker';
 import { date, rupees } from '@/lib/format';
+import { CancelPlanSheet } from './cancel-plan-sheet';
 
 /**
  * Plan & billing (S-04). A shop has one package (a plan level plus
@@ -40,7 +43,7 @@ export function BillingView({
   /** Invoices are HTML behind the session token, so they open through the client. */
   onOpenInvoice: (paymentId: string) => void;
   onSubscribe: (packageCode: string, queuePacks: number) => Promise<void>;
-  onCancelPlan: () => Promise<void>;
+  onCancelPlan: (reason: CancelReason | undefined) => Promise<void>;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +113,13 @@ export function BillingView({
         </Notice>
       )}
       {error && <Notice tone="danger">{error}</Notice>}
+      {billing.refundRequest && (
+        <Notice tone={billing.refundRequest.refunded ? 'success' : 'info'}>
+          {billing.refundRequest.refunded
+            ? `Your ${rupees(billing.refundRequest.amount)} refund has been sent. Banks can take a few days to show it.`
+            : `Plan cancelled on ${date(billing.refundRequest.requestedAt)}. Your ${rupees(billing.refundRequest.amount)} refund reaches your account within ${CANCEL_REFUND.WORKING_DAYS} working days.`}
+        </Notice>
+      )}
 
       <Card className="flex flex-col gap-4 p-4 sm:p-6">
         <CardHeader title={billing.package.name} action={sub && <SubscriptionBadge sub={sub} />} />
@@ -241,15 +251,11 @@ export function BillingView({
         )}
       </Card>
 
-      <ConfirmDialog
+      <CancelPlanSheet
         open={confirm}
+        billing={billing}
         onClose={() => setConfirm(false)}
-        title="Cancel your plan?"
-        body={`It won't renew. You keep it until the end of the paid month, then drop to Free: live offers pause${billing.delivery.active ? ', orders stop' : ''}${billing.appointments.active ? ', new bookings stop' : ''}.${scheduled ? ' The package set to start later is cancelled too.' : ''}`}
-        confirmLabel="Cancel it"
-        tone="danger"
-        loading={busy !== null}
-        onConfirm={() => void run('cancel', onCancelPlan)}
+        onConfirm={(reason) => run('cancel', () => onCancelPlan(reason))}
       />
     </div>
   );

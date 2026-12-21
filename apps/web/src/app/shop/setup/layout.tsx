@@ -8,7 +8,8 @@ export default function SetupLayout({ children }: { children: ReactNode }) {
         <Brand href="/shop" />
         <span className="text-sm font-semibold text-muted">Shop setup</span>
       </header>
-      <main id="main" className="mx-auto w-full max-w-2xl flex-1 px-3 py-4 sm:px-0 sm:py-10">
+      {/* No tab bar here: the forms' sticky Save bar sits at the very bottom (globals.css). */}
+      <main id="main" data-no-tabbar="" className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-6 sm:py-8">
         {children}
       </main>
     </div>

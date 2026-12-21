@@ -3,12 +3,13 @@
 import { type FeedItem } from '@adsapp/shared';
 import { cn } from '@adsapp/ui';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
-import { Check, Plus } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { useFollow } from '@/queries/actions';
 
 /**
- * "+ Follow" at the top of a feed post (owner, 18 Dec 2026, like a social feed). Turns into
+ * "Follow" at the top of a feed post (owner, 18 Dec 2026, like a social feed), an outlined pill
+ * (21 Dec 2026). Turns into
  * "Following" after a tap; tapping that unfollows. Guests log in first (useFollow). Every
  * loaded post from the same shop follows along, so the feed never shows both states at once.
  */
@@ -53,17 +54,13 @@ export function FollowChip({
         })
       }
       className={cn(
-        'inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-semibold transition-colors disabled:opacity-60',
+        'inline-flex h-9 shrink-0 items-center gap-1 rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-60',
         on
-          ? 'text-muted'
-          : 'text-primary-ink active:bg-primary-soft pointer-fine:hover:bg-primary-soft',
+          ? 'border-line text-muted px-3'
+          : 'border-primary/60 text-primary-ink active:bg-primary-soft pointer-fine:hover:bg-primary-soft',
       )}
     >
-      {on ? (
-        <Check className="size-4" aria-hidden strokeWidth={2.5} />
-      ) : (
-        <Plus className="size-4" aria-hidden strokeWidth={2.5} />
-      )}
+      {on && <Check className="size-4" aria-hidden strokeWidth={2.5} />}
       {on ? 'Following' : 'Follow'}
     </button>
   );

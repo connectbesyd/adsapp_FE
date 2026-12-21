@@ -1,8 +1,8 @@
 'use client';
 
 import { type Category, type FeedItem, type ShopCard, imageSrcSet } from '@adsapp/shared';
-import { Avatar, cn, Spinner } from '@adsapp/ui';
-import { Clock3, Mic, Search, X } from 'lucide-react';
+import { Avatar, cn, Spinner, useVoiceSearch, VoiceButton } from '@adsapp/ui';
+import { Clock3, Search, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   type KeyboardEvent,
@@ -12,7 +12,6 @@ import {
   useId,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import { CategoryIcon } from '@/components/category-icon';
 import { distance, haversine } from '@/lib/format';
@@ -60,8 +59,8 @@ export interface LiveSearchProps {
   /** Told when the drop-down opens or closes (the phone bar stays put while it's open). */
   onOpenChange?: (open: boolean) => void;
   /**
-   * The phone home look (17 Dec 2026): a soft rounded box, "Try 'Bakery'" hints cycling
-   * through the categories, and a mic for voice search where the browser has one.
+   * The phone home look (17 Dec 2026): a soft rounded box and "Try 'Bakery'" hints cycling
+   * through the categories. The mic for voice search is on every search box (22 Dec 2026).
    */
   hints?: boolean;
 }
@@ -106,7 +105,8 @@ export function LiveSearch({
     onOpenChange?.(v);
     if (v) setRecent(readRecentSearches());
   };
-  const voice = useVoiceSearch(hints ?? false, (text) => {
+  // The mic on every search box, not just the phone home one (22 Dec 2026).
+  const voice = useVoiceSearch(true, (text) => {
     setQ(text.slice(0, MAX));
     if (!open) setOpen(true);
     input.current?.focus();
@@ -217,8 +217,9 @@ export function LiveSearch({
           placeholder={hint ? `Try '${hint}'` : 'Search shops, offers or items'}
           className={cn(
             'placeholder:text-muted focus:bg-surface w-full pl-12 text-base',
-            hints ? 'h-11 rounded-[12px]' : 'h-11',
-            hints && voice.supported ? 'pr-[4.25rem]' : 'pr-10',
+            // 40 px, the same as every other search box (22 Dec 2026).
+            hints ? 'h-10 rounded-[12px]' : 'h-10',
+            voice.supported ? 'pr-[4.25rem]' : 'pr-10',
             'focus:ring-2 focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden',
             !hints && (pill ? 'rounded-full' : 'rounded-control'),
             tone === 'onCanvas'
@@ -238,27 +239,15 @@ export function LiveSearch({
             }}
             className={cn(
               'text-muted hover:bg-subtle absolute top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full',
-              hints && voice.supported ? 'right-[3.25rem]' : 'right-2',
+              voice.supported ? 'right-[3.25rem]' : 'right-2',
             )}
           >
             <X className="size-4" />
           </button>
         )}
-        {hints && voice.supported && (
+        {voice.supported && (
           <span className="absolute inset-y-0 right-1 flex items-center">
-            <span className="bg-line h-5 w-px" aria-hidden />
-            <button
-              type="button"
-              aria-label={voice.listening ? 'Stop voice search' : 'Search by voice'}
-              aria-pressed={voice.listening}
-              onClick={voice.toggle}
-              className={cn(
-                'ml-1 flex size-9 items-center justify-center rounded-full transition-colors',
-                voice.listening ? 'bg-primary text-white' : 'text-primary hover:bg-subtle',
-              )}
-            >
-              <Mic className={cn('size-5', voice.listening && 'animate-pulse')} aria-hidden />
-            </button>
+            <VoiceButton voice={voice} />
           </span>
         )}
       </label>
@@ -489,69 +478,4 @@ function useRotatingHint(categories: Category[] | undefined): string | null {
     return () => window.clearInterval(id);
   }, [count]);
   return count ? words[i % count]! : null;
-}
-
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
-
-const noSubscribe = () => () => {};
-
-function speechCtor(): SpeechRecognitionCtor | undefined {
-  if (typeof window === 'undefined') return undefined;
-  const w = window as unknown as {
-    SpeechRecognition?: SpeechRecognitionCtor;
-    webkitSpeechRecognition?: SpeechRecognitionCtor;
-  };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition;
-}
-
-/** Voice search with the browser's speech recognition; `supported` is false where there is none. */
-function useVoiceSearch(enabled: boolean, onText: (text: string) => void) {
-  // False on the server and in browsers without speech recognition.
-  const available = useSyncExternalStore(
-    noSubscribe,
-    () => !!speechCtor(),
-    () => false,
-  );
-  const supported = enabled && available;
-  const [listening, setListening] = useState(false);
-  const rec = useRef<SpeechRecognitionLike | null>(null);
-  const deliver = useRef(onText);
-  useEffect(() => {
-    deliver.current = onText;
-  });
-  useEffect(() => () => rec.current?.stop(), []);
-
-  function toggle() {
-    if (listening) {
-      rec.current?.stop();
-      return;
-    }
-    const Ctor = speechCtor();
-    if (!Ctor) return;
-    const r = new Ctor();
-    r.lang = 'en-IN';
-    r.interimResults = false;
-    r.maxAlternatives = 1;
-    r.onresult = (e) => {
-      const text = e.results[0]?.[0]?.transcript?.trim();
-      if (text) deliver.current(text);
-    };
-    r.onend = () => setListening(false);
-    r.onerror = () => setListening(false);
-    rec.current = r;
-    setListening(true);
-    r.start();
-  }
-
-  return { supported, listening, toggle };
 }

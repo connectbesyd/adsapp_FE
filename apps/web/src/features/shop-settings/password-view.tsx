@@ -1,7 +1,8 @@
 'use client';
 
 import { staffChangePasswordSchema, type StaffChangePasswordInput } from '@adsapp/shared';
-import { Button, Card, Field, Input } from '@adsapp/ui';
+import { Button, Card, Field, PasswordInput } from '@adsapp/ui';
+import { Lock } from 'lucide-react';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { useForm } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
@@ -28,11 +29,11 @@ export function PasswordView({ onSubmit }: { onSubmit: (v: StaffChangePasswordIn
             }
           })}
         >
-          <Field label="Current password" error={formState.errors.currentPassword?.message}>
-            {(p) => <Input {...p} type="password" autoComplete="current-password" {...register('currentPassword')} />}
+          <Field label="Current password" required error={formState.errors.currentPassword?.message}>
+            {(p) => <PasswordInput {...p} icon={<Lock />} autoComplete="current-password" {...register('currentPassword')} />}
           </Field>
-          <Field label="New password" hint="At least 8 characters" error={formState.errors.newPassword?.message}>
-            {(p) => <Input {...p} type="password" autoComplete="new-password" {...register('newPassword')} />}
+          <Field label="New password" required hint="At least 8 characters" error={formState.errors.newPassword?.message}>
+            {(p) => <PasswordInput {...p} icon={<Lock />} autoComplete="new-password" {...register('newPassword')} />}
           </Field>
           <FormError errors={formState.errors} />
           <Button type="submit" loading={formState.isSubmitting} className="self-start">

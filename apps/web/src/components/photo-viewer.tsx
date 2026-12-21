@@ -4,6 +4,7 @@ import { imageSrcSet, type Media } from '@adsapp/shared';
 import { cn } from '@adsapp/ui';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -14,7 +15,8 @@ let pendingBack: ReturnType<typeof setTimeout> | null = null;
  * Full-screen photo viewer (14 Dec 2026): tapping a post's photo opens it here
  * instead of leaving the feed. Swipe (arrows and ←/→ on laptops) between
  * photos; ✕, Esc, a tap on the dark background or the phone's back button
- * closes it. `link` adds a button to the post's own page.
+ * closes it. `link` adds a button under the photo, e.g. "Order item" (22 Dec 2026): it takes
+ * the viewer's history step for the new page, so back returns to where the photo was opened.
  */
 export function PhotoViewer({
   photos,
@@ -32,6 +34,7 @@ export function PhotoViewer({
   const strip = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const [index, setIndex] = useState(start);
   const closeFn = useRef(onClose);
   useEffect(() => {
@@ -159,6 +162,14 @@ export function PhotoViewer({
         <div className="flex shrink-0 justify-center px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <Link
             href={link.href}
+            onClick={(e) => {
+              // New tab or window: leave it to the browser.
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              // Don't step back on close: the new page takes the viewer's step instead.
+              closedByBack.current = true;
+              router.replace(link.href);
+            }}
             className="flex h-11 items-center rounded-full bg-white px-6 font-semibold text-black hover:bg-white/90"
           >
             {link.label}
@@ -199,9 +210,9 @@ function ArrowButton({
 /** Keeps Tab and Shift+Tab cycling through the enabled buttons and links inside `box`. */
 function trapTab(e: KeyboardEvent, box: HTMLElement | null) {
   if (!box) return;
-  const focusable = [...box.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')].filter(
-    (el) => el.offsetParent !== null,
-  );
+  const focusable = [
+    ...box.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'),
+  ].filter((el) => el.offsetParent !== null);
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
   if (!first || !last) return;

@@ -2,14 +2,15 @@
 
 import { isApiError } from '@adsapp/api';
 import { APPOINTMENT_LIMITS, type ShopAppointmentSession } from '@adsapp/shared';
-import { Button, ConfirmDialog, Field, Input, Notice, PrefixInput, Sheet, Textarea } from '@adsapp/ui';
+import { Button, ConfirmDialog, DateField, Field, Input, Notice, PrefixInput, Sheet, Textarea } from '@adsapp/ui';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FormError } from '@/components/form-error';
 import { dayLabel } from '@/features/appointments/customer-views';
 import { applyServerError } from '@/lib/forms';
 import { clock } from '@/lib/format';
+import { User } from 'lucide-react';
 
 /** "2026-12-10" ± days, as India calendar dates. */
 export function shiftDate(d: string, days: number): string {
@@ -63,7 +64,7 @@ export function ReasonSheet({
         </Field>
         {rangeFrom && (
           <Field label="Closed until" optional hint={`For leave: the last day closed, at most ${APPOINTMENT_LIMITS.CLOSE_RANGE_MAX_DAYS} days.`} error={form.formState.errors.toDate?.message}>
-            {(p) => <Input {...p} type="date" min={rangeFrom} max={maxDate} {...form.register('toDate')} />}
+            {(p) => <Controller control={form.control} name="toDate" render={({ field }) => <DateField {...p} {...field} clearable placeholder="Only this day" min={rangeFrom} max={maxDate} />} />}
           </Field>
         )}
         <FormError errors={form.formState.errors} />
@@ -123,7 +124,7 @@ export function WalkInSheet({
           })}
         >
           <Field label="Name" required error={form.formState.errors.name?.message}>
-            {(p) => <Input {...p} maxLength={60} {...form.register('name')} />}
+            {(p) => <Input icon={<User />} {...p} maxLength={60} {...form.register('name')} />}
           </Field>
           <Field label="Phone" optional error={form.formState.errors.phone?.message}>
             {(p) => <PrefixInput {...p} prefix="+91" type="tel" inputMode="numeric" maxLength={14} {...form.register('phone')} />}

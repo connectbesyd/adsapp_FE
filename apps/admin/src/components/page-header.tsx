@@ -29,7 +29,7 @@ export function PageHeader({
         </Link>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <h1 className="text-2xl font-semibold sm:text-[28px]">{title}</h1>
+        <h1 className="text-[26px] leading-8 font-extrabold">{title}</h1>
         {subtitle && <p className="text-[15px] text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

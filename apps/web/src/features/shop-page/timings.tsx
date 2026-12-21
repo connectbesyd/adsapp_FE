@@ -37,7 +37,9 @@ export function TimingsTable({ timings }: { timings: ShopTimings }) {
           )}
         >
           <dt>{DAY_NAMES[d]}</dt>
-          <dd className={cn(dayText(timings, d) === 'Closed' && 'text-danger')}>{dayText(timings, d)}</dd>
+          <dd className={cn(dayText(timings, d) === 'Closed' && 'text-danger')}>
+            {dayText(timings, d)}
+          </dd>
         </div>
       ))}
     </dl>

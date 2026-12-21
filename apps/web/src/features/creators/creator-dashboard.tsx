@@ -18,16 +18,7 @@ import {
   Skeleton,
   Textarea,
 } from '@adsapp/ui';
-import {
-  Clapperboard,
-  Copy,
-  ExternalLink,
-  Pencil,
-  Share2,
-  Store,
-  Trophy,
-  Users,
-} from 'lucide-react';
+import { Clapperboard, Copy, ExternalLink, MapPin, Pencil, Share2, Store, Trophy, Users } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -415,7 +406,7 @@ function ProfileForm({
     >
       <FormError errors={formState.errors} />
       <Field label="Home pincode" required error={formState.errors.homePincode?.message}>
-        {(p) => <Input {...p} {...register('homePincode')} inputMode="numeric" maxLength={6} />}
+        {(p) => <Input icon={<MapPin />} {...p} {...register('homePincode')} inputMode="numeric" maxLength={6} />}
       </Field>
       <CategoryPicker
         value={categoryIds}

@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertCircle, Check, FileText, UploadCloud } from 'lucide-react';
+import { AlertCircle, Check, FileText, Upload, UploadCloud } from 'lucide-react';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { Button } from './button';
 import { cn } from './cn';
@@ -8,6 +8,7 @@ import { cn } from './cn';
 /**
  * Form kit uploads: say the size and type before people pick a file. Drag a file on to the box
  * or tap "Choose file". The caller checks the file and shows a FileStatus under it.
+ * Layout (21 Dec 2026 design): blue circle icon, title, note, then an outline "Choose file" button.
  */
 export function Dropzone({
   accept,
@@ -55,17 +56,23 @@ export function Dropzone({
         className,
       )}
     >
-      <span aria-hidden className="flex size-14 items-center justify-center rounded-full bg-surface text-primary shadow-sm">
+      <span aria-hidden className="flex size-14 items-center justify-center rounded-full bg-primary text-white shadow-sm">
         <UploadCloud className="size-6" />
       </span>
-      <p className="mt-1 text-base font-bold text-ink">{title}</p>
-      <p className="text-sm text-muted">or</p>
-      <Button disabled={disabled} onClick={() => input.current?.click()} aria-describedby={[noteId, describedBy].filter(Boolean).join(' ')}>
-        {buttonLabel}
-      </Button>
-      <p id={noteId} className="text-xs font-medium text-muted">
+      <p className="mt-2 text-base font-bold text-ink">{title}</p>
+      <p id={noteId} className="text-sm text-muted">
         {note}
       </p>
+      <Button
+        variant="outline"
+        className="mt-2 text-primary-ink"
+        leftIcon={<Upload className="size-4" />}
+        disabled={disabled}
+        onClick={() => input.current?.click()}
+        aria-describedby={[noteId, describedBy].filter(Boolean).join(' ')}
+      >
+        {buttonLabel}
+      </Button>
       <input
         ref={input}
         type="file"

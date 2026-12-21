@@ -20,7 +20,7 @@ import {
 /** Profile (U-18). */
 export default function ProfilePage() {
   return (
-    <RequireUser what="your profile">
+    <RequireUser what="your profile" title="Profile">
       <ProfileScreen />
     </RequireUser>
   );

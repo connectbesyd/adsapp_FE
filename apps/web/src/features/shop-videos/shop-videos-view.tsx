@@ -2,11 +2,11 @@
 
 import { errorMessage, isApiError } from '@adsapp/api';
 import { type MyVideo, shopVideoInputSchema, VIDEO_LIMITS, type VideoPreview, videoPreviewSchema } from '@adsapp/shared';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Field, Input, Notice, Sheet, Skeleton, Textarea, UsageMeter } from '@adsapp/ui';
+import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Field, Notice, Sheet, Skeleton, Textarea, UsageMeter } from '@adsapp/ui';
 import { Clapperboard, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useRef, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
@@ -14,6 +14,8 @@ import { When } from '@/components/when';
 import { ago } from '@/lib/format';
 import { applyServerError } from '@/lib/forms';
 import { videoStatus } from '@/features/videos/video-views';
+import { YoutubeLinkField } from '@/features/videos/youtube-link-field';
+import { YoutubeIcon } from '@/components/brand-icons';
 import { useOwnShopVideos, useShopVideoActions } from '@/queries/shop-extras';
 
 /** Shop videos (S-20): YouTube links on the shop page and the videos feed, up to the package's limit. */
@@ -118,9 +120,7 @@ export function ShopVideosView() {
           )}
         </>
       )}
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Add a video">
-        {adding && <AddVideoForm onDone={() => setAdding(false)} />}
-      </Sheet>
+      {adding && <AddVideoSheet onDone={() => setAdding(false)} />}
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title="Edit caption">
         {editing && <CaptionForm video={editing} onDone={() => setEditing(null)} />}
       </Sheet>
@@ -148,84 +148,95 @@ export function ShopVideosView() {
   );
 }
 
-function AddVideoForm({ onDone }: { onDone: () => void }) {
+/**
+ * "Add a video" (owner's design, 21 Dec 2026): YouTube icon header, the link box with Paste
+ * (checked as soon as it is pasted), an optional caption, and Cancel / Add video in the footer.
+ */
+function AddVideoSheet({ onDone }: { onDone: () => void }) {
   const { preview, add } = useShopVideoActions();
   const [checked, setChecked] = useState<VideoPreview | null>(null);
   const [checking, setChecking] = useState(false);
   const form = useForm<{ url: string; caption: string }>({ mode: 'onBlur', reValidateMode: 'onBlur', defaultValues: { url: '', caption: '' } });
   const { register, formState } = form;
+  const url = useWatch({ control: form.control, name: 'url' });
+  // Answers to an older link are dropped when the owner has pasted another one since.
+  const latest = useRef('');
 
-  async function check() {
-    const url = form.getValues('url').trim();
-    const ok = shopVideoInputSchema.shape.url.safeParse(url);
+  async function check(link: string) {
+    latest.current = link;
+    form.clearErrors();
+    const ok = shopVideoInputSchema.shape.url.safeParse(link);
     if (!ok.success) {
-      form.setError('url', { message: 'Paste a YouTube Shorts, watch or youtu.be link' });
+      form.setError('url', { message: 'That isn’t a YouTube link. Copy it in YouTube: Share → Copy link.' });
       return;
     }
     setChecking(true);
-    form.clearErrors();
     try {
-      const r = videoPreviewSchema.parse(await preview(url));
-      setChecked(r);
+      const r = videoPreviewSchema.parse(await preview(link));
+      if (latest.current === link) setChecked(r);
     } catch (e) {
+      if (latest.current !== link) return;
       setChecked(null);
       applyServerError(form, e);
     } finally {
-      setChecking(false);
+      if (latest.current === link) setChecking(false);
+    }
+  }
+
+  async function save(v: { url: string; caption: string }) {
+    if (!checked) return void check(v.url.trim());
+    try {
+      await add({ url: v.url.trim(), caption: v.caption.trim() || null });
+      toast.success('Video added');
+      onDone();
+    } catch (e) {
+      if (isApiError(e, 'PLAN_LIMIT_REACHED')) form.setError('root.server', { message: 'You are at your package’s video limit. Hide or delete a video first.' });
+      else applyServerError(form, e);
     }
   }
 
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={form.handleSubmit(async (v) => {
-        if (!checked) return void check();
-        try {
-          await add({ url: v.url.trim(), caption: v.caption.trim() || null });
-          toast.success('Video added');
-          onDone();
-        } catch (e) {
-          if (isApiError(e, 'PLAN_LIMIT_REACHED')) form.setError('root.server', { message: 'You are at your package’s video limit. Hide or delete a video first.' });
-          else applyServerError(form, e);
-        }
-      })}
+    <Sheet
+      open
+      onClose={onDone}
+      dismissible={!formState.isSubmitting}
+      icon={<YoutubeIcon />}
+      iconClassName="bg-danger-soft text-[#ff0000]"
+      title="Add a video"
+      description="Let customers see your shop, food or work before they visit."
+      footerNote={checking ? 'Checking the link…' : checked ? 'Link checked. Add a caption if you like.' : 'Paste a YouTube link to continue'}
+      footer={
+        <>
+          <Button size="lg" variant="outline" className="flex-1 sm:flex-none" disabled={formState.isSubmitting} onClick={onDone}>
+            Cancel
+          </Button>
+          <Button size="lg" type="submit" form="add-video-form" className="flex-1 sm:flex-none" disabled={!checked || checking} loading={formState.isSubmitting}>
+            Add video
+          </Button>
+        </>
+      }
     >
-      <Field label="YouTube link" error={formState.errors.url?.message} hint="Adsapp doesn’t host videos; the link plays from YouTube.">
-        {(f) => (
-          <div className="flex gap-2">
-            <Input {...f} inputMode="url" placeholder="https://youtube.com/shorts/…" {...register('url', { onChange: () => setChecked(null) })} />
-            <Button variant="outline" loading={checking} onClick={() => void check()}>
-              Check
-            </Button>
-          </div>
-        )}
-      </Field>
-      {checked && (
-        <Card className="flex gap-3 p-3">
-          {checked.thumbnailUrl && (
-            // eslint-disable-next-line @next/next/no-img-element -- YouTube thumbnail
-            <img src={checked.thumbnailUrl} alt="" className="aspect-[9/16] w-16 shrink-0 rounded-[8px] object-cover" />
-          )}
-          <div className="min-w-0">
-            <p className="line-clamp-2 font-semibold">{checked.title}</p>
-            <p className="text-muted text-sm">{checked.channelName}</p>
-          </div>
-        </Card>
-      )}
-      <Field label="Caption" optional error={formState.errors.caption?.message}>
-        {(f) => <Textarea {...f} rows={2} maxLength={VIDEO_LIMITS.CAPTION_MAX} {...register('caption')} />}
-      </Field>
-      <FormError errors={formState.errors} />
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={onDone}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={!checked} loading={formState.isSubmitting}>
-          Add video
-        </Button>
-      </div>
-    </form>
+      <form id="add-video-form" noValidate className="flex flex-col gap-5" onSubmit={(e) => void form.handleSubmit(save)(e)}>
+        <YoutubeLinkField
+          value={url}
+          onChange={(v) => {
+            form.setValue('url', v);
+            form.clearErrors('url');
+            latest.current = '';
+            setChecking(false);
+            setChecked(null);
+          }}
+          onCheck={(v) => void check(v)}
+          checking={checking}
+          checked={checked}
+          error={formState.errors.url?.message}
+        />
+        <Field label="Caption" optional error={formState.errors.caption?.message}>
+          {(f) => <Textarea {...f} rows={3} maxLength={VIDEO_LIMITS.CAPTION_MAX} placeholder="e.g. Fresh batch of kulfi, made this morning" {...register('caption')} />}
+        </Field>
+        <FormError errors={formState.errors} />
+      </form>
+    </Sheet>
   );
 }
 
@@ -247,7 +258,7 @@ function CaptionForm({ video, onDone }: { video: MyVideo; onDone: () => void }) 
         }
       })}
     >
-      <Field label="Caption" error={formState.errors.caption?.message}>
+      <Field label="Caption" optional error={formState.errors.caption?.message}>
         {(f) => <Textarea {...f} rows={3} maxLength={VIDEO_LIMITS.CAPTION_MAX} {...register('caption')} />}
       </Field>
       <FormError errors={formState.errors} />

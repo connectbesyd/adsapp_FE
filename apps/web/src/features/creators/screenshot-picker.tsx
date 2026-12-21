@@ -2,8 +2,8 @@
 
 import { CREATOR_LIMITS, IMAGE_CONTENT_TYPES } from '@adsapp/shared';
 import { errorMessage } from '@adsapp/api';
-import { cn, Spinner } from '@adsapp/ui';
-import { ImagePlus, X } from 'lucide-react';
+import { cn, FieldError, FieldLabel, Spinner } from '@adsapp/ui';
+import { Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { shrinkImage } from '@/lib/shrink-image';
 
@@ -77,18 +77,16 @@ export function ScreenshotPicker({
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-2">
-      <legend className="text-sm font-medium">
-        YouTube Studio screenshots ({shots.length} of {CREATOR_LIMITS.SCREENSHOTS_MAX}){' '}
-        <span className="text-danger">*</span>
+      <legend className="mb-2 w-full">
+        <FieldLabel required aside={`${shots.length} of ${CREATOR_LIMITS.SCREENSHOTS_MAX}`}>
+          YouTube Studio screenshots
+        </FieldLabel>
       </legend>
-      <p className="text-muted text-sm">
-        Show your subscriber count and channel analytics. Only the Adsapp team sees these.
-      </p>
       <div className="grid grid-cols-3 gap-2">
         {shots.map((s, i) => (
           <div
             key={s.id}
-            className="bg-subtle border-line relative aspect-[3/4] overflow-hidden rounded-[10px] border"
+            className="bg-subtle relative aspect-[3/4] overflow-hidden rounded-field"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- a local blob preview, never a remote image */}
             <img src={s.preview} alt={`Screenshot ${i + 1}`} className="size-full object-cover" />
@@ -110,9 +108,9 @@ export function ScreenshotPicker({
                 URL.revokeObjectURL(s.preview);
                 onChange((all) => all.filter((x) => x.id !== s.id));
               }}
-              className="absolute top-1 right-1 flex size-9 pointer-coarse:size-11 items-center justify-center rounded-full bg-black/60 text-white"
+              className="absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-black/55 text-white shadow after:absolute after:-inset-2 hover:bg-black/70"
             >
-              <X className="size-4" aria-hidden />
+              <X className="size-3.5" aria-hidden />
             </button>
           </div>
         ))}
@@ -122,14 +120,17 @@ export function ScreenshotPicker({
             disabled={busy}
             onClick={() => input.current?.click()}
             className={cn(
-              'border-line text-muted hover:bg-subtle flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-[10px] border-2 border-dashed text-sm font-semibold',
-              error && 'border-danger text-danger',
+              'border-primary/30 bg-primary-soft/50 text-primary-ink hover:bg-primary-soft flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-field border-2 border-dashed text-sm font-bold',
+              error && 'border-danger/60 bg-danger-soft/40 text-danger',
             )}
           >
-            <ImagePlus className="size-6" aria-hidden />
+            <Plus className="size-5" aria-hidden />
             Add
           </button>
         )}
+        {Array.from({ length: Math.max(0, room - 1) }, (_, i) => (
+          <span key={`empty-${i}`} aria-hidden className="rounded-field border-line/70 bg-subtle/60 aspect-[3/4] border" />
+        ))}
       </div>
       <input
         ref={input}
@@ -144,9 +145,11 @@ export function ScreenshotPicker({
           e.target.value = '';
         }}
       />
-      {error && (
-        <p role="alert" className="text-danger text-sm">
-          {error}
+      {error ? (
+        <FieldError>{error}</FieldError>
+      ) : (
+        <p className="text-muted text-xs font-medium">
+          Show your subscriber count and channel analytics. JPG, PNG or WebP. Only the Adsapp team sees these.
         </p>
       )}
     </fieldset>

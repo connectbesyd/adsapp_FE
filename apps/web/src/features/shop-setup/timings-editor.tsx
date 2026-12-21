@@ -1,7 +1,7 @@
 'use client';
 
 import { DEFAULT_SHOP_TIMINGS, type ShopTimings, WEEKDAYS, type Weekday } from '@adsapp/shared';
-import { Button, TimeSelect } from '@adsapp/ui';
+import { Button, Checkbox, FieldError, TimeSelect } from '@adsapp/ui';
 import { Copy, Plus, X } from 'lucide-react';
 import { type FieldErrors } from 'react-hook-form';
 
@@ -35,7 +35,7 @@ export function TimingsEditor({
   }
 
   return (
-    <div className="flex flex-col divide-y divide-line rounded-card border border-line">
+    <div className="flex flex-col divide-y divide-line rounded-[16px] border border-line bg-surface">
       {WEEKDAYS.map((day) => {
         const closed = value.holidays.includes(day) || value[day].length === 0;
         const dayError = errors?.[day];
@@ -44,10 +44,7 @@ export function TimingsEditor({
           <div key={day} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-start">
             <div className="flex w-full items-center justify-between gap-3 sm:w-36 sm:pt-2">
               <span className="font-semibold">{DAY[day]}</span>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" className="size-5 accent-primary" checked={!closed} onChange={(e) => toggleClosed(day, !e.target.checked)} />
-                Open
-              </label>
+              <Checkbox label="Open" checked={!closed} onChange={(e) => toggleClosed(day, !e.target.checked)} />
             </div>
             <div className="flex flex-1 flex-col gap-2">
               {closed ? (
@@ -84,7 +81,7 @@ export function TimingsEditor({
                   </div>
                 ))
               )}
-              {message && <p role="alert" className="text-sm text-danger">{message}</p>}
+              {message && <FieldError>{message}</FieldError>}
               {!closed && (
                 <div className="flex flex-wrap gap-x-4">
                   {value[day].length < 3 && (

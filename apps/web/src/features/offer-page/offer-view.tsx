@@ -14,6 +14,7 @@ import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
 import { date, distance, endsIn, haversine } from '@/lib/format';
 import { useBrowseLocation } from '@/lib/location';
+import { orderItemsHref, orderItemsLink } from '@/features/shop-page/item-link';
 import { CouponOfferView } from './coupon-offer-view';
 import { useLike, useSave } from '@/queries/actions';
 import { PremiumBadge } from '@/components/premium-badge';
@@ -63,7 +64,10 @@ export function OfferView({
           >
             <Avatar src={shop.logo?.sizes.sm} srcSet={imageSrcSet(shop.logo)} name={shop.name} />
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 text-sm font-semibold break-words">{shop.name}</p>
+              <p className="flex min-w-0 items-center gap-1 text-sm font-semibold">
+                <span className="line-clamp-2 break-words">{shop.name}</span>
+                {offer.premium && <PremiumBadge iconOnly />}
+              </p>
               <p className="text-muted text-xs">
                 {d != null && `${distance(d)} · `}
                 <span className={shop.isOpenNow ? 'text-success' : 'text-danger'}>
@@ -90,6 +94,7 @@ export function OfferView({
               photos={offerPhotos(offer)}
               start={viewing}
               alt={offer.title}
+              link={orderItemsLink(shop.slug, offer.items)}
               onClose={() => setViewing(null)}
             />
           )}
@@ -99,7 +104,6 @@ export function OfferView({
                 <Badge tone="solid" className="h-7 px-3 text-sm">
                   {offer.discountLabel}
                 </Badge>
-                {offer.premium && <PremiumBadge className="h-7" />}
               </div>
               <h1 className="text-xl leading-snug font-semibold sm:text-2xl">{offer.title}</h1>
               <p className="text-muted flex items-center gap-2 text-sm">
@@ -143,11 +147,21 @@ export function OfferView({
               <section className="flex flex-col gap-1.5">
                 <h2 className="font-semibold">Applies to</h2>
                 <ul className="flex flex-wrap gap-2">
+                  {/* Each opens the shop's items at that item (22 Dec 2026). */}
                   {offer.items.map((i) => (
                     <li key={i.id}>
-                      <Badge tone="neutral" className="h-8 px-3 text-sm font-medium">
-                        {i.name}
-                      </Badge>
+                      <Link
+                        href={orderItemsHref(shop.slug, [i.id])}
+                        className="rounded-full focus-visible:outline-2"
+                      >
+                        <Badge
+                          tone="neutral"
+                          className="hover:bg-canvas-hover h-8 px-3 text-sm font-medium"
+                        >
+                          {i.name}
+                          <ChevronRight className="size-3.5" aria-hidden />
+                        </Badge>
+                      </Link>
                     </li>
                   ))}
                 </ul>

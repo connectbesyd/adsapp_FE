@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Live offers, coupons and shops near you.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#F1F1F1',
+    background_color: '#EEF0F3',
     theme_color: '#3862FD',
     icons: [
       { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },

@@ -1,8 +1,8 @@
 'use client';
 
 import { type Place, placeLabel } from '@adsapp/shared';
-import { Chip, Field, Input, Spinner } from '@adsapp/ui';
-import { MapPin, Search } from 'lucide-react';
+import { Chip, Field, FieldError, SearchInput, Spinner } from '@adsapp/ui';
+import { MapPin } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { usePlaces } from '@/queries/community';
 
@@ -38,32 +38,33 @@ export function PlaceSearch({
 
   return (
     <div className="flex flex-col gap-2">
-      <Field label={label} hint={q.trim().length === 1 ? 'Type at least 2 letters or digits.' : undefined}>
+      <Field
+        label={label}
+        hint={q.trim().length === 1 ? 'Type at least 2 letters or digits.' : undefined}
+      >
         {(p) => (
-          <div className="relative">
-            <Search className="text-muted pointer-events-none absolute top-3 left-3.5 size-5" aria-hidden />
-            <Input
-              {...p}
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Edappally, 682024…"
-              maxLength={60}
-              autoComplete="off"
-              enterKeyHint="search"
-              className="pl-11"
-            />
-          </div>
+          <SearchInput
+            {...p}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onClear={() => setQ('')}
+            placeholder="Edappally, 682024…"
+            maxLength={60}
+            autoComplete="off"
+            enterKeyHint="search"
+          />
         )}
       </Field>
 
       {places.isFetching && items.length === 0 ? (
         <Spinner className="py-2" />
       ) : places.isError ? (
-        <p role="alert" className="text-danger text-sm">Places couldn't load. Check your connection.</p>
+        <FieldError>Places couldn't load. Check your connection.</FieldError>
       ) : searching ? (
         items.length === 0 ? (
-          <p role="status" className="text-muted text-sm">No place with live shops matches “{debounced.trim()}”.</p>
+          <p role="status" className="text-muted text-sm">
+            No place with live shops matches “{debounced.trim()}”.
+          </p>
         ) : (
           <ul className="flex flex-col" aria-label="Matching places">
             {items.map((p) => (
@@ -79,7 +80,8 @@ export function PlaceSearch({
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate font-semibold">{placeLabel(p)}</span>
                     <span className="text-muted text-sm">
-                      {p.pincode} · {p.state} · {p.shopCount.toLocaleString('en-IN')} {p.shopCount === 1 ? 'shop' : 'shops'}
+                      {p.pincode} · {p.state} · {p.shopCount.toLocaleString('en-IN')}{' '}
+                      {p.shopCount === 1 ? 'shop' : 'shops'}
                     </span>
                   </span>
                 </button>
@@ -90,11 +92,19 @@ export function PlaceSearch({
       ) : items.length > 0 ? (
         <div className="flex flex-col gap-2">
           <p className="text-muted text-sm font-semibold">Places near you</p>
-          <div className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
+          <div className="-mx-1 flex scrollbar-none gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
             {items.map((p) => (
-              <Chip key={p.pincode} onClick={() => onPick(p)} icon={<MapPin className="size-3.5" aria-hidden />}>
+              <Chip
+                key={p.pincode}
+                onClick={() => onPick(p)}
+                icon={<MapPin className="size-3.5" aria-hidden />}
+              >
                 {p.name}
-                {p.distanceKm != null && <span className="text-muted font-normal">· {p.distanceKm < 1 ? '<1' : Math.round(p.distanceKm)} km</span>}
+                {p.distanceKm != null && (
+                  <span className="text-muted font-normal">
+                    · {p.distanceKm < 1 ? '<1' : Math.round(p.distanceKm)} km
+                  </span>
+                )}
               </Chip>
             ))}
           </div>

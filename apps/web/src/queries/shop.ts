@@ -3,6 +3,7 @@
 import { type ApiClient, uploadImage } from '@adsapp/api';
 import {
   type BillingOverview,
+  type CancelReason,
   billingOverviewSchema,
   type Checkout,
   checkoutSchema,
@@ -14,6 +15,7 @@ import {
   type Item,
   type ItemInput,
   type ItemList,
+  type ItemQuickUpdate,
   itemListSchema,
   itemSchema,
   type OfferInput,
@@ -244,18 +246,28 @@ export function useOfferActions() {
 
 // ─── Items (S-06) ─────────────────────────────────────────────────
 
-export function useItems() {
+/**
+ * The owner's items, filtered on the server (`q` = name contains, `category`), so items on later
+ * pages are found too. The last list stays on screen while a new search loads (`fetching`).
+ */
+export function useItems(filter: { q?: string; category?: string } = {}) {
   const { client, shop } = useShopCtx();
-  const q = useInfiniteQuery({
-    queryKey: ['items', shop.id],
+  const q = filter.q?.trim() || undefined;
+  const category = filter.category || undefined;
+  const query = useInfiniteQuery({
+    queryKey: ['items', shop.id, { q, category }],
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => client.get<ItemList>('/shop/items', { query: { page: pageParam }, schema: itemListSchema }),
+    queryFn: ({ pageParam }) => client.get<ItemList>('/shop/items', { query: { page: pageParam, q, category }, schema: itemListSchema }),
     getNextPageParam: (l) => (l.hasMore ? l.page + 1 : undefined),
+    placeholderData: keepPreviousData,
   });
-  return merged(q, (pages) => {
-    const last = pages[pages.length - 1]!;
-    return { items: pages.flatMap((p) => p.items), total: last.total, limit: last.limit, itemsEnabled: last.itemsEnabled };
-  });
+  return {
+    ...merged(query, (pages) => {
+      const last = pages[pages.length - 1]!;
+      return { items: pages.flatMap((p) => p.items), total: last.total, limit: last.limit, itemsEnabled: last.itemsEnabled, categories: last.categories };
+    }),
+    fetching: query.isPlaceholderData,
+  };
 }
 
 export function useItemActions() {
@@ -265,6 +277,12 @@ export function useItemActions() {
   return {
     save: async (v: ItemInput, id: string | null) => {
       const i = id ? await client.put<Item>(`/shop/items/${id}`, v, { schema: itemSchema }) : await client.post<Item>('/shop/items', v, { schema: itemSchema });
+      void done();
+      return i;
+    },
+    /** The list's switches: in stock, hidden (`PATCH /shop/items/:id`). */
+    quick: async (id: string, v: ItemQuickUpdate) => {
+      const i = await client.patch<Item>(`/shop/items/${id}`, v, { schema: itemSchema });
       void done();
       return i;
     },
@@ -341,8 +359,9 @@ export function useBillingActions() {
       await client.post<BillingOverview>('/shop/billing/verify', v, { schema: billingOverviewSchema });
       done();
     },
-    cancelPlan: async () => {
-      await client.post('/shop/billing/cancel', {});
+    /** Within 48 h of the first paid package the server ends it now and sends the refund for approval. */
+    cancelPlan: async (reason?: CancelReason) => {
+      await client.post('/shop/billing/cancel', reason ? { reason } : {});
       done();
     },
     /** GST invoice (HTML, needs the token): opened as a script-free blob in a new tab. */

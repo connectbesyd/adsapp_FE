@@ -10,7 +10,7 @@ import { useCoins, useEnterCreatorCode, useMyCreatorCode } from '@/queries/commu
 /** Coins wallet (CR-08, CR-09): GET /me/coins, GET/POST /me/creator-code. Customer accounts only. */
 export default function CoinsPage() {
   return (
-    <RequireUser what="your coins">
+    <RequireUser what="your coins" title="Coins">
       <Coins />
     </RequireUser>
   );

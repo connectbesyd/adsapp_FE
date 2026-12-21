@@ -115,8 +115,8 @@ export function ImageField({
                 Cover
               </span>
             )}
-            <IconButton label={`Remove ${label.toLowerCase()}`} tone="grey" size="sm" className="absolute top-2 right-2 bg-black/55 text-white shadow hover:bg-black/70" onClick={() => onChange(null)}>
-              <X className="size-4" />
+            <IconButton label={`Remove ${label.toLowerCase()}`} tone="grey" size="sm" className="absolute top-1.5 right-1.5 size-7 bg-black/55 text-white shadow after:absolute after:-inset-2 hover:bg-black/70 pointer-coarse:size-7" onClick={() => onChange(null)}>
+              <X className="size-3.5" />
             </IconButton>
           </>
         ) : (
@@ -139,7 +139,9 @@ export function ImageField({
                     {camera ? <Camera className="size-5" /> : <ImagePlus className="size-5" />}
                   </span>
                 ) : (
-                  <Plus className="size-5" aria-hidden />
+                  <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-surface text-primary shadow-sm">
+                    <Plus className="size-5" />
+                  </span>
                 )}
                 <span className="text-sm font-bold">{placeholder ?? (camera ? 'Take or choose a photo' : roomy ? 'Add photo' : 'Add')}</span>
                 {roomy && <span className="text-xs font-medium text-muted">JPG, PNG or WebP, up to 10 MB</span>}
@@ -163,6 +165,91 @@ export function ImageField({
       ) : (
         hint && <FieldHint>{hint}</FieldHint>
       )}
+    </div>
+  );
+}
+
+/**
+ * Form kit "Photos" (owner's design, 21 Dec 2026): "Photos [Optional] · 2 of 4" over a row of
+ * tiles: the photos (the first one marked "Cover", an × on each), one dashed "+ Add" tile, then
+ * plain empty tiles for the places left. The line under it says what to pick ("First photo is
+ * the cover. JPG or PNG."); an error takes its place.
+ */
+export function PhotoGrid({
+  label,
+  photos,
+  onChange,
+  max,
+  upload,
+  aspect = 'square',
+  required,
+  optional,
+  hint,
+  error,
+  cover = true,
+  camera,
+  className,
+}: {
+  label: string;
+  photos: UploadedImage[];
+  onChange: (update: (all: UploadedImage[]) => UploadedImage[]) => void;
+  max: number;
+  upload: (file: File, onProgress: (f: number) => void) => Promise<string>;
+  aspect?: 'square' | 'portrait';
+  required?: boolean;
+  optional?: boolean;
+  hint?: ReactNode;
+  error?: string;
+  /** The first photo is the cover. */
+  cover?: boolean;
+  camera?: boolean;
+  className?: string;
+}) {
+  const id = useId();
+  const cols = max <= 3 ? 'grid-cols-3' : 'grid-cols-4';
+  const ratio = aspect === 'portrait' ? 'aspect-[4/5]' : 'aspect-square';
+  const empty = Math.max(0, max - photos.length - 1);
+  const noun = label.toLowerCase();
+  return (
+    <div role="group" aria-labelledby={`${id}-label`} className={cn('flex min-w-0 flex-col gap-2', className)}>
+      <FieldLabel
+        id={`${id}-label`}
+        required={required}
+        optional={optional}
+        aside={<span className="tabular-nums">{`${photos.length} of ${max}`}</span>}
+      >
+        {label}
+      </FieldLabel>
+      <div className={cn('grid gap-2', cols)}>
+        {photos.map((p, i) => (
+          <ImageField
+            key={p.key}
+            label={cover && i === 0 ? `Cover ${noun.replace(/s$/, '')}` : `${label.replace(/s$/, '')} ${i + 1}`}
+            labelHidden
+            cover={cover && i === 0}
+            aspect={aspect}
+            value={p}
+            onChange={(v) => onChange((all) => (v ? all.map((x, j) => (j === i ? v : x)) : all.filter((_, j) => j !== i)))}
+            upload={upload}
+          />
+        ))}
+        {photos.length < max && (
+          <ImageField
+            label={cover && photos.length === 0 ? `Add a cover ${noun.replace(/s$/, '')}` : `Add a ${noun.replace(/s$/, '')}`}
+            labelHidden
+            aspect={aspect}
+            camera={camera}
+            placeholder={cover && photos.length === 0 ? 'Add cover' : 'Add photo'}
+            value={null}
+            onChange={(v) => v && onChange((all) => (all.length < max ? [...all, v] : all))}
+            upload={upload}
+          />
+        )}
+        {Array.from({ length: empty }, (_, i) => (
+          <span key={`empty-${i}`} aria-hidden className={cn('rounded-field border-line/70 bg-subtle/60 border', ratio)} />
+        ))}
+      </div>
+      {error ? <FieldError>{error}</FieldError> : hint && <FieldHint>{hint}</FieldHint>}
     </div>
   );
 }

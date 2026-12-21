@@ -13,13 +13,29 @@ import {
   type OfferKind,
   type OwnerOffer,
 } from '@adsapp/shared';
-import { Button, Card, Chip, DateTimeField, Field, FieldError, FieldLabel, Input, Notice, PrefixInput, Segmented, StickyActionBar, SuffixInput, Switch, Textarea } from '@adsapp/ui';
-import { Lock } from 'lucide-react';
+import {
+  Button,
+  Card,
+  DateTimeField,
+  Field,
+  FieldLabel,
+  Input,
+  Notice,
+  PrefixInput,
+  Presets,
+  Segmented,
+  StickyActionBar,
+  SuffixInput,
+  Switch,
+  Textarea,
+} from '@adsapp/ui';
+import { Gift, Lock, Percent, ScrollText, ShoppingBag, Ticket } from 'lucide-react';
 import { isApiError } from '@adsapp/api';
 import { type BaseSyntheticEvent, useMemo, useState } from 'react';
+import { ItemsFold } from './items-fold';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
-import { ImageField, type UploadedImage } from '@/components/image-field';
+import { PhotoGrid, type UploadedImage } from '@/components/image-field';
 import { PageHeader } from '@/components/page-header';
 import { CouponArt } from '@/features/coupons/coupon-art';
 import { CouponDesignPicker } from '@/features/coupons/design-picker';
@@ -115,7 +131,9 @@ export function OfferForm({
   const [posterOpen, setPosterOpen] = useState(false);
   const [posterDesign, setPosterDesign] = useState<PosterDesign | null>(null);
   const [posterStart, setPosterStart] = useState<PosterDesign | null>(null);
-  const form = useForm<FormValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<FormValues>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     defaultValues: {
       title: offer?.title ?? '',
       discountType: offer?.discountType ?? 'percent',
@@ -138,25 +156,26 @@ export function OfferForm({
     },
   });
   const { register, handleSubmit, formState, setValue, setError, control } = form;
+  // How many items are ticked, for the folded Items header.
+  const itemIds = useWatch({ control, name: 'itemIds' }) ?? [];
   // Warn before leaving with unsaved edits; photos live outside the form, so compare their keys.
   const startPhotos = offer?.images.length ? offer.images : offer?.poster ? [offer.poster] : [];
   const photosChanged = photos.map((p) => p.key).join() !== startPhotos.map((p) => p.key).join();
   useUnsavedChangesWarning(formState.isDirty || photosChanged);
-  const [type, couponOn, couponDesign, title, discountValue, buyQty, getQty, validFrom, validTo] =
-    useWatch({
-      control,
-      name: [
-        'discountType',
-        'couponOn',
-        'couponDesign',
-        'title',
-        'discountValue',
-        'buyQty',
-        'getQty',
-        'validFrom',
-        'validTo',
-      ],
-    });
+  const [type, couponOn, couponDesign, title, discountValue, buyQty, getQty, validFrom] = useWatch({
+    control,
+    name: [
+      'discountType',
+      'couponOn',
+      'couponDesign',
+      'title',
+      'discountValue',
+      'buyQty',
+      'getQty',
+      'validFrom',
+    ],
+  });
+  const totalLimit = useWatch({ control, name: 'totalLimit' });
   const num = (s: string) => (s.trim() === '' ? null : Number(s));
   const needsValue = type === 'percent' || type === 'flat';
   const previewLabel =
@@ -294,7 +313,7 @@ export function OfferForm({
       <Card className="grid grid-cols-1 gap-5 p-4 sm:p-6 md:grid-cols-[300px_minmax(0,1fr)]">
         {isCoupon ? (
           <div className="flex min-w-0 flex-col gap-2">
-            <span className="text-sm font-medium">Preview</span>
+            <FieldLabel>Preview</FieldLabel>
             <CouponArt
               design={couponDesign}
               discountLabel={previewLabel}
@@ -313,43 +332,18 @@ export function OfferForm({
           </div>
         ) : (
           <div className="flex min-w-0 flex-col gap-2">
-            <FieldLabel required aside={`${photos.length} of ${OFFER_PHOTOS.MAX}`}>Photos</FieldLabel>
-            <div className="grid grid-cols-3 gap-2">
-              {photos.map((p, i) => (
-                <ImageField
-                  key={p.key}
-                  label={i === 0 ? 'Cover photo' : `Photo ${i + 1}`}
-                  labelHidden
-                  cover={i === 0}
-                  aspect="portrait"
-                  value={p}
-                  onChange={(v) =>
-                    setPhotos((all) =>
-                      v ? all.map((x, j) => (j === i ? v : x)) : all.filter((_, j) => j !== i),
-                    )
-                  }
-                  upload={upload}
-                />
-              ))}
-              {photos.length < OFFER_PHOTOS.MAX && (
-                <ImageField
-                  label={photos.length === 0 ? 'Add cover photo' : 'Add a photo'}
-                  labelHidden
-                  aspect="portrait"
-                  camera
-                  value={null}
-                  onChange={(v) => v && setPhotos((all) => [...all, v])}
-                  upload={upload}
-                />
-              )}
-            </div>
-            {photoError ? (
-              <FieldError>{photoError}</FieldError>
-            ) : (
-              <span className="text-muted text-sm">
-                1 to 3 photos, JPG, PNG or WebP, shown in a 4:5 frame. The first is the cover.
-              </span>
-            )}
+            <PhotoGrid
+              label="Photos"
+              required
+              max={OFFER_PHOTOS.MAX}
+              aspect="portrait"
+              camera
+              photos={photos}
+              onChange={setPhotos}
+              upload={upload}
+              error={photoError ?? undefined}
+              hint="First photo is the cover. JPG, PNG or WebP, shown in a 4:5 frame."
+            />
             <div className="mt-2">
               <PosterTemplateStrip
                 design={posterBase}
@@ -394,7 +388,7 @@ export function OfferForm({
             )}
           </Field>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">Discount</span>
+            <FieldLabel required>Discount</FieldLabel>
             <Segmented
               label="Discount type"
               value={type}
@@ -408,23 +402,38 @@ export function OfferForm({
             />
           </div>
           {type === 'percent' && (
-            <Field label="Percent off" error={formState.errors.discountValue?.message}>
+            <Field label="Percent off" required error={formState.errors.discountValue?.message}>
               {(p) => (
-                <SuffixInput
-                  {...p}
-                  suffix="%"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={100}
-                  disabled={locked}
-                  {...register('discountValue')}
-                />
+                <div className="flex flex-col gap-2">
+                  <SuffixInput
+                    icon={<Percent />}
+                    {...p}
+                    suffix="% off"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={100}
+                    disabled={locked}
+                    {...register('discountValue')}
+                  />
+                  {!locked && (
+                    <Presets
+                      options={['10', '20', '25', '50'].map((v) => ({ value: v, label: `${v}%` }))}
+                      value={discountValue}
+                      onChange={(v) =>
+                        setValue('discountValue', v, {
+                          shouldDirty: true,
+                          shouldValidate: formState.isSubmitted,
+                        })
+                      }
+                    />
+                  )}
+                </div>
               )}
             </Field>
           )}
           {type === 'flat' && (
-            <Field label="Amount off" error={formState.errors.discountValue?.message}>
+            <Field label="Amount off" required error={formState.errors.discountValue?.message}>
               {(p) => (
                 <PrefixInput
                   {...p}
@@ -440,9 +449,10 @@ export function OfferForm({
           )}
           {type === 'buy_x_get_y' && (
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Buy" error={formState.errors.buyQty?.message}>
+              <Field label="Buy" required error={formState.errors.buyQty?.message}>
                 {(p) => (
                   <Input
+                    icon={<ShoppingBag />}
                     {...p}
                     type="number"
                     inputMode="numeric"
@@ -453,9 +463,10 @@ export function OfferForm({
                   />
                 )}
               </Field>
-              <Field label="Get free">
+              <Field label="Get free" required>
                 {(p) => (
                   <Input
+                    icon={<Gift />}
                     {...p}
                     type="number"
                     inputMode="numeric"
@@ -476,6 +487,7 @@ export function OfferForm({
           <div className="grid gap-3 sm:grid-cols-2">
             <Field
               label={isCoupon ? 'Claim from' : 'Starts'}
+              required
               error={formState.errors.validFrom?.message}
             >
               {(p) => (
@@ -490,52 +502,47 @@ export function OfferForm({
             </Field>
             <Field
               label={isCoupon ? 'Valid till' : 'Ends'}
+              required
               hint={isCoupon ? 'Claim and use until then.' : 'It ends by itself then.'}
               error={formState.errors.validTo?.message}
             >
               {(p) => (
-                <div className="flex flex-col gap-2">
-                  {!locked && (
-                    <div className="flex flex-wrap gap-2" role="group" aria-label="Quick end dates">
-                      {END_PRESETS.map((e) => {
-                        const v = endAfter(validFrom, e.days);
-                        return (
-                          <Chip
-                            key={e.days}
-                            selected={validTo === v}
-                            onClick={() =>
-                              setValue('validTo', v, {
-                                shouldDirty: true,
-                                shouldValidate: formState.isSubmitted,
-                              })
-                            }
-                          >
-                            {e.label}
-                          </Chip>
-                        );
-                      })}
-                    </div>
+                <Controller
+                  control={control}
+                  name="validTo"
+                  render={({ field }) => (
+                    <DateTimeField
+                      {...p}
+                      {...field}
+                      presets={
+                        locked
+                          ? undefined
+                          : END_PRESETS.map((e) => ({
+                              label: e.label,
+                              value: endAfter(validFrom, e.days),
+                            }))
+                      }
+                      min={validFrom ? validFrom.slice(0, 10) : undefined}
+                      timeLabel="End time"
+                      defaultTime="23:59"
+                      disabled={locked}
+                    />
                   )}
-                  <Controller
-                    control={control}
-                    name="validTo"
-                    render={({ field }) => (
-                      <DateTimeField
-                        {...p}
-                        {...field}
-                        timeLabel="End time"
-                        defaultTime="23:59"
-                        disabled={locked}
-                      />
-                    )}
-                  />
-                </div>
+                />
               )}
             </Field>
           </div>
           <Field label="Terms" optional error={formState.errors.terms?.message}>
             {(p) => (
-              <Textarea {...p} rows={3} maxLength={1000} disabled={locked} {...register('terms')} />
+              <Textarea
+                {...p}
+                icon={<ScrollText />}
+                rows={3}
+                maxLength={1000}
+                disabled={locked}
+                placeholder="e.g. On bills above ₹499. Not with other offers."
+                {...register('terms')}
+              />
             )}
           </Field>
         </div>
@@ -543,33 +550,45 @@ export function OfferForm({
 
       {itemsEnabled && items.length > 0 && (
         <Card className="flex flex-col gap-3 p-4 sm:p-6">
-          <FieldLabel optional>Items in this offer</FieldLabel>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {items.map((i) => (
-              <label
-                key={i.id}
-                className="rounded-control border-line has-checked:border-primary has-checked:bg-primary-soft/50 flex min-h-11 items-center gap-3 border px-3"
-              >
-                <input
-                  type="checkbox"
-                  value={i.id}
-                  className="accent-primary size-5"
-                  {...register('itemIds')}
-                />
-                <span className="line-clamp-2 break-words">
-                  {i.name}
-                  {i.isHidden && <span className="text-muted"> · hidden in your shop</span>}
+          <ItemsFold
+            heading={
+              <>
+                <span className="text-base font-semibold">Items in this offer</span>
+                <span className="bg-canvas text-muted rounded-md px-1.5 py-px text-[11px] font-semibold">
+                  Optional
                 </span>
-              </label>
-            ))}
-          </div>
+              </>
+            }
+            note="Leave empty for the whole shop"
+            chosen={itemIds.length}
+          >
+            <div className="grid gap-2 sm:grid-cols-2">
+              {items.map((i) => (
+                <label
+                  key={i.id}
+                  className="rounded-field border-field has-checked:border-primary has-checked:bg-primary-soft bg-surface flex min-h-12 cursor-pointer items-center gap-3 border px-3.5"
+                >
+                  <input
+                    type="checkbox"
+                    value={i.id}
+                    className="accent-primary size-5"
+                    {...register('itemIds')}
+                  />
+                  <span className="line-clamp-2 break-words">
+                    {i.name}
+                    {i.isHidden && <span className="text-muted"> · hidden in your shop</span>}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </ItemsFold>
         </Card>
       )}
 
       <Card className="flex flex-col gap-4 p-4 sm:p-6">
         {isCoupon ? (
           <div className="flex flex-col gap-1">
-            <h2 className="text-base font-semibold">Coupons to give</h2>
+            <h2 className="text-[17px] font-extrabold">Coupons to give</h2>
             <p className="text-muted text-sm">
               Customers claim one each in the app, scratch to see the code and show it at your
               counter.
@@ -592,18 +611,34 @@ export function OfferForm({
               error={formState.errors.totalLimit?.message}
             >
               {(p) => (
-                <Input
-                  {...p}
-                  type="number"
-                  inputMode="numeric"
-                  min={offer?.coupon?.claimedCount ?? 1}
-                  {...register('totalLimit')}
-                />
+                <div className="flex flex-col gap-2">
+                  <Input
+                    {...p}
+                    icon={<Ticket />}
+                    type="number"
+                    inputMode="numeric"
+                    min={offer?.coupon?.claimedCount ?? 1}
+                    {...register('totalLimit')}
+                  />
+                  <Presets
+                    options={['50', '100', '250', '500']
+                      .filter((v) => Number(v) >= (offer?.coupon?.claimedCount ?? 1))
+                      .map((v) => ({ value: v, label: v }))}
+                    value={totalLimit}
+                    onChange={(v) =>
+                      setValue('totalLimit', v, {
+                        shouldDirty: true,
+                        shouldValidate: formState.isSubmitted,
+                      })
+                    }
+                  />
+                </div>
               )}
             </Field>
             {!isCoupon && (
               <Field
-                label="Use by" optional
+                label="Use by"
+                optional
                 hint="Defaults to the offer's end."
                 error={formState.errors.couponExpiresAt?.message}
               >

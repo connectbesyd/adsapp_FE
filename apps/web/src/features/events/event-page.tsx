@@ -152,11 +152,8 @@ export function EventView({ event, onReport }: { event: EventPage; onReport: () 
                 <span className="text-warning font-semibold">
                   <When>{startsIn(event.startsAt, event.endsAt)}</When>
                 </span>
-                {going.goingCount > 0 && (
-                  <span className="text-muted">
-                    · {going.goingCount.toLocaleString('en-IN')} going
-                  </span>
-                )}
+                {/* No "N going" count for people viewing the event (22 Dec 2026); the poster sees it in
+                    My events. */}
               </p>
               <h1 className="text-2xl leading-tight font-bold break-words sm:text-3xl">
                 {event.title}

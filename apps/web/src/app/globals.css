@@ -129,3 +129,40 @@
     }
   }
 }
+
+/*
+ * Phones: a page with its own header (PageHeader inside the customer app) shows that instead of
+ * the app's top bar (menu, location, bell), as in the owner's "Book a token" design (21 Dec 2026).
+ */
+@media (width < 40rem) {
+  body:has(main [data-page-header]) [data-app-bar] {
+    display: none;
+  }
+}
+
+/*
+ * Phones and tablets: a page that ends with the sticky Save bar has no bottom padding, so at the
+ * end of the page the bar sits right on the tab bar with no grey strip under it (22 Dec 2026).
+ * Bars inside a card count too (the event page's "I'm going" bar). In the customer app the
+ * shell also drops its extra 1rem over the 4rem tab bar.
+ */
+@media (width < 64rem) {
+  main:has([data-action-bar]:not([role='dialog'] [data-action-bar])) {
+    padding-bottom: 0;
+  }
+}
+@media (width < 48rem) {
+  [data-shell]:has(main [data-action-bar]:not([role='dialog'] [data-action-bar])) {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Pages without the phone tab bar (shop setup): the sticky Save bar sits at the very bottom. */
+@layer utilities {
+  @media (width < 64rem) {
+    [data-no-tabbar] [data-action-bar] {
+      bottom: 0;
+      padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    }
+  }
+}

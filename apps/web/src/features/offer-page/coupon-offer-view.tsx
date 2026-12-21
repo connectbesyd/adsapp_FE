@@ -84,7 +84,7 @@ export function CouponOfferView({
               {offer.premium && (
                 <span
                   title="Premium"
-                  className="ml-1.5 inline-flex size-5 items-center justify-center rounded-full bg-amber-100 align-[-3px] text-amber-700 dark:bg-amber-400/15 dark:text-amber-300"
+                  className="ml-1 inline-flex size-5 items-center justify-center align-[-3px] text-amber-500 dark:text-amber-300"
                 >
                   <Crown className="size-3.5" aria-label="Premium" />
                 </span>

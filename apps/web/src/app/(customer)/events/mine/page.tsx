@@ -14,7 +14,7 @@ import { useEventActions, useEventPricing, useMyEvents } from '@/queries/communi
 /** My events (U-32): GET /events/mine. */
 export default function MyEventsPage() {
   return (
-    <RequireUser what="your events">
+    <RequireUser what="your events" title="My events">
       <MyEvents />
     </RequireUser>
   );

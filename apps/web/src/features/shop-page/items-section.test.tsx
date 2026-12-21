@@ -1,7 +1,7 @@
 import { type PublicItem } from '@adsapp/shared';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ItemsSection } from './items-section';
+import { ItemsSection, shopItemDomId } from './items-section';
 
 afterEach(cleanup);
 
@@ -111,5 +111,15 @@ describe('in the cart: − count + (20 Dec 2026)', () => {
       <ItemsSection items={[tea]} canOrder onAdd={vi.fn()} quantities={{}} onSetQuantity={onSet} />,
     );
     expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
+  });
+
+  it('marks the items opened from an offer\'s "Order item", as if tapped (22 Dec 2026)', () => {
+    const { container } = render(
+      <ItemsSection items={[cake, tea]} canOrder onAdd={vi.fn()} highlight={[tea.id]} />,
+    );
+    const marked = container.querySelectorAll('li[aria-current="true"]');
+    expect(marked).toHaveLength(1);
+    expect(marked[0]!.id).toBe(shopItemDomId(tea.id));
+    expect(marked[0]!.textContent).toContain(tea.name);
   });
 });

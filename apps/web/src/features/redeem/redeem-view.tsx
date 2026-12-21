@@ -3,7 +3,7 @@
 import { errorMessage, isApiError } from '@adsapp/api';
 import { type Redemption, type RedeemPreview, normalizeCouponCode } from '@adsapp/shared';
 import { Avatar, Badge, Button, Card, Field, Input, Notice, Segmented } from '@adsapp/ui';
-import { CheckCircle2, Keyboard, ScanLine, XCircle } from 'lucide-react';
+import { CheckCircle2, Keyboard, ScanLine, Ticket, XCircle } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { date, dateTime, time } from '@/lib/format';
@@ -147,11 +147,13 @@ export function RedeemView({
                 >
                   <Field
                     label="Coupon code"
+                    required
                     error={fieldError ?? undefined}
                     className="min-w-0 flex-1"
                   >
                     {(p) => (
                       <Input
+                        icon={<Ticket />}
                         {...p}
                         value={code}
                         onChange={(e) => setCode(e.target.value.toUpperCase())}

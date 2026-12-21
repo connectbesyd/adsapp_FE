@@ -43,11 +43,23 @@ export function ShopQrSheet({
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={title} description={description} size="sm" footer={footer}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={description}
+      size="sm"
+      footer={footer}
+    >
       <div className="flex flex-col items-center gap-5">
         <StampQr ref={stamp} value={shopQrValue(id)} label={`QR code for ${name}`} />
         <div className="flex flex-wrap justify-center gap-2.5">
-          <ShareButton variant="button" title={name} text={`${name} on Adsapp`} path={shopQrPath(id)} />
+          <ShareButton
+            variant="button"
+            title={name}
+            text={`${name} on Adsapp`}
+            path={shopQrPath(id)}
+          />
           <Button variant="outline" leftIcon={<Download className="size-4" />} onClick={download}>
             Download
           </Button>

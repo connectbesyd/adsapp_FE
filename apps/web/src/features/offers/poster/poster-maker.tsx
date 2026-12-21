@@ -1,8 +1,8 @@
 'use client';
 
 import { errorMessage } from '@adsapp/api';
-import { Button, cn, Field, Input, Sheet } from '@adsapp/ui';
-import { Check } from 'lucide-react';
+import { Button, cn, Field, FieldError, Input, Sheet } from '@adsapp/ui';
+import { Check, TypeIcon } from 'lucide-react';
 import { useState } from 'react';
 import { type UploadedImage } from '@/components/image-field';
 import { PosterCanvas } from './poster-canvas';
@@ -102,7 +102,7 @@ export function PosterMaker({
 
         <div className="flex min-w-0 flex-col gap-5">
           <fieldset className="flex min-w-0 flex-col">
-            <legend className="mb-2 text-sm font-medium">Design</legend>
+            <legend className="text-ink mb-2 text-sm font-bold">Design</legend>
             <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pt-1 pb-2">
               {POSTER_TEMPLATES.map((tpl) => {
                 const selected = tpl === design.template;
@@ -151,7 +151,7 @@ export function PosterMaker({
           </fieldset>
 
           <fieldset className="flex min-w-0 flex-col">
-            <legend className="mb-2 text-sm font-medium">
+            <legend className="text-ink mb-2 text-sm font-bold">
               Colours: <span className="text-muted font-normal">{theme.name}</span>
             </legend>
             <div className="flex flex-wrap gap-2">
@@ -196,6 +196,7 @@ export function PosterMaker({
               >
                 {(p) => (
                   <Input
+                    icon={<TypeIcon />}
                     {...p}
                     value={design[f.key]}
                     maxLength={POSTER_TEXT_LIMITS[f.key]}
@@ -213,11 +214,7 @@ export function PosterMaker({
             Text shrinks to fit. Malayalam works too. Leave a line empty to hide it.
           </p>
 
-          {error && (
-            <p role="alert" className="text-danger text-sm font-medium">
-              {error}
-            </p>
-          )}
+          {error && <FieldError>{error}</FieldError>}
         </div>
       </div>
     </Sheet>

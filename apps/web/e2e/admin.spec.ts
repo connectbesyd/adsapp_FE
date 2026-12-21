@@ -9,7 +9,7 @@ test.describe('admin (A-01, A-02)', () => {
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText(/Invalid email/i)).toBeVisible(); // shared schema
     await page.getByLabel('Email').fill('nobody@adsapp.local');
-    await page.getByLabel('Password').fill('definitely-wrong-password');
+    await page.getByLabel('Password', { exact: true }).fill('definitely-wrong-password');
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText(/Wrong email or password|Too many wrong passwords/)).toBeVisible();
   });

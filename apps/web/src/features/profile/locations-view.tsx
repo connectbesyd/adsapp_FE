@@ -14,12 +14,24 @@ import {
   ConfirmDialog,
   EmptyState,
   Field,
+  FieldError,
   Input,
   Notice,
   Sheet,
 } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { Crosshair, Home, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  Crosshair,
+  Home,
+  House,
+  Landmark,
+  MapIcon,
+  MapPin,
+  Pencil,
+  Plus,
+  Tag,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
@@ -157,7 +169,9 @@ export function LocationForm({
   const browse = useBrowseLocation();
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
-  const form = useForm<SavedLocationInput>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<SavedLocationInput>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(savedLocationInputSchema),
     defaultValues: initial
       ? { ...initial }
@@ -203,11 +217,16 @@ export function LocationForm({
         }
       })}
     >
-      <Field label="Name" hint="Home, Work, Mom's place…" error={formState.errors.label?.message}>
-        {(p) => <Input {...p} maxLength={30} {...register('label')} />}
+      <Field
+        label="Name"
+        required
+        hint="Home, Work, Mom's place…"
+        error={formState.errors.label?.message}
+      >
+        {(p) => <Input icon={<Tag />} {...p} maxLength={30} {...register('label')} />}
       </Field>
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">Map pin</span>
+        <span className="text-ink text-sm font-bold">Map pin</span>
         {Number.isFinite(lat) && Number.isFinite(lng) ? (
           <p className="rounded-control bg-success-soft text-success flex items-center gap-2 px-3 py-2.5 text-sm">
             <MapPin className="size-4" aria-hidden /> Pin set ({lat.toFixed(5)}, {lng.toFixed(5)})
@@ -241,23 +260,36 @@ export function LocationForm({
           )}
         </div>
         {(gpsError || formState.errors.lat) && (
-          <p role="alert" className="text-danger text-sm">
-            {gpsError ?? 'Set the map pin'}
-          </p>
+          <FieldError>{gpsError ?? 'Set the map pin'}</FieldError>
         )}
       </div>
-      <Field label="House, flat, street" error={formState.errors.line?.message}>
-        {(p) => <Input {...p} autoComplete="address-line1" maxLength={200} {...register('line')} />}
+      <Field label="House, flat, street" optional error={formState.errors.line?.message}>
+        {(p) => (
+          <Input
+            icon={<House />}
+            {...p}
+            autoComplete="address-line1"
+            maxLength={200}
+            {...register('line')}
+          />
+        )}
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Area" error={formState.errors.area?.message}>
-          {(p) => (
-            <Input {...p} autoComplete="address-level3" maxLength={80} {...register('area')} />
-          )}
-        </Field>
-        <Field label="PIN code" error={formState.errors.pincode?.message}>
+        <Field label="Area" optional error={formState.errors.area?.message}>
           {(p) => (
             <Input
+              icon={<MapIcon />}
+              {...p}
+              autoComplete="address-level3"
+              maxLength={80}
+              {...register('area')}
+            />
+          )}
+        </Field>
+        <Field label="PIN code" optional error={formState.errors.pincode?.message}>
+          {(p) => (
+            <Input
+              icon={<MapPin />}
               {...p}
               inputMode="numeric"
               autoComplete="postal-code"
@@ -268,7 +300,7 @@ export function LocationForm({
         </Field>
       </div>
       <Field label="Landmark" optional error={formState.errors.landmark?.message}>
-        {(p) => <Input {...p} maxLength={100} {...register('landmark')} />}
+        {(p) => <Input icon={<Landmark />} {...p} maxLength={100} {...register('landmark')} />}
       </Field>
       <Checkbox label="Make this my default location" {...register('isDefault')} />
       <FormError errors={formState.errors} />

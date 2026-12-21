@@ -2,7 +2,7 @@
 
 import { errorMessage, isApiError } from '@adsapp/api';
 import { type CreatorCodeResult } from '@adsapp/shared';
-import { Button, Card, EmptyState, ErrorState, Notice, Skeleton } from '@adsapp/ui';
+import { Button, Card, EmptyState, ErrorState, FieldError, Notice, Skeleton } from '@adsapp/ui';
 import { Coins, Gift } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -88,7 +88,7 @@ export default function CodeLandingPage() {
             {session.status === 'authenticated' ? 'Use this code' : 'Join with this code'}
           </Button>
         )}
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        {error && <FieldError>{error}</FieldError>}
         {result && (
           <Link href="/profile/coins" className="font-semibold text-primary-ink hover:underline">
             See my coins

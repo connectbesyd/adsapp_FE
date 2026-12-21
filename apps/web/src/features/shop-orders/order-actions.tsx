@@ -2,7 +2,7 @@
 
 import { errorMessage } from '@adsapp/api';
 import { orderMoveNeedsReason, type OrderStatus } from '@adsapp/shared';
-import { Button, type ButtonVariant, ConfirmDialog, Field, Textarea } from '@adsapp/ui';
+import { Button, type ButtonVariant, ConfirmDialog, Field, FieldError, Textarea } from '@adsapp/ui';
 import { useState } from 'react';
 
 type Move = Exclude<OrderStatus, 'placed'>;
@@ -68,9 +68,9 @@ export function OrderActions({
         ))}
       </div>
       {error && !asking && (
-        <p role="alert" className="text-sm text-danger">
+        <FieldError>
           {error}
-        </p>
+        </FieldError>
       )}
       <ConfirmDialog
         open={asking !== null}
@@ -89,7 +89,7 @@ export function OrderActions({
           if (asking) void run(asking, reason.trim());
         }}
       >
-        <Field label="Reason" error={asking ? (error ?? undefined) : undefined}>
+        <Field label="Reason" required error={asking ? (error ?? undefined) : undefined}>
           {(p) => <Textarea {...p} rows={2} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Out of stock in this size" />}
         </Field>
       </ConfirmDialog>

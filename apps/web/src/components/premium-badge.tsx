@@ -4,7 +4,8 @@ import { Crown } from 'lucide-react';
 /**
  * The "Premium" label on offer posts of shops whose package has it (Premium
  * packages by default; `offer.premium`, set per package by the super admin).
- * `iconOnly`: just the crown in a round chip, next to a shop's name (shop list, 21 Dec 2026).
+ * `iconOnly`: just the amber crown, no chip behind it, next to a shop's name (shop list 21 Dec,
+ * feed cards and offer pages 22 Dec 2026).
  */
 export function PremiumBadge({ className, iconOnly }: { className?: string; iconOnly?: boolean }) {
   if (iconOnly) {
@@ -14,11 +15,11 @@ export function PremiumBadge({ className, iconOnly }: { className?: string; icon
         aria-label="Premium"
         title="Premium"
         className={cn(
-          'inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
+          'inline-flex size-5 shrink-0 items-center justify-center text-amber-500 dark:text-amber-300',
           className,
         )}
       >
-        <Crown className="size-3.5" fill="currentColor" aria-hidden />
+        <Crown className="size-4" fill="currentColor" aria-hidden />
       </span>
     );
   }

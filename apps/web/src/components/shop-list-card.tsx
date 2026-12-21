@@ -1,23 +1,19 @@
 import { type ShopCard, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Badge, Card, cn } from '@adsapp/ui';
-import { CalendarDays, ChevronRight, ShoppingBag, Ticket } from 'lucide-react';
+import { CalendarDays, ChevronRight, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 import { distance, plural } from '@/lib/format';
 import { PremiumBadge } from './premium-badge';
 
 /**
- * A shop in the list (U-06), to the owner's design (21 Dec 2026): round logo, name with a
- * crown for Premium shops, category · distance · address, open or closed, followers, live
- * deals and "Delivers". On phones the deals sit on their own row and the two buttons share
- * the bottom row; from `sm` it is one row with the buttons stacked on the right.
- * The whole card opens the shop (a stretched link on the name); the buttons are their own
- * links: "Book a token", or "Order online" (the shop's items) when the list is filtered to
- * home delivery (`action="order"`, 17 Dec 2026), then "View shop".
+ * A shop in the list (U-06), to the owner's "Book a token" design (21 Dec 2026): square logo,
+ * name with a crown for Premium shops, category · distance, open or closed ("Closed now · book
+ * ahead" when tokens can still be booked), a chevron; then live deals, "Delivers" and followers;
+ * then one wide button. The whole card opens the shop (a stretched link on the name); the
+ * button is its own link: "Book a token" (`action="book"`), or "Order online" (the shop's items)
+ * when the list is filtered to home delivery (`action="order"`). No button when the shop
+ * doesn't do that.
  */
-const BUTTON =
-  'rounded-control relative z-10 inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 px-4 text-sm font-semibold whitespace-nowrap transition-colors sm:flex-none';
-const OUTLINE = 'border-primary bg-surface text-primary-ink hover:bg-primary-soft border';
-
 export function ShopListCard({
   shop,
   distanceM,
@@ -34,84 +30,73 @@ export function ShopListCard({
   ]
     .filter(Boolean)
     .join(' · ');
-  const chips =
-    deals || shop.delivers ? (
-      <>
-        {deals && (
-          <Badge tone="primary">
-            <Ticket className="size-3.5" aria-hidden /> {deals}
-          </Badge>
-        )}
-        {shop.delivers && <Badge tone="success">Delivers</Badge>}
-      </>
-    ) : null;
-  const second =
+  const button =
     action === 'order'
-      ? shop.delivers && (
-          <Link href={`${href}?tab=items`} className={cn(BUTTON, OUTLINE)}>
-            <ShoppingBag className="size-4" aria-hidden />
-            Order online
-          </Link>
-        )
-      : shop.takesAppointments && (
-          <Link href={`${href}/book`} className={cn(BUTTON, OUTLINE)}>
-            <CalendarDays className="size-4" aria-hidden />
-            Book a token
-          </Link>
-        );
+      ? shop.delivers && { href: `${href}?tab=items`, icon: ShoppingBag, label: 'Order online' }
+      : shop.takesAppointments && {
+          href: `${href}/book`,
+          icon: CalendarDays,
+          label: 'Book a token',
+        };
 
   return (
-    <Card className="hover:bg-subtle relative flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
-      <div className="flex min-w-0 flex-1 items-start gap-4 sm:items-center sm:gap-5">
+    <Card className="hover:bg-subtle relative flex flex-col gap-3 p-4 sm:p-5">
+      <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
         <Avatar
           src={shop.logo?.sizes.sm}
           srcSet={imageSrcSet(shop.logo)}
           name={shop.name}
           size="lg"
-          className="border-line size-16 border text-xl sm:size-20 sm:text-2xl"
+          className="bg-surface size-16 rounded-2xl text-xl sm:size-[72px]"
         />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:gap-1">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex min-w-0 items-center gap-1.5">
             <Link
               href={href}
-              className="text-ink line-clamp-1 text-base font-semibold break-all after:absolute after:inset-0 after:rounded-[inherit] sm:text-lg"
+              className="text-ink line-clamp-1 text-[17px] leading-6 font-semibold break-all after:absolute after:inset-0 after:rounded-[inherit]"
             >
               {shop.name}
             </Link>
-            {shop.premium && <PremiumBadge iconOnly />}
+            {shop.premium && (
+              <PremiumBadge iconOnly />
+            )}
           </div>
           <p className="text-muted line-clamp-1 text-sm break-words">
             {shop.category?.name ?? 'Shop'} · {distance(distanceM ?? shop.distanceM)}
-            {shop.addressLine && <span className="hidden sm:inline"> · {shop.addressLine}</span>}
           </p>
-          {shop.addressLine && (
-            <p className="text-muted line-clamp-1 text-sm break-words sm:hidden">
-              {shop.addressLine}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm sm:mt-1">
+          <p className="text-muted flex items-center gap-1.5 text-sm">
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 font-medium',
+                'inline-flex items-center gap-1.5 font-semibold',
                 shop.isOpenNow ? 'text-success' : 'text-danger',
               )}
             >
               <span className="size-2 rounded-full bg-current" aria-hidden />
-              {shop.isOpenNow ? 'Open now' : 'Closed'}
+              {shop.isOpenNow ? 'Open now' : 'Closed now'}
             </span>
-            {chips && <span className="hidden flex-wrap gap-2 sm:flex">{chips}</span>}
-            <span className="text-muted">{plural(shop.followerCount, 'follower')}</span>
-          </div>
+            {!shop.isOpenNow && shop.takesAppointments && action === 'book' && (
+              <span>· book ahead</span>
+            )}
+          </p>
         </div>
+        <ChevronRight className="text-muted size-5 shrink-0" aria-hidden />
       </div>
-      {chips && <div className="flex flex-wrap gap-2 sm:hidden">{chips}</div>}
-      <div className="flex gap-3 sm:w-48 sm:shrink-0 sm:flex-col">
-        {second}
-        <Link href={href} className={cn(BUTTON, 'bg-primary hover:bg-primary-hover text-white')}>
-          View shop
-          <ChevronRight className="hidden size-4 sm:block" aria-hidden />
+
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {deals && <Badge className="bg-accent-soft text-accent-ink">{deals}</Badge>}
+        {shop.delivers && <Badge tone="success">Delivers</Badge>}
+        <span className="text-muted">{plural(shop.followerCount, 'follower')}</span>
+      </div>
+
+      {button && (
+        <Link
+          href={button.href}
+          className="rounded-control bg-primary hover:bg-primary-hover relative z-10 inline-flex h-12 items-center justify-center gap-2 px-4 text-base font-semibold text-white transition-colors"
+        >
+          <button.icon className="size-5" aria-hidden />
+          {button.label}
         </Link>
-      </div>
+      )}
     </Card>
   );
 }

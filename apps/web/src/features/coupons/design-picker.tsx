@@ -18,7 +18,7 @@ export function CouponDesignPicker({
 }) {
   return (
     <fieldset className="flex min-w-0 flex-col gap-2">
-      <legend className="mb-2 text-sm font-medium">Coupon design</legend>
+      <legend className="mb-2 text-sm font-bold text-ink">Coupon design</legend>
       <div className="relative -mx-1 flex gap-2.5 overflow-x-auto px-1 pt-1 pb-2">
         {COUPON_DESIGNS.map((d) => {
           const selected = d === value;

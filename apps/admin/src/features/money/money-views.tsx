@@ -1,8 +1,8 @@
 'use client';
 
 import { type AdminPayment, type AdminRole, type AdminSubscription, type Approval, type PaymentStatus, type RevenueReport, revenueReportSchema } from '@adsapp/shared';
-import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, Select, Tabs } from '@adsapp/ui';
-import { Download } from 'lucide-react';
+import { Badge, Button, Card, CardHeader, DateField, EmptyState, Field, Input, Select, Tabs } from '@adsapp/ui';
+import { CalendarPlus, Download, IndianRupee } from 'lucide-react';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { type Column, DataTable, FilterBar } from '@/components/data-table';
@@ -79,7 +79,7 @@ export function SubscriptionsView({
         onConfirm={(reason) => (acting!.kind === 'extend' ? onExtend(acting!.sub, Number(days), reason) : onCancel(acting!.sub, reason))}
       >
         {acting?.kind === 'extend' && (
-          <Field label="Extra days (1–90)">{(p) => <Input {...p} type="number" min={1} max={90} value={days} onChange={(e) => setDays(e.target.value)} />}</Field>
+          <Field label="Extra days (1–90)" required>{(p) => <Input icon={<CalendarPlus />} {...p} type="number" min={1} max={90} value={days} onChange={(e) => setDays(e.target.value)} />}</Field>
         )}
       </ReasonDialog>
     </div>
@@ -140,7 +140,7 @@ export function PaymentsView({
         confirmLabel={role === 'super_admin' ? 'Refund' : 'Send request'}
         onConfirm={(reason) => onRefund(refunding!, amount ? Math.round(Number(amount) * 100) : undefined, reason)}
       >
-        <Field label="Amount (₹) — empty for everything left">{(p) => <Input {...p} type="number" inputMode="decimal" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} />}</Field>
+        <Field label="Amount (₹)" optional hint="Leave empty to refund everything left.">{(p) => <Input icon={<IndianRupee />} {...p} type="number" inputMode="decimal" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} />}</Field>
       </ReasonDialog>
     </div>
   );
@@ -186,8 +186,8 @@ export function RevenueView({
             ))}
           </Select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">From<Input type="date" className="h-10" value={from} onChange={(e) => onRange(e.target.value, to)} /></label>
-        <label className="flex flex-col gap-1 text-sm font-medium">To<Input type="date" className="h-10" value={to} onChange={(e) => onRange(from, e.target.value)} /></label>
+        <div className="flex flex-col gap-1 text-sm font-medium"><span aria-hidden>From</span><DateField aria-label="From date" compact className="h-10 w-44" max={to || undefined} value={from} onChange={(v) => onRange(v, to)} /></div>
+        <div className="flex flex-col gap-1 text-sm font-medium"><span aria-hidden>To</span><DateField aria-label="To date" compact className="h-10 w-44" min={from || undefined} value={to} onChange={(v) => onRange(from, v)} /></div>
         <label className="flex h-10 items-center gap-2 text-sm font-medium"><input type="checkbox" className="size-5 accent-primary" checked={showTable} onChange={(e) => onShowTable(e.target.checked)} />Show as table</label>
       </FilterBar>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

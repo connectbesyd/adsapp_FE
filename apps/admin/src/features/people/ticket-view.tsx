@@ -1,10 +1,10 @@
 'use client';
 
 import { adminTicketReplySchema, ticketRef, type AdminTicket, type TicketMessage, type TicketStatus } from '@adsapp/shared';
-import { Avatar, Badge, type BadgeTone, Button, Card, KeyValue, Segmented, Select, Textarea, cn } from '@adsapp/ui';
+import { Avatar, Badge, type BadgeTone, Button, Card, cn, FieldError, KeyValue, Segmented, Select, Textarea } from '@adsapp/ui';
 import { errorMessage } from '@adsapp/api';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { Lock } from 'lucide-react';
+import { ListFilter, Lock, UserCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -197,7 +197,7 @@ export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket:
         <Card className="flex flex-col gap-4 p-4">
           <label className="flex flex-col gap-1 text-sm font-medium">
             Status
-            <Select className="h-10" value={ticket.status} disabled={updating} onChange={(e) => void update({ status: e.target.value as TicketStatus })}>
+            <Select icon={<ListFilter />} value={ticket.status} disabled={updating} onChange={(e) => void update({ status: e.target.value as TicketStatus })}>
               <option value="open">Open</option>
               <option value="in_progress">In progress</option>
               <option value="resolved">Resolved</option>
@@ -205,7 +205,7 @@ export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket:
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium">
             Assigned to
-            <Select className="h-10" value={ticket.assignedTo?.id ?? ''} disabled={updating} onChange={(e) => void update({ assignedToId: e.target.value || null })}>
+            <Select icon={<UserCheck />} value={ticket.assignedTo?.id ?? ''} disabled={updating} onChange={(e) => void update({ assignedToId: e.target.value || null })}>
               <option value="">Nobody</option>
               {admins.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -214,7 +214,7 @@ export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket:
               ))}
             </Select>
           </label>
-          {updateError && <p role="alert" className="text-sm text-danger">{updateError}</p>}
+          {updateError && <FieldError>{updateError}</FieldError>}
           <div className="flex flex-col gap-3 border-t border-line pt-4 text-sm">
             <KeyValue label="Ticket">{ticketRef(ticket.number)}</KeyValue>
             <KeyValue label="From">

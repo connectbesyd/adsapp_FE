@@ -20,7 +20,7 @@ import { useEventActions, useEventPricing } from '@/queries/community';
  */
 export default function NewEventPage() {
   return (
-    <RequireUser what="your events">
+    <RequireUser what="your events" title="Post an event">
       <NewEvent />
     </RequireUser>
   );

@@ -47,7 +47,7 @@ export default function CreatorPage() {
       </Shell>
     );
   return (
-    <RequireUser what="the creator programme">
+    <RequireUser what="the creator programme" title="Creator programme">
       <CreatorScreen />
     </RequireUser>
   );

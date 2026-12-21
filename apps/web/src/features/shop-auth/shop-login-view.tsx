@@ -92,7 +92,9 @@ type StaffForm = z.infer<typeof staffForm>;
 /** A temporary password answers PASSWORD_CHANGE_REQUIRED: ask for a new one and send again. */
 function StaffLoginForm({ onSubmit }: { onSubmit: (v: StaffLoginInput) => Promise<void> }) {
   const [mustChange, setMustChange] = useState(false);
-  const form = useForm<StaffForm>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<StaffForm>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(staffForm),
     defaultValues: { loginId: '', password: '', newPassword: '', consent: false },
   });

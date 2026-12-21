@@ -13,7 +13,7 @@ import { useSavedOffers, useSavedShops } from '@/queries/account';
 /** Saved offers and shops (U-39). */
 export default function SavedPage() {
   return (
-    <RequireUser what="what you saved">
+    <RequireUser what="what you saved" title="Saved">
       <Saved />
     </RequireUser>
   );

@@ -14,7 +14,7 @@ import { useFollowing } from '@/queries/account';
 /** Shops I follow (U-12): mute or unfollow. */
 export default function FollowingPage() {
   return (
-    <RequireUser what="the shops you follow">
+    <RequireUser what="the shops you follow" title="Shops I follow">
       <Following />
     </RequireUser>
   );

@@ -23,6 +23,7 @@ import { ago, distance, haversine } from '@/lib/format';
 import { type ListSort } from '@/queries/community';
 import { ShortsViewer } from './shorts-viewer';
 import { BackButton } from '@/components/back-button';
+import { HEADER_ADD, PageHeader } from '@/components/page-header';
 
 /**
  * A YouTube Short (U-24). Adsapp never hosts video: the privacy-enhanced
@@ -361,18 +362,19 @@ export function MyVideosView({
 }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <div className="flex flex-wrap items-center gap-3 pt-4 sm:pt-0">
-        <BackButton fallback="/videos" />
-        <h1 className="min-w-0 flex-1 text-xl font-semibold sm:text-2xl">My videos</h1>
-        {canPost && (
-          <Link
-            href="/videos/new"
-            className="rounded-control bg-primary hover:bg-primary-hover inline-flex h-11 items-center gap-2 px-4 text-sm font-semibold text-white"
-          >
-            <Plus className="size-4" aria-hidden /> Post a video
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title="My videos"
+        back={{ href: '/videos', label: 'Back' }}
+        actions={
+          canPost && (
+            <Link href="/videos/new" className={HEADER_ADD}>
+              <Plus className="size-4" aria-hidden />
+              <span className="sm:hidden">Add video</span>
+              <span className="max-sm:hidden">Post a video</span>
+            </Link>
+          )
+        }
+      />
       {state === 'ready' && !canPost && (
         <Card className="p-4 sm:p-[18px]">
           {reason === 'creator_required' ? (

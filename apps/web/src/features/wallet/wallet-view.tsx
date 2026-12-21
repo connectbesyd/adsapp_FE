@@ -99,7 +99,9 @@ export function WalletView({
           />
         </Card>
       ) : (
-        <ul className="flex flex-col gap-3 sm:gap-4">
+        // keep-inset: on phones the coupons keep a small gap at the screen's sides, so each reads
+        // as a whole ticket with its side notches (22 Dec 2026).
+        <ul className="keep-inset flex flex-col gap-3 sm:gap-4">
           {coupons.map((c) => (
             <li key={c.claimId}>
               <CouponCard

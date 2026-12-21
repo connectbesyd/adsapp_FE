@@ -1,16 +1,27 @@
 'use client';
 
 import { ORDER_LIMITS, type ItemVariant, type PublicItem } from '@adsapp/shared';
-import { Badge, Button, Chip, EmptyState, Img, Select } from '@adsapp/ui';
+import { Badge, Button, Chip, cn, EmptyState, Img, SearchSelect } from '@adsapp/ui';
 import { Minus, Package, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { rupees } from '@/lib/format';
 
 type Sort = 'offers' | 'price-asc' | 'price-desc' | 'discount';
 
+/** Small chips for the filter row (owner's mockup, 22 Dec 2026). */
+const SMALL_CHIP = 'h-8 px-3 text-[13px] pointer-coarse:h-9';
+
+const SORTS: { value: Sort; label: string }[] = [
+  { value: 'offers', label: 'Offers first' },
+  { value: 'price-asc', label: 'Price: low to high' },
+  { value: 'price-desc', label: 'Price: high to low' },
+  { value: 'discount', label: 'Biggest discount' },
+];
+
 /**
  * Store items (U-09): offer items first (as the server sends them), filter
- * by category and price, sort by price or discount. "Add" shows only when
+ * by category or "On offer", sort by price or discount. Owner's layout (22 Dec 2026): one row of
+ * chips (All, On offer, categories) with "Sort · Offers first ⌄" on the right; no price filter. "Add" shows only when
  * the shop delivers (`canOrder`); the server re-checks on checkout. Items
  * come 50 a page; filters and sorting apply to the items loaded so far.
  * An item with variants shows one row of chips per option (e.g. Size:
@@ -19,6 +30,7 @@ type Sort = 'offers' | 'price-asc' | 'price-desc' | 'discount';
  * current combination doesn't come in jumps to one that has it.
  * Once the combination is in the cart, Add turns into a − count + stepper;
  * − at 1 shows a bin and takes it out (owner, 20 Dec 2026).
+ * `highlight` marks items opened from an offer's "Order item" (22 Dec 2026), as if tapped.
  */
 export function ItemsSection({
   items,
@@ -27,6 +39,7 @@ export function ItemsSection({
   quantities = {},
   onSetQuantity,
   onItemTap,
+  highlight = [],
   hasMore = false,
   loadingMore = false,
   onLoadMore,
@@ -40,6 +53,8 @@ export function ItemsSection({
   /** Sets the count from the stepper; 0 takes it out of the cart. */
   onSetQuantity?: (item: PublicItem, variant: ItemVariant | null, quantity: number) => void;
   onItemTap?: (item: PublicItem) => void;
+  /** Items opened from an offer ("Order item"): outlined in the brand colour. */
+  highlight?: readonly string[];
   /** The server has more than the items loaded so far (50 a page). */
   hasMore?: boolean;
   loadingMore?: boolean;
@@ -47,7 +62,6 @@ export function ItemsSection({
 }) {
   const [category, setCategory] = useState<string | null>(null);
   const [offersOnly, setOffersOnly] = useState(false);
-  const [maxPrice, setMaxPrice] = useState<number | null>(null);
   const [sort, setSort] = useState<Sort>('offers');
   /** Variant picked per item id. */
   const [picked, setPicked] = useState<Record<string, string>>({});
@@ -78,17 +92,14 @@ export function ItemsSection({
   const shown = useMemo(() => {
     const price = (i: PublicItem) => i.offerPrice ?? i.price;
     const list = items.filter(
-      (i) =>
-        (!category || i.category === category) &&
-        (!offersOnly || i.isOfferItem) &&
-        (maxPrice == null || price(i) <= maxPrice),
+      (i) => (!category || i.category === category) && (!offersOnly || i.isOfferItem),
     );
     if (sort === 'price-asc') return [...list].sort((a, b) => price(a) - price(b));
     if (sort === 'price-desc') return [...list].sort((a, b) => price(b) - price(a));
     if (sort === 'discount')
       return [...list].sort((a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0));
     return list;
-  }, [items, category, offersOnly, maxPrice, sort]);
+  }, [items, category, offersOnly, sort]);
 
   if (items.length === 0) {
     return (
@@ -102,42 +113,56 @@ export function ItemsSection({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="-mx-1 flex scrollbar-none gap-2 overflow-x-auto px-1">
-        <Chip selected={offersOnly} onClick={() => setOffersOnly(!offersOnly)}>
-          On offer
-        </Chip>
-        {categories.map((c) => (
+      <div className="flex items-center gap-2">
+        <div
+          role="toolbar"
+          aria-label="Filter items"
+          className="-mx-1 flex min-w-0 flex-1 scrollbar-none gap-2 overflow-x-auto px-1 py-0.5"
+        >
           <Chip
-            key={c}
-            selected={category === c}
-            onClick={() => setCategory(category === c ? null : c)}
+            selected={!category && !offersOnly}
+            className={SMALL_CHIP}
+            onClick={() => {
+              setCategory(null);
+              setOffersOnly(false);
+            }}
           >
-            {c}
+            All
           </Chip>
-        ))}
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Price
-          <Select
-            value={maxPrice ?? ''}
-            onChange={(e) => setMaxPrice(e.target.value ? Number(e.target.value) : null)}
+          <Chip
+            className={SMALL_CHIP}
+            selected={offersOnly}
+            onClick={() => setOffersOnly(!offersOnly)}
           >
-            <option value="">Any price</option>
-            <option value={50000}>Under ₹500</option>
-            <option value={100000}>Under ₹1,000</option>
-            <option value={250000}>Under ₹2,500</option>
-          </Select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+            On offer
+          </Chip>
+          {categories.map((c) => (
+            <Chip
+              key={c}
+              selected={category === c}
+              className={SMALL_CHIP}
+              onClick={() => setCategory(category === c ? null : c)}
+            >
+              {c}
+            </Chip>
+          ))}
+        </div>
+        <span className="text-muted shrink-0 text-sm" aria-hidden>
           Sort
-          <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="offers">Offers first</option>
-            <option value="price-asc">Price: low to high</option>
-            <option value="price-desc">Price: high to low</option>
-            <option value="discount">Biggest discount</option>
-          </Select>
-        </label>
+        </span>
+        <SearchSelect
+          aria-label="Sort items"
+          variant="chip"
+          searchable={false}
+          active={false}
+          value={sort}
+          onChange={(v) => setSort(v as Sort)}
+          triggerText={
+            sort === 'offers' ? 'Offers first' : SORTS.find((x) => x.value === sort)!.label
+          }
+          options={SORTS}
+          className={cn(SMALL_CHIP, 'shrink-0')}
+        />
       </div>
 
       {shown.length === 0 ? (
@@ -148,23 +173,34 @@ export function ItemsSection({
             const size = sizeOf(item);
             const price = size ?? item;
             const inStock = item.inStock && (size?.inStock ?? true);
+            const picked = highlight.includes(item.id);
             return (
-              <li key={item.id} className="rounded-card border-line flex gap-3 border p-3">
+              <li
+                key={item.id}
+                id={shopItemDomId(item.id)}
+                aria-current={picked || undefined}
+                className={cn(
+                  'rounded-card flex scroll-mt-24 gap-3 border p-3 transition-shadow',
+                  picked
+                    ? 'border-primary bg-primary-soft/50 ring-primary/20 ring-4'
+                    : 'border-line',
+                )}
+              >
                 <button
                   type="button"
                   onClick={() => onItemTap?.(item)}
-                  className="shrink-0"
+                  className="shrink-0 self-start"
                   aria-label={item.name}
                 >
                   {item.photo ? (
                     <Img
                       src={item.photo.sizes.sm}
                       alt=""
-                      className="size-20 rounded-[8px] object-cover"
+                      className="size-[72px] rounded-[10px] object-cover"
                       loading="lazy"
                     />
                   ) : (
-                    <span className="bg-canvas text-muted flex size-20 items-center justify-center rounded-[8px]">
+                    <span className="bg-canvas text-muted flex size-[72px] items-center justify-center rounded-[10px]">
                       <Package className="size-6" aria-hidden />
                     </span>
                   )}
@@ -186,9 +222,9 @@ export function ItemsSection({
                       onPick={(k, v) => pick(item, size, k, v)}
                     />
                   )}
-                  <div className="mt-auto flex flex-wrap items-end justify-between gap-2">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
                     <p className="flex items-baseline gap-1.5">
-                      <span className="font-semibold">
+                      <span className="text-base font-bold">
                         {rupees(price.offerPrice ?? price.price)}
                       </span>
                       {price.offerPrice != null && (
@@ -208,8 +244,8 @@ export function ItemsSection({
                         ) : (
                           <Button
                             size="sm"
-                            variant="outline"
-                            className="border-primary text-primary-ink hover:bg-primary-soft ml-auto min-w-24 shadow-xs"
+                            variant="soft"
+                            className="ml-auto h-9 min-w-20 font-semibold pointer-coarse:h-9"
                             leftIcon={<Plus className="size-4" strokeWidth={2.5} />}
                             onClick={() => {
                               onAdd(item, size);
@@ -234,7 +270,7 @@ export function ItemsSection({
           <Button variant="outline" loading={loadingMore} onClick={onLoadMore}>
             Show more items
           </Button>
-          {(category || offersOnly || maxPrice != null || sort !== 'offers') && (
+          {(category || offersOnly || sort !== 'offers') && (
             <p className="text-muted text-sm">Filters and sorting cover the items loaded so far.</p>
           )}
         </div>
@@ -242,6 +278,9 @@ export function ItemsSection({
     </div>
   );
 }
+
+/** The element id of an item's card, for scrolling to it. */
+export const shopItemDomId = (id: string) => `shop-item-${id}`;
 
 /** Values of option `k` in the order the shop listed its variants. */
 function valuesOf(item: PublicItem, k: number): string[] {
@@ -287,7 +326,7 @@ function OptionPicker({
                 role="radio"
                 aria-checked={selected}
                 onClick={() => onPick(k, value)}
-                className={`min-h-9 rounded-full border px-3 text-sm font-medium ${
+                className={`min-h-8 rounded-full border px-2.5 text-[13px] font-medium ${
                   selected ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line'
                 } ${!match ? 'text-muted border-dashed' : match.inStock ? '' : 'text-muted line-through'}`}
               >

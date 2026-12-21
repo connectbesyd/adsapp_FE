@@ -10,7 +10,7 @@ import { useCancelOrder, useMyOrder } from '@/queries/account';
 /** One order with its timeline (U-17). */
 export default function OrderPage() {
   return (
-    <RequireUser what="this order">
+    <RequireUser what="this order" title="Order">
       <Order />
     </RequireUser>
   );

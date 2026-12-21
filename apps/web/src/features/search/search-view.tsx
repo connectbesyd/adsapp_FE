@@ -51,13 +51,13 @@ export function SearchView({
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title={tooShort ? 'Search' : `Results for “${q}”`} />
-      <LiveSearch
-        key={q}
-        className="md:hidden"
-        defaultValue={q}
-        autoFocus={tooShort}
-        tone="onCanvas"
+      {/* Phones: the search box in the header's white block, the feed's look (22 Dec 2026);
+          from md the top bar has the search. */}
+      <PageHeader
+        title={tooShort ? 'Search' : `Results for “${q}”`}
+        below={
+          <LiveSearch key={q} className="md:hidden" defaultValue={q} autoFocus={tooShort} hints />
+        }
       />
       {tooShort ? (
         <Card>

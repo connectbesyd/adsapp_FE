@@ -1,7 +1,7 @@
 'use client';
 
 import { type PublicDelivery, type SavedLocation } from '@adsapp/shared';
-import { Button, Card, cn, EmptyState, Field, IconButton, Img, Notice, Textarea } from '@adsapp/ui';
+import { Button, Card, cn, EmptyState, Field, FieldError, IconButton, Img, Notice, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { Home, Minus, Package, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import Link from 'next/link';
@@ -187,7 +187,7 @@ export function CartView({
       </Card>
 
       <Card className={cn('flex flex-col gap-3 p-4 sm:p-[18px]', EDGE_ON_PHONE)}>
-        <h2 className="text-base font-semibold">Deliver to</h2>
+        <h2 className="text-[17px] font-extrabold">Deliver to</h2>
         {addresses.length === 0 ? (
           <Notice
             tone="info"
@@ -209,7 +209,7 @@ export function CartView({
                 {addresses.map((a) => (
                   <label
                     key={a.id}
-                    className="rounded-control border-line has-checked:border-primary has-checked:bg-primary-soft/50 flex min-h-14 cursor-pointer items-start gap-3 border p-3"
+                    className="rounded-field border-field has-checked:border-primary has-checked:bg-primary-soft has-checked:ring-primary has-focus-visible:ring-primary/20 flex min-h-14 cursor-pointer items-start gap-3 border bg-surface p-4 transition-colors has-checked:ring-1 has-focus-visible:ring-4"
                   >
                     <input
                       type="radio"
@@ -221,7 +221,7 @@ export function CartView({
                     />
                     <Home className="text-muted mt-0.5 size-5 shrink-0" aria-hidden />
                     <span className="flex flex-col">
-                      <span className="font-semibold">{a.label}</span>
+                      <span className="font-bold">{a.label}</span>
                       <span className="text-muted text-sm">
                         {[a.line, a.landmark, a.area, a.pincode].filter(Boolean).join(', ') ||
                           'Address line missing — edit it in your locations'}
@@ -230,9 +230,9 @@ export function CartView({
                   </label>
                 ))}
                 {fieldState.error && (
-                  <p role="alert" className="text-danger text-sm">
+                  <FieldError>
                     {fieldState.error.message}
-                  </p>
+                  </FieldError>
                 )}
                 <Link
                   href="/profile/locations?add=1"

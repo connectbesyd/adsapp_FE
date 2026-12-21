@@ -90,6 +90,7 @@ export function Segmented<T extends string | number>({
   label,
   className,
   size = 'md',
+  tone = 'grey',
 }: {
   options: readonly { value: T; label: ReactNode }[];
   value: T;
@@ -97,13 +98,15 @@ export function Segmented<T extends string | number>({
   label: string;
   className?: string;
   size?: 'sm' | 'md';
+  /** grey: white pill on grey. dark: white box, the chosen one dark (Insights range, 21 Dec 2026). */
+  tone?: 'grey' | 'dark';
 }) {
   const name = useId();
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn('inline-flex flex-wrap gap-1 rounded-field bg-canvas p-1', className)}
+      className={cn('inline-flex flex-wrap gap-1 rounded-field p-1', tone === 'dark' ? 'border border-line bg-surface' : 'bg-canvas', className)}
     >
       {options.map((o) => {
         const checked = o.value === value;
@@ -113,7 +116,11 @@ export function Segmented<T extends string | number>({
             className={cn(
               'inline-flex flex-1 cursor-pointer items-center justify-center rounded-[11px] font-bold whitespace-nowrap transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary/40',
               size === 'md' ? 'h-10 pointer-coarse:h-11 min-w-11 px-4 text-sm' : 'h-8 pointer-coarse:h-10 min-w-9 px-2.5 text-xs',
-              checked ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
+              checked
+                ? tone === 'dark'
+                  ? 'bg-ink text-surface shadow-sm'
+                  : 'bg-surface text-ink shadow-sm'
+                : 'text-muted hover:text-ink',
             )}
           >
             <input

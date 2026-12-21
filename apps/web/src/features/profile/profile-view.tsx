@@ -3,35 +3,13 @@
 import { type Profile, type SavedLocation, type SavedLocationInput } from '@adsapp/shared';
 import { Button, Card, cn, Field, Input, Progress, Sheet, Switch, ThemeSetting } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import {
-  BadgeCheck,
-  Check,
-  Circle,
-  Bookmark,
-  CalendarClock,
-  CalendarDays,
-  ChevronDown,
-  ChevronRight,
-  Clapperboard,
-  Coins,
-  Compass,
-  FileText,
-  Heart,
-  LifeBuoy,
-  LogOut,
-  MapPin,
-  Package,
-  Shield,
-  Store,
-  TicketPercent,
-  Trash2,
-} from 'lucide-react';
+import { BadgeCheck, Bookmark, CalendarClock, CalendarDays, Check, ChevronDown, ChevronRight, Circle, Clapperboard, Coins, Compass, FileText, Heart, LifeBuoy, LogOut, MapPin, Package, Shield, Store, TicketPercent, Trash2, User } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { FormError } from '@/components/form-error';
-import { PageHeader } from '@/components/page-header';
+import { PageHeader, SectionBand } from '@/components/page-header';
 import {
   CodeStep,
   ContactStep,
@@ -82,6 +60,7 @@ export function ProfileView({
             onChange={setChanging}
             onAddAddress={() => setAddressOpen(true)}
           />
+          <SectionBand className="pt-2 sm:hidden">Your details</SectionBand>
           <Card className={cn('flex flex-col gap-5 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
             <NameForm name={profile.name ?? ''} onSave={onSaveName} />
             <ContactRow
@@ -105,6 +84,7 @@ export function ProfileView({
             onSave={onSaveLocation}
           />
 
+          <SectionBand className="pt-2 sm:hidden">Settings</SectionBand>
           <Card className={cn('p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
             <Switch
               label="New offers from shops I follow"
@@ -132,6 +112,7 @@ export function ProfileView({
           </Card>
         </div>
         <div className="flex min-w-0 flex-col gap-2 sm:sticky sm:top-4 sm:col-start-1 sm:row-span-2 sm:row-start-1 sm:max-h-[calc(100dvh-2rem)] sm:gap-6 sm:self-start sm:overflow-y-auto md:top-[106px] md:max-h-[calc(100dvh-106px)]">
+          <SectionBand className="pt-2 sm:hidden">Your activity</SectionBand>
           <Card
             className={cn(
               'divide-line flex flex-col divide-y overflow-hidden',
@@ -176,6 +157,7 @@ export function ProfileView({
             )}
           </Card>
 
+          <SectionBand className="pt-2 sm:hidden">More</SectionBand>
           <Card
             className={cn(
               'divide-line flex flex-col divide-y overflow-hidden',
@@ -242,7 +224,9 @@ export function ProfileView({
 const nameForm = z.object({ name: z.string().trim().min(1, 'Enter your name').max(80) });
 
 function NameForm({ name, onSave }: { name: string; onSave: (name: string) => Promise<void> }) {
-  const form = useForm<{ name: string }>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<{ name: string }>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(nameForm),
     defaultValues: { name },
   });
@@ -261,8 +245,8 @@ function NameForm({ name, onSave }: { name: string; onSave: (name: string) => Pr
       className="flex flex-col gap-2"
     >
       <div className="flex items-end gap-2">
-        <Field label="Your name" error={formState.errors.name?.message} className="flex-1">
-          {(p) => <Input {...p} autoComplete="name" maxLength={80} {...register('name')} />}
+        <Field label="Your name" required error={formState.errors.name?.message} className="flex-1">
+          {(p) => <Input icon={<User />} {...p} autoComplete="name" maxLength={80} {...register('name')} />}
         </Field>
         {formState.isDirty && (
           <Button type="submit" loading={formState.isSubmitting}>
@@ -342,13 +326,17 @@ function LinkRow({ href, icon, children }: { href: string; icon: ReactNode; chil
   return (
     <Link
       href={href}
-      className="hover:bg-subtle flex min-h-12 items-center gap-2 px-3 text-sm sm:min-h-14 sm:gap-3 sm:px-4 md:px-[18px] md:text-base"
+      className="hover:bg-subtle flex min-h-14 items-center gap-3 px-4 text-[15px] md:px-[18px] md:text-base"
     >
-      <span className="text-muted" aria-hidden>
+      {/* A round tile like the design's "Only 1 nearby" row (21 Dec 2026). */}
+      <span
+        className="bg-canvas text-ink flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-[18px]"
+        aria-hidden
+      >
         {icon}
       </span>
       <span className="flex-1 font-medium">{children}</span>
-      <ChevronRight className="text-muted hidden size-5 md:block" aria-hidden />
+      <ChevronRight className="text-muted size-5 shrink-0" aria-hidden />
     </Link>
   );
 }

@@ -124,6 +124,7 @@ export function MobileTopBar({ counts }: { counts: ShellCounts }) {
     <>
       <MobileMenu open={menuOpen} onClose={closeMenu} counts={counts} />
       <header
+        data-app-bar
         inert={mode === 'hidden'}
         className={cn(
           'bg-surface sticky top-0 z-30 flex h-16 items-center gap-2 px-4 pt-[env(safe-area-inset-top)] transition-[translate,box-shadow] duration-200 ease-out motion-reduce:transition-none md:hidden',

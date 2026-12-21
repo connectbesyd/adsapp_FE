@@ -15,6 +15,7 @@ import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
 import { applyServerError } from '@/lib/forms';
 import { phone } from '@/lib/format';
+import { Trash2 } from 'lucide-react';
 
 type Channel = 'whatsapp' | 'email';
 
@@ -43,7 +44,9 @@ export function DeleteAccountView({
   const expected = deleteConfirmText(profile);
   const [confirmed, setConfirmed] = useState<string | null>(null);
 
-  const sendForm = useForm<{ confirm: string }>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const sendForm = useForm<{ confirm: string }>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(
       z.object({
         confirm: z
@@ -53,7 +56,9 @@ export function DeleteAccountView({
     ),
     defaultValues: { confirm: '' },
   });
-  const codeForm = useForm<{ code: string }>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const codeForm = useForm<{ code: string }>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(z.object({ code: otpCodeSchema })),
     defaultValues: { code: '' },
   });
@@ -86,10 +91,12 @@ export function DeleteAccountView({
                   confirm
                 </>
               }
+              required
               error={sendForm.formState.errors.confirm?.message}
             >
               {(p) => (
                 <Input
+                  icon={<Trash2 />}
                   {...p}
                   autoComplete="off"
                   autoCapitalize="none"
@@ -102,7 +109,7 @@ export function DeleteAccountView({
             </Field>
             {channels.length > 1 && (
               <div className="flex flex-col gap-2">
-                <span className="text-sm font-medium">Send the confirmation code to</span>
+                <span className="text-ink text-sm font-bold">Send the confirmation code to</span>
                 <Segmented
                   label="Send code to"
                   value={channel}

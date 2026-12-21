@@ -5,13 +5,16 @@ import { Avatar, Badge, Button, Card, cn } from '@adsapp/ui';
 import { Clock, MapPin, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { CouponArt } from '@/features/coupons/coupon-art';
+import { orderItemsLink } from '@/features/shop-page/item-link';
 import { useLike, useSave } from '@/queries/actions';
 import { PLAIN_ON_PHONE, POST_ACTIONS, POST_CARD, POST_PHOTO, POST_ROW } from './feed-post';
 import { FollowChip } from './follow-chip';
 import { LikeButton } from './like-button';
 import { SaveButton } from './save-button';
 import { offerPhotos, PhotoFrame } from './photo-frame';
+import { PhotoViewer } from './photo-viewer';
 import { PostMenu } from './post-menu';
 import { ago, distance, endsIn } from '@/lib/format';
 import { PremiumBadge } from './premium-badge';
@@ -23,8 +26,11 @@ import { When } from './when';
  * the next on phones, two side by side from `sm`; S-08), share at the top
  * right (and the "⋯" menu with Report), and an action row under the photo with the heart and like count
  * (U-29; double-tap the photo to like too), the bookmark (U-39) and "Get coupon" (UX P1-2);
- * "+ Follow" for the shop next to the menu (U-12). Tap
- * a photo to see it full screen; tap the title to open the offer.
+ * "+ Follow" for the shop next to the menu (U-12). Tapping the photo or the title opens the
+ * offer page when it has a coupon; a plain poster only opens the photo full screen (21 Dec
+ * 2026; the title too since 22 Dec). A post linked to items opens its photo with "Order item"
+ * under it, which goes to the shop's items at that item (22 Dec 2026). A Premium shop's crown
+ * sits after its name (22 Dec 2026).
  * A coupon-only post has no photos: the app draws its coupon card instead.
  * On phones it reads like a social feed post (feed-post.ts).
  */
@@ -49,6 +55,15 @@ export function OfferCard({
   const router = useRouter();
   const like = useLike('offers', offer.id, { liked: item.liked, likeCount: offer.likeCount });
   const save = useSave('offers', offer.id, item.saved);
+  const [viewing, setViewing] = useState<number | null>(null);
+  const order = orderItemsLink(shop.slug, offer.items);
+  // Linked to items: the photo with "Order item" (22 Dec 2026). Otherwise with a coupon a tap
+  // opens the offer page; a plain poster just opens the photo (21 Dec 2026).
+  const opensPage = !!coupon && !order;
+  const open = (i: number) => {
+    if (opensPage || photos.length === 0) router.push(href);
+    else setViewing(i);
+  };
 
   return (
     <article aria-label={`${offer.discountLabel}: ${offer.title}`}>
@@ -62,7 +77,10 @@ export function OfferCard({
               size="md"
             />
             <div className="min-w-0">
-              <p className="text-ink line-clamp-1 text-sm font-semibold break-words">{shop.name}</p>
+              <p className="text-ink flex min-w-0 items-center gap-1 text-sm font-semibold">
+                <span className="line-clamp-1 break-words">{shop.name}</span>
+                {offer.premium && <PremiumBadge iconOnly />}
+              </p>
               <p className="text-muted flex flex-wrap items-center text-xs">
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <MapPin className="size-3.5" aria-hidden />
@@ -82,11 +100,18 @@ export function OfferCard({
           <PostMenu target={{ type: 'offer', id: offer.id }} what="offer" />
         </header>
 
-        <Link href={href} className={cn('flex flex-col gap-3.5', POST_ROW)}>
+        <Link
+          href={href}
+          onClick={(e) => {
+            if (offer.kind === 'coupon' || opensPage) return;
+            e.preventDefault();
+            open(0);
+          }}
+          className={cn('flex flex-col gap-3.5', POST_ROW)}
+        >
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="solid">{offer.discountLabel}</Badge>
-              {offer.premium && <PremiumBadge />}
               <span className="text-muted inline-flex items-center gap-1 text-xs">
                 <Clock className="size-3.5" aria-hidden />
                 <When>{endsIn(offer.validTo)}</When>
@@ -110,11 +135,19 @@ export function OfferCard({
           <PhotoFrame
             photos={photos}
             alt={offer.title}
-            // A tap opens the offer page (19 Dec 2026, was a full-screen photo with "View offer").
-            onTap={() => router.push(href)}
+            onTap={open}
             onDoubleTap={like.like}
             priority={priority}
             className={POST_PHOTO}
+          />
+        )}
+        {viewing !== null && (
+          <PhotoViewer
+            photos={photos}
+            start={viewing}
+            alt={offer.title}
+            link={order}
+            onClose={() => setViewing(null)}
           />
         )}
 

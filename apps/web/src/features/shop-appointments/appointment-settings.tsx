@@ -108,7 +108,7 @@ export function AppointmentSettingsView({
           onChange={(askPatientDetails) => patch({ askPatientDetails })}
         />
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium">Customers can book</span>
+          <span className="text-sm font-bold text-ink">Customers can book</span>
           <Segmented<'days' | 'month_end'>
             label="Booking window"
             value={settings.windowMode}

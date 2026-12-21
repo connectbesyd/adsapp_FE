@@ -4,6 +4,7 @@ import { isApiError } from '@adsapp/api';
 import { Card, ErrorState, Spinner } from '@adsapp/ui';
 import { toast } from 'sonner';
 import { BillingView } from '@/features/shop-settings/billing-view';
+import { rupees } from '@/lib/format';
 import { payWithRazorpay } from '@/lib/razorpay';
 import { useUserSession } from '@/lib/session';
 import { useBilling, useBillingActions, usePayments, usePlans } from '@/queries/shop';
@@ -41,7 +42,11 @@ export default function BillingPage() {
       payments={payments.data?.payments ?? []}
       onOpenInvoice={(id) => void actions.openInvoice(id).catch(() => toast.error("The invoice couldn't open"))}
       onSubscribe={pay}
-      onCancelPlan={actions.cancelPlan}
+      onCancelPlan={async (reason) => {
+        const refund = billing.data.cancelRefund;
+        await actions.cancelPlan(reason);
+        toast.success(refund ? `Plan cancelled. Your ${rupees(refund.amount)} refund is on its way` : 'Plan cancelled. It stays on until the paid month ends');
+      }}
     />
   );
 }

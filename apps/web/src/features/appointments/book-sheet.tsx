@@ -6,7 +6,18 @@ import {
   type PatientGender,
   type VisitType,
 } from '@adsapp/shared';
-import { Button, cn, Field, Input, PrefixInput, Segmented, Sheet, Textarea } from '@adsapp/ui';
+import {
+  Button,
+  cn,
+  Field,
+  FieldLabel,
+  Input,
+  PrefixInput,
+  Segmented,
+  Sheet,
+  Textarea,
+} from '@adsapp/ui';
+import { Cake, User } from 'lucide-react';
 import { useId } from 'react';
 import { type Path, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
@@ -66,7 +77,9 @@ export function BookSheet({
   };
   // The profile can arrive after the first render (a guest logs in from this sheet): fill
   // what the customer hasn't typed, and keep the sheet open.
-  const form = useForm<FormValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<FormValues>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     defaultValues: empty,
     values: empty,
     resetOptions: { keepDirtyValues: true },
@@ -145,8 +158,8 @@ export function BookSheet({
     >
       <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-4">
         {clinic && (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">Who is this token for?</span>
+          <div className="flex flex-col gap-2">
+            <FieldLabel>Who is this token for?</FieldLabel>
             <Segmented
               label="Who is this token for?"
               value={patient.forSelf ? 'self' : 'other'}
@@ -167,6 +180,7 @@ export function BookSheet({
           {(p) => (
             <Input
               {...p}
+              icon={<User />}
               autoComplete={patient.forSelf ? 'name' : 'off'}
               placeholder="Full name"
               maxLength={60}
@@ -179,6 +193,7 @@ export function BookSheet({
             <Field label="Age" required error={formState.errors.patient?.age?.message}>
               {(p) => (
                 <Input
+                  icon={<Cake />}
                   {...p}
                   type="number"
                   inputMode="numeric"
@@ -191,6 +206,7 @@ export function BookSheet({
             </Field>
             <Choices
               label="Gender"
+              optional
               value={patient.gender}
               // Optional: tapping the chosen one again clears it.
               onChange={(g) => setValue('patient.gender', g === patient.gender ? '' : g)}
@@ -263,15 +279,17 @@ function Choices<T extends string>({
   value,
   onChange,
   options,
+  optional,
 }: {
   label: string;
+  optional?: boolean;
   value: T | '';
   onChange: (v: T) => void;
   options: { value: T; label: string }[];
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-sm font-semibold">{label}</span>
+    <div className="flex min-w-0 flex-col gap-2">
+      <FieldLabel optional={optional}>{label}</FieldLabel>
       <div
         role="group"
         aria-label={label}
@@ -287,10 +305,10 @@ function Choices<T extends string>({
               aria-pressed={on}
               onClick={() => onChange(o.value)}
               className={cn(
-                'rounded-control h-11 truncate border px-2 text-sm font-semibold transition-colors',
+                'rounded-field h-13 truncate border px-2 text-sm font-bold transition-[border-color,background-color,box-shadow]',
                 on
-                  ? 'border-primary bg-primary-soft text-primary-ink'
-                  : 'border-line-strong bg-surface text-ink hover:bg-subtle',
+                  ? 'border-primary bg-primary-soft text-primary-ink ring-primary ring-1'
+                  : 'border-field bg-surface text-ink hover:bg-subtle',
               )}
             >
               {o.label}

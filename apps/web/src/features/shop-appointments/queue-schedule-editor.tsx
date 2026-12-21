@@ -11,7 +11,7 @@ import {
   WEEKDAYS,
   type Weekday,
 } from '@adsapp/shared';
-import { Button, Card, CardHeader, IconButton, Input, Notice, TimeSelect } from '@adsapp/ui';
+import { Button, Card, CardHeader, FieldError, IconButton, Input, Notice, TimeSelect } from '@adsapp/ui';
 import { Copy, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -125,9 +125,9 @@ export function QueueScheduleEditor({
                       </IconButton>
                     </div>
                     {err ? (
-                      <p role="alert" className="text-danger text-sm">
+                      <FieldError>
                         {err}
-                      </p>
+                      </FieldError>
                     ) : (
                       plan && (
                         <p className="text-muted text-sm">
@@ -139,9 +139,9 @@ export function QueueScheduleEditor({
                 );
               })}
               {issueFor(d) && !list.some((_, i) => issueFor(`${d}.${i}`)) && (
-                <p role="alert" className="text-danger text-sm">
+                <FieldError>
                   {issueFor(d)}
-                </p>
+                </FieldError>
               )}
             </fieldset>
           );

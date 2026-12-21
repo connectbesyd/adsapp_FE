@@ -4,7 +4,7 @@ import { type AdminWhatsappPack, adminWhatsappPackListSchema, type CreateWhatsap
 import { Badge, Button, Card, CardHeader, Checkbox, ErrorState, Field, Input, Skeleton } from '@adsapp/ui';
 import { isApiError } from '@adsapp/api';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { ArrowUpDown, Hash, IndianRupee, MessageCircle, Package, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
@@ -125,20 +125,20 @@ function PackRow({
       })}
     >
       <fieldset disabled={!editable} className="min-w-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <Field label="Code" error={formState.errors.code?.message} hint={pack ? undefined : 'a-z, 0-9, _'}>
-          {(f) => <Input {...f} readOnly={!!pack} maxLength={40} {...register('code')} />}
+        <Field label="Code" required error={formState.errors.code?.message} hint={pack ? undefined : 'a-z, 0-9, _'}>
+          {(f) => <Input icon={<Hash />} {...f} readOnly={!!pack} maxLength={40} {...register('code')} />}
         </Field>
-        <Field label="Name" error={formState.errors.name?.message} className="lg:col-span-2">
-          {(f) => <Input {...f} maxLength={60} {...register('name')} />}
+        <Field label="Name" required error={formState.errors.name?.message} className="lg:col-span-2">
+          {(f) => <Input icon={<Package />} {...f} maxLength={60} {...register('name')} />}
         </Field>
-        <Field label="Credits" error={formState.errors.credits?.message}>
-          {(f) => <Input {...f} type="number" inputMode="numeric" min={1} {...register('credits')} />}
+        <Field label="Credits" required error={formState.errors.credits?.message}>
+          {(f) => <Input icon={<MessageCircle />} {...f} type="number" inputMode="numeric" min={1} {...register('credits')} />}
         </Field>
-        <Field label="Price ₹ (excl. GST)" error={formState.errors.price?.message}>
-          {(f) => <Input {...f} type="number" inputMode="decimal" min={0} step="0.01" {...register('price')} />}
+        <Field label="Price ₹ (excl. GST)" required error={formState.errors.price?.message}>
+          {(f) => <Input icon={<IndianRupee />} {...f} type="number" inputMode="decimal" min={0} step="0.01" {...register('price')} />}
         </Field>
-        <Field label="Order" error={formState.errors.sortOrder?.message}>
-          {(f) => <Input {...f} type="number" inputMode="numeric" min={0} max={100} {...register('sortOrder')} />}
+        <Field label="Order" optional error={formState.errors.sortOrder?.message}>
+          {(f) => <Input icon={<ArrowUpDown />} {...f} type="number" inputMode="numeric" min={0} max={100} {...register('sortOrder')} />}
         </Field>
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">

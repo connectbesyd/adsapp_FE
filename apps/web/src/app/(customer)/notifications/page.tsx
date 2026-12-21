@@ -8,7 +8,7 @@ import { useMarkRead, useNotifications, useUnreadCount } from '@/queries/account
 /** The bell (U-13). */
 export default function NotificationsPage() {
   return (
-    <RequireUser what="your notifications">
+    <RequireUser what="your notifications" title="Notifications">
       <Notifications />
     </RequireUser>
   );

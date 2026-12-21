@@ -1,12 +1,12 @@
 'use client';
 
 import { cn } from '@adsapp/ui';
-import { ArrowLeft } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { canGoBackInApp } from '@/lib/nav-history';
 
-/** Main tabs: no back button there. */
-const ROOTS = new Set(['/', '/events', '/profile', '/shop', '/shop/orders', '/shop/redeem', '/shop/offers']);
+/** Main tabs: no back button there. Events has one (22 Dec 2026), like the Book a token page. */
+const ROOTS = new Set(['/', '/profile', '/shop', '/shop/orders', '/shop/redeem', '/shop/offers']);
 
 /** Pages a back step can land on when there is no earlier page in this tab. */
 const PARENTS = new Set([
@@ -58,7 +58,8 @@ export function BackButton({
         className,
       )}
     >
-      <ArrowLeft className="size-5" aria-hidden />
+      {/* "<" chevron (22 Dec 2026, was an arrow). */}
+      <ChevronLeft className="size-6" aria-hidden />
     </button>
   );
 }

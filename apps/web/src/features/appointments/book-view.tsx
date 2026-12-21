@@ -6,7 +6,6 @@ import {
   type PublicAppointmentSession,
 } from '@adsapp/shared';
 import {
-  Avatar,
   Badge,
   Button,
   Card,
@@ -15,6 +14,7 @@ import {
   ErrorState,
   Skeleton,
   StickyActionBar,
+  TimeSlots,
 } from '@adsapp/ui';
 import { CalendarClock, CalendarX2, Info } from 'lucide-react';
 import Link from 'next/link';
@@ -29,12 +29,6 @@ const at = (d: string) => new Date(`${d}T00:00:00+05:30`);
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) =>
   at(d).toLocaleDateString('en-IN', { ...o, timeZone: IST });
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: IST });
-
-/** "Today, Sunday 20 Dec" or "Tuesday 22 Dec". */
-function longDay(d: string): string {
-  const day = fmt(d, { weekday: 'long', day: 'numeric', month: 'short' }).replace(',', '');
-  return d === todayIso() ? `Today, ${day}` : day;
-}
 
 /** "Today, 20 Dec" or "Tue, 22 Dec" for the bar and the sheet. */
 function shortDay(d: string): string {
@@ -147,10 +141,11 @@ export function BookView({
         <>
           {showWho && (
             <Section n={++step} title={clinic ? 'Choose a doctor' : 'Choose who to book with'}>
+              {/* Names only, in one row that scrolls sideways (22 Dec 2026). */}
               <div
                 role="radiogroup"
                 aria-label={clinic ? 'Doctor' : 'Book with'}
-                className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+                className="-mx-3 flex scrollbar-none gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0"
               >
                 {data.queues.map((q) => {
                   const on = q.id === data.queueId;
@@ -162,30 +157,15 @@ export function BookView({
                       aria-checked={on}
                       onClick={() => onQueue(q.id)}
                       className={cn(
-                        'rounded-card flex min-w-0 flex-col items-center gap-1 border px-3 py-4 text-center transition-colors',
+                        'flex h-11 max-w-60 shrink-0 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors',
                         on
-                          ? 'border-primary bg-primary-soft'
-                          : 'border-line bg-surface hover:bg-subtle',
+                          ? 'border-primary bg-primary text-white'
+                          : 'border-line bg-surface text-ink hover:bg-subtle',
+                        !q.bookable && !on && 'text-muted',
                       )}
                     >
-                      <Avatar name={q.name} size="lg" className="mb-1 size-14 text-lg" />
-                      <span className="text-ink line-clamp-2 font-semibold break-words">
-                        {q.name}
-                      </span>
-                      {q.subtitle && (
-                        <span className="text-muted line-clamp-1 text-xs">{q.subtitle}</span>
-                      )}
-                      <span
-                        className={cn(
-                          'inline-flex items-center gap-1.5 text-xs font-semibold',
-                          q.bookable ? 'text-success' : 'text-muted',
-                        )}
-                      >
-                        {q.bookable && (
-                          <span className="size-1.5 rounded-full bg-current" aria-hidden />
-                        )}
-                        {q.bookable ? 'Available' : 'No tokens left'}
-                      </span>
+                      <span className="truncate">{q.name}</span>
+                      {!q.bookable && <span className="sr-only"> (no tokens left)</span>}
                     </button>
                   );
                 })}
@@ -242,48 +222,23 @@ export function BookView({
                 />
               </Card>
             ) : (
-              <div role="radiogroup" aria-label="Time" className="flex flex-col gap-3">
-                {sessions.map((s) => {
-                  const on = s === picked;
-                  const open = s.state === 'open';
-                  return (
-                    <button
-                      key={s.start}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      disabled={!open}
-                      onClick={() => setPickedStart(s.start)}
-                      className={cn(
-                        'rounded-card bg-surface flex items-center gap-3 border p-4 text-left transition-colors disabled:cursor-not-allowed',
-                        on
-                          ? 'border-primary'
-                          : 'border-line hover:bg-subtle disabled:hover:bg-surface',
-                        !open && 'opacity-60',
-                      )}
-                    >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          'flex size-5 shrink-0 items-center justify-center rounded-full border-2',
-                          on ? 'border-primary' : 'border-line-strong',
-                        )}
-                      >
-                        {on && <span className="bg-primary size-2.5 rounded-full" />}
-                      </span>
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-ink text-base font-semibold">
-                          {clock(s.start)} – {clock(s.end)}
-                        </span>
-                        <span className="text-muted text-sm">{longDay(data.date)}</span>
-                      </span>
-                      <Badge tone={open ? 'success' : 'neutral'} className="shrink-0">
-                        {sessionNote(s)}
-                      </Badge>
-                    </button>
-                  );
-                })}
-              </div>
+              <TimeSlots
+                aria-label="Time"
+                // Smaller time buttons, three to a row (22 Dec 2026).
+                columns={3}
+                size="sm"
+                caption={`${shortDay(data.date)} · tap a time`}
+                legend={sessions.some((s) => s.state !== 'open') ? 'Struck out = full or closed' : undefined}
+                value={picked?.start ?? null}
+                onChange={setPickedStart}
+                options={sessions.map((s) => ({
+                  value: s.start,
+                  label: shortRange(s.start, s.end),
+                  sub: sessionNote(s),
+                  disabled: s.state !== 'open',
+                  ariaLabel: `${clock(s.start)} to ${clock(s.end)}, ${sessionNote(s)}`,
+                }))}
+              />
             )}
           </Section>
 
@@ -337,6 +292,14 @@ export function BookView({
 }
 
 /** "1 · CHOOSE A DOCTOR" and what's under it. */
+/** "9 – 9:30 AM": AM/PM written once when both ends share it, so three times fit in a row. */
+function shortRange(start: string, end: string): string {
+  const a = clock(start);
+  const b = clock(end);
+  const tail = a.slice(-3); // " AM" or " PM" ("midnight" never matches)
+  return /^ [AP]M$/.test(tail) && b.endsWith(tail) ? `${a.slice(0, -3)} – ${b}` : `${a} – ${b}`;
+}
+
 function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">

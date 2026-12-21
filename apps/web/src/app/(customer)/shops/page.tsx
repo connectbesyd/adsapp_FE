@@ -1,8 +1,8 @@
 'use client';
 
 import { Skeleton } from '@adsapp/ui';
-import { Suspense } from 'react';
-import { PlaceChips } from '@/components/place-chips';
+import { Suspense, useState } from 'react';
+import { useDebounced } from '@/components/place-search';
 import { useFeedFilters } from '@/features/feed/feed-filters';
 import { ShopsView } from '@/features/shops/shops-view';
 import { stateOf } from '@/components/require-user';
@@ -35,25 +35,28 @@ export default function ShopsPage() {
 function Shops() {
   const { location, radiusKm, ready } = useBrowseLocation();
   const [filters, setFilters] = useFeedFilters();
-  const shops = useShopList(location, radiusKm, filters);
+  const [q, setQ] = useState('');
+  const query = useDebounced(q).trim();
+  // The search runs from 2 letters; under that, the plain list.
+  const shops = useShopList(location, radiusKm, filters, query.length >= 2 ? query : undefined);
   const categories = useCategories();
   // Before the stored location is read, show the list's shape, not "Choose location" (UX P0-1).
   if (!ready) return <ShopsSkeleton />;
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
-      {location && <PlaceChips className="pt-3 sm:pt-0" />}
-      <ShopsView
+    <ShopsView
       origin={location}
+      radiusKm={radiusKm}
       shops={shops.data?.pages.flatMap((p) => p.items) ?? []}
       categories={categories.data ?? []}
       filters={filters}
       onFiltersChange={setFilters}
+      q={q}
+      onQ={setQ}
       state={stateOf(shops)}
       hasMore={!!shops.hasNextPage}
       loadingMore={shops.isFetchingNextPage}
       onLoadMore={() => void shops.fetchNextPage()}
       onRetry={() => void shops.refetch()}
-      />
-    </div>
+    />
   );
 }

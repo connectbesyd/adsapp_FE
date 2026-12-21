@@ -3,6 +3,7 @@
 import { cn } from '@adsapp/ui';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
+import { PageBarContext } from '@/components/page-header';
 import { ShopRail } from '@/features/shop-page/shop-rail';
 import { useBrowseLocation } from '@/lib/location';
 import { useUserSession } from '@/lib/session';
@@ -35,9 +36,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const shopSlug = pathname.match(/^\/s\/([^/]+)/)?.[1];
   // My account (/profile/…) has no right column: the page gets the room (16 Dec 2026).
   // An offer or coupon page (/s/<slug>/offers/<id>) has no right column either: the post gets the room.
-  const noRail = /^\/profile(\/|$)/.test(pathname) || /^\/s\/[^/]+\/offers\/[^/]+/.test(pathname);
+  const wide = /^\/profile(\/|$)/.test(pathname) || /^\/s\/[^/]+\/offers\/[^/]+/.test(pathname);
+  // Book a token (/s/<slug>/book) has no right column either (21 Dec 2026), but the form keeps
+  // the feed's width, centred, instead of stretching.
+  const noRail = wide || /^\/s\/[^/]+\/book(\/|$)/.test(pathname);
   // The profile page itself has its own menu on the left, so the app's side menu is hidden.
   const profileHome = pathname === '/profile';
+  const videoPlayer =
+    pathname === '/videos' ||
+    (/^\/videos\/[^/]+\/?$/.test(pathname) && !/^\/videos\/(mine|new)\/?$/.test(pathname));
 
   const counts = {
     // Live offers in the nearest shops (first page): a lower bound, shown as the prototype's badge.
@@ -47,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     // The bottom nav is 4rem plus the home-indicator inset (viewport-fit=cover), so the page clears both.
-    <div className="min-h-dvh pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div data-shell="" className="min-h-dvh pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
       <Suspense>
         <Header unread={counts.unread} />
       </Suspense>
@@ -76,9 +83,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             stretching posters across the screen. My account has no right column and uses it all. */}
         <main
           id="main"
-          className={cn('min-w-0 pb-8', !noRail && 'w-full max-w-[655px] justify-self-center')}
+          className={cn('min-w-0 pb-8', !wide && 'w-full max-w-[655px] justify-self-center')}
         >
-          {children}
+          {/* The video players (/videos, /videos/<id>) keep the app bar: the full-screen player
+              sits under it. My videos and Post a video use the page header like other pages. */}
+          <PageBarContext.Provider value={!videoPlayer}>
+            {children}
+          </PageBarContext.Provider>
         </main>
         {!noRail && (
           <aside className="hidden xl:block">

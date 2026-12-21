@@ -11,7 +11,7 @@ import { useCancelAppointment, useMyAppointment } from '@/queries/community';
 /** One booking (notification target): GET /me/appointments/:id, POST …/cancel. */
 export default function AppointmentPage() {
   return (
-    <RequireUser what="this booking">
+    <RequireUser what="this booking" title="Booking">
       <Appointment />
     </RequireUser>
   );

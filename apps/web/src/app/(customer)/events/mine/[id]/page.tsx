@@ -13,7 +13,7 @@ import { useEventActions, useEventPricing, useMyEvent } from '@/queries/communit
 /** Edit one of my events (U-32): GET /events/mine/:id, PUT /events/:id. */
 export default function EditEventPage() {
   return (
-    <RequireUser what="your events">
+    <RequireUser what="your events" title="My event">
       <EditEvent />
     </RequireUser>
   );

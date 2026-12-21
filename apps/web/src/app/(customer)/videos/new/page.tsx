@@ -12,7 +12,7 @@ import { useMyCreator, useMyVideos, useVideoActions } from '@/queries/community'
 /** Post a YouTube Short (U-25): POST /videos/preview, POST /videos. */
 export default function NewVideoPage() {
   return (
-    <RequireUser what="your videos">
+    <RequireUser what="your videos" title="Post a video">
       <NewVideo />
     </RequireUser>
   );

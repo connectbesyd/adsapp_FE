@@ -1,8 +1,27 @@
 'use client';
 
 import { type Item, ITEM_VARIANT_LIMITS, itemInputSchema, type ItemInput } from '@adsapp/shared';
-import { Button, Checkbox, Field, IconButton, Input, PrefixInput, Textarea } from '@adsapp/ui';
-import { Layers, Plus, Trash2 } from 'lucide-react';
+import {
+  Button,
+  Checkbox,
+  Field,
+  FieldError,
+  IconButton,
+  Input,
+  OptionList,
+  PrefixInput,
+  Textarea,
+} from '@adsapp/ui';
+import {
+  AlignLeft,
+  Layers,
+  ListIcon,
+  Package,
+  Plus,
+  SlidersHorizontal,
+  Tag,
+  Trash2,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
@@ -44,11 +63,18 @@ const splitValues = (text: string) => {
     .map((v) => v.trim())
     .filter((v) => v && !seen.has(v.toLowerCase()) && seen.add(v.toLowerCase()));
 };
-const comboKey = (options: readonly string[]) => options.map((o) => o.trim().toLowerCase()).join('\u0000');
+const comboKey = (options: readonly string[]) =>
+  options.map((o) => o.trim().toLowerCase()).join('\u0000');
 /** Every combination of the value lists, first list slowest. */
 const combinations = (lists: readonly string[][]): string[][] =>
   lists.reduce<string[][]>((acc, list) => acc.flatMap((c) => list.map((v) => [...c, v])), [[]]);
-const blankVariant = (options: string[]): VariantValues => ({ variantId: null, options, price: '', offerPrice: '', inStock: true });
+const blankVariant = (options: string[]): VariantValues => ({
+  variantId: null,
+  options,
+  price: '',
+  offerPrice: '',
+  inStock: true,
+});
 
 /**
  * Add or edit one store item (S-06). Variants (sizes decided 14 Dec 2026, two
@@ -76,7 +102,9 @@ export function ItemForm({
   const hadVariants = !!item && item.variants.length > 0;
   // Items saved before option names existed are sizes.
   const startNames = hadVariants ? (item.optionNames.length ? item.optionNames : ['Size']) : [];
-  const form = useForm<ItemFormValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<ItemFormValues>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     defaultValues: {
       name: item?.name ?? '',
       description: item?.description ?? '',
@@ -104,13 +132,16 @@ export function ItemForm({
   const hasOptions = optionNames.length > 0;
   /** What the owner typed in each option's "values" box, e.g. "500 g, 1 kg". */
   const [valueText, setValueText] = useState<string[]>(() =>
-    startNames.map((_, k) => [...new Set((item?.variants ?? []).map((v) => v.options[k] ?? v.label))].join(', ')),
+    startNames.map((_, k) =>
+      [...new Set((item?.variants ?? []).map((v) => v.options[k] ?? v.label))].join(', '),
+    ),
   );
   const [comboNote, setComboNote] = useState<string | null>(null);
   const errors = formState.errors;
   const rowError = (n: number, f: 'price' | 'offerPrice') => errors.variants?.[n]?.[f]?.message;
   const valueError = (n: number, k: number) => errors.variants?.[n]?.options?.[k]?.message;
-  const comboError = (n: number) => errors.variants?.[n]?.options?.message ?? errors.variants?.[n]?.options?.root?.message;
+  const comboError = (n: number) =>
+    errors.variants?.[n]?.options?.message ?? errors.variants?.[n]?.options?.root?.message;
   const nameLabel = (k: number) => optionNames[k]?.trim() || `Option ${k + 1}`;
 
   /** Adds an option (the first one starts the variant list). */
@@ -129,7 +160,12 @@ export function ItemForm({
     setValue('optionNames', names, { shouldDirty: true });
     setValueText((t) => t.filter((_, i) => i !== k));
     rows.replace(
-      names.length === 0 ? [] : getValues('variants').map((v) => ({ ...v, options: v.options.filter((_, i) => i !== k) })),
+      names.length === 0
+        ? []
+        : getValues('variants').map((v) => ({
+            ...v,
+            options: v.options.filter((_, i) => i !== k),
+          })),
     );
     setComboNote(null);
   }
@@ -171,84 +207,141 @@ export function ItemForm({
       onSubmit={(e) => {
         form.clearErrors();
         void handleSubmit(async (v) => {
-        const withVariants = v.optionNames.length > 0 && v.variants.length > 0;
-        const body: ItemInput = {
-          name: v.name,
-          description: v.description || null,
-          category: v.category || null,
-          price: withVariants ? null : paise(v.price),
-          offerPrice: withVariants ? null : paise(v.offerPrice),
-          inStock: v.inStock,
-          isHidden: v.isHidden,
-          photo: photo?.key ?? null,
-          optionNames: withVariants ? v.optionNames : [],
-          variants: withVariants
-            ? v.variants.map((s) => ({
-                ...(s.variantId && { id: s.variantId }),
-                options: s.options,
-                price: paise(s.price) ?? 0,
-                offerPrice: paise(s.offerPrice),
-                inStock: s.inStock,
-              }))
-            : [],
-        };
-        if (v.optionNames.length > 0 && v.variants.length === 0) {
-          setError('variants', { message: 'Add at least one combination, or remove the options' });
-          return;
-        }
-        const r = itemInputSchema.safeParse(body);
-        if (!r.success) {
-          for (const i of r.error.issues) {
-            const path = i.path.join('.');
-            const known =
-              path === 'price' ||
-              path === 'offerPrice' ||
-              path === 'name' ||
-              path.startsWith('variants') ||
-              path.startsWith('optionNames');
-            setError((known ? path : 'root.server') as keyof ItemFormValues, {
-              message: path === 'price' ? 'Enter a price, or add options' : i.message,
+          const withVariants = v.optionNames.length > 0 && v.variants.length > 0;
+          const body: ItemInput = {
+            name: v.name,
+            description: v.description || null,
+            category: v.category || null,
+            price: withVariants ? null : paise(v.price),
+            offerPrice: withVariants ? null : paise(v.offerPrice),
+            inStock: v.inStock,
+            isHidden: v.isHidden,
+            photo: photo?.key ?? null,
+            optionNames: withVariants ? v.optionNames : [],
+            variants: withVariants
+              ? v.variants.map((s) => ({
+                  ...(s.variantId && { id: s.variantId }),
+                  options: s.options,
+                  price: paise(s.price) ?? 0,
+                  offerPrice: paise(s.offerPrice),
+                  inStock: s.inStock,
+                }))
+              : [],
+          };
+          if (v.optionNames.length > 0 && v.variants.length === 0) {
+            setError('variants', {
+              message: 'Add at least one combination, or remove the options',
             });
+            return;
           }
-          return;
-        }
-        try {
-          await onSubmit(body);
-        } catch (err) {
-          applyServerError(form, err);
-        }
+          const r = itemInputSchema.safeParse(body);
+          if (!r.success) {
+            for (const i of r.error.issues) {
+              const path = i.path.join('.');
+              const known =
+                path === 'price' ||
+                path === 'offerPrice' ||
+                path === 'name' ||
+                path.startsWith('variants') ||
+                path.startsWith('optionNames');
+              setError((known ? path : 'root.server') as keyof ItemFormValues, {
+                message: path === 'price' ? 'Enter a price, or add options' : i.message,
+              });
+            }
+            return;
+          }
+          try {
+            await onSubmit(body);
+          } catch (err) {
+            applyServerError(form, err);
+          }
         })(e);
       }}
     >
-      <ImageField label="Photo" optional value={photo} onChange={setPhoto} upload={upload} className="max-w-40" />
-      <Field label="Name" required error={errors.name?.message}>
-        {(p) => <Input {...p} maxLength={100} {...register('name')} />}
+      <ImageField
+        label="Photo"
+        optional
+        value={photo}
+        onChange={setPhoto}
+        upload={upload}
+        className="max-w-40"
+      />
+      <Field
+        label="Name"
+        required
+        hint="Customers see it on your shop page."
+        error={errors.name?.message}
+      >
+        {(p) => (
+          <Input
+            {...p}
+            icon={<Package />}
+            maxLength={100}
+            placeholder="Plum cake"
+            {...register('name')}
+          />
+        )}
       </Field>
       {!hasOptions && (
         <div className="grid grid-cols-2 gap-3">
           <Field label="Price" required error={errors.price?.message}>
-            {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} step="0.01" {...register('price')} />}
+            {(p) => (
+              <PrefixInput
+                {...p}
+                prefix="₹"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.01"
+                {...register('price')}
+              />
+            )}
           </Field>
-          <Field label="Offer price" hint="Lists it first" error={errors.offerPrice?.message}>
-            {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} step="0.01" {...register('offerPrice')} />}
+          <Field
+            label="Offer price"
+            optional
+            hint="Lists it first"
+            error={errors.offerPrice?.message}
+          >
+            {(p) => (
+              <PrefixInput
+                {...p}
+                prefix="₹"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.01"
+                {...register('offerPrice')}
+              />
+            )}
           </Field>
         </div>
       )}
 
-      <fieldset className="flex flex-col gap-3 rounded-card border border-line p-3">
+      <fieldset className="border-line flex flex-col gap-3 rounded-[16px] border p-4">
         <legend className="flex items-center gap-2 px-1 text-sm font-bold">
-          Options <span className="rounded-md bg-canvas px-1.5 py-px text-[11px] font-semibold text-muted">Optional</span>
+          Options{' '}
+          <span className="bg-canvas text-muted rounded-md px-1.5 py-px text-[11px] font-semibold">
+            Optional
+          </span>
         </legend>
-        <p className="text-sm text-muted">
-          Sell it in sizes, flavours, colours or quantities, each with its own price, e.g. 500 g / 1 kg, or Chocolate / Vanilla. Customers pick one.
+        <p className="text-muted text-xs font-medium">
+          Sell it in sizes, flavours, colours or quantities, each with its own price, e.g. 500 g / 1
+          kg, or Chocolate / Vanilla. Customers pick one.
         </p>
 
         {optionNames.map((_, k) => (
-          <div key={k} className="flex flex-col gap-2 rounded-[8px] bg-canvas p-3">
+          <div key={k} className="rounded-field bg-subtle flex flex-col gap-3 p-3">
             <div className="flex items-end gap-2">
-              <Field label={`Option ${k + 1} name`} required className="flex-1" error={errors.optionNames?.[k]?.message}>
+              <Field
+                label={`Option ${k + 1} name`}
+                required
+                className="flex-1"
+                error={errors.optionNames?.[k]?.message}
+              >
                 {(p) => (
                   <Input
+                    icon={<SlidersHorizontal />}
                     {...p}
                     maxLength={ITEM_VARIANT_LIMITS.OPTION_NAME_MAX}
                     placeholder={k === 0 ? 'Size' : 'Flavour'}
@@ -256,13 +349,19 @@ export function ItemForm({
                   />
                 )}
               </Field>
-              <IconButton label={`Remove option ${nameLabel(k)}`} onClick={() => removeOption(k)}>
+              <IconButton
+                label={`Remove option ${nameLabel(k)}`}
+                tone="outline"
+                className="mb-1 size-11"
+                onClick={() => removeOption(k)}
+              >
                 <Trash2 className="size-4" />
               </IconButton>
             </div>
-            <Field label={`${nameLabel(k)} values`} hint="Separate them with commas">
+            <Field label={`${nameLabel(k)} values`} required hint="Separate them with commas">
               {(p) => (
                 <Input
+                  icon={<ListIcon />}
                   {...p}
                   placeholder={k === 0 ? '500 g, 1 kg, 2 kg' : 'Chocolate, Vanilla'}
                   value={valueText[k] ?? ''}
@@ -276,75 +375,111 @@ export function ItemForm({
           </div>
         ))}
         {(errors.optionNames?.message ?? errors.optionNames?.root?.message) && (
-          <p role="alert" className="text-sm text-danger">
+          <FieldError>
             {errors.optionNames?.message ?? errors.optionNames?.root?.message}
-          </p>
+          </FieldError>
         )}
 
         <div className="flex flex-wrap gap-2">
           {optionNames.length < ITEM_VARIANT_LIMITS.OPTIONS_MAX && (
-            <Button variant="outline" size="sm" leftIcon={<Plus className="size-4" />} onClick={addOption}>
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Plus className="size-4" />}
+              onClick={addOption}
+            >
               {hasOptions ? 'Add a second option' : 'Add options'}
             </Button>
           )}
           {hasOptions && (
-            <Button variant="soft" size="sm" leftIcon={<Layers className="size-4" />} onClick={addCombinations}>
+            <Button
+              variant="soft"
+              size="sm"
+              leftIcon={<Layers className="size-4" />}
+              onClick={addCombinations}
+            >
               Add combinations
             </Button>
           )}
         </div>
         {comboNote && (
-          <p role="status" className="text-sm text-muted">
+          <p role="status" className="text-muted text-sm">
             {comboNote}
           </p>
         )}
 
         {hasOptions && rows.fields.length > 0 && (
-          <p className="text-sm font-semibold">
+          <p className="text-sm font-bold">
             {plural(rows.fields.length, 'combination')} you sell ({ITEM_VARIANT_LIMITS.MAX} at most)
           </p>
         )}
         {hasOptions &&
           rows.fields.map((f, n) => (
-            <div key={f.id} className="flex flex-col gap-2 border-t border-line pt-3">
+            <div key={f.id} className="border-line flex flex-col gap-2 border-t pt-3">
               <div className="flex items-end gap-2">
-                <div className={`grid flex-1 gap-2 ${optionNames.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                <div
+                  className={`grid flex-1 gap-2 ${optionNames.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}
+                >
                   {optionNames.map((_, k) => (
                     <Field key={k} label={nameLabel(k)} required error={valueError(n, k)}>
                       {(p) => (
-                        <Input {...p} maxLength={ITEM_VARIANT_LIMITS.VALUE_MAX} {...register(`variants.${n}.options.${k}`)} />
+                        <Input
+                          icon={<Tag />}
+                          {...p}
+                          maxLength={ITEM_VARIANT_LIMITS.VALUE_MAX}
+                          {...register(`variants.${n}.options.${k}`)}
+                        />
                       )}
                     </Field>
                   ))}
                 </div>
-                <IconButton label={`Remove row ${n + 1}`} onClick={() => rows.remove(n)}>
+                <IconButton
+                  label={`Remove row ${n + 1}`}
+                  tone="outline"
+                  className="mb-1 size-11"
+                  onClick={() => rows.remove(n)}
+                >
                   <Trash2 className="size-4" />
                 </IconButton>
               </div>
-              {comboError(n) && (
-                <p role="alert" className="text-sm text-danger">
-                  {comboError(n)}
-                </p>
-              )}
+              {comboError(n) && <FieldError>{comboError(n)}</FieldError>}
               <div className="grid grid-cols-2 gap-2">
                 <Field label="Price" required error={rowError(n, 'price')}>
-                  {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} step="0.01" {...register(`variants.${n}.price`)} />}
+                  {(p) => (
+                    <PrefixInput
+                      {...p}
+                      prefix="₹"
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="0.01"
+                      {...register(`variants.${n}.price`)}
+                    />
+                  )}
                 </Field>
-                <Field label="Offer price" error={rowError(n, 'offerPrice')}>
-                  {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} step="0.01" {...register(`variants.${n}.offerPrice`)} />}
+                <Field label="Offer price" optional error={rowError(n, 'offerPrice')}>
+                  {(p) => (
+                    <PrefixInput
+                      {...p}
+                      prefix="₹"
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="0.01"
+                      {...register(`variants.${n}.offerPrice`)}
+                    />
+                  )}
                 </Field>
               </div>
               <Checkbox label="In stock" {...register(`variants.${n}.inStock`)} />
             </div>
           ))}
         {(errors.variants?.message ?? errors.variants?.root?.message) && (
-          <p role="alert" className="text-sm text-danger">
-            {errors.variants?.message ?? errors.variants?.root?.message}
-          </p>
+          <FieldError>{errors.variants?.message ?? errors.variants?.root?.message}</FieldError>
         )}
         {hasOptions && rows.fields.length < ITEM_VARIANT_LIMITS.MAX && (
           <Button
-            variant="ghost"
+            variant="soft"
             size="sm"
             className="self-start"
             leftIcon={<Plus className="size-4" />}
@@ -355,16 +490,37 @@ export function ItemForm({
         )}
       </fieldset>
 
-      <Field label="Category" optional hint="Your own grouping, e.g. Sarees" error={formState.errors.category?.message}>
-        {(p) => <Input {...p} maxLength={50} {...register('category')} />}
+      <Field
+        label="Category"
+        optional
+        hint="Your own grouping, e.g. Sarees"
+        error={formState.errors.category?.message}
+      >
+        {(p) => <Input {...p} icon={<Tag />} maxLength={50} {...register('category')} />}
       </Field>
       <Field label="Description" optional error={formState.errors.description?.message}>
-        {(p) => <Textarea {...p} rows={2} maxLength={500} {...register('description')} />}
+        {(p) => (
+          <Textarea
+            {...p}
+            icon={<AlignLeft />}
+            rows={2}
+            maxLength={500}
+            {...register('description')}
+          />
+        )}
       </Field>
-      <div className="flex flex-wrap gap-x-6">
-        <Checkbox label="In stock" {...register('inStock')} />
-        <Checkbox label="Hide from customers" {...register('isHidden')} />
-      </div>
+      <OptionList>
+        <Checkbox
+          label="In stock"
+          description="Customers can order it now."
+          {...register('inStock')}
+        />
+        <Checkbox
+          label="Hide from customers"
+          description="Keep it in your list without showing it."
+          {...register('isHidden')}
+        />
+      </OptionList>
       <FormError errors={formState.errors} />
       <Button type="submit" size="lg" loading={formState.isSubmitting}>
         Save item

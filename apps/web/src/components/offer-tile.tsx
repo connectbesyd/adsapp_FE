@@ -4,14 +4,22 @@ import { type PublicOffer } from '@adsapp/shared';
 import { Badge, Button, Img } from '@adsapp/ui';
 import { Check, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
+import { type MouseEvent, useState } from 'react';
 import { endsIn, plural } from '@/lib/format';
 import { CouponArt } from '@/features/coupons/coupon-art';
+import { orderItemsLink } from '@/features/shop-page/item-link';
 import { useLike, useSave } from '@/queries/actions';
 import { LikeButton } from './like-button';
+import { offerPhotos } from './photo-frame';
+import { PhotoViewer } from './photo-viewer';
 import { PremiumBadge } from './premium-badge';
 import { SaveButton } from './save-button';
 
-/** Compact offer row for the shop page (U-08); like (U-29), bookmark (U-39) and Get coupon along the bottom. */
+/**
+ * Compact offer row for the shop page (U-08); like (U-29), bookmark (U-39) and Get coupon along
+ * the bottom. Like the feed card, only a post with a coupon opens the offer page; a plain poster
+ * opens its photo, and a post linked to items opens it with "Order item" (22 Dec 2026).
+ */
 export function OfferTile({
   offer,
   shopSlug,
@@ -26,10 +34,19 @@ export function OfferTile({
   const href = `/s/${shopSlug}/offers/${offer.id}`;
   const like = useLike('offers', offer.id, { liked: offer.liked, likeCount: offer.likeCount });
   const save = useSave('offers', offer.id, offer.saved);
+  const photos = offerPhotos(offer);
+  const order = orderItemsLink(shopSlug, offer.items);
+  const [viewing, setViewing] = useState(false);
+  const showPhoto = offer.kind === 'offer' && photos.length > 0 && (!!order || !offer.coupon);
+  const onOpen = (e: MouseEvent) => {
+    if (!showPhoto) return;
+    e.preventDefault();
+    setViewing(true);
+  };
   return (
     <article className="rounded-card border-line flex gap-3.5 border p-3">
       {/* Same place as the title link below: kept out of the tab order and screen readers (it has no text). */}
-      <Link href={href} tabIndex={-1} aria-hidden className="shrink-0">
+      <Link href={href} onClick={onOpen} tabIndex={-1} aria-hidden className="shrink-0">
         {offer.kind === 'coupon' ? (
           <CouponArt size="mini" design={offer.couponDesign} discountLabel={offer.discountLabel} />
         ) : offer.poster ? (
@@ -48,12 +65,16 @@ export function OfferTile({
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="solid">{offer.discountLabel}</Badge>
-          {offer.premium && <PremiumBadge />}
+          {offer.premium && <PremiumBadge iconOnly />}
           <span className="text-muted text-sm" suppressHydrationWarning>
             {endsIn(offer.validTo)}
           </span>
         </div>
-        <Link href={href} className="line-clamp-2 leading-snug font-semibold hover:underline">
+        <Link
+          href={href}
+          onClick={onOpen}
+          className="line-clamp-2 leading-snug font-semibold hover:underline"
+        >
           {offer.title}
         </Link>
         {offer.coupon && (
@@ -92,6 +113,15 @@ export function OfferTile({
             ))}
         </div>
       </div>
+      {viewing && (
+        <PhotoViewer
+          photos={photos}
+          start={0}
+          alt={offer.title}
+          link={order}
+          onClose={() => setViewing(false)}
+        />
+      )}
     </article>
   );
 }

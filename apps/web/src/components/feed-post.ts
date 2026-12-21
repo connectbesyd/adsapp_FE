@@ -17,10 +17,11 @@ export const POST_ACTIONS = 'flex flex-wrap items-center justify-between gap-2 p
 /**
  * Round grey icon buttons (heart, bookmark, share) as plain icons on phones: no grey circle,
  * and no hover colour either (a tap leaves "hover" stuck on touch screens); a light press
- * colour only while the finger is down.
+ * colour only while the finger is down. On phones all three icons are 24 px with the same
+ * spacing, as in a social feed (21 Dec 2026).
  */
 export const PLAIN_ON_PHONE =
-  'max-sm:bg-transparent max-sm:hover:bg-transparent max-sm:active:bg-subtle';
+  'max-sm:bg-transparent max-sm:hover:bg-transparent max-sm:active:bg-subtle max-sm:px-2 max-sm:[&_svg]:size-6';
 /**
  * Home's other sections (search, banner, categories, filters) as wide as the posts on phones:
  * edge to edge with square corners (18 Dec 2026).

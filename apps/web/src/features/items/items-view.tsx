@@ -1,20 +1,28 @@
 'use client';
 
-import { errorMessage, isApiError } from '@adsapp/api';
-import { type ImportItemsInput, type Item, type ItemInput } from '@adsapp/shared';
-import { Badge, Button, Card, EmptyState, Img, Notice, Sheet } from '@adsapp/ui';
-import { Download, Package, Pencil, Plus, Upload } from 'lucide-react';
+import { errorMessage } from '@adsapp/api';
+import {
+  type ImportItemsInput,
+  type Item,
+  type ItemInput,
+  type ItemQuickUpdate,
+} from '@adsapp/shared';
+import { Button, Card, cn, EmptyState, Notice, SearchInput, Sheet } from '@adsapp/ui';
+import { Info, Package, Plus, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { PageHeader } from '@/components/page-header';
-import { plural, rupees } from '@/lib/format';
 import { LEAVE_MESSAGE } from '@/lib/use-unsaved-changes';
-import { CSV_HEADER, parseItemsCsv } from './csv';
+import { ImportSheet } from './import-sheet';
 import { ItemForm } from './item-form';
+import { ItemRows } from './item-rows';
 
 /**
  * Store items (S-06, S-07): only for shops that take orders. When
  * `itemsEnabled` is false they are read-only and hidden from customers.
+ * 22 Dec 2026 design: search and category chips (filtered on the server),
+ * an "Available" switch per item, Edit and a ⋯ menu to hide an item.
  */
 export function ItemsView({
   items,
@@ -22,23 +30,47 @@ export function ItemsView({
   isOwner,
   upload,
   onSave,
+  onQuick,
   onImport,
   total,
   limit,
+  categories,
+  search,
+  onSearch,
+  category,
+  onCategory,
+  fetching = false,
   more,
 }: {
   items: Item[];
   itemsEnabled: boolean;
+  /** Every item of the shop, whatever the filter. */
   total: number;
   limit: number;
+  /** The shop's categories with their item counts, for the chips. */
+  categories: { name: string; count: number }[];
+  search: string;
+  onSearch: (q: string) => void;
+  /** The chosen category chip; null = All. */
+  category: string | null;
+  onCategory: (c: string | null) => void;
+  /** A new search is loading; the last list stays on screen meanwhile. */
+  fetching?: boolean;
   more: { hasMore: boolean; loading: boolean; onLoad: () => void };
   isOwner: boolean;
   upload: (file: File, onProgress: (f: number) => void) => Promise<string>;
   onSave: (v: ItemInput, id: string | null) => Promise<void>;
+  onQuick: (id: string, v: ItemQuickUpdate) => Promise<void>;
   onImport: (v: ImportItemsInput) => Promise<number>;
 }) {
   const [editing, setEditing] = useState<Item | 'new' | null>(null);
   const [importing, setImporting] = useState(false);
+  // Switches move at once: each remembers the value it started from, and the list's own value
+  // takes over as soon as it differs from that (the save came back), or at once on an error.
+  const [stock, setStock] = useState<ReadonlyMap<string, { value: boolean; from: boolean }>>(
+    new Map(),
+  );
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   // The item sheet asks before closing (X, Esc, outside tap) over unsaved edits.
   const itemDirty = useRef(false);
   const closeItem = () => {
@@ -47,19 +79,58 @@ export function ItemsView({
     setEditing(null);
   };
 
+  async function quick(item: Item, v: ItemQuickUpdate, done?: string) {
+    setBusy((s) => new Set(s).add(item.id));
+    if (v.inStock !== undefined) {
+      const value = v.inStock;
+      setStock((m) => new Map(m).set(item.id, { value, from: item.inStock }));
+    }
+    try {
+      await onQuick(item.id, v);
+      if (done) toast.success(done);
+    } catch (e) {
+      setStock((m) => {
+        const left = new Map(m);
+        left.delete(item.id);
+        return left;
+      });
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy((s) => {
+        const left = new Set(s);
+        left.delete(item.id);
+        return left;
+      });
+    }
+  }
+
+  const count = limit > 0 ? `${total} of ${limit} items` : `${total} items`;
+  const filtered = search.trim() !== '' || category !== null;
+
   return (
-    <div className="flex flex-col gap-4 sm:gap-6">
+    <div className="flex flex-col gap-4 sm:gap-5">
       <PageHeader
         title="Items"
-        subtitle={`What customers can order for home delivery. Offer items show first.${total > 0 ? ` ${total} of up to ${limit} items.` : ''}`}
+        subtitle={
+          <>
+            {count}
+            <span className="max-sm:hidden"> · for home delivery</span>
+          </>
+        }
         actions={
           itemsEnabled && (
             <>
-              <Button variant="outline" leftIcon={<Upload className="size-4" />} onClick={() => setImporting(true)}>
+              <Button
+                variant="outline"
+                className="max-sm:hidden"
+                leftIcon={<Upload className="size-4" />}
+                onClick={() => setImporting(true)}
+              >
                 Import CSV
               </Button>
               <Button leftIcon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
-                Add item
+                <span className="sm:hidden">Add</span>
+                <span className="max-sm:hidden">Add item</span>
               </Button>
             </>
           )
@@ -69,53 +140,119 @@ export function ItemsView({
         <Notice
           tone="warning"
           title="Items are for shops that take home-delivery orders"
-          action={isOwner && <Link href="/shop/billing" className="font-semibold underline">See packages with Delivery</Link>}
+          action={
+            isOwner && (
+              <Link href="/shop/billing" className="font-semibold underline">
+                See packages with Delivery
+              </Link>
+            )
+          }
         >
-          Your items are kept but hidden from customers and can't be edited until delivery is on. Describe items in your offers instead.
+          Your items are kept but hidden from customers and can&apos;t be edited until delivery is
+          on. Describe items in your offers instead.
         </Notice>
       )}
-      {items.length === 0 ? (
+      {total > 0 && (
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <SearchInput
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            onClear={() => onSearch('')}
+            placeholder="Search items"
+            aria-label="Search items"
+            className="md:flex-1"
+          />
+          {categories.length > 0 && (
+            <div
+              role="group"
+              aria-label="Category"
+              className="-mx-1 flex [scrollbar-width:none] gap-2 overflow-x-auto px-1 md:max-w-[60%]"
+            >
+              <CategoryChip
+                label="All"
+                count={total}
+                selected={category === null}
+                onClick={() => onCategory(null)}
+              />
+              {categories.map((c) => (
+                <CategoryChip
+                  key={c.name}
+                  label={c.name}
+                  count={c.count}
+                  selected={category === c.name}
+                  onClick={() => onCategory(c.name)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {total === 0 ? (
         <Card>
-          <EmptyState icon={<Package className="size-6" />} title="No items yet" body={itemsEnabled ? 'Add items one by one, or import a CSV file.' : undefined} />
+          <EmptyState
+            icon={<Package className="size-6" />}
+            title="No items yet"
+            body={itemsEnabled ? 'Add items one by one, or import a CSV file.' : undefined}
+          />
+        </Card>
+      ) : items.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<Package className="size-6" />}
+            title="No items match"
+            body="Try another word or category."
+            action={
+              filtered && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    onSearch('');
+                    onCategory(null);
+                  }}
+                >
+                  Show all items
+                </Button>
+              )
+            }
+          />
         </Card>
       ) : (
-        <Card className="flex flex-col divide-y divide-line">
-          {items.map((i) => (
-            <div key={i.id} className="flex items-center gap-3 p-3 sm:p-4">
-              {i.photo ? (
-                <Img src={i.photo.sizes.sm} alt="" className="size-14 rounded-[8px] object-cover" />
-              ) : (
-                <span className="flex size-14 items-center justify-center rounded-[8px] bg-canvas text-muted">
-                  <Package className="size-5" aria-hidden />
-                </span>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 font-semibold">
-                  <span className="line-clamp-2 break-words">{i.name}</span>
-                  {i.isOfferItem && <Badge tone="success">{i.discountPercent}% off</Badge>}
-                  {i.isHidden && <Badge tone="neutral">Hidden</Badge>}
-                  {!i.inStock && <Badge tone="warning">Out of stock</Badge>}
-                </p>
-                <p className="text-sm text-muted">
-                  {i.category ?? 'No category'} · {i.variants.length > 0 && <>{plural(i.variants.length, 'choice')} from </>}
-                  {i.offerPrice != null ? <><strong className="text-ink">{rupees(i.offerPrice)}</strong> <s>{rupees(i.price)}</s></> : rupees(i.price)}
-                </p>
-              </div>
-              {itemsEnabled && (
-                <Button variant="ghost" size="sm" leftIcon={<Pencil className="size-4" />} onClick={() => setEditing(i)}>
-                  Edit
-                </Button>
-              )}
-            </div>
-          ))}
-        </Card>
+        <div className={cn('transition-opacity', fetching && 'opacity-60')} aria-busy={fetching}>
+          <ItemRows
+            items={items}
+            editable={itemsEnabled}
+            stock={stock}
+            busy={busy}
+            onStock={(i, v) => void quick(i, { inStock: v })}
+            onHidden={(i, v) =>
+              void quick(i, { isHidden: v }, v ? 'Hidden from customers' : 'Showing to customers')
+            }
+            onEdit={setEditing}
+          />
+        </div>
       )}
       {more.hasMore && (
-        <Button variant="outline" className="self-center" loading={more.loading} onClick={more.onLoad}>
+        <Button
+          variant="outline"
+          className="self-center"
+          loading={more.loading}
+          onClick={more.onLoad}
+        >
           Load more items
         </Button>
       )}
-      <Sheet open={editing !== null} onClose={closeItem} title={editing === 'new' ? 'Add item' : 'Edit item'}>
+      {itemsEnabled && total > 0 && (
+        <p className="text-muted flex gap-2 text-sm">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+          Items on offer show first to customers. Turn an item off when it&apos;s out of stock; it
+          stays here and you can turn it back on.
+        </p>
+      )}
+      <Sheet
+        open={editing !== null}
+        onClose={closeItem}
+        title={editing === 'new' ? 'Add item' : 'Edit item'}
+      >
         {editing && (
           <ItemForm
             item={editing === 'new' ? null : editing}
@@ -131,104 +268,45 @@ export function ItemsView({
           />
         )}
       </Sheet>
-      <Sheet open={importing} onClose={() => setImporting(false)} title="Import items from CSV" size="lg">
-        <ImportForm onImport={onImport} onDone={() => setImporting(false)} />
-      </Sheet>
+      {importing && <ImportSheet onImport={onImport} onClose={() => setImporting(false)} />}
     </div>
   );
 }
 
-function ImportForm({ onImport, onDone }: { onImport: (v: ImportItemsInput) => Promise<number>; onDone: () => void }) {
-  const [rows, setRows] = useState<ImportItemsInput['items']>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [rowErrors, setRowErrors] = useState<Map<number, string>>(new Map());
-  const [busy, setBusy] = useState(false);
-  const [added, setAdded] = useState<number | null>(null);
-
-  async function read(file: File | undefined) {
-    if (!file) return;
-    const parsed = parseItemsCsv(await file.text());
-    setRows(parsed.rows);
-    setError(parsed.error ?? (parsed.rows.length > 200 ? 'Up to 200 items per file. Split it into smaller files.' : null));
-    setRowErrors(new Map());
-  }
-
-  async function send() {
-    setBusy(true);
-    setError(null);
-    try {
-      setAdded(await onImport({ items: rows }));
-    } catch (e) {
-      if (isApiError(e, 'VALIDATION_FAILED')) {
-        const map = new Map<number, string>();
-        const other: string[] = [];
-        for (const i of e.issues) {
-          const m = /^items\.(\d+)\.?(.*)$/.exec(i.path);
-          // A row can have several problems: keep them all.
-          if (m) map.set(Number(m[1]), [map.get(Number(m[1])), `${m[2] || 'row'}: ${i.message}`].filter(Boolean).join(' · '));
-          else other.push(i.message);
-        }
-        setRowErrors(map);
-        // Issues not tied to a row (e.g. too many rows) are shown as they are.
-        setError(
-          map.size > 0
-            ? `${map.size} row${map.size === 1 ? ' has' : 's have'} problems. Nothing was added — fix them and import again.`
-            : other.join(' · ') || errorMessage(e),
-        );
-      } else setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (added !== null) {
-    return (
-      <div className="flex flex-col items-center gap-3 py-6 text-center">
-        <p className="text-base font-semibold">{plural(added, 'item')} added</p>
-        <Button onClick={onDone}>Done</Button>
-      </div>
-    );
-  }
-
+/** "Natural Foods 2": a filter chip with its count in a small bubble. */
+function CategoryChip({
+  label,
+  count,
+  selected,
+  onClick,
+}: {
+  label: string;
+  count: number;
+  selected: boolean;
+  onClick: () => void;
+}) {
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted">
-        One item per row. Columns: <code className="rounded bg-canvas px-1.5 py-0.5 text-sm">{CSV_HEADER}</code>. Prices in rupees. All rows are added, or none.
-      </p>
-      <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(`${CSV_HEADER}\nCotton kurti,699,499,Kurtis,Size S to XL,yes\n`)}`} download="adsapp-items.csv" className="inline-flex items-center gap-2 self-start text-sm font-semibold text-primary-ink hover:underline">
-        <Download className="size-4" aria-hidden /> Download a sample file
-      </a>
-      <input type="file" accept=".csv,text/csv" onChange={(e) => void read(e.target.files?.[0])} className="text-sm file:mr-3 file:h-10 file:rounded-[10px] file:border-0 file:bg-primary-soft file:px-4 file:font-semibold file:text-primary-ink" />
-      {error && <Notice tone="danger">{error}</Notice>}
-      {rows.length > 0 && (
-        <div className="max-h-72 overflow-auto rounded-card border border-line">
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-subtle text-left">
-              <tr>
-                <th className="px-3 py-2">#</th>
-                <th className="px-3 py-2">Name</th>
-                <th className="px-3 py-2">Price</th>
-                <th className="px-3 py-2">Offer</th>
-                <th className="px-3 py-2">Problem</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, n) => (
-                <tr key={n} className={rowErrors.has(n) ? 'bg-danger-soft' : 'border-t border-line'}>
-                  <td className="px-3 py-1.5 text-muted">{n + 1}</td>
-                  <td className="px-3 py-1.5">{r.name}</td>
-                  <td className="px-3 py-1.5">{Number.isFinite(r.price) ? rupees(r.price) : '?'}</td>
-                  <td className="px-3 py-1.5">{r.offerPrice != null && Number.isFinite(r.offerPrice) ? rupees(r.offerPrice) : '—'}</td>
-                  <td className="px-3 py-1.5 text-danger">{rowErrors.get(n) ?? ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+    <button
+      type="button"
+      aria-pressed={selected}
+      aria-label={`${label}, ${count === 1 ? '1 item' : `${count} items`}`}
+      onClick={onClick}
+      className={cn(
+        'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors',
+        selected
+          ? 'border-ink bg-ink text-surface'
+          : 'border-line bg-surface text-ink hover:bg-subtle',
       )}
-      <Button size="lg" disabled={rows.length === 0 || rows.length > 200} loading={busy} onClick={() => void send()}>
-        Import {rows.length ? plural(rows.length, 'item') : 'items'}
-      </Button>
-    </div>
+    >
+      {label}
+      <span
+        className={cn(
+          'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold',
+          selected ? 'bg-surface/20' : 'bg-canvas',
+        )}
+      >
+        {count}
+      </span>
+    </button>
   );
 }

@@ -10,13 +10,19 @@ import {
   cn,
   EmptyState,
   ErrorState,
+  SearchInput,
   Skeleton,
 } from '@adsapp/ui';
-import { CalendarDays, CalendarPlus, MapPin, Pencil, Search, Trash2, X } from 'lucide-react';
+import {
+  CalendarDays,
+  CalendarPlus,
+  MapPin,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  FULL_WIDTH_ON_PHONE,
   PLAIN_ON_PHONE,
   POST_ACTIONS,
   POST_CARD,
@@ -28,11 +34,12 @@ import { LikeButton } from '@/components/like-button';
 import { PhotoFrame } from '@/components/photo-frame';
 import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
+import { LocationLine } from '@/features/location/location-line';
 import { LocationPrompt } from '@/features/location/location-prompt';
+import { HEADER_ADD, PageHeader } from '@/components/page-header';
 import { date, dateTime, distance, haversine, plural, rupees, time } from '@/lib/format';
 import { type ListSort } from '@/queries/community';
 import { useLike } from '@/queries/actions';
-import { BackButton } from '@/components/back-button';
 import { EventFilterBar } from './event-filter-bar';
 import { PostMenu } from '@/components/post-menu';
 
@@ -157,67 +164,44 @@ export function EventsFeedView({
 }) {
   if (!origin && status !== 'loading') return <LocationPrompt />;
   return (
-    // Same layout as home's feed (18 Dec 2026): white section cards, edge to edge with square
-    // corners on phones, a small grey gap between them, rounded cards from `sm` up.
-    <div className="flex flex-col gap-3 sm:gap-4">
-      <Card
-        className={cn(
-          'flex flex-col gap-4 p-4 max-sm:mt-2 sm:flex-row sm:items-center sm:p-[18px]',
-          FULL_WIDTH_ON_PHONE,
-        )}
-      >
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h1 className="text-xl font-bold sm:text-2xl">Events near you</h1>
-          <p className="text-muted text-sm">Fairs, concerts, sales and more around you.</p>
-        </div>
-        {/* Phones: two equal buttons under the title; wider screens: on the title's right. */}
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
-          <Link
-            href="/events/mine"
-            className="rounded-control border-line hover:bg-subtle inline-flex h-11 items-center justify-center border px-4 text-sm font-semibold"
-          >
-            My events
-          </Link>
-          <Link
-            href="/events/new"
-            className="rounded-control bg-primary hover:bg-primary-hover inline-flex h-11 items-center justify-center gap-2 px-4 text-sm font-semibold whitespace-nowrap text-white"
-          >
-            <CalendarPlus className="size-4" aria-hidden /> Post an event
-          </Link>
-        </div>
-      </Card>
-      {/* Search and filter chips in two white cards, like home (19 Dec 2026). */}
-      <div className={cn('bg-surface rounded-card p-2.5', FULL_WIDTH_ON_PHONE)}>
-        <label className="relative block">
-          <span className="sr-only">Search events</span>
-          <Search
-            className="text-muted pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
-            aria-hidden
-          />
-          <input
-            type="search"
-            enterKeyHint="search"
-            placeholder="Search events or places"
-            value={q}
-            onChange={(e) => onQ(e.target.value)}
-            maxLength={60}
-            className="placeholder:text-muted bg-surface border-line focus:ring-primary/50 h-11 w-full rounded-[12px] border pr-10 pl-12 text-base focus:ring-2 focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"
-          />
-          {q && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => onQ('')}
-              className="text-muted hover:bg-subtle absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full"
+    // The owner's inner-page design (21 Dec 2026): header with search and chips in one white
+    // block, then the posts edge to edge with a small grey gap, rounded cards from `sm` up.
+    <div className="flex flex-col gap-2 sm:gap-4">
+      <PageHeader
+        title="Events near you"
+        subtitle={<LocationLine />}
+        actions={
+          <>
+            {/* Wider screens only; on phones these sit next to Sort by (event-filter-bar.tsx). */}
+            <Link
+              href="/events/mine"
+              className="rounded-control border-line hover:bg-subtle hidden h-11 items-center justify-center border px-4 text-sm font-semibold sm:inline-flex"
             >
-              <X className="size-4" />
-            </button>
-          )}
-        </label>
-      </div>
-      <Card className={cn('px-3 py-2.5 sm:px-4', FULL_WIDTH_ON_PHONE)}>
-        <EventFilterBar sort={sort} onSort={onSort} />
-      </Card>
+              My events
+            </Link>
+            <Link
+              href="/events/new"
+              className="rounded-control bg-primary hover:bg-primary-hover hidden h-11 items-center justify-center gap-2 px-4 text-sm font-semibold whitespace-nowrap text-white sm:inline-flex"
+            >
+              <CalendarPlus className="size-4" aria-hidden /> Post an event
+            </Link>
+          </>
+        }
+        below={
+          <>
+            <SearchInput
+              aria-label="Search events"
+              enterKeyHint="search"
+              placeholder="Search events or places"
+              value={q}
+              onChange={(e) => onQ(e.target.value)}
+              onClear={() => onQ('')}
+              maxLength={60}
+            />
+            <EventFilterBar sort={sort} onSort={onSort} />
+          </>
+        }
+      />
       {status === 'loading' ? (
         <>
           <Skeleton className="h-80" />
@@ -287,19 +271,17 @@ export function MyEventsView({
 }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <div className="flex flex-wrap items-center gap-3 pt-4 sm:pt-0">
-        <BackButton fallback="/events" />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="text-xl font-semibold sm:text-2xl">My events</h1>
-          <p className="text-muted text-sm">An event goes live as soon as it is paid for.</p>
-        </div>
-        <Link
-          href="/events/new"
-          className="rounded-control bg-primary hover:bg-primary-hover inline-flex h-11 items-center gap-2 px-4 text-sm font-semibold text-white"
-        >
-          <CalendarPlus className="size-4" aria-hidden /> Post an event
-        </Link>
-      </div>
+      <PageHeader
+        title="My events"
+        back={{ href: '/events', label: 'Back' }}
+        actions={
+          <Link href="/events/new" className={HEADER_ADD}>
+            <CalendarPlus className="size-4" aria-hidden />
+            <span className="sm:hidden">Add post</span>
+            <span className="max-sm:hidden">Post an event</span>
+          </Link>
+        }
+      />
       {state === 'loading' ? (
         <Skeleton className="h-40" />
       ) : state === 'error' ? (

@@ -1,7 +1,7 @@
 'use client';
 
 import { createReportSchema, REPORT_REASONS, type ReportReason, type ReportTargetType } from '@adsapp/shared';
-import { Button, Field, Notice, Sheet, Textarea } from '@adsapp/ui';
+import { Button, Field, FieldError, FieldLabel, Notice, OptionList, Sheet, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { CheckCircle2 } from 'lucide-react';
 import { type BaseSyntheticEvent, useState } from 'react';
@@ -106,23 +106,25 @@ export function ReportSheet({
         </div>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm font-medium">What's wrong?</legend>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2">
+              <FieldLabel required>What's wrong?</FieldLabel>
+            </legend>
             <Controller
               control={control}
               name="reason"
               render={({ field, fieldState }) => (
                 <>
-                  {reasonsFor(target.type).map((r) => (
-                    <label key={r.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-2 hover:bg-subtle">
-                      <input type="radio" name={field.name} value={r.value} checked={field.value === r.value} onChange={() => field.onChange(r.value)} className="size-5 accent-primary" />
-                      <span>{r.label}</span>
-                    </label>
-                  ))}
+                  <OptionList className="py-0">
+                    {reasonsFor(target.type).map((r) => (
+                      <label key={r.value} className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
+                        <input type="radio" name={field.name} value={r.value} checked={field.value === r.value} onChange={() => field.onChange(r.value)} className="size-5 shrink-0 accent-primary" />
+                        <span className={field.value === r.value ? 'font-bold' : undefined}>{r.label}</span>
+                      </label>
+                    ))}
+                  </OptionList>
                   {fieldState.error && (
-                    <p role="alert" className="text-sm text-danger">
-                      Pick a reason
-                    </p>
+                    <FieldError>Pick the reason that fits best.</FieldError>
                   )}
                 </>
               )}

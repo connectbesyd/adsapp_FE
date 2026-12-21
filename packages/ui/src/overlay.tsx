@@ -10,9 +10,13 @@ export interface SheetProps {
   onClose: () => void;
   title: ReactNode;
   description?: ReactNode;
+  /** A small icon in a soft tile left of the title, e.g. the import sheet's file icon. */
+  icon?: ReactNode;
+  /** Colours of the icon tile, e.g. 'bg-danger-soft text-danger' for YouTube red. */
+  iconClassName?: string;
   children: ReactNode;
   footer?: ReactNode;
-  /** Left of the footer buttons on laptops (form kit): what's left to do, e.g. "2 required fields left". */
+  /** What's left to do, e.g. "Paste a YouTube link to continue": above the buttons on phones, left of them on laptops. */
   footerNote?: ReactNode;
   /** dialog = centred on every screen; sheet = bottom sheet on phones, dialog on laptops. */
   variant?: 'sheet' | 'dialog';
@@ -33,6 +37,8 @@ export function Sheet({
   onClose,
   title,
   description,
+  icon,
+  iconClassName,
   children,
   footer,
   footerNote,
@@ -79,9 +85,16 @@ export function Sheet({
             <span aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" />
           )}
           <header className={cn('flex items-start justify-between gap-4 px-5 pb-3', variant === 'sheet' ? 'pt-3 sm:pt-5' : 'pt-5')}>
-            <div className="flex flex-col gap-1">
-              <h2 id={titleId} className="text-xl font-extrabold">{title}</h2>
-              {description && <p id={descriptionId} className="text-sm text-muted">{description}</p>}
+            <div className="flex items-start gap-3">
+              {icon && (
+                <span aria-hidden className={cn('flex size-11 shrink-0 items-center justify-center rounded-[12px] [&_svg]:size-5', iconClassName ?? 'bg-primary-soft text-primary-ink')}>
+                  {icon}
+                </span>
+              )}
+              <div className="flex flex-col gap-1">
+                <h2 id={titleId} className="text-xl font-extrabold">{title}</h2>
+                {description && <p id={descriptionId} className="text-sm text-muted">{description}</p>}
+              </div>
             </div>
             {dismissible && (
               <IconButton label="Close" tone="grey" size="sm" onClick={onClose} className="-mr-1">
@@ -99,10 +112,11 @@ export function Sheet({
           >
             {children}
           </div>
-          {/* Phones: buttons side by side, full width. Laptops: note on the left, buttons on the right. */}
+          {/* Phones: note on its own line, then buttons side by side, full width.
+              Laptops: note on the left, buttons on the right. */}
           {footer && (
-            <footer className="flex items-center gap-3 border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end">
-              {footerNote && <p className="mr-auto hidden text-sm text-muted sm:block">{footerNote}</p>}
+            <footer className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-nowrap sm:justify-end">
+              {footerNote && <p className="w-full text-sm text-muted sm:mr-auto sm:w-auto" aria-live="polite">{footerNote}</p>}
               {footer}
             </footer>
           )}

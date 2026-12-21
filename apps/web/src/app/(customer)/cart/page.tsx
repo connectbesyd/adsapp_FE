@@ -20,7 +20,7 @@ import { useLocations, usePlaceOrder, useProfile } from '@/queries/account';
  */
 export default function CartPage() {
   return (
-    <RequireUser what="your cart">
+    <RequireUser what="your cart" title="Cart">
       <Checkout />
     </RequireUser>
   );

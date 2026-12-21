@@ -6,11 +6,12 @@ import {
   creatorApplicationInputSchema,
 } from '@adsapp/shared';
 import { errorMessage, isApiError } from '@adsapp/api';
-import { Button, Card, Checkbox, Chip, Field, Input, Textarea } from '@adsapp/ui';
-import { Send } from 'lucide-react';
+import { Button, Card, Checkbox, Field, Input, Textarea } from '@adsapp/ui';
+import { LinkIcon, MapPin, Send, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { CategorySelect } from '@/components/category-select';
 import { FormError } from '@/components/form-error';
 import { applyServerError } from '@/lib/forms';
 import { useCategories } from '@/queries/browse';
@@ -37,36 +38,26 @@ export function CategoryPicker({
   error?: string;
 }) {
   const categories = useCategories();
-  const full = value.length >= CREATOR_LIMITS.CATEGORIES_MAX;
   return (
-    <fieldset className="flex min-w-0 flex-col gap-2">
-      <legend className="text-sm font-medium">
-        What you make videos about (up to {CREATOR_LIMITS.CATEGORIES_MAX}){' '}
-        <span className="text-danger">*</span>
-      </legend>
-      <div className="flex flex-wrap gap-2">
-        {(categories.data ?? []).map((c) => {
-          const on = value.includes(c.id);
-          return (
-            <Chip
-              key={c.id}
-              selected={on}
-              onClick={() =>
-                on ? onChange(value.filter((x) => x !== c.id)) : !full && onChange([...value, c.id])
-              }
-              className={!on && full ? 'opacity-50' : undefined}
-            >
-              {c.name}
-            </Chip>
-          );
-        })}
-      </div>
-      {error && (
-        <p role="alert" className="text-danger text-sm">
-          {error}
-        </p>
+    <Field
+      label="What you make videos about"
+      required
+      aside={`${value.length} of ${CREATOR_LIMITS.CATEGORIES_MAX}`}
+      hint={`Pick up to ${CREATOR_LIMITS.CATEGORIES_MAX}.`}
+      error={error}
+    >
+      {(p) => (
+        <CategorySelect
+          {...p}
+          multiple
+          max={CREATOR_LIMITS.CATEGORIES_MAX}
+          categories={categories.data ?? []}
+          value={value}
+          onChange={onChange}
+          placeholder="Choose categories"
+        />
       )}
-    </fieldset>
+    </Field>
   );
 }
 
@@ -87,7 +78,9 @@ export function CreatorApplyForm({
 }) {
   const [shots, setShots] = useState<Shot[]>([]);
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
-  const form = useForm<Values>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<Values>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     defaultValues: {
       channelUrl: '',
       subscribers: '',
@@ -172,6 +165,7 @@ export function CreatorApplyForm({
         >
           {(p) => (
             <Input
+              icon={<LinkIcon />}
               {...p}
               {...register('channelUrl')}
               inputMode="url"
@@ -187,7 +181,13 @@ export function CreatorApplyForm({
           hint={`At least ${minSubscribers.toLocaleString('en-IN')}.`}
         >
           {(p) => (
-            <Input {...p} {...register('subscribers')} inputMode="numeric" placeholder="12500" />
+            <Input
+              icon={<Users />}
+              {...p}
+              {...register('subscribers')}
+              inputMode="numeric"
+              placeholder="12500"
+            />
           )}
         </Field>
         <ScreenshotPicker
@@ -204,6 +204,7 @@ export function CreatorApplyForm({
         >
           {(p) => (
             <Input
+              icon={<MapPin />}
               {...p}
               {...register('homePincode')}
               inputMode="numeric"

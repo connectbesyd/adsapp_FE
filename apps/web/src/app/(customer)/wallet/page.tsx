@@ -9,7 +9,7 @@ import { useWallet } from '@/queries/account';
 /** Coupon wallet (U-15): GET /me/coupons?status=. */
 export default function WalletPage() {
   return (
-    <RequireUser what="your coupons">
+    <RequireUser what="your coupons" title="Coupon wallet">
       <Wallet />
     </RequireUser>
   );

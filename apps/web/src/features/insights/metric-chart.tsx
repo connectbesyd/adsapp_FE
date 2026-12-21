@@ -24,15 +24,26 @@ function Change({ pct, range }: { pct: number | null; range: number }) {
   );
 }
 
-/** Compact change chip for stat tiles: "↑ 12%". Nothing when there is no previous period to compare with. */
-function ChangeChip({ pct }: { pct: number | null }) {
-  if (pct == null) return null;
+/**
+ * Compact change for stat tiles: "↑ 12%". `plain` drops the pill (small tiles, 21 Dec 2026 design).
+ * With no previous period to compare with: a dash ("—"), or nothing when `hideEmpty`.
+ */
+export function ChangeChip({ pct, plain, hideEmpty }: { pct: number | null; plain?: boolean; hideEmpty?: boolean }) {
+  if (pct == null) {
+    if (hideEmpty) return null;
+    return (
+      <span className={cn('inline-flex items-center text-xs font-semibold text-muted', !plain && 'rounded-full bg-canvas px-2 py-0.5')}>
+        —<span className="sr-only">No earlier period to compare with</span>
+      </span>
+    );
+  }
   const Icon = pct > 0 ? ArrowUpRight : pct < 0 ? ArrowDownRight : Minus;
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
-        pct > 0 ? 'bg-success-soft text-success' : pct < 0 ? 'bg-danger-soft text-danger' : 'bg-canvas text-muted',
+        'inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums',
+        pct > 0 ? 'text-success' : pct < 0 ? 'text-danger' : 'text-muted',
+        !plain && ['rounded-full px-2 py-0.5', pct > 0 ? 'bg-success-soft' : pct < 0 ? 'bg-danger-soft' : 'bg-canvas'],
       )}
     >
       <Icon className="size-3.5" aria-hidden />
@@ -46,10 +57,12 @@ function ChangeChip({ pct }: { pct: number | null }) {
 export function MetricTile({ title, metric, onOpen }: { title: string; metric: InsightMetric; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} className="text-left" aria-haspopup="dialog">
-      <Card className="flex h-full flex-col gap-1 p-4 transition-colors hover:bg-subtle">
+      <Card className="flex h-full flex-col gap-1.5 p-4 transition-colors hover:bg-subtle">
         <span className="text-sm text-muted">{title}</span>
-        <span className="text-2xl font-semibold tabular-nums">{metric.total.toLocaleString('en-IN')}</span>
-        <ChangeChip pct={metric.changePercent} />
+        <span className="flex flex-wrap items-baseline gap-x-2">
+          <span className="text-2xl font-bold tabular-nums">{metric.total.toLocaleString('en-IN')}</span>
+          <ChangeChip pct={metric.changePercent} plain />
+        </span>
       </Card>
     </button>
   );

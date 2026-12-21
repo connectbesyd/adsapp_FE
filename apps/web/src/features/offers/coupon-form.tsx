@@ -15,8 +15,11 @@ import {
   Button,
   Card,
   cn,
+  DateChoice,
   DateTimeField,
   Field,
+  FieldError,
+  FieldLabel,
   Input,
   Notice,
   PrefixInput,
@@ -24,10 +27,12 @@ import {
   StickyActionBar,
   SuffixInput,
   Textarea,
+  TimeSelect,
 } from '@adsapp/ui';
 import { isApiError } from '@adsapp/api';
-import { CalendarDays, Check, Lock, Minus, Plus } from 'lucide-react';
+import { CalendarDays, Check, Gift, Lock, Minus, Percent, Plus, ShoppingBag } from 'lucide-react';
 import { type BaseSyntheticEvent, type ReactNode, useState } from 'react';
+import { ItemsFold } from './items-fold';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
@@ -128,7 +133,9 @@ export function CouponForm({
     shownValue !== '' && !presets.includes(Number(shownValue)),
   );
 
-  const form = useForm<FormValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<FormValues>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     defaultValues: {
       title: offer?.title ?? '',
       discountType: offer?.discountType ?? 'percent',
@@ -203,7 +210,8 @@ export function CouponForm({
 
   // The dates as they will be sent: "Right away" = now, a run length = that many days, until 11:59 PM.
   const from = startNow ? nowLocal() : validFrom;
-  const to = runs === 'pick' ? validTo : endAfter(startNow ? '' : validFrom, runs);
+  const runBase = startNow ? '' : validFrom;
+  const to = runs === 'pick' ? validTo : endAfter(runBase, runs);
   const fromToday = from.slice(0, 10) === nowLocal().slice(0, 10);
 
   function build(v: FormValues): OfferSave | null {
@@ -298,7 +306,7 @@ export function CouponForm({
       <div className="grid items-start gap-4 sm:gap-6 md:grid-cols-[300px_minmax(0,1fr)]">
         <Card className="flex min-w-0 flex-col gap-3 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">Live preview</h2>
+            <h2 className="text-sm font-bold">Live preview</h2>
             <span className="text-success inline-flex items-center gap-1.5 text-xs font-semibold">
               <span className="size-1.5 rounded-full bg-current" aria-hidden />
               Updates live
@@ -320,7 +328,7 @@ export function CouponForm({
         </Card>
 
         <Section n={1} title="The offer">
-          <Group label="Discount type">
+          <Group label="Discount type" required>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {(
                 [
@@ -351,6 +359,7 @@ export function CouponForm({
           {needsValue && (
             <Group
               label={type === 'percent' ? 'Percent off' : 'Amount off'}
+              required
               error={formState.errors.discountValue?.message}
             >
               <div className="flex flex-wrap gap-2">
@@ -374,6 +383,7 @@ export function CouponForm({
               {otherValue &&
                 (type === 'percent' ? (
                   <SuffixInput
+                    icon={<Percent />}
                     suffix="%"
                     type="number"
                     inputMode="numeric"
@@ -402,9 +412,10 @@ export function CouponForm({
           )}
           {type === 'buy_x_get_y' && (
             <div className="grid max-w-sm grid-cols-2 gap-3">
-              <Field label="Buy" error={formState.errors.buyQty?.message}>
+              <Field label="Buy" required error={formState.errors.buyQty?.message}>
                 {(p) => (
                   <Input
+                    icon={<ShoppingBag />}
                     {...p}
                     type="number"
                     inputMode="numeric"
@@ -415,9 +426,10 @@ export function CouponForm({
                   />
                 )}
               </Field>
-              <Field label="Get free">
+              <Field label="Get free" required>
                 {(p) => (
                   <Input
+                    icon={<Gift />}
                     {...p}
                     type="number"
                     inputMode="numeric"
@@ -436,7 +448,7 @@ export function CouponForm({
             </p>
           )}
 
-          <Group label="Minimum bill">
+          <Group label="Minimum bill" required>
             <div className="flex flex-wrap gap-2">
               {MIN_BILLS.map((b) => (
                 <Pill
@@ -478,7 +490,7 @@ export function CouponForm({
       </div>
 
       <Section n={2} title="When it runs">
-        <Group label="Starts">
+        <Group label="Starts" required>
           <Segmented
             label="Starts"
             value={startNow ? 'now' : 'later'}
@@ -508,47 +520,44 @@ export function CouponForm({
             />
           )}
           {formState.errors.validFrom && (
-            <p className="text-danger text-sm">{formState.errors.validFrom.message}</p>
+            <FieldError>{formState.errors.validFrom.message}</FieldError>
           )}
         </Group>
-        <Group label="Runs for" error={formState.errors.validTo?.message}>
-          <div className="flex flex-wrap gap-2">
-            {RUNS.map((r) => (
-              <Pill
-                key={r.days}
-                on={runs === r.days}
-                disabled={locked}
-                onClick={() => setRuns(r.days)}
-              >
-                {r.label}
-              </Pill>
-            ))}
-            <Pill
-              on={runs === 'pick'}
-              disabled={locked}
-              onClick={() => {
-                if (!validTo) set('validTo', to);
-                setRuns('pick');
-              }}
-            >
-              Pick a date
-            </Pill>
-          </div>
-          {runs === 'pick' && (
-            <Controller
-              control={control}
-              name="validTo"
-              render={({ field }) => (
-                <DateTimeField
-                  {...field}
-                  timeLabel="End time"
-                  defaultTime="23:59"
-                  disabled={locked}
-                  className="max-w-sm"
-                />
-              )}
-            />
-          )}
+        <Group label="Runs for" required error={formState.errors.validTo?.message}>
+          <DateChoice
+            aria-label="Runs for"
+            presets={RUNS.map((r) => ({
+              label: r.label,
+              value: endAfter(runBase, r.days).slice(0, 10),
+            }))}
+            value={to ? to.slice(0, 10) : ''}
+            min={(from || nowLocal()).slice(0, 10)}
+            disabled={locked}
+            onChange={(d) => {
+              const r = RUNS.find((x) => endAfter(runBase, x.days).slice(0, 10) === d);
+              if (r) return setRuns(r.days);
+              set(
+                'validTo',
+                `${d}T${(runs === 'pick' && validTo ? validTo.slice(11, 16) : '') || '23:59'}`,
+              );
+              setRuns('pick');
+            }}
+          >
+            {runs === 'pick' && validTo && (
+              <div className="flex items-center gap-3">
+                <span className="text-muted shrink-0 text-sm font-semibold">Ends at</span>
+                <div className="w-40">
+                  <TimeSelect
+                    aria-label="End time"
+                    endOfDay
+                    disabled={locked}
+                    value={validTo.slice(11, 16)}
+                    onChange={(t) => set('validTo', `${validTo.slice(0, 10)}T${t}`)}
+                  />
+                </div>
+              </div>
+            )}
+          </DateChoice>
         </Group>
         {from && to && (
           <p className="rounded-control bg-subtle text-muted flex items-start gap-2 px-3 py-2.5 text-sm">
@@ -566,14 +575,14 @@ export function CouponForm({
 
       <Section n={3} title="How many coupons">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="border-line-strong rounded-control flex h-12 items-center overflow-hidden border">
+          <div className="border-field rounded-field focus-within:border-primary focus-within:ring-primary/15 flex h-13 items-center overflow-hidden border focus-within:ring-4">
             <button
               type="button"
               aria-label="10 fewer"
               onClick={() => step(-10)}
-              className="hover:bg-subtle flex h-full w-12 items-center justify-center"
+              className="bg-subtle hover:bg-canvas-hover border-field flex h-full w-13 items-center justify-center border-r"
             >
-              <Minus className="size-4" aria-hidden />
+              <Minus className="size-5" aria-hidden />
             </button>
             <input
               type="number"
@@ -581,16 +590,16 @@ export function CouponForm({
               aria-label="How many coupons"
               min={minCount}
               max={COUNT_MAX}
-              className="border-line h-full w-20 border-x bg-transparent text-center text-base font-semibold focus:outline-none"
+              className="h-full w-24 bg-transparent text-center text-lg font-bold tabular-nums focus:outline-none"
               {...register('totalLimit')}
             />
             <button
               type="button"
               aria-label="10 more"
               onClick={() => step(10)}
-              className="hover:bg-subtle flex h-full w-12 items-center justify-center"
+              className="bg-subtle hover:bg-canvas-hover border-field flex h-full w-13 items-center justify-center border-l"
             >
-              <Plus className="size-4" aria-hidden />
+              <Plus className="size-5" aria-hidden />
             </button>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -602,9 +611,9 @@ export function CouponForm({
           </div>
         </div>
         {formState.errors.totalLimit ? (
-          <p className="text-danger text-sm">{formState.errors.totalLimit.message}</p>
+          <FieldError>{formState.errors.totalLimit.message}</FieldError>
         ) : (
-          <p className="text-muted text-sm">
+          <p className="text-muted text-xs font-medium">
             {offer?.coupon ? `${offer.coupon.claimedCount} claimed so far. ` : ''}
             One coupon per customer. They claim it in the app, scratch to see the code and show it
             at your counter.
@@ -613,44 +622,59 @@ export function CouponForm({
       </Section>
 
       {itemsEnabled && items.length > 0 && (
-        <Section n={4} title="Items" note="Leave empty for the whole bill" optional>
-          <div className="flex flex-wrap gap-2">
-            {items.map((i) => {
-              const on = itemIds.includes(i.id);
-              return (
-                <label
-                  key={i.id}
-                  className={cn(
-                    'has-focus-visible:ring-primary/40 flex min-h-11 cursor-pointer items-center gap-2 rounded-full border py-1.5 pr-4 pl-2 text-sm font-medium transition-colors has-focus-visible:ring-2',
-                    on
-                      ? 'border-primary bg-primary-soft text-primary-ink'
-                      : 'border-line bg-surface text-ink hover:bg-subtle',
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    value={i.id}
-                    className="sr-only"
-                    {...register('itemIds')}
-                  />
-                  <span
+        <Card className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+          <ItemsFold
+            heading={
+              <>
+                <span>
+                  <span className="text-primary">4</span> · Items
+                </span>
+                <span className="bg-canvas text-muted rounded-md px-1.5 py-px text-[11px] font-semibold">
+                  Optional
+                </span>
+              </>
+            }
+            note="Leave empty for the whole bill"
+            chosen={itemIds.length}
+          >
+            <div className="flex flex-wrap gap-2">
+              {items.map((i) => {
+                const on = itemIds.includes(i.id);
+                return (
+                  <label
+                    key={i.id}
                     className={cn(
-                      'flex size-6 shrink-0 items-center justify-center rounded-full',
-                      on ? 'bg-primary text-white' : 'bg-subtle',
+                      'has-focus-visible:ring-primary/40 flex min-h-11 cursor-pointer items-center gap-2 rounded-full border py-1.5 pr-4 pl-2 text-sm font-medium transition-colors has-focus-visible:ring-2',
+                      on
+                        ? 'border-primary bg-primary-soft text-primary-ink'
+                        : 'border-field bg-surface text-ink hover:bg-subtle',
                     )}
-                    aria-hidden
                   >
-                    {on && <Check className="size-3.5" strokeWidth={3} />}
-                  </span>
-                  <span className="line-clamp-1 break-all">
-                    {i.name}
-                    {i.isHidden && <span className="text-muted"> · hidden</span>}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </Section>
+                    <input
+                      type="checkbox"
+                      value={i.id}
+                      className="sr-only"
+                      {...register('itemIds')}
+                    />
+                    <span
+                      className={cn(
+                        'flex size-6 shrink-0 items-center justify-center rounded-full',
+                        on ? 'bg-primary text-white' : 'bg-subtle',
+                      )}
+                      aria-hidden
+                    >
+                      {on && <Check className="size-3.5" strokeWidth={3} />}
+                    </span>
+                    <span className="line-clamp-1 break-all">
+                      {i.name}
+                      {i.isHidden && <span className="text-muted"> · hidden</span>}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </ItemsFold>
+        </Card>
       )}
 
       <Card className="flex flex-col gap-3 p-4 sm:p-5">
@@ -675,7 +699,10 @@ export function CouponForm({
             className="text-primary-ink inline-flex h-11 items-center gap-2 self-start text-sm font-semibold disabled:opacity-60"
           >
             <Plus className="size-4" aria-hidden />
-            Add terms <span className="rounded-md bg-canvas px-1.5 py-px text-[11px] font-semibold text-muted">Optional</span>
+            Add terms{' '}
+            <span className="bg-canvas text-muted rounded-md px-1.5 py-px text-[11px] font-semibold">
+              Optional
+            </span>
           </button>
         )}
       </Card>
@@ -723,7 +750,11 @@ function Section({
           <span>
             <span className="text-primary">{n}</span> · {title}
           </span>
-          {optional && <span className="rounded-md bg-canvas px-1.5 py-px text-[11px] font-semibold text-muted">Optional</span>}
+          {optional && (
+            <span className="bg-canvas text-muted rounded-md px-1.5 py-px text-[11px] font-semibold">
+              Optional
+            </span>
+          )}
         </h2>
         {note && <span className="text-muted text-xs">{note}</span>}
       </div>
@@ -732,12 +763,22 @@ function Section({
   );
 }
 
-function Group({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function Group({
+  label,
+  error,
+  children,
+  required,
+}: {
+  label: string;
+  error?: string;
+  children: ReactNode;
+  required?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-2" role="group" aria-label={label}>
-      <span className="text-sm font-bold">{label}</span>
+      <FieldLabel required={required}>{label}</FieldLabel>
       {children}
-      {error && <p className="text-danger text-sm">{error}</p>}
+      {error && <FieldError>{error}</FieldError>}
     </div>
   );
 }
@@ -761,10 +802,10 @@ function Option({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'rounded-control h-11 border px-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        'rounded-field h-12 border px-3 text-sm font-bold transition-[border-color,background-color,box-shadow] disabled:cursor-not-allowed disabled:opacity-60',
         on
-          ? 'border-primary bg-primary-soft text-primary-ink'
-          : 'border-line-strong bg-surface text-ink hover:bg-subtle',
+          ? 'border-primary bg-primary-soft text-primary-ink ring-primary ring-1'
+          : 'border-field bg-surface text-ink hover:bg-subtle',
       )}
     >
       {children}
@@ -791,10 +832,10 @@ function Pill({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'h-10 min-w-12 rounded-full border px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:h-11',
+        'h-9 min-w-12 rounded-full border px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:h-11',
         on
           ? 'border-primary bg-primary-soft text-primary-ink'
-          : 'border-line bg-surface text-ink hover:bg-subtle',
+          : 'border-field bg-surface text-ink hover:bg-subtle',
       )}
     >
       {children}

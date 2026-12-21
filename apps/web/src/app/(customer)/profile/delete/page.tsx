@@ -13,7 +13,7 @@ import { useProfile } from '@/queries/account';
 /** Delete account (U-20). The server logs out every session. */
 export default function DeleteAccountPage() {
   return (
-    <RequireUser what="your account">
+    <RequireUser what="your account" title="Delete account">
       <DeleteAccount />
     </RequireUser>
   );

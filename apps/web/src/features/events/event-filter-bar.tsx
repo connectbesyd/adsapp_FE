@@ -1,7 +1,8 @@
 'use client';
 
 import { cn, Sheet } from '@adsapp/ui';
-import { Check, ChevronDown } from 'lucide-react';
+import { CalendarCheck, Check, ChevronDown, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { type ListSort } from '@/queries/community';
 
@@ -11,7 +12,14 @@ const SORTS: { value: ListSort; label: string; hint: string }[] = [
   { value: 'newest', label: 'Newest', hint: 'Latest events first' },
 ];
 
-/** The events page's chip row, styled like home's FeedFilterBar (19 Dec 2026). */
+/** Same size and corners as the chips, for the phone-only links in the row. */
+const LINK_CHIP =
+  'inline-flex h-10 flex-auto shrink-0 items-center justify-center gap-1.5 rounded-[8px] border px-3 text-sm font-semibold whitespace-nowrap transition-colors sm:hidden';
+
+/**
+ * The events page's chip row, styled like home's FeedFilterBar (19 Dec 2026). On phones
+ * "Add post" and "My events" sit next to Sort by (22 Dec 2026, were round buttons in the header).
+ */
 export function EventFilterBar({
   sort,
   onSort,
@@ -30,10 +38,30 @@ export function EventFilterBar({
         aria-label="Filter events"
         className="-mx-1 flex scrollbar-none gap-2 overflow-x-auto px-1 py-0.5"
       >
-        <BarChip selected={hasCustomSort} onClick={() => setOpen('sort')} aria-haspopup="dialog">
+        <BarChip
+          selected={hasCustomSort}
+          onClick={() => setOpen('sort')}
+          aria-haspopup="dialog"
+          // Phones: the three buttons fill the row, as wide as the search bar (22 Dec 2026).
+          className="max-sm:flex-auto max-sm:justify-center max-sm:px-3"
+        >
           {sortLabel}
           <ChevronDown className="size-4" aria-hidden />
         </BarChip>
+        <Link
+          href="/events/new"
+          className={cn(LINK_CHIP, 'border-primary bg-primary hover:bg-primary-hover text-white')}
+        >
+          <Plus className="size-4" aria-hidden />
+          Add post
+        </Link>
+        <Link
+          href="/events/mine"
+          className={cn(LINK_CHIP, 'border-line bg-surface text-ink hover:bg-subtle')}
+        >
+          <CalendarCheck className="size-4" aria-hidden />
+          My events
+        </Link>
       </div>
 
       <Sheet open={open === 'sort'} onClose={() => setOpen(null)} title="Sort by" size="sm">
@@ -86,7 +114,7 @@ function BarChip({
     <button
       type="button"
       className={cn(
-        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[8px] border px-3.5 text-sm font-medium whitespace-nowrap transition-colors pointer-coarse:h-11',
+        'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[8px] border px-3.5 text-sm font-medium whitespace-nowrap transition-colors',
         selected
           ? 'border-primary bg-primary-soft text-primary-ink'
           : 'border-line bg-surface text-ink hover:bg-subtle',

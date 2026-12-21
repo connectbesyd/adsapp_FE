@@ -2,17 +2,16 @@
 
 import { errorMessage, isApiError } from '@adsapp/api';
 import { addStaffSchema, type AddStaffInput, type StaffCredentials, type StaffList, type StaffMember } from '@adsapp/shared';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, Field, Input, Notice, Sheet, UsageMeter } from '@adsapp/ui';
+import { Button, Card, ConfirmDialog, EmptyState, Field, Input, Notice, Sheet, StickyActionBar } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { Copy, KeyRound, Plus, Trash2, Users } from 'lucide-react';
-import Link from 'next/link';
+import { AtSign, Copy, Plus, User, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
 import { applyServerError } from '@/lib/forms';
-import { date } from '@/lib/format';
+import { StaffPermissions, StaffPlanHero, StaffRow } from './staff-parts';
 
 /**
  * Staff logins (S-18): login ID + a temporary password shown once; staff set
@@ -21,11 +20,17 @@ import { date } from '@/lib/format';
  */
 export function StaffView({
   list,
+  planName = null,
+  appointments = false,
   onAdd,
   onReset,
   onRemove,
 }: {
   list: StaffList;
+  /** "Premium", for "1 free login left on Premium"; null while billing loads. */
+  planName?: string | null;
+  /** The package includes Appointments: staff also run the token board. */
+  appointments?: boolean;
   onAdd: (v: AddStaffInput) => Promise<StaffCredentials>;
   onReset: (s: StaffMember) => Promise<StaffCredentials>;
   onRemove: (s: StaffMember) => Promise<void>;
@@ -49,44 +54,32 @@ export function StaffView({
     }
   }
 
+  const addButton = (className?: string) => (
+    <Button size="lg" className={className} leftIcon={<Plus className="size-5" />} disabled={full} onClick={() => setAdding(true)}>
+      Add staff
+    </Button>
+  );
+
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title="Staff" subtitle="Logins for people who help at your counter." actions={<Button leftIcon={<Plus className="size-4" />} disabled={full} onClick={() => setAdding(true)}>Add staff</Button>} />
-      <Card className="flex flex-col gap-3 p-4 sm:p-5">
-        <UsageMeter label="Staff logins on your plan" used={list.limit.active} limit={list.limit.max} />
-        {list.limit.max === 0 && (
-          <p className="text-sm text-muted">
-            The Free plan has no staff logins. <Link href="/shop/billing" className="font-semibold text-primary-ink hover:underline">Upgrade</Link> to add one.
-          </p>
-        )}
-        <p className="text-sm text-muted">Staff can manage items, offers and coupons, handle orders and redeem coupons. They can't change the shop profile, plan or staff, or see insights.</p>
-      </Card>
+      {/* Phones: Add staff sits in the bar at the bottom instead (owner's design, 21 Dec 2026). */}
+      <PageHeader title="Staff" subtitle="Let your team run the counter while you run the shop." actions={addButton('max-sm:hidden')} />
+      <StaffPlanHero list={list} planName={planName} onAdd={() => setAdding(true)} />
+      <StaffPermissions appointments={appointments} />
       {error && <Notice tone="danger">{error}</Notice>}
-      {list.staff.length === 0 ? (
-        <Card>
-          <EmptyState icon={<Users className="size-6" />} title="No staff yet" />
-        </Card>
-      ) : (
-        <Card className="flex flex-col divide-y divide-line">
-          {list.staff.map((s) => (
-            <div key={s.id} className="flex flex-wrap items-center gap-3 p-4 sm:p-5">
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 font-semibold">
-                  {s.name ?? 'Staff'} {s.status === 'disabled' ? <Badge tone="warning">Paused by plan</Badge> : !s.hasLoggedIn && <Badge tone="neutral">Not logged in yet</Badge>}
-                </p>
-                <p className="font-mono text-sm text-muted">{s.loginId}</p>
-                <p className="text-xs text-muted">Added {date(s.addedAt)}</p>
-              </div>
-              <Button variant="outline" size="sm" leftIcon={<KeyRound className="size-4" />} loading={busy === s.id} onClick={() => void reset(s)}>
-                Reset password
-              </Button>
-              <Button variant="ghost" size="sm" aria-label={`Remove ${s.name ?? 'staff'}`} onClick={() => setRemoving(s)}>
-                <Trash2 className="size-4 text-danger" />
-              </Button>
-            </div>
-          ))}
-        </Card>
-      )}
+      <Card className="flex flex-col p-4 sm:p-6">
+        <h2 className="text-ink border-line border-b pb-3 text-[17px] font-extrabold">Your team</h2>
+        {list.staff.length === 0 ? (
+          <EmptyState icon={<Users className="size-6" />} title="No staff yet" body={list.limit.max > 0 ? 'Add a login for each person who helps at your counter.' : undefined} />
+        ) : (
+          <ul className="divide-line flex flex-col divide-y">
+            {list.staff.map((s, i) => (
+              <StaffRow key={s.id} s={s} index={i} resetting={busy === s.id} onReset={() => void reset(s)} onRemove={() => setRemoving(s)} />
+            ))}
+          </ul>
+        )}
+      </Card>
+      {list.limit.max > 0 && <StickyActionBar className="sm:hidden">{addButton('flex-1')}</StickyActionBar>}
 
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add a staff login" size="sm">
         <AddStaffForm
@@ -140,11 +133,11 @@ function AddStaffForm({ onSubmit }: { onSubmit: (v: AddStaffInput) => Promise<vo
         }
       })}
     >
-      <Field label="Name" error={formState.errors.name?.message}>
-        {(p) => <Input {...p} maxLength={80} {...register('name')} />}
+      <Field label="Name" required error={formState.errors.name?.message}>
+        {(p) => <Input icon={<User />} {...p} maxLength={80} {...register('name')} />}
       </Field>
       <Field label="Username" optional hint="Letters and numbers. Made from the name if empty." error={formState.errors.username?.message}>
-        {(p) => <Input {...p} autoCapitalize="none" spellCheck={false} {...register('username', { setValueAs: (v: string) => (v ? v : undefined) })} />}
+        {(p) => <Input icon={<AtSign />} {...p} autoCapitalize="none" spellCheck={false} {...register('username', { setValueAs: (v: string) => (v ? v : undefined) })} />}
       </Field>
       <FormError errors={formState.errors} />
       <Button type="submit" size="lg" loading={formState.isSubmitting}>

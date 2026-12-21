@@ -25,14 +25,22 @@ import {
   Switch,
   Textarea,
 } from '@adsapp/ui';
-import { ArrowRight, CalendarDays, Check, Eye, ImagePlus, Lock, MapPin, Store } from 'lucide-react';
-import { type BaseSyntheticEvent, type CSSProperties, type ReactNode, useState } from 'react';
+import {
+  ArrowRight,
+  CalendarDays,
+  Check,
+  Eye,
+  ImagePlus,
+  Lock,
+  MapPin,
+  Store,
+} from 'lucide-react';
+import { type BaseSyntheticEvent, type ReactNode, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
-import { ImageField, type UploadedImage } from '@/components/image-field';
+import { PhotoGrid, type UploadedImage } from '@/components/image-field';
 import { LocationField, type PlacedAt } from '@/components/location-field';
 import { PageHeader } from '@/components/page-header';
-import { FRAME_RATIO } from '@/components/photo-frame';
 import { eventWhen } from '@/features/events/event-views';
 import { applyServerError } from '@/lib/forms';
 import { plural, rupees, weekdayDate } from '@/lib/format';
@@ -97,12 +105,13 @@ export function EventForm({
     event?.images.length ? event.images : event?.poster ? [event.poster] : [],
   );
   // The feed's fixed frame (4:5), so the tiles show what the feed shows.
-  const ratio = FRAME_RATIO;
   const [place, setPlace] = useState<PlacedAt>({
     location: event?.location ?? null,
     placeName: event?.placeName ?? '',
   });
-  const form = useForm<Values>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<Values>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     defaultValues: {
       title: event?.title ?? '',
       description: event?.description ?? '',
@@ -237,87 +246,23 @@ export function EventForm({
         title="Photos"
         subtitle="A poster or flyer makes the best cover."
         done={photos.length > 0}
-        aside={<Badge tone="primary">{`${photos.length} of ${OFFER_PHOTOS.MAX}`}</Badge>}
       >
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] sm:items-start">
-          {/*
-            Tiles take the shape the feed gives every post: 4:5 (FRAME_RATIO), so what is cut here
-            is what the feed cuts. Phones: the cover across the card, the other two side by side
-            under it. From sm: a mosaic (cover left, two stacked right).
-          */}
-          <div
-            className={'grid grid-cols-2 gap-2.5 sm:grid-cols-[2fr_1fr] sm:grid-rows-2'}
-            style={{ '--r': String(ratio) } as CSSProperties}
-          >
-            {Array.from({ length: OFFER_PHOTOS.MAX }, (_, i) => {
-              const photo = photos[i];
-              const cover = i === 0;
-              const tile = cover
-                ? cn(
-                    'col-span-2 sm:col-span-1 sm:row-span-2',
-                    photo ? 'aspect-(--r)' : 'aspect-[3/2] sm:aspect-(--r)',
-                  )
-                : cn(
-                    'min-h-0 aspect-(--r) sm:aspect-auto',
-                    photos.length === 0 && 'hidden sm:block',
-                  );
-              if (photo)
-                return (
-                  <div key={photo.key} className={cn('relative', tile)}>
-                    <ImageField
-                      label={cover ? 'Cover photo' : `Photo ${i + 1}`}
-                      labelHidden
-                      aspect="fill"
-                      value={photo}
-                      onChange={(x) =>
-                        changePhotos((all) =>
-                          x ? all.map((y, j) => (j === i ? x : y)) : all.filter((_, j) => j !== i),
-                        )
-                      }
-                      upload={upload}
-                    />
-                    {cover && (
-                      <Badge
-                        tone="solid"
-                        className="pointer-events-none absolute top-2 left-2 shadow"
-                      >
-                        Cover
-                      </Badge>
-                    )}
-                  </div>
-                );
-              // Every empty tile adds a photo; it fills the next free place, so the first one is always the cover.
-              return (
-                <div key={`empty-${i}`} className={tile}>
-                  <ImageField
-                    label={cover ? 'Add cover photo' : 'Add another photo'}
-                    labelHidden
-                    aspect="fill"
-                    value={null}
-                    error={cover ? formState.errors.images?.message : undefined}
-                    placeholder={
-                      cover ? (
-                        <span className="flex flex-col gap-0.5">
-                          <span>Add cover photo</span>
-                          <span className="text-xs font-normal">JPG, PNG or WebP</span>
-                        </span>
-                      ) : (
-                        'Add photo'
-                      )
-                    }
-                    onChange={(x) =>
-                      x &&
-                      changePhotos((all) => (all.length < OFFER_PHOTOS.MAX ? [...all, x] : all))
-                    }
-                    upload={upload}
-                  />
-                </div>
-              );
-            })}
-          </div>
-          <ul className="text-muted flex flex-col gap-2.5 text-sm sm:pt-1">
+        {/* Tips sit under the photos (owner, 21 Dec 2026), not beside them. */}
+        <div className="flex max-w-[26rem] flex-col gap-4">
+          <PhotoGrid
+            label="Photos"
+            required
+            max={OFFER_PHOTOS.MAX}
+            aspect="portrait"
+            photos={photos}
+            onChange={changePhotos}
+            upload={upload}
+            error={formState.errors.images?.message}
+            hint="JPG, PNG or WebP, up to 10 MB."
+          />
+          <ul className="text-muted flex flex-col gap-2 text-sm">
             <Tip>Up to {OFFER_PHOTOS.MAX} photos. The first one is the cover.</Tip>
-            <Tip>Every photo shows in the cover's shape, as in the feed.</Tip>
+            <Tip>Photos show in a tall 4:5 frame, as in the feed.</Tip>
             <Tip>To change the cover, remove it; the next photo moves up.</Tip>
           </ul>
         </div>
@@ -333,7 +278,8 @@ export function EventForm({
           label="Title"
           required
           error={formState.errors.title?.message}
-          hint={<Counter n={title.length} max={EVENT_LIMITS.TITLE_MAX} />}
+          hint="Short and clear: what, and where."
+          counter={`${title.length} / ${EVENT_LIMITS.TITLE_MAX}`}
         >
           {(p) => (
             <Input
@@ -348,7 +294,7 @@ export function EventForm({
           label="About the event"
           required
           error={formState.errors.description?.message}
-          hint={<Counter n={description.length} max={EVENT_LIMITS.DESCRIPTION_MAX} />}
+          hint="Shown on the event page."
         >
           {(p) => (
             <Textarea
@@ -365,10 +311,15 @@ export function EventForm({
           name="category"
           render={({ field }) => (
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-sm font-medium">Type of event</legend>
+              <legend className="text-ink mb-2 text-sm font-bold">Type of event</legend>
               <div className="flex flex-wrap gap-2">
                 {EVENT_CATEGORIES.map((c) => (
-                  <Chip key={c} selected={field.value === c} onClick={() => field.onChange(c)}>
+                  <Chip
+                    key={c}
+                    tone="choice"
+                    selected={field.value === c}
+                    onClick={() => field.onChange(c)}
+                  >
                     {EVENT_CATEGORY_LABELS[c]}
                   </Chip>
                 ))}
@@ -536,7 +487,7 @@ function Step({
           {done ? <Check className="size-4" strokeWidth={3} /> : n}
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="text-base font-semibold">
+          <h2 className="text-[17px] font-extrabold">
             <span className="sr-only">Step {n}: </span>
             {title}
             {done && <span className="sr-only"> (done)</span>}
@@ -556,14 +507,6 @@ function Tip({ children }: { children: ReactNode }) {
       <Check className="text-success mt-0.5 size-4 shrink-0" aria-hidden />
       <span>{children}</span>
     </li>
-  );
-}
-
-function Counter({ n, max }: { n: number; max: number }) {
-  return (
-    <span className={cn('block text-right text-xs tabular-nums', n >= max && 'text-warning')}>
-      {n} / {max}
-    </span>
   );
 }
 
@@ -648,7 +591,7 @@ function Preview({
     <Card className="flex flex-col gap-3 p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <Eye className="text-muted size-4" aria-hidden />
-        <h2 className="text-base font-semibold">Preview</h2>
+        <h2 className="text-[17px] font-extrabold">Preview</h2>
         <span className="text-muted text-sm">How it shows in “Events near you”</span>
       </div>
       <div className="rounded-control border-line bg-subtle/60 flex gap-3 border p-3">

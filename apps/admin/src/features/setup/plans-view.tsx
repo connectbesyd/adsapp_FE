@@ -15,6 +15,7 @@ import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
 import { applyServerError } from '@/lib/forms';
 import { date, rupees } from '@/lib/format';
+import { Hash, IndianRupee, Layers, Package } from 'lucide-react';
 
 /**
  * Packages and settings (A-09). A shop buys one package; every limit, flag and
@@ -79,7 +80,9 @@ function LevelNames({
   editable: boolean;
   onSave: (code: AdminPlan['code'], patch: UpdatePlanInput) => Promise<void>;
 }) {
-  const form = useForm<Record<string, string>>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<Record<string, string>>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     defaultValues: Object.fromEntries(plans.map((p) => [p.code, p.name])),
   });
   return (
@@ -104,8 +107,8 @@ function LevelNames({
         />
         <fieldset disabled={!editable} className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((p) => (
-            <Field key={p.code} label={p.code}>
-              {(f) => <Input {...f} maxLength={40} {...form.register(p.code)} />}
+            <Field key={p.code} label={p.code} required>
+              {(f) => <Input icon={<Layers />} {...f} maxLength={40} {...form.register(p.code)} />}
             </Field>
           ))}
         </fieldset>
@@ -193,7 +196,11 @@ function PackageEditor({
     ...Object.fromEntries(NUMBERS.map((n) => [n.key, String(pkg[n.key])])),
     ...Object.fromEntries(FLAGS.map((f) => [f.key, pkg[f.key]])),
   } as Record<string, string | boolean>;
-  const form = useForm<Record<string, string | boolean>>({ mode: 'onBlur', reValidateMode: 'onBlur', defaultValues: defaults });
+  const form = useForm<Record<string, string | boolean>>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
+    defaultValues: defaults,
+  });
   const includes = [pkg.includesAppointments && 'Appointments', pkg.includesDelivery && 'Delivery']
     .filter(Boolean)
     .join(' + ');
@@ -245,16 +252,22 @@ function PackageEditor({
         </p>
         <fieldset disabled={!editable} className="flex min-w-0 flex-col gap-3">
           <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 [&>*]:min-w-0">
-            <Field label="Name" error={form.formState.errors.name?.message as string | undefined}>
-              {(p) => <Input {...p} maxLength={60} {...form.register('name')} />}
+            <Field
+              label="Name"
+              required
+              error={form.formState.errors.name?.message as string | undefined}
+            >
+              {(p) => <Input icon={<Package />} {...p} maxLength={60} {...form.register('name')} />}
             </Field>
             <Field
               label="Price / month (₹, excl. GST)"
+              required
               hint={lockedField(pkg, 'price') ?? undefined}
               error={form.formState.errors.priceMonthly?.message as string | undefined}
             >
               {(p) => (
                 <Input
+                  icon={<IndianRupee />}
                   {...p}
                   type="number"
                   min={0}
@@ -270,11 +283,13 @@ function PackageEditor({
                 <Field
                   key={n.key}
                   label={n.label}
+                  required
                   hint={locked ?? undefined}
                   error={form.formState.errors[n.key]?.message as string | undefined}
                 >
                   {(p) => (
                     <Input
+                      icon={<Hash />}
                       {...p}
                       type="number"
                       min={0}
@@ -336,7 +351,11 @@ const SETTING_GROUPS: { title: string; fields: SettingField[] }[] = [
       { key: 'maxItemsPerShop', label: 'Store items per shop (at most 10,000)', kind: 'number' },
       { key: 'bannerReachKm', label: 'Area banner reach (km)', kind: 'number', step: 0.5 },
       { key: 'placeMinShops', label: 'Live shops before a place is listed', kind: 'number' },
-      { key: 'offerMaxDays', label: 'Longest an offer post can run (days, at most 366)', kind: 'number' },
+      {
+        key: 'offerMaxDays',
+        label: 'Longest an offer post can run (days, at most 366)',
+        kind: 'number',
+      },
       {
         key: 'offerPurgeDays',
         label: 'Days after a post ends before its photos are deleted (Insights keeps the numbers)',
@@ -433,7 +452,9 @@ function SettingsEditor({
   editable: boolean;
   onSave: (s: Partial<PlatformSettings>) => Promise<void>;
 }) {
-  const form = useForm<Record<string, string | boolean>>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<Record<string, string | boolean>>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     defaultValues: Object.fromEntries(FIELDS.map((f) => [f.key, toForm(f, settings[f.key])])),
   });
   return (
@@ -470,10 +491,12 @@ function SettingsEditor({
                     <Field
                       key={f.key}
                       label={f.label}
+                      required
                       error={form.formState.errors[f.key]?.message as string | undefined}
                     >
                       {(p) => (
                         <Input
+                          icon={f.kind === 'rupees' ? <IndianRupee /> : <Hash />}
                           {...p}
                           type="number"
                           min={0}

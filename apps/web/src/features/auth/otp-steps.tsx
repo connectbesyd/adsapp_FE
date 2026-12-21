@@ -1,7 +1,16 @@
 'use client';
 
 import { emailSchema, otpCodeSchema, phoneSchema } from '@adsapp/shared';
-import { Button, Checkbox, Field, Input, OtpInput, PrefixInput, Segmented } from '@adsapp/ui';
+import {
+  Button,
+  Checkbox,
+  Field,
+  FieldError,
+  Input,
+  OtpInput,
+  PrefixInput,
+  Segmented,
+} from '@adsapp/ui';
 import { Mail } from 'lucide-react';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import Link from 'next/link';
@@ -64,7 +73,9 @@ export function ContactStep({
   /** Only `defaultChannel` (owner sign-up: phone step, then email step). */
   lockChannel?: boolean;
 }) {
-  const form = useForm<ContactForm>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<ContactForm>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(contactForm),
     defaultValues: {
       channel: whatsappUnavailable ? 'email' : defaultChannel,
@@ -125,7 +136,12 @@ export function ContactStep({
           )}
         </Field>
       ) : (
-        <Field label="Email address" required hint="We'll send the code to this inbox." error={formState.errors.email?.message}>
+        <Field
+          label="Email address"
+          required
+          hint="We'll send the code to this inbox."
+          error={formState.errors.email?.message}
+        >
           {(p) => (
             <Input
               {...p}
@@ -195,7 +211,9 @@ export function CodeStep({
   onChangeTarget: () => void;
   submitLabel?: string;
 }) {
-  const form = useForm<{ code: string }>({ mode: 'onBlur', reValidateMode: 'onBlur',
+  const form = useForm<{ code: string }>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(codeForm),
     defaultValues: { code: '' },
   });
@@ -241,11 +259,7 @@ export function CodeStep({
               invalid={!!fieldState.error}
               autoFocus
             />
-            {fieldState.error && (
-              <p role="alert" className="text-danger text-sm">
-                {fieldState.error.message}
-              </p>
-            )}
+            {fieldState.error && <FieldError>{fieldState.error.message}</FieldError>}
           </div>
         )}
       />

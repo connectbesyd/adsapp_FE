@@ -17,7 +17,7 @@ export function CardHeader({
 }) {
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-3', className)}>
-      <h2 className="text-ink text-base font-semibold">{title}</h2>
+      <h2 className="text-ink text-[17px] font-extrabold">{title}</h2>
       {action}
     </div>
   );

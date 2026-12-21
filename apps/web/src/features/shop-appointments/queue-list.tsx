@@ -11,7 +11,7 @@ import {
   type UpdateAppointmentQueueInput,
 } from '@adsapp/shared';
 import { Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, EmptyState, Field, IconButton, Input, Notice, Sheet, Switch, UsageMeter, cn } from '@adsapp/ui';
-import { ArrowDown, ArrowUp, Pencil, Plus, Stethoscope } from 'lucide-react';
+import { ArrowDown, ArrowUp, InfoIcon, Pencil, Plus, Stethoscope, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { type BaseSyntheticEvent, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -223,10 +223,10 @@ function QueueSheet({
       <Sheet open={!confirmDelete} onClose={onClose} title={queue ? `Edit ${queue.name}` : 'Add a doctor, chair or counter'} size="sm" dismissible={!formState.isSubmitting}>
         <form noValidate onSubmit={submit} className="flex flex-col gap-4">
           <Field label="Name" required hint='Customers see this, e.g. "Dr. Meera", "Chair 2", "Bay 1".' error={formState.errors.name?.message}>
-            {(p) => <Input {...p} maxLength={APPOINTMENT_LIMITS.QUEUE_NAME_MAX} {...register('name')} />}
+            {(p) => <Input icon={<UserRound />} {...p} maxLength={APPOINTMENT_LIMITS.QUEUE_NAME_MAX} {...register('name')} />}
           </Field>
           <Field label="Line under the name" optional hint='e.g. "ENT · MBBS, MS" or "Ladies only".' error={formState.errors.subtitle?.message}>
-            {(p) => <Input {...p} maxLength={APPOINTMENT_LIMITS.QUEUE_SUBTITLE_MAX} {...register('subtitle')} />}
+            {(p) => <Input icon={<InfoIcon />} {...p} maxLength={APPOINTMENT_LIMITS.QUEUE_SUBTITLE_MAX} {...register('subtitle')} />}
           </Field>
           {queue && (
             <Switch
@@ -238,7 +238,7 @@ function QueueSheet({
           )}
           {queue && staff.length > 0 && (
             <fieldset className="flex flex-col">
-              <legend className="text-sm font-medium">Staff who handle it</legend>
+              <legend className="text-sm font-bold text-ink">Staff who handle it</legend>
               <p className="text-muted text-sm">They see only the queues they're on. Staff on no queue see all of them.</p>
               {staff.map((s) => (
                 <Checkbox

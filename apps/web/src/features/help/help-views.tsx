@@ -3,7 +3,7 @@
 import { createTicketSchema, type CreateTicketInput, type Ticket, ticketMessageInputSchema, ticketRef, type TicketStatus, type TicketSummary } from '@adsapp/shared';
 import { Badge, type BadgeTone, Button, Card, cn, EmptyState, Field, Input, Sheet, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { LifeBuoy, Plus } from 'lucide-react';
+import { LifeBuoy, MessageSquare, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -73,10 +73,10 @@ export function TicketsView({
             }
           })}
         >
-          <Field label="Subject" error={formState.errors.subject?.message}>
-            {(p) => <Input {...p} maxLength={120} {...register('subject')} />}
+          <Field label="Subject" required error={formState.errors.subject?.message}>
+            {(p) => <Input icon={<MessageSquare />} {...p} maxLength={120} {...register('subject')} />}
           </Field>
-          <Field label="What happened?" error={formState.errors.body?.message}>
+          <Field label="What happened?" required error={formState.errors.body?.message}>
             {(p) => <Textarea {...p} rows={5} maxLength={2000} {...register('body')} />}
           </Field>
           <FormError errors={formState.errors} />
@@ -117,7 +117,7 @@ export function TicketView({ basePath, ticket, onReply }: { basePath: string; ti
             }
           })}
         >
-          <Field label="Reply" error={formState.errors.body?.message}>
+          <Field label="Reply" required error={formState.errors.body?.message}>
             {(p) => <Textarea {...p} rows={3} maxLength={2000} {...register('body')} />}
           </Field>
           <FormError errors={formState.errors} />

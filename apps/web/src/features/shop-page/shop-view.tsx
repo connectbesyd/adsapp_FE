@@ -17,7 +17,7 @@ import { haversine, rupees } from '@/lib/format';
 import { columnImageSizes } from '@/lib/image-sizes';
 import { useBrowseLocation } from '@/lib/location';
 import { FULL_WIDTH_ON_PHONE } from '@/components/feed-post';
-import { ItemsSection } from './items-section';
+import { ItemsSection, shopItemDomId } from './items-section';
 import { ShopExtras } from './shop-extras';
 import { NearbyShops } from './nearby-shops';
 import { ShopHero } from './shop-hero';
@@ -41,6 +41,8 @@ export interface ShopViewProps {
   onLoadMoreItems: () => void;
   /** Open on this tab (`?tab=items` from "Order online" in the shop list). */
   initialTab?: Tab;
+  /** Items to scroll to and highlight (`?item=`, "Order item" under an offer's photo). */
+  focusItems?: string[];
 }
 
 /** Public shop page (U-08, U-09). Data comes from GET /browse/shops/:slug. */
@@ -63,7 +65,12 @@ export function ShopView(p: ShopViewProps) {
   useEffect(() => {
     const el = sectionsRef.current;
     if (p.initialTab !== 'items' || !el) return;
-    const go = () => el.scrollIntoView({ block: 'start' });
+    // "Order item": the item itself, once it has loaded (it may be on a later page).
+    const go = () => {
+      const id = p.focusItems?.find((i) => document.getElementById(shopItemDomId(i)));
+      const item = id ? document.getElementById(shopItemDomId(id)) : null;
+      (item ?? el).scrollIntoView({ block: item ? 'center' : 'start' });
+    };
     go();
     const grows = new ResizeObserver(go);
     grows.observe(document.body);
@@ -204,6 +211,7 @@ export function ShopView(p: ShopViewProps) {
                 cartStore.setQuantity(lineKey({ itemId: i.id, variantId: size?.id ?? null }), q)
               }
               onItemTap={p.onItemTap}
+              highlight={p.focusItems}
               hasMore={p.itemsHasMore}
               loadingMore={p.loadingMoreItems}
               onLoadMore={p.onLoadMoreItems}

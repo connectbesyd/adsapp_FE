@@ -3,14 +3,14 @@
 import { type AdminCreator, type AdminCreatorPage, adminCreatorPageSchema } from '@adsapp/shared';
 import {
   Badge,
-  type BadgeTone,
   Button,
   Card,
   EmptyState,
   ErrorState,
-  Input,
+  SearchInput,
   Spinner,
   Tabs,
+  type BadgeTone,
 } from '@adsapp/ui';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { Clapperboard, ExternalLink } from 'lucide-react';
@@ -108,7 +108,7 @@ export function CreatorsList() {
           onChange={setStatus}
           items={TABS}
         />
-        <Input
+        <SearchInput
           aria-label="Search name, channel or code"
           placeholder="Search name, channel or code"
           value={text}
