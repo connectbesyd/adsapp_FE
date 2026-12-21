@@ -13,21 +13,7 @@ import {
   type OfferKind,
   type OwnerOffer,
 } from '@adsapp/shared';
-import {
-  Button,
-  Card,
-  Chip,
-  DateTimeField,
-  Field,
-  Input,
-  Notice,
-  PrefixInput,
-  Segmented,
-  StickyActionBar,
-  SuffixInput,
-  Switch,
-  Textarea,
-} from '@adsapp/ui';
+import { Button, Card, Chip, DateTimeField, Field, FieldError, FieldLabel, Input, Notice, PrefixInput, Segmented, StickyActionBar, SuffixInput, Switch, Textarea } from '@adsapp/ui';
 import { Lock } from 'lucide-react';
 import { isApiError } from '@adsapp/api';
 import { type BaseSyntheticEvent, useMemo, useState } from 'react';
@@ -44,8 +30,8 @@ import { PosterMaker } from './poster/poster-maker';
 import { PosterTemplateStrip } from './poster/poster-template-strip';
 
 /** Date-time values (`YYYY-MM-DDTHH:mm`, as from `datetime-local`) are India time; the API takes ISO with an offset. */
-const toIso = (local: string) => (local ? `${local}:00+05:30` : '');
-function toLocal(iso: string | null | undefined): string {
+export const toIso = (local: string) => (local ? `${local}:00+05:30` : '');
+export function toLocal(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(new Date(iso).getTime() + 330 * 60_000);
   return d.toISOString().slice(0, 16);
@@ -57,8 +43,10 @@ const END_PRESETS = [
   { days: 7, label: '1 week' },
   { days: 14, label: '2 weeks' },
 ] as const;
-function endAfter(startLocal: string, days: number): string {
-  const start = startLocal ? new Date(`${startLocal.slice(0, 10)}T00:00:00Z`) : new Date(Date.now() + 330 * 60_000);
+export function endAfter(startLocal: string, days: number): string {
+  const start = startLocal
+    ? new Date(`${startLocal.slice(0, 10)}T00:00:00Z`)
+    : new Date(Date.now() + 330 * 60_000);
   const end = new Date(start.getTime() + days * 86_400_000);
   return `${end.toISOString().slice(0, 10)}T23:59`;
 }
@@ -127,7 +115,7 @@ export function OfferForm({
   const [posterOpen, setPosterOpen] = useState(false);
   const [posterDesign, setPosterDesign] = useState<PosterDesign | null>(null);
   const [posterStart, setPosterStart] = useState<PosterDesign | null>(null);
-  const form = useForm<FormValues>({
+  const form = useForm<FormValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: {
       title: offer?.title ?? '',
       discountType: offer?.discountType ?? 'percent',
@@ -325,14 +313,14 @@ export function OfferForm({
           </div>
         ) : (
           <div className="flex min-w-0 flex-col gap-2">
-            <span className="text-sm font-medium">
-              Photos ({photos.length} of {OFFER_PHOTOS.MAX}) <span className="text-danger">*</span>
-            </span>
+            <FieldLabel required aside={`${photos.length} of ${OFFER_PHOTOS.MAX}`}>Photos</FieldLabel>
             <div className="grid grid-cols-3 gap-2">
               {photos.map((p, i) => (
                 <ImageField
                   key={p.key}
-                  label={i === 0 ? 'Cover' : `Photo ${i + 1}`}
+                  label={i === 0 ? 'Cover photo' : `Photo ${i + 1}`}
+                  labelHidden
+                  cover={i === 0}
                   aspect="portrait"
                   value={p}
                   onChange={(v) =>
@@ -345,7 +333,8 @@ export function OfferForm({
               ))}
               {photos.length < OFFER_PHOTOS.MAX && (
                 <ImageField
-                  label={photos.length === 0 ? 'Cover' : 'Add'}
+                  label={photos.length === 0 ? 'Add cover photo' : 'Add a photo'}
+                  labelHidden
                   aspect="portrait"
                   camera
                   value={null}
@@ -355,9 +344,7 @@ export function OfferForm({
               )}
             </div>
             {photoError ? (
-              <p role="alert" className="text-danger text-sm font-medium">
-                {photoError}
-              </p>
+              <FieldError>{photoError}</FieldError>
             ) : (
               <span className="text-muted text-sm">
                 1 to 3 photos, JPG, PNG or WebP, shown in a 4:5 frame. The first is the cover.
@@ -516,7 +503,12 @@ export function OfferForm({
                           <Chip
                             key={e.days}
                             selected={validTo === v}
-                            onClick={() => setValue('validTo', v, { shouldDirty: true, shouldValidate: formState.isSubmitted })}
+                            onClick={() =>
+                              setValue('validTo', v, {
+                                shouldDirty: true,
+                                shouldValidate: formState.isSubmitted,
+                              })
+                            }
                           >
                             {e.label}
                           </Chip>
@@ -528,14 +520,20 @@ export function OfferForm({
                     control={control}
                     name="validTo"
                     render={({ field }) => (
-                      <DateTimeField {...p} {...field} timeLabel="End time" defaultTime="23:59" disabled={locked} />
+                      <DateTimeField
+                        {...p}
+                        {...field}
+                        timeLabel="End time"
+                        defaultTime="23:59"
+                        disabled={locked}
+                      />
                     )}
                   />
                 </div>
               )}
             </Field>
           </div>
-          <Field label="Terms (optional)" error={formState.errors.terms?.message}>
+          <Field label="Terms" optional error={formState.errors.terms?.message}>
             {(p) => (
               <Textarea {...p} rows={3} maxLength={1000} disabled={locked} {...register('terms')} />
             )}
@@ -545,7 +543,7 @@ export function OfferForm({
 
       {itemsEnabled && items.length > 0 && (
         <Card className="flex flex-col gap-3 p-4 sm:p-6">
-          <h2 className="text-base font-semibold">Items in this offer (optional)</h2>
+          <FieldLabel optional>Items in this offer</FieldLabel>
           <div className="grid gap-2 sm:grid-cols-2">
             {items.map((i) => (
               <label
@@ -605,7 +603,7 @@ export function OfferForm({
             </Field>
             {!isCoupon && (
               <Field
-                label="Use by (optional)"
+                label="Use by" optional
                 hint="Defaults to the offer's end."
                 error={formState.errors.couponExpiresAt?.message}
               >
@@ -614,7 +612,13 @@ export function OfferForm({
                     control={control}
                     name="couponExpiresAt"
                     render={({ field }) => (
-                      <DateTimeField {...p} {...field} timeLabel="Use-by time" defaultTime="23:59" disabled={locked} />
+                      <DateTimeField
+                        {...p}
+                        {...field}
+                        timeLabel="Use-by time"
+                        defaultTime="23:59"
+                        disabled={locked}
+                      />
                     )}
                   />
                 )}
@@ -634,11 +638,22 @@ export function OfferForm({
       <FormError errors={formState.errors} />
       {/* Sits on the dashboard's phone nav (4rem + the home-indicator inset), not under it. */}
       <StickyActionBar className="bottom-[calc(4rem+env(safe-area-inset-bottom))] pb-3">
-        <Button type="submit" variant="outline" size="lg" className="flex-1" loading={formState.isSubmitting}>
+        <Button
+          type="submit"
+          variant="outline"
+          size="lg"
+          className="flex-1"
+          loading={formState.isSubmitting}
+        >
           {offer && offer.state !== 'draft' ? 'Save changes' : 'Save draft'}
         </Button>
         {(!offer || offer.state === 'draft' || offer.state === 'paused') && (
-          <Button size="lg" className="flex-[2]" loading={formState.isSubmitting} onClick={() => void submit(true)()}>
+          <Button
+            size="lg"
+            className="flex-[2]"
+            loading={formState.isSubmitting}
+            onClick={() => void submit(true)()}
+          >
             Save and publish
           </Button>
         )}

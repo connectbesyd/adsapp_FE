@@ -183,7 +183,7 @@ function QueueSheet({
   onUpdate: (id: string, v: UpdateAppointmentQueueInput) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
-  const form = useForm<QueueValues>({
+  const form = useForm<QueueValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: { name: queue?.name ?? '', subtitle: queue?.subtitle ?? '', active: queue?.active ?? true, staffIds: queue?.staffIds ?? [] },
   });
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -225,7 +225,7 @@ function QueueSheet({
           <Field label="Name" required hint='Customers see this, e.g. "Dr. Meera", "Chair 2", "Bay 1".' error={formState.errors.name?.message}>
             {(p) => <Input {...p} maxLength={APPOINTMENT_LIMITS.QUEUE_NAME_MAX} {...register('name')} />}
           </Field>
-          <Field label="Line under the name (optional)" hint='e.g. "ENT · MBBS, MS" or "Ladies only".' error={formState.errors.subtitle?.message}>
+          <Field label="Line under the name" optional hint='e.g. "ENT · MBBS, MS" or "Ladies only".' error={formState.errors.subtitle?.message}>
             {(p) => <Input {...p} maxLength={APPOINTMENT_LIMITS.QUEUE_SUBTITLE_MAX} {...register('subtitle')} />}
           </Field>
           {queue && (

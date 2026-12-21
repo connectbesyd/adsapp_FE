@@ -47,8 +47,8 @@ export function AdminLoginView({
   expired?: boolean;
 }) {
   const [challenge, setChallenge] = useState<{ id: string; email: string; resendAt: number } | null>(null);
-  const form = useForm<Login>({ resolver: standardSchemaResolver(adminLoginSchema), defaultValues: { email: '', password: '' } });
-  const codeForm = useForm<{ code: string }>({ resolver: standardSchemaResolver(z.object({ code: otpCodeSchema })), defaultValues: { code: '' } });
+  const form = useForm<Login>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(adminLoginSchema), defaultValues: { email: '', password: '' } });
+  const codeForm = useForm<{ code: string }>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(z.object({ code: otpCodeSchema })), defaultValues: { code: '' } });
   const wait = useCountdown(challenge?.resendAt ?? null);
   /** Set once the server asks for the check; `attempt` remounts the widget for a fresh token. */
   const [captcha, setCaptcha] = useState<{ siteKey: string; attempt: number } | null>(null);
@@ -137,7 +137,7 @@ const setForm = z
 /** Set a password from the one-time invite or reset link (A-02). */
 export function SetupPasswordView({ hasToken, onSubmit }: { hasToken: boolean; onSubmit: (password: string) => Promise<void> }) {
   const [done, setDone] = useState(false);
-  const form = useForm<z.infer<typeof setForm>>({ resolver: standardSchemaResolver(setForm), defaultValues: { password: '', confirm: '' } });
+  const form = useForm<z.infer<typeof setForm>>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(setForm), defaultValues: { password: '', confirm: '' } });
   if (!hasToken) {
     return (
       <AuthFrame>

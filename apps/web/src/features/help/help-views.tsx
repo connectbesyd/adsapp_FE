@@ -34,7 +34,7 @@ export function TicketsView({
   onCreate: (v: CreateTicketInput) => Promise<string>;
 }) {
   const [open, setOpen] = useState(false);
-  const form = useForm<CreateTicketInput>({ resolver: standardSchemaResolver(createTicketSchema), defaultValues: { subject: '', body: '' } });
+  const form = useForm<CreateTicketInput>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(createTicketSchema), defaultValues: { subject: '', body: '' } });
   const { register, handleSubmit, formState } = form;
 
   return (
@@ -90,7 +90,7 @@ export function TicketsView({
 }
 
 export function TicketView({ basePath, ticket, onReply }: { basePath: string; ticket: Ticket; onReply: (body: string) => Promise<void> }) {
-  const form = useForm<{ body: string }>({ resolver: standardSchemaResolver(ticketMessageInputSchema), defaultValues: { body: '' } });
+  const form = useForm<{ body: string }>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(ticketMessageInputSchema), defaultValues: { body: '' } });
   const { register, handleSubmit, formState } = form;
   return (
     <div className="flex flex-col gap-4 sm:gap-6">

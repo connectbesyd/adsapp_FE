@@ -25,7 +25,7 @@ export function CodeEntryCard({
   onEnter: (code: string) => Promise<CreatorCodeResult>;
   onDone: (r: CreatorCodeResult) => void;
 }) {
-  const form = useForm<{ code: string }>({ defaultValues: { code: initialCode } });
+  const form = useForm<{ code: string }>({ mode: 'onBlur', reValidateMode: 'onBlur', defaultValues: { code: initialCode } });
   const { register, formState } = form;
   return (
     <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">

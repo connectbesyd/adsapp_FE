@@ -215,7 +215,7 @@ export function WhatsappView({
 
 function VerifySheet({ open, onClose, suggested, onSendCode, onVerify }: { open: boolean; onClose: () => void; suggested: string | null; onSendCode: (phone: string) => Promise<number>; onVerify: (phone: string, code: string) => Promise<void> }) {
   const [sent, setSent] = useState<{ phone: string; resendAt: number } | null>(null);
-  const form = useForm<{ phone: string }>({ values: { phone: (suggested ?? '').replace(/^\+91/, '') } });
+  const form = useForm<{ phone: string }>({ mode: 'onBlur', reValidateMode: 'onBlur', values: { phone: (suggested ?? '').replace(/^\+91/, '') } });
 
   function close() {
     setSent(null);

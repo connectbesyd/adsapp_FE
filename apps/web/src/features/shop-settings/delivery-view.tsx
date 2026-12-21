@@ -31,7 +31,7 @@ interface FormValues {
 export function DeliveryView({ settings, onSave }: { settings: DeliverySettings; onSave: (v: ShopDeliveryInput) => Promise<void> }) {
   const { addon } = settings;
   const rupee = (p: number | null) => (p == null ? '' : String(p / 100));
-  const form = useForm<FormValues>({
+  const form = useForm<FormValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: {
       enabled: settings.enabled,
       radiusKm: settings.radiusM ? String(settings.radiusM / 1000) : '5',
@@ -89,10 +89,10 @@ export function DeliveryView({ settings, onSave }: { settings: DeliverySettings;
             <Field label="Delivery fee" error={formState.errors.fee?.message}>
               {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} {...register('fee')} />}
             </Field>
-            <Field label="Minimum order (optional)" error={formState.errors.minOrderValue?.message}>
+            <Field label="Minimum order" optional error={formState.errors.minOrderValue?.message}>
               {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} {...register('minOrderValue')} />}
             </Field>
-            <Field label="Free delivery above (optional)" error={formState.errors.freeDeliveryAbove?.message}>
+            <Field label="Free delivery above" optional error={formState.errors.freeDeliveryAbove?.message}>
               {(p) => <PrefixInput {...p} prefix="₹" type="number" inputMode="decimal" min={0} {...register('freeDeliveryAbove')} />}
             </Field>
             <Field label="Time to deliver — shortest" error={formState.errors.timeMinMinutes?.message}>

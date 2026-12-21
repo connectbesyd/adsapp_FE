@@ -21,7 +21,7 @@ const FIELDS: { name: keyof ShopSocialInput; label: string; placeholder: string;
  * empty box removes that icon. The server checks each link is that platform's.
  */
 export function SocialLinksForm({ shop, onSubmit }: { shop: OwnerShop; onSubmit: (v: ShopSocialInput) => Promise<void> }) {
-  const form = useForm<ShopSocialInput>({
+  const form = useForm<ShopSocialInput>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(shopSocialSchema),
     defaultValues: {
       instagram: shop.social.instagram ?? '',
@@ -45,7 +45,7 @@ export function SocialLinksForm({ shop, onSubmit }: { shop: OwnerShop; onSubmit:
     >
       <p className="text-muted text-sm">Paste your page links. They show as icons on your shop page; leave a box empty to hide that icon.</p>
       {FIELDS.map(({ name, label, placeholder, icon: Icon }) => (
-        <Field key={name} label={`${label} (optional)`} error={formState.errors[name]?.message}>
+        <Field key={name} label={label} optional error={formState.errors[name]?.message}>
           {(p) => (
             <div className="relative">
               <Icon className="text-muted pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2" />

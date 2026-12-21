@@ -58,7 +58,7 @@ export function ReportSheet({
 }) {
   const [done, setDone] = useState<string | null>(null);
   const [photo, setPhoto] = useState<UploadedImage | null>(null);
-  const form = useForm<Values>({
+  const form = useForm<Values>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(createReportSchema),
     defaultValues: { targetType: target.type, targetId: target.id, reason: undefined, note: '', photo: null },
   });
@@ -128,10 +128,10 @@ export function ReportSheet({
               )}
             />
           </fieldset>
-          <Field label={reason === 'other' ? 'Tell us what is wrong' : 'Anything else? (optional)'} error={formState.errors.note?.message}>
+          <Field label={reason === 'other' ? 'Tell us what is wrong' : 'Anything else?'} required={reason === 'other'} optional={reason !== 'other'} error={formState.errors.note?.message}>
             {(p) => <Textarea {...p} rows={3} maxLength={500} {...register('note')} />}
           </Field>
-          <ImageField label="Photo (optional)" value={photo} onChange={setPhoto} upload={uploadPhoto} aspect="wide" />
+          <ImageField label="Photo" optional value={photo} onChange={setPhoto} upload={uploadPhoto} aspect="wide" />
           <Notice tone="info">Reports go to the Adsapp team. A report alone never takes anything down.</Notice>
           <FormError errors={formState.errors} />
           <Button type="submit" size="lg" block loading={formState.isSubmitting}>

@@ -94,7 +94,7 @@ function MessageGroup({ g, customerRole }: { g: Group; customerRole: string }) {
 
 /** One ticket (A-14): the conversation with its reply box, and the ticket's details beside it. */
 export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket: AdminTicket; admins: { id: string; name: string | null }[]; onUpdate: (patch: { status?: TicketStatus; assignedToId?: string | null }) => Promise<void>; onReply: (body: string, internal: boolean) => Promise<void> }) {
-  const form = useForm<{ body: string; internal: boolean }>({ resolver: standardSchemaResolver(adminTicketReplySchema) as never, defaultValues: { body: '', internal: false } });
+  const form = useForm<{ body: string; internal: boolean }>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(adminTicketReplySchema) as never, defaultValues: { body: '', internal: false } });
   const [mode, setMode] = useState<'reply' | 'note'>('reply');
   // Status and assignee save on change; a refusal (role, unknown admin…) is shown, not dropped.
   const [updating, setUpdating] = useState(false);

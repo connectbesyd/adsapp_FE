@@ -223,7 +223,7 @@ export function OrderDetailView({
             .finally(() => setBusy(false));
         }}
       >
-        <Field label="Reason (optional)" error={error ?? undefined}>
+        <Field label="Reason" optional error={error ?? undefined}>
           {(p) => (
             <Textarea
               {...p}

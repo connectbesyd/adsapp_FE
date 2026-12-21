@@ -35,7 +35,7 @@ export function ReasonSheet({
   onClose: () => void;
   onSubmit: (reason: string, toDate?: string) => Promise<void>;
 }) {
-  const form = useForm<{ reason: string; toDate: string }>({ defaultValues: { reason: '', toDate: '' } });
+  const form = useForm<{ reason: string; toDate: string }>({ mode: 'onBlur', reValidateMode: 'onBlur', defaultValues: { reason: '', toDate: '' } });
   const maxDate = rangeFrom ? shiftDate(rangeFrom, APPOINTMENT_LIMITS.CLOSE_RANGE_MAX_DAYS - 1) : undefined;
   return (
     <Sheet open onClose={onClose} title={title} description={note} size="sm" dismissible={!form.formState.isSubmitting}>
@@ -62,7 +62,7 @@ export function ReasonSheet({
           {(p) => <Textarea {...p} rows={2} maxLength={200} {...form.register('reason')} />}
         </Field>
         {rangeFrom && (
-          <Field label="Closed until (optional)" hint={`For leave: the last day closed, at most ${APPOINTMENT_LIMITS.CLOSE_RANGE_MAX_DAYS} days.`} error={form.formState.errors.toDate?.message}>
+          <Field label="Closed until" optional hint={`For leave: the last day closed, at most ${APPOINTMENT_LIMITS.CLOSE_RANGE_MAX_DAYS} days.`} error={form.formState.errors.toDate?.message}>
             {(p) => <Input {...p} type="date" min={rangeFrom} max={maxDate} {...form.register('toDate')} />}
           </Field>
         )}
@@ -89,7 +89,7 @@ export function WalkInSheet({
   onClose: () => void;
   onSubmit: (v: { name: string; phone?: string; extra: boolean }) => Promise<void>;
 }) {
-  const form = useForm<{ name: string; phone: string }>({ defaultValues: { name: '', phone: '' } });
+  const form = useForm<{ name: string; phone: string }>({ mode: 'onBlur', reValidateMode: 'onBlur', defaultValues: { name: '', phone: '' } });
   const [askExtra, setAskExtra] = useState<{ name: string; phone?: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -125,7 +125,7 @@ export function WalkInSheet({
           <Field label="Name" required error={form.formState.errors.name?.message}>
             {(p) => <Input {...p} maxLength={60} {...form.register('name')} />}
           </Field>
-          <Field label="Phone (optional)" error={form.formState.errors.phone?.message}>
+          <Field label="Phone" optional error={form.formState.errors.phone?.message}>
             {(p) => <PrefixInput {...p} prefix="+91" type="tel" inputMode="numeric" maxLength={14} {...form.register('phone')} />}
           </Field>
           <Notice tone="info">Walk-ins are confirmed at once.</Notice>

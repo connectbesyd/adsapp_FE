@@ -372,7 +372,7 @@ function ProfileForm({
   onSave: (b: UpdateCreatorProfileInput) => Promise<void>;
 }) {
   const [categoryIds, setCategoryIds] = useState(data.profile.categories.map((c) => c.id));
-  const form = useForm<ProfileValues>({
+  const form = useForm<ProfileValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: {
       homePincode: data.profile.home?.pincode ?? '',
       bio: data.profile.bio,

@@ -10,7 +10,7 @@ import { applyServerError } from '@/lib/forms';
 
 /** A staff member changes their own password (S-18). */
 export function PasswordView({ onSubmit }: { onSubmit: (v: StaffChangePasswordInput) => Promise<void> }) {
-  const form = useForm<StaffChangePasswordInput>({ resolver: standardSchemaResolver(staffChangePasswordSchema), defaultValues: { currentPassword: '', newPassword: '' } });
+  const form = useForm<StaffChangePasswordInput>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(staffChangePasswordSchema), defaultValues: { currentPassword: '', newPassword: '' } });
   const { register, handleSubmit, formState } = form;
   return (
     <div className="flex flex-col gap-4 sm:gap-6">

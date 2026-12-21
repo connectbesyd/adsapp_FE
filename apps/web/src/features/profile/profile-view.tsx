@@ -242,7 +242,7 @@ export function ProfileView({
 const nameForm = z.object({ name: z.string().trim().min(1, 'Enter your name').max(80) });
 
 function NameForm({ name, onSave }: { name: string; onSave: (name: string) => Promise<void> }) {
-  const form = useForm<{ name: string }>({
+  const form = useForm<{ name: string }>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(nameForm),
     defaultValues: { name },
   });

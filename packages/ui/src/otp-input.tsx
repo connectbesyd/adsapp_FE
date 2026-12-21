@@ -31,12 +31,12 @@ export const OtpInput = forwardRef<HTMLInputElement, OtpInputProps>(function Otp
           <div
             key={i}
             className={cn(
-              'flex h-13 items-center justify-center rounded-control border bg-surface text-xl font-semibold text-ink transition-colors',
-              // line-strong: a box edge needs 3:1 against white (WCAG 1.4.11, UX P0-5).
-              invalid ? 'border-danger' : 'border-line-strong',
+              'flex h-13 items-center justify-center rounded-field border bg-surface text-xl font-bold text-ink transition-[border-color,box-shadow]',
+              // Form kit: filled boxes go blue-edged, an error turns every box red.
+              invalid ? 'border-danger ring-4 ring-danger/10' : d.trim() ? 'border-primary/60' : 'border-line-strong',
               !disabled &&
                 i === active &&
-                'group-focus-within:border-primary group-focus-within:ring-2 group-focus-within:ring-primary/20',
+                'group-focus-within:border-primary group-focus-within:ring-4 group-focus-within:ring-primary/15',
             )}
           >
             {d.trim()}
@@ -56,7 +56,7 @@ export const OtpInput = forwardRef<HTMLInputElement, OtpInputProps>(function Otp
         maxLength={length}
         aria-invalid={invalid || undefined}
         aria-label={`${length}-digit code`}
-        className="absolute inset-0 h-full w-full cursor-text rounded-control text-transparent caret-transparent outline-none"
+        className="absolute inset-0 h-full w-full cursor-text rounded-field text-transparent caret-transparent outline-none"
         style={{ background: 'transparent', letterSpacing: '2.2em' }}
         {...aria}
       />

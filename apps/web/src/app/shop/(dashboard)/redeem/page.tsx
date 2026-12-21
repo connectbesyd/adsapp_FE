@@ -7,5 +7,12 @@ import { useRecentRedemptions, useRedeem } from '@/queries/shop';
 export default function RedeemPage() {
   const recent = useRecentRedemptions();
   const { preview, redeem } = useRedeem();
-  return <RedeemView recent={recent.data?.redemptions ?? []} onPreview={preview} onRedeem={redeem} />;
+  return (
+    <RedeemView
+      recent={recent.data?.redemptions ?? []}
+      todayCount={recent.data?.todayCount}
+      onPreview={preview}
+      onRedeem={redeem}
+    />
+  );
 }

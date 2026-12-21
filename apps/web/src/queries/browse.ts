@@ -97,6 +97,10 @@ export function useFeed(
   });
 }
 
+/** The shop list sorts by distance (the default) or newest; the feed's "popular" means distance here. */
+export const shopSort = (s?: FeedFilters['sort']): 'distance' | 'newest' =>
+  s === 'newest' ? 'newest' : 'distance';
+
 /** Shops list and map pins (U-06). */
 export function useShopList(
   loc: BrowseLocation | null,
@@ -114,6 +118,7 @@ export function useShopList(
       filters.openNow,
       filters.appointments,
       filters.delivery,
+      shopSort(filters.sort),
       q ?? null,
     ],
     enabled: !!loc && (q === undefined || q.trim().length >= 2),
@@ -125,6 +130,7 @@ export function useShopList(
         query: {
           ...where(loc!, radiusKm),
           ...filterQuery({ ...filters, sort: undefined }, q),
+          sort: shopSort(filters.sort),
           appointments: filters.appointments ? true : undefined,
           delivery: filters.delivery ? true : undefined,
           page: pageParam,

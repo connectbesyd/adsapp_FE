@@ -12,14 +12,23 @@ import {
   Select,
   Skeleton,
 } from '@adsapp/ui';
-import { Bike, CalendarClock, Clock3, List, Map as MapIcon, Store } from 'lucide-react';
+import {
+  Bike,
+  CalendarClock,
+  ChevronDown,
+  Clock3,
+  List,
+  Map as MapIcon,
+  Store,
+} from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { ShopListCard } from '@/components/shop-list-card';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { env } from '@/lib/env';
-import { haversine } from '@/lib/format';
+import { haversine, plural } from '@/lib/format';
 import { type FeedFilters } from '@/features/feed/feed-filters';
+import { shopSort } from '@/queries/browse';
 
 /** Shops near you, list or map (U-06). Nearest first; the server orders them. */
 export function ShopsView({
@@ -90,7 +99,7 @@ export function ShopsView({
       <Card className="flex flex-wrap items-center gap-2 p-3 sm:p-4">
         <Select
           aria-label="Category"
-          className="h-9 w-auto min-w-48 text-sm pointer-coarse:h-11"
+          className="border-line h-9 w-auto min-w-48 text-sm pointer-coarse:h-11"
           value={filters.category ?? ''}
           onChange={(e) => onFiltersChange({ category: e.target.value || null })}
         >
@@ -171,22 +180,51 @@ export function ShopsView({
           />
         </Card>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {shops.map((s) => (
-            <li key={s.id}>
-              <ShopListCard
-                shop={s}
-                distanceM={haversine(origin, s.location)}
-                action={filters.delivery && !filters.appointments ? 'order' : 'book'}
-              />
-            </li>
-          ))}
-          {hasMore && (
-            <Button variant="outline" size="lg" loading={loadingMore} onClick={onLoadMore}>
-              Show more shops
-            </Button>
-          )}
-        </ul>
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm" aria-live="polite">
+              <span className="text-ink font-semibold">
+                {plural(shops.length, 'shop')}
+                {hasMore && '+'}
+              </span>
+              <span className="text-muted">
+                {' · '}
+                {shopSort(filters.sort) === 'newest' ? 'newest first' : 'nearest first'}
+              </span>
+            </p>
+            <label className="text-primary-ink relative inline-flex items-center text-sm font-semibold">
+              <span aria-hidden>Sort:&nbsp;</span>
+              <select
+                aria-label="Sort shops"
+                className="focus-visible:ring-primary/30 h-9 cursor-pointer appearance-none rounded-sm bg-transparent pr-5 font-semibold focus:outline-none focus-visible:ring-2 pointer-coarse:h-11"
+                value={shopSort(filters.sort)}
+                onChange={(e) =>
+                  onFiltersChange({ sort: e.target.value === 'newest' ? 'newest' : 'distance' })
+                }
+              >
+                <option value="distance">Distance</option>
+                <option value="newest">Newest</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-0 size-4" aria-hidden />
+            </label>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {shops.map((s) => (
+              <li key={s.id}>
+                <ShopListCard
+                  shop={s}
+                  distanceM={haversine(origin, s.location)}
+                  action={filters.delivery && !filters.appointments ? 'order' : 'book'}
+                />
+              </li>
+            ))}
+            {hasMore && (
+              <Button variant="outline" size="lg" loading={loadingMore} onClick={onLoadMore}>
+                Show more shops
+              </Button>
+            )}
+          </ul>
+        </>
       )}
     </div>
   );

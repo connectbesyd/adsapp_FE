@@ -79,7 +79,7 @@ function LevelNames({
   editable: boolean;
   onSave: (code: AdminPlan['code'], patch: UpdatePlanInput) => Promise<void>;
 }) {
-  const form = useForm<Record<string, string>>({
+  const form = useForm<Record<string, string>>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: Object.fromEntries(plans.map((p) => [p.code, p.name])),
   });
   return (
@@ -193,7 +193,7 @@ function PackageEditor({
     ...Object.fromEntries(NUMBERS.map((n) => [n.key, String(pkg[n.key])])),
     ...Object.fromEntries(FLAGS.map((f) => [f.key, pkg[f.key]])),
   } as Record<string, string | boolean>;
-  const form = useForm<Record<string, string | boolean>>({ defaultValues: defaults });
+  const form = useForm<Record<string, string | boolean>>({ mode: 'onBlur', reValidateMode: 'onBlur', defaultValues: defaults });
   const includes = [pkg.includesAppointments && 'Appointments', pkg.includesDelivery && 'Delivery']
     .filter(Boolean)
     .join(' + ');
@@ -433,7 +433,7 @@ function SettingsEditor({
   editable: boolean;
   onSave: (s: Partial<PlatformSettings>) => Promise<void>;
 }) {
-  const form = useForm<Record<string, string | boolean>>({
+  const form = useForm<Record<string, string | boolean>>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: Object.fromEntries(FIELDS.map((f) => [f.key, toForm(f, settings[f.key])])),
   });
   return (

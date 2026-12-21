@@ -123,7 +123,7 @@ export function CategoriesView({ categories, role, onSave, onSetActive }: { cate
 }
 
 function CategoryForm({ category, nextOrder, onSubmit }: { category: AdminCategory | null; nextOrder: number; onSubmit: (v: CategoryInput) => Promise<void> }) {
-  const form = useForm<CategoryInput>({
+  const form = useForm<CategoryInput>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(categoryInputSchema),
     defaultValues: {
       name: category?.name ?? '',
@@ -176,7 +176,7 @@ export function AccountsView({ data, onInvite, onDisable, onEnable, onResend }: 
   const [disabling, setDisabling] = useState<AdminAccount | null>(null);
   const [error, setError] = useState<string | null>(null);
   const run = (p: Promise<void>) => p.catch((e: unknown) => setError(errorMessage(e)));
-  const form = useForm<InviteAdminInput>({ resolver: standardSchemaResolver(inviteAdminSchema), defaultValues: { email: '', name: '', role: data.assignableRoles.at(-1) ?? 'support' } });
+  const form = useForm<InviteAdminInput>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(inviteAdminSchema), defaultValues: { email: '', name: '', role: data.assignableRoles.at(-1) ?? 'support' } });
   const cols: Column<AdminAccount>[] = [
     { key: 'n', header: 'Name', cell: (a) => <div className="flex flex-col"><span className="font-semibold">{a.name ?? '—'}</span><span className="text-xs text-muted">{a.email}</span></div> },
     { key: 'r', header: 'Role', cell: (a) => ROLE_LABEL[a.role] },

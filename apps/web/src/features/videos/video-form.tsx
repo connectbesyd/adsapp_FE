@@ -43,7 +43,7 @@ export function VideoForm({
   const [checked, setChecked] = useState<VideoPreview | null>(null);
   const [checking, setChecking] = useState(false);
   const [place, setPlace] = useState<PlacedAt>({ location: null, placeName: '' });
-  const form = useForm<Values>({
+  const form = useForm<Values>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: { url: '', caption: '', paidPartnership: false, location: '', placeName: '' },
   });
   const { register, handleSubmit, formState, setError, clearErrors, getValues } = form;
@@ -178,7 +178,7 @@ export function VideoForm({
           nameError={formState.errors.placeName?.message}
           nameMax={VIDEO_LIMITS.PLACE_NAME_MAX}
         />
-        <Field label="Caption (optional)" error={formState.errors.caption?.message}>
+        <Field label="Caption" optional error={formState.errors.caption?.message}>
           {(p) => (
             <Textarea
               {...p}

@@ -2,7 +2,8 @@
 
 import { isApiError } from '@adsapp/api';
 import { STAFF_PASSWORD_MIN_LENGTH, type StaffLoginInput } from '@adsapp/shared';
-import { Button, Card, Checkbox, Field, Input, Notice, Segmented } from '@adsapp/ui';
+import { Button, Card, Checkbox, Field, Input, Notice, PasswordInput, Segmented } from '@adsapp/ui';
+import { AtSign, Lock } from 'lucide-react';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -91,7 +92,7 @@ type StaffForm = z.infer<typeof staffForm>;
 /** A temporary password answers PASSWORD_CHANGE_REQUIRED: ask for a new one and send again. */
 function StaffLoginForm({ onSubmit }: { onSubmit: (v: StaffLoginInput) => Promise<void> }) {
   const [mustChange, setMustChange] = useState(false);
-  const form = useForm<StaffForm>({
+  const form = useForm<StaffForm>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(staffForm),
     defaultValues: { loginId: '', password: '', newPassword: '', consent: false },
   });
@@ -129,12 +130,14 @@ function StaffLoginForm({ onSubmit }: { onSubmit: (v: StaffLoginInput) => Promis
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <Field
         label="Login ID"
+        required
         hint="Looks like ravi@your-shop-name"
         error={formState.errors.loginId?.message}
       >
         {(p) => (
           <Input
             {...p}
+            icon={<AtSign />}
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
@@ -145,12 +148,13 @@ function StaffLoginForm({ onSubmit }: { onSubmit: (v: StaffLoginInput) => Promis
       </Field>
       <Field
         label={mustChange ? 'Temporary password' : 'Password'}
+        required
         error={formState.errors.password?.message}
       >
         {(p) => (
-          <Input
+          <PasswordInput
             {...p}
-            type="password"
+            icon={<Lock />}
             autoComplete="current-password"
             readOnly={mustChange}
             {...register('password')}
@@ -162,13 +166,14 @@ function StaffLoginForm({ onSubmit }: { onSubmit: (v: StaffLoginInput) => Promis
           <Notice tone="info">This is your first login. Choose your own password.</Notice>
           <Field
             label="New password"
+            required
             hint={`At least ${STAFF_PASSWORD_MIN_LENGTH} characters`}
             error={formState.errors.newPassword?.message}
           >
             {(p) => (
-              <Input
+              <PasswordInput
                 {...p}
-                type="password"
+                icon={<Lock />}
                 autoComplete="new-password"
                 autoFocus
                 {...register('newPassword')}

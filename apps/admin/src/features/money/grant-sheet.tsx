@@ -23,7 +23,7 @@ export function GrantSheet({ open, onClose }: { open: boolean; onClose: () => vo
   const plans = usePlans();
   const packages = (plans.data?.packages ?? []).filter((p) => p.code !== 'free');
   const qc = useQueryClient();
-  const form = useForm<GrantSubscriptionInput>({
+  const form = useForm<GrantSubscriptionInput>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(grantSubscriptionSchema),
     defaultValues: { shopId: '', package: 'basic', days: 30, reason: '' },
   });

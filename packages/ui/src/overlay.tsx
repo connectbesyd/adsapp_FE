@@ -12,6 +12,8 @@ export interface SheetProps {
   description?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** Left of the footer buttons on laptops (form kit): what's left to do, e.g. "2 required fields left". */
+  footerNote?: ReactNode;
   /** dialog = centred on every screen; sheet = bottom sheet on phones, dialog on laptops. */
   variant?: 'sheet' | 'dialog';
   size?: 'sm' | 'md' | 'lg';
@@ -19,7 +21,8 @@ export interface SheetProps {
   dismissible?: boolean;
 }
 
-const widths = { sm: 'sm:max-w-sm', md: 'sm:max-w-md', lg: 'sm:max-w-2xl' } as const;
+// md is the form kit's 600 px form dialog.
+const widths = { sm: 'sm:max-w-sm', md: 'sm:max-w-[600px]', lg: 'sm:max-w-2xl' } as const;
 
 /**
  * Native <dialog>: focus trap, Esc and inert background come from the
@@ -32,6 +35,7 @@ export function Sheet({
   description,
   children,
   footer,
+  footerNote,
   variant = 'sheet',
   size = 'md',
   dismissible = true,
@@ -70,13 +74,17 @@ export function Sheet({
     >
       {open && (
         <div className="flex max-h-[92dvh] flex-col">
-          <header className="flex items-start justify-between gap-4 px-5 pt-5 pb-3">
+          {/* The bottom sheet's grab handle (phones only). */}
+          {variant === 'sheet' && (
+            <span aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" />
+          )}
+          <header className={cn('flex items-start justify-between gap-4 px-5 pb-3', variant === 'sheet' ? 'pt-3 sm:pt-5' : 'pt-5')}>
             <div className="flex flex-col gap-1">
-              <h2 id={titleId} className="text-xl font-semibold">{title}</h2>
+              <h2 id={titleId} className="text-xl font-extrabold">{title}</h2>
               {description && <p id={descriptionId} className="text-sm text-muted">{description}</p>}
             </div>
             {dismissible && (
-              <IconButton label="Close" tone="plain" size="sm" onClick={onClose} className="-mr-2">
+              <IconButton label="Close" tone="grey" size="sm" onClick={onClose} className="-mr-1">
                 <X className="size-5" />
               </IconButton>
             )}
@@ -91,8 +99,10 @@ export function Sheet({
           >
             {children}
           </div>
+          {/* Phones: buttons side by side, full width. Laptops: note on the left, buttons on the right. */}
           {footer && (
-            <footer className="flex gap-3 border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <footer className="flex items-center gap-3 border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end">
+              {footerNote && <p className="mr-auto hidden text-sm text-muted sm:block">{footerNote}</p>}
               {footer}
             </footer>
           )}
@@ -142,7 +152,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="h-11 flex-1 rounded-control border border-line font-semibold hover:bg-subtle disabled:opacity-60"
+            className="h-11 flex-1 rounded-control border border-field bg-surface font-bold hover:bg-subtle disabled:opacity-60"
           >
             {cancelLabel}
           </button>
@@ -152,7 +162,7 @@ export function ConfirmDialog({
             disabled={loading}
             aria-busy={loading || undefined}
             className={cn(
-              'h-11 flex-1 rounded-control font-semibold text-white disabled:opacity-60',
+              'h-11 flex-1 rounded-control font-bold text-white disabled:opacity-60',
               tone === 'danger' ? 'bg-danger-strong hover:bg-danger-hover' : 'bg-primary hover:bg-primary-hover',
             )}
           >

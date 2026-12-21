@@ -76,7 +76,7 @@ export function ItemForm({
   const hadVariants = !!item && item.variants.length > 0;
   // Items saved before option names existed are sizes.
   const startNames = hadVariants ? (item.optionNames.length ? item.optionNames : ['Size']) : [];
-  const form = useForm<ItemFormValues>({
+  const form = useForm<ItemFormValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: {
       name: item?.name ?? '',
       description: item?.description ?? '',
@@ -220,7 +220,7 @@ export function ItemForm({
         })(e);
       }}
     >
-      <ImageField label="Photo (optional)" value={photo} onChange={setPhoto} upload={upload} className="max-w-40" />
+      <ImageField label="Photo" optional value={photo} onChange={setPhoto} upload={upload} className="max-w-40" />
       <Field label="Name" required error={errors.name?.message}>
         {(p) => <Input {...p} maxLength={100} {...register('name')} />}
       </Field>
@@ -236,7 +236,9 @@ export function ItemForm({
       )}
 
       <fieldset className="flex flex-col gap-3 rounded-card border border-line p-3">
-        <legend className="px-1 text-sm font-semibold">Options (optional)</legend>
+        <legend className="flex items-center gap-2 px-1 text-sm font-bold">
+          Options <span className="rounded-md bg-canvas px-1.5 py-px text-[11px] font-semibold text-muted">Optional</span>
+        </legend>
         <p className="text-sm text-muted">
           Sell it in sizes, flavours, colours or quantities, each with its own price, e.g. 500 g / 1 kg, or Chocolate / Vanilla. Customers pick one.
         </p>
@@ -353,10 +355,10 @@ export function ItemForm({
         )}
       </fieldset>
 
-      <Field label="Category (optional)" hint="Your own grouping, e.g. Sarees" error={formState.errors.category?.message}>
+      <Field label="Category" optional hint="Your own grouping, e.g. Sarees" error={formState.errors.category?.message}>
         {(p) => <Input {...p} maxLength={50} {...register('category')} />}
       </Field>
-      <Field label="Description (optional)" error={formState.errors.description?.message}>
+      <Field label="Description" optional error={formState.errors.description?.message}>
         {(p) => <Textarea {...p} rows={2} maxLength={500} {...register('description')} />}
       </Field>
       <div className="flex flex-wrap gap-x-6">

@@ -43,7 +43,7 @@ export function DeleteAccountView({
   const expected = deleteConfirmText(profile);
   const [confirmed, setConfirmed] = useState<string | null>(null);
 
-  const sendForm = useForm<{ confirm: string }>({
+  const sendForm = useForm<{ confirm: string }>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(
       z.object({
         confirm: z
@@ -53,7 +53,7 @@ export function DeleteAccountView({
     ),
     defaultValues: { confirm: '' },
   });
-  const codeForm = useForm<{ code: string }>({
+  const codeForm = useForm<{ code: string }>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(z.object({ code: otpCodeSchema })),
     defaultValues: { code: '' },
   });

@@ -2,6 +2,7 @@
 
 import { emailSchema, otpCodeSchema, phoneSchema } from '@adsapp/shared';
 import { Button, Checkbox, Field, Input, OtpInput, PrefixInput, Segmented } from '@adsapp/ui';
+import { Mail } from 'lucide-react';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import Link from 'next/link';
 import { Controller, useForm } from 'react-hook-form';
@@ -63,7 +64,7 @@ export function ContactStep({
   /** Only `defaultChannel` (owner sign-up: phone step, then email step). */
   lockChannel?: boolean;
 }) {
-  const form = useForm<ContactForm>({
+  const form = useForm<ContactForm>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(contactForm),
     defaultValues: {
       channel: whatsappUnavailable ? 'email' : defaultChannel,
@@ -106,6 +107,7 @@ export function ContactStep({
       {channel === 'whatsapp' ? (
         <Field
           label="Mobile number"
+          required
           hint="We'll send the code on WhatsApp."
           error={formState.errors.phone?.message}
         >
@@ -123,10 +125,11 @@ export function ContactStep({
           )}
         </Field>
       ) : (
-        <Field label="Email address" error={formState.errors.email?.message}>
+        <Field label="Email address" required hint="We'll send the code to this inbox." error={formState.errors.email?.message}>
           {(p) => (
             <Input
               {...p}
+              icon={<Mail />}
               type="email"
               inputMode="email"
               autoComplete="email"
@@ -192,7 +195,7 @@ export function CodeStep({
   onChangeTarget: () => void;
   submitLabel?: string;
 }) {
-  const form = useForm<{ code: string }>({
+  const form = useForm<{ code: string }>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(codeForm),
     defaultValues: { code: '' },
   });

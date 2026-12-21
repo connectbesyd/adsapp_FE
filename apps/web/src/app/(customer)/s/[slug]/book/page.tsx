@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useLoginGate } from '@/features/auth/login-gate';
-import { BookView } from '@/features/appointments/customer-views';
+import { BookView } from '@/features/appointments/book-view';
 import { useUserSession } from '@/lib/session';
 import { useProfile } from '@/queries/account';
 import { useAvailability, useBookAppointment } from '@/queries/community';
@@ -49,14 +49,26 @@ export default function BookPage() {
         }
         const why = 'Bookings need a verified mobile number, so the shop can reach you.';
         if (!(await verifiedPhone(why))) return;
-        const body = { shopId: availability.data!.shop.id, queueId: availability.data!.queueId!, date: availability.data!.date, sessionStart: s.start, name: v.name, phone: v.phone };
+        const body = {
+          shopId: availability.data!.shop.id,
+          queueId: availability.data!.queueId!,
+          date: availability.data!.date,
+          sessionStart: s.start,
+          name: v.name,
+          phone: v.phone,
+          patient: v.patient,
+        };
         try {
           let a: CustomerAppointment;
           try {
             a = await book(body);
           } catch (e) {
             // Our copy of the profile was out of date: verify, then try once more.
-            if (!isApiError(e, 'PHONE_NOT_VERIFIED') || !(await verifiedPhone(why, { recheck: true }))) throw e;
+            if (
+              !isApiError(e, 'PHONE_NOT_VERIFIED') ||
+              !(await verifiedPhone(why, { recheck: true }))
+            )
+              throw e;
             a = await book(body);
           }
           setBooked(a);
@@ -65,7 +77,12 @@ export default function BookPage() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (e) {
           // The day changed under us: show the server's current sessions.
-          if (isApiError(e, 'SESSION_FULL') || isApiError(e, 'SESSION_UNAVAILABLE') || isApiError(e, 'APPOINTMENTS_UNAVAILABLE')) void availability.refetch();
+          if (
+            isApiError(e, 'SESSION_FULL') ||
+            isApiError(e, 'SESSION_UNAVAILABLE') ||
+            isApiError(e, 'APPOINTMENTS_UNAVAILABLE')
+          )
+            void availability.refetch();
           throw e;
         }
       }}

@@ -103,7 +103,7 @@ export function Segmented<T extends string | number>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn('inline-flex flex-wrap gap-1 rounded-control bg-canvas p-1', className)}
+      className={cn('inline-flex flex-wrap gap-1 rounded-field bg-canvas p-1', className)}
     >
       {options.map((o) => {
         const checked = o.value === value;
@@ -111,8 +111,8 @@ export function Segmented<T extends string | number>({
           <label
             key={String(o.value)}
             className={cn(
-              'inline-flex cursor-pointer items-center justify-center rounded-[9px] font-semibold whitespace-nowrap transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary/40',
-              size === 'md' ? 'h-9 pointer-coarse:h-11 min-w-11 px-3 text-sm' : 'h-8 pointer-coarse:h-10 min-w-9 px-2.5 text-xs',
+              'inline-flex flex-1 cursor-pointer items-center justify-center rounded-[11px] font-bold whitespace-nowrap transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary/40',
+              size === 'md' ? 'h-10 pointer-coarse:h-11 min-w-11 px-4 text-sm' : 'h-8 pointer-coarse:h-10 min-w-9 px-2.5 text-xs',
               checked ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
             )}
           >
@@ -131,30 +131,41 @@ export function Segmented<T extends string | number>({
   );
 }
 
-/** Toggle chip for filters ("Open now", categories). */
+/**
+ * Chip, 36 tall and fully round (form kit).
+ *   tone="filter" (default): filters on a list, dark when on ("Open now", categories).
+ *   tone="choice": choices inside a form, blue when picked ("Food", "Travel").
+ */
 export function Chip({
   selected,
   onClick,
   children,
   icon,
   className,
+  tone = 'filter',
+  disabled,
 }: {
   selected?: boolean;
   onClick?: () => void;
   children: ReactNode;
   icon?: ReactNode;
   className?: string;
+  tone?: 'filter' | 'choice';
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-pressed={selected}
       onClick={onClick}
+      disabled={disabled}
       className={cn(
-        'inline-flex h-9 pointer-coarse:h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors',
+        'inline-flex h-9 pointer-coarse:h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         selected
-          ? 'border-primary bg-primary-soft text-primary-ink'
-          : 'border-line bg-surface text-ink hover:bg-subtle',
+          ? tone === 'choice'
+            ? 'border-primary bg-primary-soft text-primary-ink'
+            : 'border-ink bg-ink text-surface'
+          : 'border-field bg-surface text-ink hover:bg-subtle',
         className,
       )}
     >

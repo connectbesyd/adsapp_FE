@@ -60,7 +60,10 @@ export function AppointmentSettingsView({
 
   return (
     <div className="flex flex-col gap-4 pb-24 sm:gap-6">
-      <PageHeader title="Sessions & settings" back={{ href: '/shop/appointments', label: 'Back to the token board' }} />
+      <PageHeader
+        title="Sessions & settings"
+        back={{ href: '/shop/appointments', label: 'Back to the token board' }}
+      />
       {settings.reason ? (
         <Notice
           tone="warning"
@@ -84,8 +87,26 @@ export function AppointmentSettingsView({
       <Card className="flex flex-col gap-3 p-4 sm:p-6">
         <CardHeader title="Bookings" />
         {!isOwner && <p className="text-muted text-sm">Only the owner can change these.</p>}
-        <Switch label="Take bookings" checked={settings.enabled} disabled={!isOwner} onChange={(enabled) => patch({ enabled })} />
-        <Switch label="Approve bookings automatically" description="Off: you or your staff approve each booking." checked={settings.autoApprove} disabled={!isOwner} onChange={(autoApprove) => patch({ autoApprove })} />
+        <Switch
+          label="Take bookings"
+          checked={settings.enabled}
+          disabled={!isOwner}
+          onChange={(enabled) => patch({ enabled })}
+        />
+        <Switch
+          label="Approve bookings automatically"
+          description="Off: you or your staff approve each booking."
+          checked={settings.autoApprove}
+          disabled={!isOwner}
+          onChange={(autoApprove) => patch({ autoApprove })}
+        />
+        <Switch
+          label="Ask for patient details"
+          description="For clinics: customers also give the patient's age, gender, first visit or follow-up, and the reason. Booking then says doctor and patient."
+          checked={settings.askPatientDetails}
+          disabled={!isOwner}
+          onChange={(askPatientDetails) => patch({ askPatientDetails })}
+        />
         <div className="flex flex-col gap-2">
           <span className="text-sm font-medium">Customers can book</span>
           <Segmented<'days' | 'month_end'>
@@ -108,7 +129,10 @@ export function AppointmentSettingsView({
                 value={daysAhead}
                 disabled={!isOwner}
                 onChange={(e) => setDaysAhead(e.target.value)}
-                onBlur={() => Number(daysAhead) !== settings.daysAhead && patch({ daysAhead: Number(daysAhead) })}
+                onBlur={() =>
+                  Number(daysAhead) !== settings.daysAhead &&
+                  patch({ daysAhead: Number(daysAhead) })
+                }
                 className="w-20"
               />
               days, today included

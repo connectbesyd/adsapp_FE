@@ -66,7 +66,7 @@ export function CartView({
   serverTotals: Totals | null;
   onPlaceOrder: (values: CheckoutValues, expectedTotal: number) => Promise<void>;
 }) {
-  const form = useForm<CheckoutValues>({
+  const form = useForm<CheckoutValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(checkoutForm),
     defaultValues: {
       addressId: addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id ?? '',
@@ -244,7 +244,7 @@ export function CartView({
             )}
           />
         )}
-        <Field label="Note to the shop (optional)" error={formState.errors.note?.message}>
+        <Field label="Note to the shop" optional error={formState.errors.note?.message}>
           {(p) => (
             <Textarea
               {...p}

@@ -102,7 +102,7 @@ export function EventForm({
     location: event?.location ?? null,
     placeName: event?.placeName ?? '',
   });
-  const form = useForm<Values>({
+  const form = useForm<Values>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: {
       title: event?.title ?? '',
       description: event?.description ?? '',

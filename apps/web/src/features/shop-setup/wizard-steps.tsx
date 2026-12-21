@@ -15,9 +15,9 @@ import {
   type ShopLocationInput,
   type ShopPhotosInput,
 } from '@adsapp/shared';
-import { Button, cn, Field, Input, Notice, PrefixInput, Textarea } from '@adsapp/ui';
+import { Button, cn, Field, FieldError, FieldLabel, Input, Notice, PrefixInput, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { Crosshair, MapPin } from 'lucide-react';
+import { AlignLeft, Crosshair, MapPin, Phone, Store } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { CategoryIcon } from '@/components/category-icon';
@@ -64,11 +64,12 @@ export function BasicsStep({
 }) {
   const [logo, setLogo] = useState<UploadedImage | null>(shop?.logo ?? null);
   // One form for create and edit; the referral code is asked only when creating (never changed later).
-  const form = useForm<CreateShopInput>({
+  const form = useForm<CreateShopInput>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(createShopSchema),
     defaultValues: { name: shop?.name ?? '', categoryId: shop?.category?.id ?? '', description: shop?.description ?? '', logo: shop?.logo?.key ?? null, referralCode: '' },
   });
   const { register, handleSubmit, formState, control } = form;
+  const description = useWatch({ control, name: 'description' });
   // A category suspended after the shop picked it isn't in the active list; keep showing it so it stays selected.
   const choices = shop?.category && !categories.some((c) => c.id === shop.category!.id) ? [...categories, shop.category] : categories;
   return (
@@ -84,39 +85,39 @@ export function BasicsStep({
         }
       })}
     >
-      <Field label="Shop name" required error={formState.errors.name?.message}>
-        {(p) => <Input {...p} maxLength={80} autoComplete="organization" {...register('name')} />}
+      <Field label="Shop name" required hint="How customers find you in search." error={formState.errors.name?.message}>
+        {(p) => <Input {...p} icon={<Store />} maxLength={80} autoComplete="organization" {...register('name')} />}
       </Field>
       <Controller
         control={control}
         name="categoryId"
         render={({ field, fieldState }) => (
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-medium">
-              Category <span className="text-danger">*</span>
+            <legend className="mb-2">
+              <FieldLabel required>Category</FieldLabel>
             </legend>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {choices.map((c) => (
-                <label key={c.id} className={cn('flex cursor-pointer flex-col items-center gap-1.5 rounded-control border p-2 text-center text-xs leading-tight has-focus-visible:ring-2 has-focus-visible:ring-primary/40', field.value === c.id ? 'border-primary bg-primary-soft font-semibold' : 'border-line hover:bg-subtle')}>
+                <label key={c.id} className={cn('relative flex min-h-11 cursor-pointer flex-col items-center gap-1.5 rounded-field border bg-surface p-2.5 text-center text-xs leading-tight font-semibold transition-colors has-focus-visible:ring-4 has-focus-visible:ring-primary/20', field.value === c.id ? 'border-primary bg-primary-soft text-primary-ink ring-1 ring-primary' : 'border-field hover:bg-subtle', fieldState.error && field.value !== c.id && 'border-danger/50')}>
                   <input type="radio" className="sr-only" name={field.name} value={c.id} checked={field.value === c.id} onChange={() => field.onChange(c.id)} />
                   <CategoryIcon icon={c.icon} slug={c.slug} className="size-11" iconClassName="size-5" />
                   {c.name}
                 </label>
               ))}
             </div>
-            {fieldState.error && <p role="alert" className="text-sm text-danger">Pick a category</p>}
+            {fieldState.error && <FieldError>Pick the category that fits what you sell best.</FieldError>}
           </fieldset>
         )}
       />
-      <Field label="Short description" hint="What you sell, in a line or two." error={formState.errors.description?.message}>
-        {(p) => <Textarea {...p} rows={3} maxLength={500} {...register('description')} />}
+      <Field label="Short description" optional hint="Say what you sell. Shows under your name everywhere." counter={`${(description ?? '').length} / 500`} error={formState.errors.description?.message}>
+        {(p) => <Textarea {...p} icon={<AlignLeft />} rows={3} maxLength={500} placeholder="Fresh cakes, puffs and snacks baked every morning." {...register('description')} />}
       </Field>
       {shop ? (
-        <ImageField label="Logo (optional)" value={logo} onChange={setLogo} upload={(f, p) => upload('logo', f, p)} className="max-w-40" />
+        <ImageField label="Logo" optional value={logo} onChange={setLogo} upload={(f, p) => upload('logo', f, p)} className="max-w-40" />
       ) : (
         <>
           <p className="text-sm text-muted">You can add a logo after this step.</p>
-          <Field label="Referral code (optional)" hint="If someone referred you to Adsapp, type their code. You can't change it later." error={formState.errors.referralCode?.message}>
+          <Field label="Referral code" optional hint="If someone referred you to Adsapp, type their code. You can't change it later." error={formState.errors.referralCode?.message}>
             {(p) => <Input {...p} maxLength={REFERRAL_CODE_MAX} autoComplete="off" autoCapitalize="characters" spellCheck={false} className="uppercase" {...register('referralCode')} />}
           </Field>
         </>
@@ -134,7 +135,7 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel }: { shop: Ow
   const [accuracy, setAccuracy] = useState<number | null>(null);
   /** The pin was put at the middle of a searched area: it still needs a drag. */
   const [rough, setRough] = useState(false);
-  const form = useForm<ShopLocationInput>({
+  const form = useForm<ShopLocationInput>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(shopLocationSchema),
     defaultValues: {
       lat: shop.location?.lat ?? (undefined as unknown as number),
@@ -211,16 +212,16 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel }: { shop: Ow
             Your pin may be off by about {Math.round(accuracy)} m. {mapsAvailable() ? 'Drag it onto your shop.' : 'Try again outside, near the shop front.'}
           </Notice>
         )}
-        {(gpsError || formState.errors.lat) && <p role="alert" className="text-sm text-danger">{gpsError ?? 'Set your shop’s location'}</p>}
+        {(gpsError || formState.errors.lat) && <FieldError>{gpsError ?? 'Set your shop’s location: use your location or search for the area.'}</FieldError>}
       </div>
       <Field label="Address" required hint="Building, street — as customers would find it." error={formState.errors.addressLine?.message}>
-        {(p) => <Input {...p} maxLength={200} autoComplete="street-address" {...register('addressLine')} />}
+        {(p) => <Input {...p} icon={<MapPin />} maxLength={200} autoComplete="street-address" {...register('addressLine')} />}
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Landmark" error={formState.errors.landmark?.message}>
+        <Field label="Landmark" optional hint="Helps people find you, e.g. “Opp. bus stand”." error={formState.errors.landmark?.message}>
           {(p) => <Input {...p} maxLength={100} {...register('landmark')} />}
         </Field>
-        <Field label="PIN code" error={formState.errors.pincode?.message}>
+        <Field label="PIN code" required error={formState.errors.pincode?.message}>
           {(p) => <Input {...p} inputMode="numeric" maxLength={6} autoComplete="postal-code" {...register('pincode')} />}
         </Field>
       </div>
@@ -252,16 +253,16 @@ export function PhotosStep({ shop, upload, onSubmit, onBack, onSkip, submitLabel
       }}
     >
       <Notice tone="info">Photos are optional. Shops with a clear shop-front photo get more visits. You can add them later too.</Notice>
-      <ImageField label="Shop-front photo" hint="Take it with the name board visible." camera aspect="wide" value={front} onChange={setFront} upload={(f, p) => upload('signboard', f, p)} />
-      <ImageField label="Banner for the top of your shop page" aspect="wide" value={banner} onChange={setBanner} upload={(f, p) => upload('banner', f, p)} />
+      <ImageField label="Shop-front photo" optional hint="Take it with the name board visible." camera aspect="wide" value={front} onChange={setFront} upload={(f, p) => upload('signboard', f, p)} />
+      <ImageField label="Banner for the top of your shop page" optional aspect="wide" value={banner} onChange={setBanner} upload={(f, p) => upload('banner', f, p)} />
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">More photos ({photos.length} of {SHOP_LIMITS.MAX_PHOTOS})</span>
+        <FieldLabel optional aside={`${photos.length} of ${SHOP_LIMITS.MAX_PHOTOS}`}>More photos</FieldLabel>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {photos.map((p, i) => (
-            <ImageField key={p.key} label={`Photo ${i + 1}`} value={p} onChange={(v) => setPhotos((all) => (v ? all.map((x, j) => (j === i ? v : x)) : all.filter((_, j) => j !== i)))} upload={(f, pr) => upload('photo', f, pr)} className="[&>span]:sr-only" />
+            <ImageField key={p.key} label={`Photo ${i + 1}`} labelHidden value={p} onChange={(v) => setPhotos((all) => (v ? all.map((x, j) => (j === i ? v : x)) : all.filter((_, j) => j !== i)))} upload={(f, pr) => upload('photo', f, pr)} />
           ))}
           {photos.length < SHOP_LIMITS.MAX_PHOTOS && (
-            <ImageField label="Add a photo" value={null} onChange={(v) => v && setPhotos((all) => [...all, v])} upload={(f, p) => upload('photo', f, p)} className="[&>span]:sr-only" />
+            <ImageField label="Add a photo" labelHidden value={null} onChange={(v) => v && setPhotos((all) => [...all, v])} upload={(f, p) => upload('photo', f, p)} />
           )}
         </div>
       </div>
@@ -273,7 +274,7 @@ export function PhotosStep({ shop, upload, onSubmit, onBack, onSkip, submitLabel
 
 /** Step 4 — opening hours, WhatsApp (prefilled from the verified phone), landline. */
 export function ContactStepForm({ shop, ownerPhone, onSubmit, onBack, submitLabel }: { shop: OwnerShop; ownerPhone: string | null; onSubmit: (v: ShopContactInput) => Promise<void>; onBack?: () => void; submitLabel?: string }) {
-  const form = useForm<ShopContactInput>({
+  const form = useForm<ShopContactInput>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(shopContactSchema),
     defaultValues: {
       timings: shop.timings ?? DEFAULT_SHOP_TIMINGS,
@@ -295,14 +296,14 @@ export function ContactStepForm({ shop, ownerPhone, onSubmit, onBack, submitLabe
       })}
     >
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">Opening hours</span>
+        <FieldLabel required>Opening hours</FieldLabel>
         <Controller control={control} name="timings" render={({ field }) => <TimingsEditor value={field.value as never} onChange={field.onChange} errors={formState.errors.timings as never} />} />
       </div>
       <Field label="WhatsApp number" required hint="Customers tap to chat with you." error={formState.errors.whatsapp?.message}>
         {(p) => <PrefixInput {...p} prefix="+91" type="tel" inputMode="tel" {...register('whatsapp')} />}
       </Field>
-      <Field label="Landline (optional)" error={formState.errors.landline?.message}>
-        {(p) => <Input {...p} type="tel" inputMode="tel" {...register('landline')} />}
+      <Field label="Landline" optional error={formState.errors.landline?.message}>
+        {(p) => <Input {...p} icon={<Phone />} type="tel" inputMode="tel" {...register('landline')} />}
       </Field>
       <FormError errors={formState.errors} />
       <StepActions busy={formState.isSubmitting} onBack={onBack} submitLabel={submitLabel} />

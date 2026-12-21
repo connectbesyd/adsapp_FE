@@ -157,7 +157,7 @@ function BannerForm({ banner, onDone }: { banner: OwnerBanner | null; onDone: ()
   const { upload, create, update } = useBannerActions();
   const offers = useOwnerOffers();
   const [image, setImage] = useState<UploadedImage | null>(banner ? { key: banner.image.key, url: banner.image.sizes.md } : null);
-  const form = useForm<Values>({
+  const form = useForm<Values>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: {
       image: banner?.image.key ?? '',
       offerId: banner?.offer?.id ?? '',

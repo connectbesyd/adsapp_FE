@@ -125,7 +125,7 @@ export function StaffView({
 }
 
 function AddStaffForm({ onSubmit }: { onSubmit: (v: AddStaffInput) => Promise<void> }) {
-  const form = useForm<AddStaffInput>({ resolver: standardSchemaResolver(addStaffSchema), defaultValues: { name: '', username: undefined } });
+  const form = useForm<AddStaffInput>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(addStaffSchema), defaultValues: { name: '', username: undefined } });
   const { register, handleSubmit, formState } = form;
   return (
     <form
@@ -143,7 +143,7 @@ function AddStaffForm({ onSubmit }: { onSubmit: (v: AddStaffInput) => Promise<vo
       <Field label="Name" error={formState.errors.name?.message}>
         {(p) => <Input {...p} maxLength={80} {...register('name')} />}
       </Field>
-      <Field label="Username (optional)" hint="Letters and numbers. Made from the name if empty." error={formState.errors.username?.message}>
+      <Field label="Username" optional hint="Letters and numbers. Made from the name if empty." error={formState.errors.username?.message}>
         {(p) => <Input {...p} autoCapitalize="none" spellCheck={false} {...register('username', { setValueAs: (v: string) => (v ? v : undefined) })} />}
       </Field>
       <FormError errors={formState.errors} />

@@ -1,17 +1,29 @@
 'use client';
 
-import { Button, Notice } from '@adsapp/ui';
-import { Camera, CameraOff } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Button } from '@adsapp/ui';
+import { Camera, CameraOff, ScanLine } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+
+type CameraError = 'blocked' | 'failed';
 
 /**
- * Camera QR scanner (S-13). Reads the coupon's QR token and hands it to the
- * caller once; the server decides whether it's valid.
+ * Camera QR scanner (S-13), in a dark panel (owner's design, 21 Dec 2026). Reads the
+ * coupon's QR token and hands it to the caller once; the server decides whether it's valid.
+ * Camera blocked or broken: a centred message with "Try again" and "Type code instead".
  */
-export function QrScanner({ onScan, paused }: { onScan: (text: string) => void; paused: boolean }) {
+export function QrScanner({
+  onScan,
+  onTypeCode,
+  paused,
+}: {
+  onScan: (text: string) => void;
+  /** Switches the page to the "Type code" tab. */
+  onTypeCode: () => void;
+  paused: boolean;
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<CameraError | null>(null);
   const handler = useRef(onScan);
   useEffect(() => {
     handler.current = onScan;
@@ -39,7 +51,7 @@ export function QrScanner({ onScan, paused }: { onScan: (text: string) => void; 
         stop = () => controls.stop();
         if (cancelled) controls.stop();
       } catch (e) {
-        setError((e as Error).name === 'NotAllowedError' ? 'Camera access is blocked. Allow it in the browser, or type the code.' : "The camera couldn't start. Type the code instead.");
+        setError((e as Error).name === 'NotAllowedError' ? 'blocked' : 'failed');
         setOn(false);
       }
     })();
@@ -49,26 +61,93 @@ export function QrScanner({ onScan, paused }: { onScan: (text: string) => void; 
     };
   }, [on, paused]);
 
+  function start() {
+    setError(null);
+    setOn(true);
+  }
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="relative aspect-square w-full max-w-sm self-center overflow-hidden rounded-card bg-black">
-        <video ref={video} className="size-full object-cover" muted playsInline aria-label="Camera view" />
-        {!on && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white">
-            <Camera className="size-10 opacity-80" aria-hidden />
-            <Button variant="primary" onClick={() => setOn(true)}>
-              Scan QR with camera
-            </Button>
-          </div>
-        )}
-        {on && <div className="pointer-events-none absolute inset-[18%] rounded-card border-4 border-white/80" aria-hidden />}
-      </div>
-      {on && (
-        <Button variant="ghost" size="sm" leftIcon={<CameraOff className="size-4" />} onClick={() => setOn(false)} className="self-center">
-          Turn camera off
-        </Button>
+    <div className="rounded-card relative flex min-h-80 w-full flex-col overflow-hidden bg-[#111827] text-white sm:min-h-[22rem]">
+      <video
+        ref={video}
+        className={on ? 'absolute inset-0 size-full object-cover' : 'hidden'}
+        muted
+        playsInline
+        aria-label="Camera view"
+      />
+      {on ? (
+        <>
+          <div
+            className="rounded-card pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[min(60%,240px)] -translate-x-1/2 -translate-y-1/2 border-4 border-white/80"
+            aria-hidden
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<CameraOff className="size-4" />}
+            onClick={() => setOn(false)}
+            className="absolute bottom-4 left-1/2 -translate-x-1/2 border-white/40 bg-black/50 text-white hover:bg-black/70"
+          >
+            Turn camera off
+          </Button>
+        </>
+      ) : error ? (
+        <Message
+          icon={<CameraOff className="size-6" aria-hidden />}
+          title={error === 'blocked' ? 'Camera is blocked' : "The camera couldn't start"}
+          body={
+            error === 'blocked'
+              ? "Allow the camera from the lock icon in your browser's address bar, then try again."
+              : 'Another app may be using it. Try again, or type the code.'
+          }
+        >
+          <Button onClick={start}>Try again</Button>
+          <Button
+            variant="outline"
+            onClick={onTypeCode}
+            className="border-white/40 bg-transparent text-white hover:bg-white/10"
+          >
+            Type code instead
+          </Button>
+        </Message>
+      ) : (
+        <Message
+          icon={<ScanLine className="size-6" aria-hidden />}
+          title="Scan the customer's QR"
+          body="Point the camera at the coupon QR on the customer's phone."
+        >
+          <Button leftIcon={<Camera className="size-4" />} onClick={start}>
+            Start camera
+          </Button>
+        </Message>
       )}
-      {error && <Notice tone="warning">{error}</Notice>}
+    </div>
+  );
+}
+
+/** The panel's centred icon, title, text and buttons; wraps cleanly on a narrow phone. */
+function Message({
+  icon,
+  title,
+  body,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  body: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="status"
+      className="m-auto flex w-full max-w-sm flex-col items-center px-5 py-8 text-center"
+    >
+      <span className="flex size-16 items-center justify-center rounded-full bg-white/10">
+        {icon}
+      </span>
+      <p className="mt-4 text-lg leading-snug font-semibold text-balance">{title}</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-pretty text-white/75">{body}</p>
+      <div className="mt-5 flex flex-wrap justify-center gap-3">{children}</div>
     </div>
   );
 }

@@ -157,7 +157,7 @@ export function LocationForm({
   const browse = useBrowseLocation();
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
-  const form = useForm<SavedLocationInput>({
+  const form = useForm<SavedLocationInput>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(savedLocationInputSchema),
     defaultValues: initial
       ? { ...initial }
@@ -267,7 +267,7 @@ export function LocationForm({
           )}
         </Field>
       </div>
-      <Field label="Landmark (optional)" error={formState.errors.landmark?.message}>
+      <Field label="Landmark" optional error={formState.errors.landmark?.message}>
         {(p) => <Input {...p} maxLength={100} {...register('landmark')} />}
       </Field>
       <Checkbox label="Make this my default location" {...register('isDefault')} />

@@ -99,7 +99,7 @@ function PackRow({
   onSave: (body: UpdateWhatsappPackInput & Partial<CreateWhatsappPackInput>) => Promise<void>;
   onCancel?: () => void;
 }) {
-  const form = useForm<PackValues>({
+  const form = useForm<PackValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: {
       code: pack?.code ?? '',
       name: pack?.name ?? '',

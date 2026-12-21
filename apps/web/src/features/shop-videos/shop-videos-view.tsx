@@ -152,7 +152,7 @@ function AddVideoForm({ onDone }: { onDone: () => void }) {
   const { preview, add } = useShopVideoActions();
   const [checked, setChecked] = useState<VideoPreview | null>(null);
   const [checking, setChecking] = useState(false);
-  const form = useForm<{ url: string; caption: string }>({ defaultValues: { url: '', caption: '' } });
+  const form = useForm<{ url: string; caption: string }>({ mode: 'onBlur', reValidateMode: 'onBlur', defaultValues: { url: '', caption: '' } });
   const { register, formState } = form;
 
   async function check() {
@@ -213,7 +213,7 @@ function AddVideoForm({ onDone }: { onDone: () => void }) {
           </div>
         </Card>
       )}
-      <Field label="Caption (optional)" error={formState.errors.caption?.message}>
+      <Field label="Caption" optional error={formState.errors.caption?.message}>
         {(f) => <Textarea {...f} rows={2} maxLength={VIDEO_LIMITS.CAPTION_MAX} {...register('caption')} />}
       </Field>
       <FormError errors={formState.errors} />
@@ -231,7 +231,7 @@ function AddVideoForm({ onDone }: { onDone: () => void }) {
 
 function CaptionForm({ video, onDone }: { video: MyVideo; onDone: () => void }) {
   const { update } = useShopVideoActions();
-  const form = useForm<{ caption: string }>({ defaultValues: { caption: video.caption ?? '' } });
+  const form = useForm<{ caption: string }>({ mode: 'onBlur', reValidateMode: 'onBlur', defaultValues: { caption: video.caption ?? '' } });
   const { register, formState } = form;
   return (
     <form

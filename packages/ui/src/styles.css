@@ -9,49 +9,58 @@
   --font-sans: var(--font-roboto), var(--font-ml, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
 
   /*
-   * Brand palette (16 Dec 2026): Royal Blue #3862FD, Hot Pink #FF00B3, Midnight Navy #101322,
-   * Pale Periwinkle #E0E7FD, Pale Blush #FFE7F9, Soft Gray #F1F1F1.
+   * Form kit v1 (21 Dec 2026, "use for every form"): Primary #3862FD, Primary deep #2349E0,
+   * Primary tint #EEF2FF, Ink #111827, Muted #5B6170, Line #D6D9E0, Page #EEF0F3,
+   * Success #137A3A / tint #E7F6EC, Warning #A14B00, Error #B42318, Premium #FDF0C4,
+   * Secondary #FF00B3 / deep #D1008F / tint #FFE6F7. Use these, never one-offs.
    */
   --color-primary: #3862fd;
-  --color-primary-hover: #2a50e6;
-  --color-primary-soft: #e0e7fd;
-  --color-primary-ink: #2f55e4;
-  --color-primary-soft-hover: #d1dbfb;
+  --color-primary-hover: #2349e0;
+  --color-primary-soft: #eef2ff;
+  /* Blue text on the tint: #3862fd is only 4.3:1 on #eef2ff, Primary deep is 6:1. */
+  --color-primary-ink: #2349e0;
+  --color-primary-soft-hover: #e0e7ff;
 
-  /* Icons and decoration: Hot Pink is 3.6:1 on white, too light for small text. Pink text uses accent-ink. */
+  /* Secondary (pink) is for deals only: coupons, scratch cards, offers. #FF00B3 is 3.6:1 on
+     white, so it carries white text only at 16px bold+; buttons and small text use the deep pink. */
   --color-accent: #ff00b3;
-  /* Fill behind white text (4.8:1). */
-  --color-accent-strong: #d6009a;
-  --color-accent-soft: #ffe7f9;
-  --color-accent-ink: #b0008a;
-  --color-accent-hover: #b80085;
+  --color-accent-strong: #d1008f;
+  --color-accent-soft: #ffe6f7;
+  --color-accent-ink: #b0007a;
+  --color-accent-hover: #b0007a;
+  --color-accent-soft-hover: #ffd6f1;
 
-  --color-canvas: #f1f1f1;
+  --color-canvas: #eef0f3;
   --color-surface: #ffffff;
-  --color-ink: #101322;
-  --color-muted: #6b6b6b;
-  --color-line: #e6e6e6;
-  /* Control edges and the switch-off track: 3.45:1 on white (WCAG 1.4.11). Keep `line` for dividers and card edges. */
-  --color-line-strong: #8a8a8a;
-  --color-subtle: #f6f6f6;
+  --color-ink: #111827;
+  --color-muted: #5b6170;
+  --color-line: #d6d9e0;
+  /* Field edges (the kit's light border, a touch firmer so fields read on white cards). */
+  --color-field: #c5c9d2;
+  /* Checkbox edges and the switch-off track: 3:1 on white (WCAG 1.4.11). */
+  --color-line-strong: #8e95a3;
+  --color-subtle: #f5f6f8;
   /* Hover on canvas-grey controls, and loading skeletons. */
-  --color-canvas-hover: #e7e7e7;
-  --color-skeleton: #e4e4e4;
+  --color-canvas-hover: #e3e6eb;
+  --color-skeleton: #e3e6eb;
 
-  --color-success: #0b7a37;
-  --color-success-soft: #e3f6ea;
-  --color-success-soft-hover: #d2f0dd;
-  --color-warning: #b45309;
-  --color-warning-soft: #fef3c7;
-  --color-danger: #c62a2f;
-  --color-danger-soft: #fde8e8;
-  --color-danger-soft-hover: #fbd9d9;
+  --color-success: #137a3a;
+  --color-success-soft: #e7f6ec;
+  --color-success-soft-hover: #d6efdf;
+  --color-warning: #a14b00;
+  --color-warning-soft: #fff4e5;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-danger-soft-hover: #fbdcd8;
   /* Fill behind white text (danger buttons). Same as `danger` in light; stays dark in dark mode. */
-  --color-danger-strong: #c62a2f;
-  --color-danger-hover: #ad2227;
+  --color-danger-strong: #b42318;
+  --color-danger-hover: #912018;
+  --color-premium: #fdf0c4;
 
   --radius-card: 10px;
+  /* Buttons: 12. Fields: 14 (form kit). */
   --radius-control: 12px;
+  --radius-field: 14px;
 
   --shadow-sheet: 0 -8px 32px rgb(16 19 34 / var(--shadow-strength, 0.12));
   --shadow-pop: 0 8px 28px rgb(16 19 34 / var(--shadow-strength, 0.12));
@@ -122,12 +131,15 @@
     color-scheme: dark;
 
     --color-primary-hover: #4b72ff;
+    --color-accent-hover: #e0009a;
     --color-primary-soft: #16204a;
     --color-primary-ink: #9db2ff;
     --color-primary-soft-hover: #1d2a5c;
 
     --color-accent-soft: #33102a;
     --color-accent-ink: #ff8ade;
+    --color-accent-soft-hover: #431637;
+    --color-premium: #3a3110;
 
     /*
      * Instagram-style true black (16 Dec 2026): the page is pure black, cards are near-black
@@ -139,6 +151,7 @@
     --color-muted: #a8a8a8;
     --color-line: #262626;
     --color-line-strong: #737373;
+    --color-field: #3a3a3a;
     --color-subtle: #1f1f1f;
     --color-canvas-hover: #1a1a1a;
     --color-skeleton: #222222;

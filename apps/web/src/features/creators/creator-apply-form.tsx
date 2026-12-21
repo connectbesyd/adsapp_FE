@@ -87,7 +87,7 @@ export function CreatorApplyForm({
 }) {
   const [shots, setShots] = useState<Shot[]>([]);
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
-  const form = useForm<Values>({
+  const form = useForm<Values>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: {
       channelUrl: '',
       subscribers: '',
