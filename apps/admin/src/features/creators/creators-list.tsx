@@ -17,10 +17,11 @@ import { Clapperboard, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { adminApi } from '@/lib/api';
-import { date } from '@/lib/format';
+import { date, rupees } from '@/lib/format';
 import { useAct } from '@/lib/queries';
 import { useAdminSession } from '@/lib/session';
 import { useDebounced } from '@/lib/use-debounced';
+import { CreatorEarningsSheet } from './creator-earnings-sheet';
 
 type Status = 'active' | 'revoked' | 'blocked';
 type Action =
@@ -55,7 +56,7 @@ const EXPLAIN: Record<Action['action'], string> = {
   replace: 'The old code stops at once and they get a new number.',
 };
 
-/** Approved creators (CR-16): code, points, sign-ups, reels; revoke, block, restore; code off/on/replace. */
+/** Approved creators (CR-16): code, points, sign-ups, reels, shop shares; revoke, block, restore; code off/on/replace. */
 export function CreatorsList() {
   const on = useAdminSession().status === 'authenticated';
   const [status, setStatus] = useState<Status>('active');
@@ -79,6 +80,7 @@ export function CreatorsList() {
   });
   const act = useAct();
   const [acting, setActing] = useState<{ creator: AdminCreator; act: Action } | null>(null);
+  const [earningsOf, setEarningsOf] = useState<AdminCreator | null>(null);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   const actions = (c: AdminCreator): Action[] => {
@@ -161,7 +163,14 @@ export function CreatorsList() {
                   {c.points} points · {c.signups7Days} sign-ups in 7 days · {c.signups30Days} in 30
                   · {c.liveReels} live reels
                 </p>
+                <p className="text-sm tabular-nums">
+                  Shop shares: {rupees(c.earnings.earned)} earned · {rupees(c.earnings.pending)}{' '}
+                  pending
+                </p>
                 <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                  <Button size="sm" variant="outline" onClick={() => setEarningsOf(c)}>
+                    Shop shares
+                  </Button>
                   {actions(c).map((a) => (
                     <Button
                       key={a.action}
@@ -194,6 +203,7 @@ export function CreatorsList() {
           Load more
         </Button>
       )}
+      <CreatorEarningsSheet creator={earningsOf} onClose={() => setEarningsOf(null)} />
       <ReasonDialog
         open={acting !== null}
         onClose={() => setActing(null)}

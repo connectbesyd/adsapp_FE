@@ -18,7 +18,17 @@ import {
   Skeleton,
   Textarea,
 } from '@adsapp/ui';
-import { Clapperboard, Copy, ExternalLink, MapPin, Pencil, Share2, Store, Trophy, Users } from 'lucide-react';
+import {
+  Clapperboard,
+  Copy,
+  ExternalLink,
+  MapPin,
+  Pencil,
+  Share2,
+  Store,
+  Trophy,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -28,6 +38,7 @@ import { FormError } from '@/components/form-error';
 import { applyServerError } from '@/lib/forms';
 import { date } from '@/lib/format';
 import { CategoryPicker } from './creator-apply-form';
+import { CreatorEarnings } from './creator-earnings';
 
 const SERIES = '#3862FD';
 /** Shops in the chart, stacked on users. */
@@ -198,6 +209,8 @@ export function CreatorDashboardView({
           icon={<Store className="size-4" style={{ color: SHOPS_SERIES }} aria-hidden />}
         />
       </div>
+
+      <CreatorEarnings earnings={data.earnings} />
 
       <Card className="flex flex-col gap-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">

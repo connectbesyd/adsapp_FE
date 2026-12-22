@@ -410,6 +410,12 @@ const SETTING_GROUPS: { title: string; fields: SettingField[] }[] = [
         label: 'Keep screenshots (days after decision)',
         kind: 'number',
       },
+      {
+        key: 'shopReferralCommissionPercent',
+        label: "Creator's share of a referred shop's first payment (%, excl. GST; 0 = none)",
+        kind: 'number',
+        step: 0.01,
+      },
       { key: 'coinsPerSignup', label: 'Coins per code sign-up', kind: 'number' },
       { key: 'coinValuePaise', label: 'One coin is worth (paise)', kind: 'number' },
       { key: 'codeSignupWindowDays', label: 'Days after sign-up to enter a code', kind: 'number' },

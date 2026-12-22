@@ -74,6 +74,12 @@ export const PLATFORM_SETTING_DEFAULTS = {
   reelRequestMaxDays: 30,
   /** Screenshots of decided applications are deleted after this many days. */
   screenshotRetentionDays: 30,
+  /**
+   * A creator's share (%) of a shop's first package payment, excl. GST, when the shop
+   * typed the creator's code as its referral code (22 Dec 2026). 0 = no share.
+   * The rate is frozen on each share when the shop pays.
+   */
+  shopReferralCommissionPercent: 0,
 
   // Places (pincodes with live shops) and area banners.
   /** A place is listed near users once it has this many live shops. */
@@ -124,6 +130,14 @@ export const platformSettingsSchema = z.object({
   reelRequestMaxOpen: z.number().int().min(1).max(20),
   reelRequestMaxDays: z.number().int().min(1).max(90),
   screenshotRetentionDays: z.number().int().min(1).max(365),
+  /** At most 50%, with up to 2 decimals (12.5). */
+  shopReferralCommissionPercent: z
+    .number()
+    .min(0)
+    .max(50)
+    .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, {
+      message: 'Use at most 2 decimals',
+    }),
   placeMinShops: z.number().int().min(1).max(1000),
   bannerReachKm: z.number().min(1).max(30),
   /** At most 10,000: lists are paged, but counting and the shop page slow down past that. */

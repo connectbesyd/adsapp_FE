@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CANCEL_REFUND } from './billing.js';
 import { pincodeSchema, placeRefSchema } from './places.js';
 import { IMAGE_CONTENT_TYPES, SHOP_LIMITS } from './shops.js';
 import { indiaClock } from './time.js';
@@ -167,6 +168,66 @@ export const creatorDashboardQuerySchema = z.object({
     .default(30),
 });
 
+// ─── Shop referral share (decided 22 Dec 2026) ──────────────────────
+
+/**
+ * A shop that typed a creator's code as its referral code pays its first
+ * package: the creator gets the `shopReferralCommissionPercent` setting of that
+ * payment excl. GST (renewals, upgrades and later payments never count). The
+ * share is `pending` for `HOLD_HOURS` (the owner's cancel-and-refund window,
+ * CANCEL_REFUND) and while a refund of the payment waits for the super admin,
+ * then `earned`; a refund lowers it in proportion, and a full refund makes it
+ * `cancelled`. Adsapp pays creators outside the app for now.
+ */
+export const CREATOR_EARNINGS = {
+  /** The owner's cancel-and-refund window. */
+  HOLD_HOURS: CANCEL_REFUND.WINDOW_HOURS,
+  /** Shares listed on the creator dashboard, newest first. */
+  RECENT: 20,
+  /** Shares on one page of the admin list. */
+  ADMIN_PAGE: 50,
+} as const;
+
+export const CREATOR_EARNING_STATUSES = ['pending', 'earned', 'cancelled'] as const;
+export type CreatorEarningStatus = (typeof CREATOR_EARNING_STATUSES)[number];
+
+/** Percent (12.5) → basis points (1250). */
+export function percentToBp(percent: number): number {
+  return Math.round(percent * 100);
+}
+
+/** Paise of `base` at `rateBp`, rounded down. */
+export function commissionFor(base: number, rateBp: number): number {
+  return Math.floor((base * rateBp) / 10_000);
+}
+
+export const creatorEarningSchema = z.object({
+  id: z.string(),
+  shopName: z.string(),
+  /** When the shop paid. */
+  paidAt: iso,
+  /** The share's rate when the shop paid (12.5). */
+  percent: z.number(),
+  /** Paise: the payment excl. GST. */
+  baseAmount: z.number().int(),
+  /** Paise the creator gets: after any refund, 0 once cancelled. */
+  amount: z.number().int(),
+  status: z.enum(CREATOR_EARNING_STATUSES),
+  /** Pending only because the refund window is open: when it closes. */
+  pendingUntil: iso.nullable(),
+});
+export type CreatorEarning = z.infer<typeof creatorEarningSchema>;
+
+export const creatorEarningTotalsSchema = z.object({
+  /** Paise waiting for the refund window or a refund decision. */
+  pending: z.number().int(),
+  /** Paise earned. */
+  earned: z.number().int(),
+  /** Referred shops that paid, cancelled ones left out. */
+  shops: z.number().int(),
+});
+export type CreatorEarningTotals = z.infer<typeof creatorEarningTotalsSchema>;
+
 export const creatorDashboardSchema = z.object({
   profile: z.object({
     id: z.string(),
@@ -224,6 +285,12 @@ export const creatorDashboardSchema = z.object({
    */
   series: z.array(z.object({ date: z.string(), count: z.number().int(), shops: z.number().int() })),
   liveReels: z.number().int(),
+  /** Money from referred shops' first payments (CREATOR_EARNINGS). */
+  earnings: creatorEarningTotalsSchema.extend({
+    /** The share now set by Adsapp (%); 0 = shops' payments bring nothing right now. */
+    percent: z.number(),
+    recent: z.array(creatorEarningSchema),
+  }),
 });
 export type CreatorDashboard = z.infer<typeof creatorDashboardSchema>;
 
@@ -299,8 +366,21 @@ export const adminCreatorSchema = z.object({
   signups7Days: z.number().int(),
   signups30Days: z.number().int(),
   liveReels: z.number().int(),
+  /** Money from referred shops' first payments, paise (CREATOR_EARNINGS). */
+  earnings: z.object({ pending: z.number().int(), earned: z.number().int() }),
 });
 export type AdminCreator = z.infer<typeof adminCreatorSchema>;
+
+/** GET /admin/creators/:id/earnings?page= (managers and above). */
+export const adminCreatorEarningsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+});
+
+export const adminCreatorEarningsSchema = creatorEarningTotalsSchema.extend({
+  items: z.array(creatorEarningSchema.extend({ shopId: z.string() })),
+  hasMore: z.boolean(),
+});
+export type AdminCreatorEarnings = z.infer<typeof adminCreatorEarningsSchema>;
 
 export const adminCreatorPageSchema = z.object({
   items: z.array(adminCreatorSchema),
