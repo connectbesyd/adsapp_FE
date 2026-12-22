@@ -19,3 +19,6 @@ playwright-report/
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Vercel CLI (vercel link / vercel build)
+.vercel/
