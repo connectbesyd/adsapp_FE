@@ -2,11 +2,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { type NextConfig } from 'next';
 
-/**
- * @adsapp/shared is linked from the backend repo (PRD §2.1), so Turbopack's
- * root is the folder that holds both repos.
- */
-const workspaceRoot = path.resolve(process.cwd(), '../../..');
+/** This repo's root (the pnpm workspace), for Turbopack and file tracing. */
+const workspaceRoot = path.resolve(process.cwd(), '../..');
 
 /**
  * Development only: this machine's network addresses (e.g. 192.168.x.x), so

@@ -22,3 +22,6 @@ playwright-report/
 
 # Vercel CLI (vercel link / vercel build)
 .vercel/
+
+# @adsapp/shared build output
+packages/shared/dist/
