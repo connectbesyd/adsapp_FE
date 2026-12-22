@@ -22,7 +22,7 @@ packages/api  typed fetch client, sessions and refresh, ApiError, error messages
 docs/PRD.md   frontend spec: screens, API calls, server errors, build plan
 ```
 
-`@adsapp/shared` is linked from the backend repo (`link:../../../addsapp_BE/packages/shared`), so the two repos must sit side by side. Build it in the backend first (`pnpm --filter @adsapp/shared build`). For CI and deploy, see PRD §10.
+`packages/shared` is a copy of the backend's `@adsapp/shared` (zod schemas, types, error codes), so this repo builds on its own. Don't edit it here: change it in the backend, then run `pnpm sync:shared` (the repos side by side). turbo builds it before the apps.
 
 Each screen is a **view** (`src/features/**`, props in, UI out) plus a **page** (`src/app/**`) that loads data with TanStack Query (`src/queries/*` in web, `src/lib/queries.ts` in admin).
 

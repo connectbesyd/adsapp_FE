@@ -50,7 +50,7 @@ addsapp_FE/
   docs/PRD.md   this file
 ```
 
-pnpm workspaces + Turborepo, the same tooling as the backend. **`@adsapp/shared` comes from the backend repo** (`link:../../addsapp_BE/packages/shared`, built to `dist`), so the frontend validates with exactly the schemas the API uses. Turbopack's root is set to the folder that holds both repos so the link resolves. For CI and deploy the package has to be published (GitHub Packages) or both repos checked out side by side. See open items, §10.
+pnpm workspaces + Turborepo, the same tooling as the backend. **`@adsapp/shared` is a copy of the backend's package** (`packages/shared`, built to `dist`), so the frontend validates with the schemas the API uses and the repo builds on its own (Vercel builds only this repo). The backend's copy is the real one: change it there and run `pnpm sync:shared`; `pnpm sync:shared --check` reports a stale copy.
 
 ### 2.2 Stack
 
@@ -259,7 +259,7 @@ Steps 1–3 of §8 are done for every P0 screen in §5 that has an API. Both app
 
 ## 10. Open items
 
-- **`@adsapp/shared` for CI and deploy:** publish it to GitHub Packages, or build with both repos side by side. Locally it is linked.
+- **`@adsapp/shared` for CI and deploy:** done 22 Dec 2026: copied into `packages/shared`, refreshed with `pnpm sync:shared`.
 - **Google Maps browser key** (`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`), restricted to the Adsapp domains, Maps JavaScript + Places only. Until it exists, location works with GPS and a typed address.
 - **Google client ID** for Continue with Google (also `GOOGLE_CLIENT_IDS` on the API). Until then the button is hidden.
 - **Firebase web config and VAPID key** for push. Until then the bell polls the unread count.
