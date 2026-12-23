@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, IconButton } from '@adsapp/ui';
-import { Bell, TicketPercent } from 'lucide-react';
+import { Bell, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useLoginGate } from '@/features/auth/login-gate';
@@ -12,7 +12,7 @@ import { AccountMenu } from './account-menu';
 import { Brand } from './brand';
 import { LiveSearch } from './live-search';
 
-/** Laptop and tablet header (prototype): brand, location, search, wallet, bell (drop-down), account. */
+/** Laptop and tablet header (prototype): brand, location (home feed only), search, wallet, bell (drop-down), account. */
 export function Header({ unread }: { unread: number }) {
   const session = useUserSession();
   const { openLogin } = useLoginGate();
@@ -24,7 +24,7 @@ export function Header({ unread }: { unread: number }) {
     <header className="bg-surface sticky top-0 z-30 hidden h-24 md:block">
       <div className="mx-auto flex h-full max-w-[1364px] items-center gap-6 px-6">
         <Brand className="shrink-0" />
-        <LocationPill className="hidden max-w-60 lg:flex" />
+        {pathname === '/' && <LocationPill className="hidden max-w-60 lg:flex" />}
         <LiveSearch
           key={pathname === '/search' ? params.get('q') : 'search'}
           className="mx-auto w-full max-w-[440px]"

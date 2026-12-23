@@ -13,13 +13,8 @@ import {
   SearchInput,
   Skeleton,
 } from '@adsapp/ui';
-import {
-  CalendarDays,
-  CalendarPlus,
-  MapPin,
-  Pencil,
-  Trash2,
-} from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
+import { CalendarDays, CalendarPlus, MapPin } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -34,7 +29,6 @@ import { LikeButton } from '@/components/like-button';
 import { PhotoFrame } from '@/components/photo-frame';
 import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
-import { LocationLine } from '@/features/location/location-line';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { HEADER_ADD, PageHeader } from '@/components/page-header';
 import { date, dateTime, distance, haversine, plural, rupees, time } from '@/lib/format';
@@ -169,7 +163,6 @@ export function EventsFeedView({
     <div className="flex flex-col gap-2 sm:gap-4">
       <PageHeader
         title="Events near you"
-        subtitle={<LocationLine />}
         actions={
           <>
             {/* Wider screens only; on phones these sit next to Sort by (event-filter-bar.tsx). */}
@@ -216,7 +209,7 @@ export function EventsFeedView({
           <EmptyState
             icon={<CalendarDays className="size-6" aria-hidden />}
             title={q.trim().length >= 2 ? 'No events match your search' : 'No events nearby yet'}
-            body="Try a bigger radius from the location menu, or post your own event."
+            body="Try a bigger radius from the location menu on the Home page, or post your own event."
             action={
               <Link href="/events/new" className="text-primary-ink font-semibold hover:underline">
                 Post an event

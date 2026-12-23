@@ -10,7 +10,7 @@ import { FormError } from '@/components/form-error';
 import { dayLabel } from '@/features/appointments/customer-views';
 import { applyServerError } from '@/lib/forms';
 import { clock } from '@/lib/format';
-import { User } from 'lucide-react';
+import { User } from '@/components/solid-icons';
 
 /** "2026-12-10" ± days, as India calendar dates. */
 export function shiftDate(d: string, days: number): string {

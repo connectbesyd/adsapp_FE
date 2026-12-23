@@ -1,7 +1,7 @@
 'use client';
 
 import { Card } from '@adsapp/ui';
-import { CalendarDays, MapPin } from 'lucide-react';
+import { CalendarDays, MapPin } from '@/components/solid-icons';
 import Link from 'next/link';
 import { When } from '@/components/when';
 import { weekdayDate } from '@/lib/format';

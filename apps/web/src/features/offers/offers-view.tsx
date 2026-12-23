@@ -14,7 +14,8 @@ import {
   Tabs,
   UsageMeter,
 } from '@adsapp/ui';
-import { BarChart3, Pencil, Plus, TicketPercent } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
+import { BarChart3, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';

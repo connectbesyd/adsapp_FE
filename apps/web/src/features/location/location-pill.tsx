@@ -1,7 +1,8 @@
 'use client';
 
 import { cn, Skeleton } from '@adsapp/ui';
-import { ChevronDown, MapPin } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
+import { MapPin } from '@/components/solid-icons';
 import { useState } from 'react';
 import { useBrowseLocation } from '@/lib/location';
 import { LocationSheet } from './location-sheet';

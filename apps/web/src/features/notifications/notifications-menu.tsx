@@ -2,7 +2,7 @@
 
 import { type AppNotification, type NotificationType } from '@adsapp/shared';
 import { cn, CountBadge, Skeleton } from '@adsapp/ui';
-import { Bell } from 'lucide-react';
+import { Bell } from '@/components/solid-icons';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';

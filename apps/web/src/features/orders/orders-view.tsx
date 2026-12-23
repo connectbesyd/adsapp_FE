@@ -16,7 +16,7 @@ import {
   Tabs,
   Textarea,
 } from '@adsapp/ui';
-import { MessageCircle, Package, Phone } from 'lucide-react';
+import { MessageCircle, Package, Phone } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { OrderLines, OrderStatusChip, OrderTimeline } from '@/components/orders';

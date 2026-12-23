@@ -1,7 +1,8 @@
 'use client';
 
 import { type VideoCard } from '@adsapp/shared';
-import { BadgeCheck, Flag, MapPin, Play, Store, Volume2, VolumeX } from 'lucide-react';
+import { Play, Volume2, VolumeX } from 'lucide-react';
+import { BadgeCheck, Flag, MapPin, Store } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { OverlayAction, ShareButton } from '@/components/share-button';
@@ -169,7 +170,7 @@ export function Slide({
             )}
           </button>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1.5 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-4 pt-16 pr-20 text-white md:pr-4">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1.5 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-4 pt-16 pr-20 text-white transition-[padding] duration-200 ease-out motion-reduce:transition-none max-md:pb-[calc(1rem+var(--bottom-bar))] md:pr-4">
             <p className="flex items-center gap-1.5 text-sm font-semibold">
               {video.creator ? (
                 <Link
@@ -205,7 +206,7 @@ export function Slide({
             )}
           </div>
 
-          <div className="absolute inset-x-0 bottom-0 z-30 h-0.5 bg-white/25" aria-hidden>
+          <div className="absolute inset-x-0 bottom-0 z-30 h-0.5 bg-white/25 transition-[bottom] duration-200 ease-out motion-reduce:transition-none max-md:bottom-[var(--bottom-bar)]" aria-hidden>
             <div
               className="h-full bg-white transition-[width] duration-300 ease-linear"
               style={{ width: `${progress * 100}%` }}
@@ -214,7 +215,7 @@ export function Slide({
         </div>
 
         {/* Actions: over the video on phones, beside it on laptops. */}
-        <div className="md:text-ink absolute right-2 bottom-24 z-30 flex flex-col items-center gap-4 text-white md:right-auto md:bottom-2 md:left-[calc(100%+12px)]">
+        <div className="md:text-ink absolute right-2 bottom-[calc(6rem+var(--bottom-bar))] z-30 flex flex-col items-center gap-4 text-white transition-[bottom] duration-200 ease-out motion-reduce:transition-none md:right-auto md:bottom-2 md:left-[calc(100%+12px)]">
           <OverlayAction
             label={muted ? 'Sound' : 'Mute'}
             pressed={!muted}

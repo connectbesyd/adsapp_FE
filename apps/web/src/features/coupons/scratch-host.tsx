@@ -1,7 +1,8 @@
 'use client';
 
 import { Button, cn, Sheet } from '@adsapp/ui';
-import { CalendarDays, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { CalendarDays } from '@/components/solid-icons';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { date } from '@/lib/format';

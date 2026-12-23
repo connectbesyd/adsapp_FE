@@ -3,7 +3,7 @@
 import { isApiError } from '@adsapp/api';
 import { type CreatorReelRequest } from '@adsapp/shared';
 import { Badge, Button, Card, EmptyState, ErrorState, Img, Skeleton } from '@adsapp/ui';
-import { Flag, MapPin, Megaphone, MessageCircle, Phone } from 'lucide-react';
+import { Flag, MapPin, Megaphone, MessageCircle, Phone } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ReportSheet } from '@/features/report/report-sheet';

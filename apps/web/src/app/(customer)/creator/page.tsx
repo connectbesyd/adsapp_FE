@@ -1,7 +1,8 @@
 'use client';
 
 import { Button, Card, EmptyState, ErrorState, Skeleton } from '@adsapp/ui';
-import { LogIn, Store } from 'lucide-react';
+import { LogIn } from 'lucide-react';
+import { Store } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';

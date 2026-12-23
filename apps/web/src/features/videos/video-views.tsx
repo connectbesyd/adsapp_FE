@@ -13,7 +13,8 @@ import {
   Skeleton,
   Spinner,
 } from '@adsapp/ui';
-import { BadgeCheck, Clapperboard, Flag, MapPin, Play, Plus, Store, Trash2 } from 'lucide-react';
+import { Play, Plus, Trash2 } from 'lucide-react';
+import { BadgeCheck, Clapperboard, Flag, MapPin, Store } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { ShareButton } from '@/components/share-button';
@@ -161,9 +162,9 @@ function PhoneVideoLoading({ top }: { top: ReactNode }) {
   return (
     <div
       aria-busy="true"
-      className="fixed inset-x-0 top-[var(--mobile-bar,4rem)] bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 bg-black transition-[top] duration-200 ease-out motion-reduce:transition-none md:hidden"
+      className="fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 bg-black md:hidden"
     >
-      <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent p-3">
+      <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
         {top}
       </div>
       <div className="absolute inset-0 flex items-center justify-center">
@@ -313,7 +314,7 @@ export function VideosFeedView({
           <EmptyState
             icon={<Clapperboard className="size-6" aria-hidden />}
             title="No videos nearby yet"
-            body="Try a bigger radius from the location menu at the top."
+            body="Try a bigger radius from the location menu on the Home page."
           />
         </Card>
       ) : (

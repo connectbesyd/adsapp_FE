@@ -1,7 +1,8 @@
 'use client';
 
 import { cn, CountBadge } from '@adsapp/ui';
-import { Bell, Plus, TicketPercent } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { Bell, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -10,11 +11,14 @@ import { NotificationsMenu } from '@/features/notifications/notifications-menu';
 import { LocationPill } from '@/features/location/location-pill';
 import { useUserSession } from '@/lib/session';
 import { ActionRow, useActionLinks } from './action-links';
+import { Brand } from './brand';
 import { LiveSearch } from './live-search';
 import { MENU_BUTTON, MenuIcon } from './menu-icon';
 import { MobileMenu } from './mobile-menu';
 import { BOTTOM_NAV, isActiveWithType, type NavItem } from './nav-items';
+import { scrollTopIfHere } from './scroll-top';
 import { type ShellCounts } from './side-nav';
+import { useBottomBarHidden } from './use-bottom-bar';
 
 const ROUND = 'flex size-11 shrink-0 items-center justify-center rounded-full bg-canvas';
 
@@ -26,13 +30,6 @@ const TOP_ZONE = 64;
 export const PAGE_SEARCH_ID = 'page-search';
 /** Scroll this far one way before the bar reacts, so small jitters don't flicker it. */
 const SCROLL_STEP = 8;
-/**
- * Put this attribute on a page's own scroll box (the videos feed) so the bar hides and comes
- * back with that box's scrolling, as it does with the window's (18 Dec 2026). With the value
- * "full" it comes back as the full bar (menu, location, bell), not the search box.
- */
-export const BAR_SCROLL_ATTR = 'data-bar-scroll';
-
 /**
  * full at the top of the page, hidden while scrolling down, search-only
  * while scrolling back up. Also sets --mobile-bar (the bar's height now) on
@@ -48,15 +45,12 @@ function useBarMode(locked: boolean): BarMode {
   }, [locked]);
 
   useEffect(() => {
-    // What is scrolling: the window, or a page's own scroll box marked with
-    // BAR_SCROLL_ATTR (the videos feed scrolls inside its box, not the window).
-    let source: Element | null = null;
-    const posOf = (el: Element | null) => Math.max(0, el ? el.scrollTop : window.scrollY);
-    let last = posOf(null);
+    const pos = () => Math.max(0, window.scrollY);
+    let last = pos();
     let frame = 0;
     const read = () => {
       frame = 0;
-      const y = posOf(source);
+      const y = pos();
       const dy = y - last;
       if (lockedRef.current) {
         last = y;
@@ -68,28 +62,17 @@ function useBarMode(locked: boolean): BarMode {
       const pageSearchVisible = !!pageSearch && pageSearch.getBoundingClientRect().bottom > 64;
       if (y <= TOP_ZONE || pageSearchVisible) setMode('full');
       else if (dy > SCROLL_STEP) setMode('hidden');
-      // The videos feed (data-bar-scroll="full") gets the full bar back, never the search box.
-      else if (dy < -SCROLL_STEP)
-        setMode(source?.getAttribute(BAR_SCROLL_ATTR) === 'full' ? 'full' : 'search');
+      else if (dy < -SCROLL_STEP) setMode('search');
       else return; // keep measuring from the same point until the move is big enough
       last = y;
     };
-    const onScroll = (e: Event) => {
-      const el = e.target instanceof Element ? e.target : null;
-      if (el && !el.hasAttribute(BAR_SCROLL_ATTR)) return; // carousels, drawers, lists
-      if (el !== source) {
-        // Switched between the window and a scroll box: start measuring afresh.
-        source = el;
-        last = posOf(el);
-        return;
-      }
+    const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(read);
     };
     read();
-    // Capture, because scroll events from inside a box don't bubble up to the document.
-    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      document.removeEventListener('scroll', onScroll, { capture: true });
+      window.removeEventListener('scroll', onScroll);
       cancelAnimationFrame(frame);
     };
   }, [pathname]);
@@ -111,6 +94,7 @@ function useBarMode(locked: boolean): BarMode {
  * (Profile is in the bottom bar; search sits on the page). It slides away while scrolling down and comes back as a
  * search box only while scrolling up. Search happens right here: matches
  * drop down under the box.
+ * The location shows on the home feed only; other pages show the logo there (23 Dec 2026).
  */
 export function MobileTopBar({ counts }: { counts: ShellCounts }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -158,6 +142,7 @@ function FullBar({
   const session = useUserSession();
   const { openLogin } = useLoginGate();
   const signedIn = !!session.user;
+  const home = usePathname() === '/';
   return (
     <>
       <button
@@ -172,7 +157,13 @@ function FullBar({
         {/* Three lines here; the drawer's copy of this button turns them into an arrow. */}
         <MenuIcon />
       </button>
-      <LocationPill compact className="min-w-0 flex-1" />
+      {home ? (
+        <LocationPill compact className="min-w-0 flex-1" />
+      ) : (
+        <div className="flex min-w-0 flex-1">
+          <Brand className="[&>span:last-child]:text-[22px]" />
+        </div>
+      )}
       {/* The coupon wallet: the coupons this person has claimed (18 Dec 2026). Guests log in first. */}
       {signedIn ? (
         <Link href="/wallet" aria-label="My coupons" className={ROUND}>
@@ -202,11 +193,15 @@ function FullBar({
   );
 }
 
-/** Phone bottom navigation (U-01): Home, Events, the + menu, Scratch, Profile. */
+/**
+ * Phone bottom navigation (U-01): Home, Events, the + menu, Scratch, Profile. Slides away while
+ * scrolling down, back while scrolling up (23 Dec 2026).
+ */
 export function BottomNav() {
   const pathname = usePathname();
   const type = useSearchParams().get('type');
   const [open, setOpen] = useState(false);
+  const hidden = useBottomBarHidden() && !open;
   const tab = (item: NavItem) => (
     <Tab
       key={item.href}
@@ -220,7 +215,12 @@ export function BottomNav() {
       <PlusMenu open={open} onClose={() => setOpen(false)} />
       <nav
         aria-label="Main"
-        className="border-line bg-surface fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
+        inert={hidden}
+        className={cn(
+          'border-line bg-surface fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] transition-[translate] duration-200 ease-out motion-reduce:transition-none md:hidden',
+          // Its own height and the part of the + button above it.
+          hidden && 'translate-y-[calc(100%+1.25rem)]',
+        )}
       >
         {BOTTOM_NAV.slice(0, 2).map(tab)}
         <div className="flex items-center justify-center">
@@ -266,6 +266,7 @@ function Tab({ item, active }: { item: NavItem; active: boolean }) {
           e.preventDefault();
           requireLogin(() => router.push(item.href));
         }
+        scrollTopIfHere(e, item.href);
       }}
       className={cn(
         'flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold whitespace-nowrap',

@@ -30,7 +30,8 @@ import {
   TimeSelect,
 } from '@adsapp/ui';
 import { isApiError } from '@adsapp/api';
-import { CalendarDays, Check, Gift, Lock, Minus, Percent, Plus, ShoppingBag } from 'lucide-react';
+import { Check, Minus, Percent, Plus } from 'lucide-react';
+import { CalendarDays, Gift, Lock, ShoppingBag } from '@/components/solid-icons';
 import { type BaseSyntheticEvent, type ReactNode, useState } from 'react';
 import { ItemsFold } from './items-fold';
 import { Controller, useForm, useWatch } from 'react-hook-form';

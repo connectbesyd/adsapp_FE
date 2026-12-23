@@ -2,20 +2,8 @@
 
 import { Avatar, cn, useTheme } from '@adsapp/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  Bookmark,
-  ChevronDown,
-  ChevronRight,
-  Crown,
-  LifeBuoy,
-  LogOut,
-  Moon,
-  Package,
-  Settings,
-  Store,
-  TicketPercent,
-  UserRound,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, Crown, LogOut, Moon } from 'lucide-react';
+import { Bookmark, LifeBuoy, Package, Settings, Store, TicketPercent, UserRound } from '@/components/solid-icons';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
@@ -141,7 +129,7 @@ export function AccountMenu() {
             <span className="flex-1 text-sm">
               {owner ? 'My shop dashboard' : 'List your business'}
             </span>
-            <span className="text-primary-ink rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold tracking-wide">
+            <span className="text-primary rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold tracking-wide">
               {owner ? 'OWNER' : 'FREE'}
             </span>
           </Link>

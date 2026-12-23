@@ -2,7 +2,7 @@
 
 import { placeLabel, RADII_KM } from '@adsapp/shared';
 import { Chip } from '@adsapp/ui';
-import { MapPin } from 'lucide-react';
+import { MapPin } from '@/components/solid-icons';
 import { locationStore, type Radius, useBrowseLocation } from '@/lib/location';
 import { usePlaces } from '@/queries/community';
 

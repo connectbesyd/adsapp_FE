@@ -2,24 +2,8 @@
 
 import type { StaffList, StaffMember } from '@adsapp/shared';
 import { Badge, Button, Card, IconButton, cn } from '@adsapp/ui';
-import {
-  BarChart3,
-  Bike,
-  CalendarClock,
-  Check,
-  Copy,
-  CreditCard,
-  KeyRound,
-  Lock,
-  MessageCircle,
-  Plus,
-  Store,
-  Tag,
-  Ticket,
-  Trash2,
-  TicketCheck,
-  Users,
-} from 'lucide-react';
+import { Check, Copy, KeyRound, Plus, Trash2, TicketCheck } from 'lucide-react';
+import { BarChart3, Bike, CalendarClock, CreditCard, Lock, MessageCircle, Store, Tag, Ticket, Users } from '@/components/solid-icons';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -61,7 +45,7 @@ export function StaffPlanHero({ list, planName, onAdd }: { list: StaffList; plan
         </p>
         <p className="text-sm text-white/90">{line}</p>
         {max === 0 && (
-          <Link href="/shop/billing" className="text-primary-ink rounded-control mt-2 inline-flex h-11 items-center self-start bg-white px-4 font-bold">
+          <Link href="/shop/billing" className="text-primary rounded-control mt-2 inline-flex h-11 items-center self-start bg-white px-4 font-bold">
             See packages
           </Link>
         )}
@@ -70,7 +54,7 @@ export function StaffPlanHero({ list, planName, onAdd }: { list: StaffList; plan
         <ul className="flex flex-wrap gap-3">
           {list.staff.map((s) => (
             <li key={s.id} className={cn('flex w-14 flex-col items-center gap-1.5', s.status === 'disabled' && 'opacity-60')}>
-              <span aria-hidden className="text-primary-ink flex size-14 items-center justify-center rounded-full bg-white text-xl font-extrabold">
+              <span aria-hidden className="text-primary flex size-14 items-center justify-center rounded-full bg-white text-xl font-extrabold">
                 {initial(s)}
               </span>
               <span className="w-full truncate text-center text-xs font-semibold">{s.name ?? 'Staff'}</span>

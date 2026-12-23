@@ -143,3 +143,8 @@ export function phone(e164: string | null | undefined): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
 }
+
+/** The first part of a category name, for tight spots: "Grocery & Supermarket" → "Grocery". */
+export function shortCategoryName(name: string): string {
+  return name.split(/\s*[&,/]\s*/)[0]!.trim() || name;
+}

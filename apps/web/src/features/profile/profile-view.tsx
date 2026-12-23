@@ -3,7 +3,8 @@
 import { type Profile, type SavedLocation, type SavedLocationInput } from '@adsapp/shared';
 import { Button, Card, cn, Field, Input, Progress, Sheet, Switch, ThemeSetting } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { BadgeCheck, Bookmark, CalendarClock, CalendarDays, Check, ChevronDown, ChevronRight, Circle, Clapperboard, Coins, Compass, FileText, Heart, LifeBuoy, LogOut, MapPin, Package, Shield, Store, TicketPercent, Trash2, User } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Circle, LogOut, Trash2 } from 'lucide-react';
+import { BadgeCheck, Bookmark, CalendarClock, CalendarDays, Clapperboard, Coins, Compass, FileText, Heart, LifeBuoy, MapPin, Package, Shield, Store, TicketPercent, User } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { useForm } from 'react-hook-form';

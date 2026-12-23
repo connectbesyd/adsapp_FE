@@ -18,17 +18,8 @@ import {
   Skeleton,
   Textarea,
 } from '@adsapp/ui';
-import {
-  Clapperboard,
-  Copy,
-  ExternalLink,
-  MapPin,
-  Pencil,
-  Share2,
-  Store,
-  Trophy,
-  Users,
-} from 'lucide-react';
+import { Copy, ExternalLink, Pencil, Share2, Trophy } from 'lucide-react';
+import { Clapperboard, MapPin, Store, Users } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { useForm } from 'react-hook-form';

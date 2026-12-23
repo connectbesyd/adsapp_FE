@@ -2,7 +2,8 @@
 
 import { type OwnerShop, ShopPermission, shopRoleCan, type ShopOrderSummary, type ShopRole } from '@adsapp/shared';
 import { Badge, Card, CardHeader, cn, Notice } from '@adsapp/ui';
-import { BarChart3, ChevronRight, Package, Plus, QrCode, ScanQrCode, ShoppingBag, Store, TicketPercent, Users } from 'lucide-react';
+import { ChevronRight, Plus, ScanQrCode } from 'lucide-react';
+import { BarChart3, Package, QrCode, ShoppingBag, Store, TicketPercent, Users } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { OrderStatusChip } from '@/components/orders';

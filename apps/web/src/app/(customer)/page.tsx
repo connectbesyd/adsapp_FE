@@ -5,15 +5,17 @@ import { Suspense } from 'react';
 import { PlaceChips } from '@/components/place-chips';
 import { OfferCardSkeleton } from '@/components/offer-card';
 import { useFeedFilters } from '@/features/feed/feed-filters';
+import { HomeHeaderSkeleton } from '@/features/feed/home-header';
 import { HomeView } from '@/features/feed/home-view';
 import { useBrowseLocation } from '@/lib/location';
 import { useClaimCoupon } from '@/queries/actions';
-import { useBanners, useCategories, useFeed } from '@/queries/browse';
+import { useBanners, useCategories, useFeed, usePremiumShops } from '@/queries/browse';
 
 function HomeSkeleton() {
   return (
-    <div className="flex flex-col gap-4 sm:gap-8" aria-busy="true">
-      <Skeleton className="aspect-[8/3] w-full" />
+    <div className="flex flex-col gap-3 sm:gap-4" aria-busy="true">
+      <HomeHeaderSkeleton />
+      <Skeleton className="-mt-3 aspect-[12/5] w-auto rounded-none max-md:mx-[calc(50%-50vw)] sm:-mt-4" />
       <OfferCardSkeleton />
     </div>
   );
@@ -38,32 +40,32 @@ function Home() {
   const banners = useBanners(location, radiusKm);
   const categories = useCategories();
   const feed = useFeed(location, radiusKm, filters);
+  const premium = usePremiumShops(location, radiusKm, filters);
   const { claim, claimingId } = useClaimCoupon();
 
   if (!ready) return <HomeSkeleton />;
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
-      {location && <PlaceChips className="pt-3 sm:pt-0" />}
-      <HomeView
-        origin={ready ? location : null}
-        banners={banners.data?.banners ?? []}
-        categories={categories.data ?? []}
-        categoriesLoading={categories.isPending}
-        items={feed.data?.pages.flatMap((p) => p.items) ?? []}
-        status={!ready || feed.isPending ? 'loading' : feed.isError ? 'error' : 'ready'}
-        hasMore={!!feed.hasNextPage}
-        loadingMore={feed.isFetchingNextPage}
-        onLoadMore={() => void feed.fetchNextPage()}
-        onRetry={() => void feed.refetch()}
-        filters={filters}
-        onFiltersChange={setFilters}
-        onGetCoupon={(item) =>
-          item.coupon &&
-          claim({ couponId: item.coupon.id, offerId: item.offer.id, shopId: item.shop.id })
-        }
-        claimingId={claimingId}
-      />
-    </div>
+    <HomeView
+      places={<PlaceChips />}
+      premiumShops={premium.data ?? []}
+      origin={ready ? location : null}
+      banners={banners.data?.banners ?? []}
+      categories={categories.data ?? []}
+      categoriesLoading={categories.isPending}
+      items={feed.data?.pages.flatMap((p) => p.items) ?? []}
+      status={!ready || feed.isPending ? 'loading' : feed.isError ? 'error' : 'ready'}
+      hasMore={!!feed.hasNextPage}
+      loadingMore={feed.isFetchingNextPage}
+      onLoadMore={() => void feed.fetchNextPage()}
+      onRetry={() => void feed.refetch()}
+      filters={filters}
+      onFiltersChange={setFilters}
+      onGetCoupon={(item) =>
+        item.coupon &&
+        claim({ couponId: item.coupon.id, offerId: item.offer.id, shopId: item.shop.id })
+      }
+      claimingId={claimingId}
+    />
   );
 }

@@ -13,7 +13,8 @@ import {
   Skeleton,
   Tabs,
 } from '@adsapp/ui';
-import { CircleCheck, CircleX, Copy, MapPin, QrCode, TicketPercent } from 'lucide-react';
+import { CircleCheck, CircleX, Copy } from 'lucide-react';
+import { MapPin, QrCode, TicketPercent } from '@/components/solid-icons';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { useState } from 'react';

@@ -16,7 +16,8 @@ import {
   StickyActionBar,
   TimeSlots,
 } from '@adsapp/ui';
-import { CalendarClock, CalendarX2, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
+import { CalendarClock, CalendarX2 } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { PageHeader } from '@/components/page-header';

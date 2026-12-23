@@ -39,7 +39,7 @@ import { dateTime } from '@/lib/format';
 // ─── Categories (A-10) ─────────────────────────────────────────────
 
 /**
- * Icon names the web app draws (apps/web/src/components/category-icon.tsx).
+ * Icon names the web app draws (packages/ui/src/category-icon.tsx).
  * Any other name shows the plain shop icon.
  */
 const CATEGORY_ICONS: { value: string; label: string }[] = [

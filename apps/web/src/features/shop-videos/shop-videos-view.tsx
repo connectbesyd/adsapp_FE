@@ -3,7 +3,8 @@
 import { errorMessage, isApiError } from '@adsapp/api';
 import { type MyVideo, shopVideoInputSchema, VIDEO_LIMITS, type VideoPreview, videoPreviewSchema } from '@adsapp/shared';
 import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Field, Notice, Sheet, Skeleton, Textarea, UsageMeter } from '@adsapp/ui';
-import { Clapperboard, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Clapperboard } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';

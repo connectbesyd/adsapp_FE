@@ -2,7 +2,7 @@
 
 import { type CoinsPage, type CoinTransaction, type CreatorCodeResult, type MyCreatorCode } from '@adsapp/shared';
 import { Button, Card, EmptyState, ErrorState, Notice, Skeleton } from '@adsapp/ui';
-import { Coins } from 'lucide-react';
+import { Coins } from '@/components/solid-icons';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/page-header';

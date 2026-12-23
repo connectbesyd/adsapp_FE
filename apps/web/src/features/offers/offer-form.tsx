@@ -29,7 +29,8 @@ import {
   Switch,
   Textarea,
 } from '@adsapp/ui';
-import { Gift, Lock, Percent, ScrollText, ShoppingBag, Ticket } from 'lucide-react';
+import { Percent, ScrollText } from 'lucide-react';
+import { Gift, Lock, ShoppingBag, Ticket } from '@/components/solid-icons';
 import { isApiError } from '@adsapp/api';
 import { type BaseSyntheticEvent, useMemo, useState } from 'react';
 import { ItemsFold } from './items-fold';

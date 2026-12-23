@@ -3,7 +3,8 @@
 import { isApiError } from '@adsapp/api';
 import { STAFF_PASSWORD_MIN_LENGTH, type StaffLoginInput } from '@adsapp/shared';
 import { Button, Card, Checkbox, Field, Input, Notice, PasswordInput, Segmented } from '@adsapp/ui';
-import { AtSign, Lock } from 'lucide-react';
+import { AtSign } from 'lucide-react';
+import { Lock } from '@/components/solid-icons';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import Link from 'next/link';
 import { useState } from 'react';

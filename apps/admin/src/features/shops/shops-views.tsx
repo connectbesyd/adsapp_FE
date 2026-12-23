@@ -23,7 +23,7 @@ import {
   SearchSelect,
   Select,
 } from '@adsapp/ui';
-import { MapPin, Store } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { type Column, DataTable, FilterBar } from '@/components/data-table';
 import { LoadMore } from '@/components/load-more';
@@ -317,11 +317,11 @@ export function ShopsView({
           onChange={(categoryId) => onFilters({ ...filters, categoryId })}
           searchPlaceholder="Find a category"
           options={[
-            { value: '', label: 'Any category', icon: <Store className="text-muted" /> },
+            { value: '', label: 'Any category', icon: <CategoryIcon plain icon="all" className="size-6" /> },
             ...categories.map((c) => ({
               value: c.id,
               label: c.name,
-              icon: <CategoryIcon plain icon={c.icon} slug={c.slug} className="size-6" />,
+              icon: <CategoryIcon plain icon={c.icon} className="size-6" />,
             })),
           ]}
         />

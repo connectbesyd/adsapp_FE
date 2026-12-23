@@ -3,7 +3,8 @@
 import { createTicketSchema, type CreateTicketInput, type Ticket, ticketMessageInputSchema, ticketRef, type TicketStatus, type TicketSummary } from '@adsapp/shared';
 import { Badge, type BadgeTone, Button, Card, cn, EmptyState, Field, Input, Sheet, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { LifeBuoy, MessageSquare, Plus } from 'lucide-react';
+import { MessageSquare, Plus } from 'lucide-react';
+import { LifeBuoy } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';

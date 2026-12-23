@@ -2,7 +2,8 @@
 
 import { placeLabel } from '@adsapp/shared';
 import { Button, Field, FieldError, Input, Notice } from '@adsapp/ui';
-import { Crosshair, MapPin as MapPinIcon, Navigation } from 'lucide-react';
+import { Crosshair, Navigation } from 'lucide-react';
+import { MapPin as MapPinIcon } from '@/components/solid-icons';
 import { useState } from 'react';
 import { MapPin, mapsAvailable } from '@/components/map-pin';
 import { PlaceSearch } from '@/components/place-search';

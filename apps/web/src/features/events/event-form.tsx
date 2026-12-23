@@ -25,16 +25,8 @@ import {
   Switch,
   Textarea,
 } from '@adsapp/ui';
-import {
-  ArrowRight,
-  CalendarDays,
-  Check,
-  Eye,
-  ImagePlus,
-  Lock,
-  MapPin,
-  Store,
-} from 'lucide-react';
+import { ArrowRight, Check, Eye, ImagePlus } from 'lucide-react';
+import { CalendarDays, Lock, MapPin, Store } from '@/components/solid-icons';
 import { type BaseSyntheticEvent, type ReactNode, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';

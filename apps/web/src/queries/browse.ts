@@ -144,6 +144,41 @@ export function useShopList(
 }
 
 /**
+ * Premium shops nearby with their top offer, for the "Top offers" rows between the feed's posts
+ * (23 Dec 2026): the nearest 20, in the feed's category and "open now". Sent with the session
+ * (once known) so each offer carries `liked`. A shop without an offer photo has no tile.
+ */
+export function usePremiumShops(
+  loc: BrowseLocation | null,
+  radiusKm: Radius,
+  { category, openNow }: Pick<FeedFilters, 'category' | 'openNow'>,
+) {
+  const session = useUserSession();
+  return useQuery({
+    queryKey: [
+      'premium-shops',
+      loc?.lat,
+      loc?.lng,
+      radiusKm,
+      category,
+      openNow,
+      sessionKey(session),
+    ],
+    enabled: !!loc && session.status !== 'unknown',
+    queryFn: ({ signal }) =>
+      userApi.get<ShopPage>('/browse/shops', {
+        auth: session.status === 'authenticated',
+        signal,
+        // Not the feed's own `sort` ("popular"): the shops list doesn't accept it.
+        query: { ...where(loc!, radiusKm), ...filterQuery({ category, openNow }), premium: true },
+        schema: shopPageSchema,
+      }),
+    select: (page) => page.items.filter((s) => s.premium && s.topOffer?.poster),
+    staleTime: 60_000,
+  });
+}
+
+/**
  * The public shop page. Server-rendered for guests and link previews; once
  * a session exists it is fetched again with the token for "following" and
  * "already claimed".

@@ -4,14 +4,16 @@ import { type BannerList, imageSrcSet } from '@adsapp/shared';
 import { PAGE_WIDE } from '@/lib/image-sizes';
 import { cn, Img } from '@adsapp/ui';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 type Banner = BannerList['banners'][number];
 
-/** Area banners first, rotating (U-04). Order comes from the server. */
-export function BannerCarousel({ banners, className }: { banners: Banner[]; className?: string }) {
+/**
+ * Area banners first, moving on their own (U-04). Order comes from the server. Rounded cards in a
+ * white strip, one at a time with the next one peeking in from the right (owner, 23 Dec 2026).
+ */
+export function BannerCarousel({ banners }: { banners: Banner[] }) {
   const track = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
 
   useEffect(() => {
     if (banners.length < 2) return;
@@ -19,9 +21,13 @@ export function BannerCarousel({ banners, className }: { banners: Banner[]; clas
     if (reduce) return;
     const id = window.setInterval(() => {
       const el = track.current;
-      if (!el) return;
-      const next = (Math.round(el.scrollLeft / el.clientWidth) + 1) % banners.length;
-      el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' });
+      const [first, second] = el ? Array.from(el.children as HTMLCollectionOf<HTMLElement>) : [];
+      if (!el || !first || !second) return;
+      // One card and its gap; past the last card, back to the first.
+      const step = second.offsetLeft - first.offsetLeft;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+      const next = atEnd ? 0 : Math.round(el.scrollLeft / step) + 1;
+      el.scrollTo({ left: next * step, behavior: 'smooth' });
     }, 5000);
     return () => window.clearInterval(id);
   }, [banners.length]);
@@ -32,53 +38,34 @@ export function BannerCarousel({ banners, className }: { banners: Banner[]; clas
     <section
       aria-roledescription="carousel"
       aria-label="Offers in your area"
-      // The banner itself is the card (17 Dec 2026): no white frame around it.
-      className={cn(
-        'rounded-card relative overflow-hidden shadow-[0_2px_10px_rgb(0_0_0/0.10)]',
-        className,
-      )}
+      // Joined to the categories above and the filters below: no gaps (the -mt cancels the
+      // page's), and as wide as the header.
+      className="bg-surface relative -mt-3 max-md:mx-[calc(50%-50vw)] sm:-mt-4"
     >
-      <div className="relative">
-        <div
-          ref={track}
-          className="flex snap-x snap-mandatory scrollbar-none overflow-x-auto"
-          onScroll={(e) =>
-            setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))
-          }
-        >
-          {banners.map((b, i) => (
-            <Link
-              key={b.id}
-              href={b.offerId ? `/s/${b.shopSlug}/offers/${b.offerId}` : `/s/${b.shopSlug}`}
-              className="w-full shrink-0 snap-center"
-              aria-label={`Banner ${i + 1} of ${banners.length}`}
-            >
-              <Img
-                src={b.image.url}
-                srcSet={imageSrcSet(b.image)}
-                sizes={PAGE_WIDE}
-                alt=""
-                className="aspect-[8/3] w-full object-cover"
-              />
-            </Link>
-          ))}
-        </div>
-        {banners.length > 1 && (
-          <div
-            className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full bg-black/35 px-2 py-1.5 backdrop-blur-sm"
-            aria-hidden
+      <div
+        ref={track}
+        className="flex snap-x snap-mandatory scroll-px-4 scrollbar-none gap-3 overflow-x-auto px-4 py-3"
+      >
+        {banners.map((b, i) => (
+          <Link
+            key={b.id}
+            href={b.offerId ? `/s/${b.shopSlug}/offers/${b.offerId}` : `/s/${b.shopSlug}`}
+            className={cn(
+              'shrink-0 snap-start overflow-hidden rounded-[16px]',
+              banners.length > 1 ? 'w-[calc(100%-1.75rem)]' : 'w-full',
+            )}
+            aria-label={`Banner ${i + 1} of ${banners.length}`}
           >
-            {banners.map((b, i) => (
-              <span
-                key={b.id}
-                className={cn(
-                  'h-1.5 rounded-full transition-all',
-                  i === index ? 'w-5 bg-white' : 'w-1.5 bg-white/60',
-                )}
-              />
-            ))}
-          </div>
-        )}
+            <Img
+              src={b.image.url}
+              srcSet={imageSrcSet(b.image)}
+              sizes={PAGE_WIDE}
+              alt=""
+              // A little taller than the 8:3 upload, so 5% is cut from each side.
+              className="aspect-[12/5] w-full object-cover"
+            />
+          </Link>
+        ))}
       </div>
     </section>
   );

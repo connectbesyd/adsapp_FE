@@ -13,7 +13,7 @@ import {
   Tabs,
   Textarea,
 } from '@adsapp/ui';
-import { CalendarClock, MessageCircle, Ticket } from 'lucide-react';
+import { CalendarClock, MessageCircle, Ticket } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';

@@ -2,28 +2,8 @@
 
 import { ShopPermission, shopRoleCan, type ShopRole, type ShopStatus } from '@adsapp/shared';
 import { Badge, type BadgeTone, cn, CountBadge, ThemeSetting } from '@adsapp/ui';
-import {
-  BarChart3,
-  Bike,
-  CalendarClock,
-  Clapperboard,
-  CreditCard,
-  Ellipsis,
-  GalleryHorizontal,
-  House,
-  LifeBuoy,
-  type LucideIcon,
-  Megaphone,
-  MessageCircle,
-  Menu,
-  Package,
-  QrCode,
-  ShoppingBag,
-  Store,
-  TicketPercent,
-  Users,
-  X,
-} from 'lucide-react';
+import { Ellipsis, Menu, X } from 'lucide-react';
+import { BarChart3, Bike, CalendarClock, Clapperboard, CreditCard, GalleryHorizontal, House, LifeBuoy, Megaphone, MessageCircle, Package, QrCode, ShoppingBag, Store, TicketPercent, Users, type AppIcon } from '@/components/solid-icons';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -32,7 +12,7 @@ import { Brand } from '@/components/shell/brand';
 interface ShopNavItem {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   permission: ShopPermission;
   badge?: 'orders';
   ownerOnly?: boolean;

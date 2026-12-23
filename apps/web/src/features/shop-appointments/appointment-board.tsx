@@ -3,7 +3,8 @@
 import { errorMessage, isApiError } from '@adsapp/api';
 import type { AppointmentStatus, ShopAppointment, ShopAppointmentDay, ShopAppointmentSession } from '@adsapp/shared';
 import { Button, Card, EmptyState, ErrorState, IconButton, Notice, Skeleton, Tabs } from '@adsapp/ui';
-import { CalendarClock, ChevronLeft, ChevronRight, Settings } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarClock, Settings } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';

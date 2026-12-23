@@ -3,7 +3,7 @@
 import { errorMessage, isApiError } from '@adsapp/api';
 import { type CreatorCodeResult } from '@adsapp/shared';
 import { Button, Card, EmptyState, ErrorState, FieldError, Notice, Skeleton } from '@adsapp/ui';
-import { Coins, Gift } from 'lucide-react';
+import { Coins, Gift } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';

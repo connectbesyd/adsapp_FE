@@ -13,6 +13,7 @@ import { useShopList } from '@/queries/browse';
 import { Header } from './header';
 import { EventsRail } from './events-rail';
 import { BottomNav, MobileTopBar } from './mobile-bars';
+import { PullToRefresh } from './pull-to-refresh';
 import { RightRail } from './right-rail';
 import { SideNav } from './side-nav';
 
@@ -58,7 +59,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Suspense>
         <Header unread={counts.unread} />
       </Suspense>
-      <MobileTopBar counts={counts} />
+      {/* The video player fills the phone screen, with no top bar (23 Dec 2026). */}
+      {!videoPlayer && <MobileTopBar counts={counts} />}
       <div
         className={cn(
           'mx-auto grid max-w-[1364px] gap-8 px-3 pt-3 sm:px-4 sm:pt-0 md:grid-cols-[72px_minmax(0,1fr)] md:px-6 md:pt-2.5 lg:grid-cols-[260px_minmax(0,1fr)]',
@@ -85,8 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           id="main"
           className={cn('min-w-0 pb-8', !wide && 'w-full max-w-[655px] justify-self-center')}
         >
-          {/* The video players (/videos, /videos/<id>) keep the app bar: the full-screen player
-              sits under it. My videos and Post a video use the page header like other pages. */}
+          {/* The video players (/videos, /videos/<id>) have no top bar. My videos and Post a video use the page header like other pages. */}
           <PageBarContext.Provider value={!videoPlayer}>
             {children}
           </PageBarContext.Provider>
@@ -110,6 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </aside>
         )}
       </div>
+      <PullToRefresh />
       {/* Reads ?type= to tell Scratch cards and Offers from Home. */}
       <Suspense>
         <BottomNav />

@@ -2,7 +2,8 @@
 
 import { placeLabel, RADII_KM, type SavedLocation } from '@adsapp/shared';
 import { Button, Divider, Notice, Sheet } from '@adsapp/ui';
-import { Crosshair, Home, MapPin } from 'lucide-react';
+import { Crosshair } from 'lucide-react';
+import { Home, MapPin } from '@/components/solid-icons';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { MapPin as MapPinPicker, mapsAvailable } from '@/components/map-pin';

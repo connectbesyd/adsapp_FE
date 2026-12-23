@@ -12,7 +12,7 @@ import {
   Spinner,
   Tabs,
 } from '@adsapp/ui';
-import { Bookmark, Store, TicketPercent } from 'lucide-react';
+import { Bookmark, Store, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode } from 'react';
 import { PageHeader } from '@/components/page-header';

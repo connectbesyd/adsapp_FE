@@ -3,18 +3,8 @@
 import { type PublicShop, imageSrcSet } from '@adsapp/shared';
 import { FEED_SINGLE } from '@/lib/image-sizes';
 import { Avatar, Badge, Button, Card, cn, IconButton, Img } from '@adsapp/ui';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Flag,
-  MapPin,
-  Megaphone,
-  ScanQrCode,
-  ShoppingBag,
-  Store,
-  Ticket,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, ScanQrCode } from 'lucide-react';
+import { Flag, MapPin, Megaphone, ShoppingBag, Store, Ticket } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { SaveButton } from '@/components/save-button';

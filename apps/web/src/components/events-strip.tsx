@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays } from '@/components/solid-icons';
 import Link from 'next/link';
 import { When } from '@/components/when';
 import { weekdayDate } from '@/lib/format';

@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, EmptyState, Skeleton } from '@adsapp/ui';
-import { Clapperboard } from 'lucide-react';
+import { Clapperboard } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';

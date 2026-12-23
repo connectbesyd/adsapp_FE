@@ -38,6 +38,8 @@ export const browseQuerySchema = z.object({
   appointments: queryBool.optional(),
   /** Only shops that take home-delivery orders now (Delivery paid and switched on). */
   delivery: queryBool.optional(),
+  /** Only shops whose package shows the Premium label (the feed's "Premium shops" row, 23 Dec 2026). */
+  premium: queryBool.optional(),
   /** Search shop names, item names and offer titles; 2 letters ("AC", "TV") search shop names only. */
   q: z.string().trim().min(2).max(60).optional(),
   sort: z.enum(['distance', 'newest']).default('distance'),
@@ -156,6 +158,23 @@ export const shopCardSchema = shopSummarySchema.extend({
   delivers: z.boolean().optional(),
   /** The shop's package shows the Premium label (a crown by the name in the list; 21 Dec 2026). Optional: older cached lists don't carry it. */
   premium: z.boolean().optional(),
+  /**
+   * The shop's most liked live offer, for the picture card in the feed's
+   * "Top offers" row. Only filled when the list is asked for with
+   * `premium=true`; null when the shop has no live offer.
+   */
+  topOffer: z
+    .object({
+      id: z.string(),
+      title: z.string(),
+      discountLabel: z.string(),
+      poster: mediaSchema.nullable(),
+      likeCount: z.number().int(),
+      /** Whether the caller liked it (the tile's heart); null for guests. */
+      liked: z.boolean().nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 export type ShopCard = z.infer<typeof shopCardSchema>;
 

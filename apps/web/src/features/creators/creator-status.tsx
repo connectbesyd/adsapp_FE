@@ -2,7 +2,8 @@
 
 import { type MyCreator } from '@adsapp/shared';
 import { Badge, Button, Card, ConfirmDialog, EmptyState, KeyValue, Notice } from '@adsapp/ui';
-import { Ban, BadgeCheck, Clapperboard, Coins, Hourglass, MapPin, TrendingUp } from 'lucide-react';
+import { Ban, Hourglass, TrendingUp } from 'lucide-react';
+import { BadgeCheck, Clapperboard, Coins, MapPin } from '@/components/solid-icons';
 import { useState } from 'react';
 import { date } from '@/lib/format';
 

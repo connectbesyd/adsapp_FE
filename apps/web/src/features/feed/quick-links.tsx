@@ -1,6 +1,6 @@
 'use client';
 
-import { Bike, CalendarClock, Clapperboard, type LucideIcon } from 'lucide-react';
+import { Bike, CalendarClock, Clapperboard, type AppIcon } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useIsCreator } from '@/queries/community';
 
@@ -8,7 +8,7 @@ export interface QuickLink {
   href: string;
   label: string;
   hint: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   /** Icon tile colours. */
   tone: string;
 }

@@ -3,7 +3,8 @@
 import { type PublicDelivery, type SavedLocation } from '@adsapp/shared';
 import { Button, Card, cn, EmptyState, Field, FieldError, IconButton, Img, Notice, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { Home, Minus, Package, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { Minus, Plus, Trash2 } from 'lucide-react';
+import { Home, Package, ShoppingBag } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';

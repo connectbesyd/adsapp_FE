@@ -8,7 +8,8 @@ import {
   type ItemQuickUpdate,
 } from '@adsapp/shared';
 import { Button, Card, cn, EmptyState, Notice, SearchInput, Sheet } from '@adsapp/ui';
-import { Info, Package, Plus, Upload } from 'lucide-react';
+import { Info, Plus, Upload } from 'lucide-react';
+import { Package } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';

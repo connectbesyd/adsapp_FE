@@ -78,17 +78,17 @@ export function ShortsViewer({
   }
 
   return (
-    <div className="fixed inset-x-0 top-[var(--mobile-bar,4rem)] bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 bg-black transition-[top] duration-200 ease-out motion-reduce:transition-none md:relative md:inset-auto md:top-auto md:bottom-auto md:z-auto md:h-[calc(100dvh-290px)] md:min-h-[480px] md:bg-transparent">
+    <div className="fixed inset-0 z-20 bg-black md:relative md:inset-auto md:top-auto md:bottom-auto md:z-auto md:h-[calc(100dvh-290px)] md:min-h-[480px] md:bg-transparent">
       {phoneTop && (
-        <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent p-3 md:hidden">
+        <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:hidden">
           {phoneTop}
         </div>
       )}
       <div
         ref={box}
-        // The phone top bar slides away as this scrolls down and comes back in full (no
-        // search box) as it scrolls up (BAR_SCROLL_ATTR in mobile-bars.tsx).
-        data-bar-scroll="full"
+        // The phone bottom bar slides away as this scrolls down (use-bottom-bar.ts). The box runs
+        // behind the bar, so its height, and the snapping, never change.
+        data-bottom-bar-scroll=""
         tabIndex={0}
         onKeyDown={onKeyDown}
         aria-label="Videos. Swipe or use the arrow keys for the next one; M turns sound on or off."

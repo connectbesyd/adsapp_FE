@@ -2,7 +2,8 @@
 
 import { imageSrcSet, type PublicShop } from '@adsapp/shared';
 import { Card, CardHeader, cn } from '@adsapp/ui';
-import { CalendarClock, CalendarDays, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import { CalendarClock, CalendarDays } from '@/components/solid-icons';
 import Link from 'next/link';
 import { When } from '@/components/when';
 import { eventWhen } from '@/features/events/event-views';

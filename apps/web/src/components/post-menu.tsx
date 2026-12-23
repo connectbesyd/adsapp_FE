@@ -2,7 +2,8 @@
 
 import { type ReportTargetType } from '@adsapp/shared';
 import { IconButton, cn } from '@adsapp/ui';
-import { Ellipsis, Flag } from 'lucide-react';
+import { Ellipsis } from 'lucide-react';
+import { Flag } from '@/components/solid-icons';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLoginGate } from '@/features/auth/login-gate';
 import { ReportSheet } from '@/features/report/report-sheet';

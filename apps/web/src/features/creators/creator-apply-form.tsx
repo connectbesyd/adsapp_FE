@@ -7,7 +7,8 @@ import {
 } from '@adsapp/shared';
 import { errorMessage, isApiError } from '@adsapp/api';
 import { Button, Card, Checkbox, Field, Input, Textarea } from '@adsapp/ui';
-import { LinkIcon, MapPin, Send, Users } from 'lucide-react';
+import { LinkIcon, Send } from 'lucide-react';
+import { MapPin, Users } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';

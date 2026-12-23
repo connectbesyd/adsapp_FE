@@ -2,7 +2,8 @@
 
 import { type ShopRequiredField, type ShopStatusCard } from '@adsapp/shared';
 import { Card, Notice } from '@adsapp/ui';
-import { CheckCircle2, CircleDashed, Clock, PauseCircle, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, CircleDashed, PauseCircle, ShieldAlert } from 'lucide-react';
+import { Clock } from '@/components/solid-icons';
 import Link from 'next/link';
 import { formatCountdown } from '@/components/form-error';
 import { ShareButton } from '@/components/share-button';

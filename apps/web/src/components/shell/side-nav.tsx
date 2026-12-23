@@ -7,6 +7,7 @@ import { useLoginGate } from '@/features/auth/login-gate';
 import { useUserSession } from '@/lib/session';
 import { ActionRow, useActionLinks } from './action-links';
 import { isActive, type NavItem, SIDE_NAV } from './nav-items';
+import { scrollTopIfHere } from './scroll-top';
 
 export interface ShellCounts {
   deals: number;
@@ -61,6 +62,7 @@ export function SideNavLink({
           e.preventDefault();
           requireLogin(() => router.push(item.href));
         }
+        scrollTopIfHere(e, item.href);
       }}
       className={cn(
         'rounded-control flex min-h-12 items-center gap-3.5 px-3.5 text-sm font-medium transition-colors',

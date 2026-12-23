@@ -2,7 +2,8 @@
 
 import { EVENT_CATEGORY_LABELS, type EventPage, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Badge, Button, Card, StickyActionBar } from '@adsapp/ui';
-import { CalendarDays, Check, Flag, MapPin } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { CalendarDays, Flag, MapPin } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode } from 'react';
 import { BackButton } from '@/components/back-button';

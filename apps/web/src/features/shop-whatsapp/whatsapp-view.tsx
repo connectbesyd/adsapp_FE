@@ -3,7 +3,7 @@
 import { errorMessage, isApiError } from '@adsapp/api';
 import { phoneSchema, type ShopWhatsapp, type WhatsappCreditEntry, type WhatsappPack } from '@adsapp/shared';
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, Field, Notice, PrefixInput, Sheet, Skeleton, Switch } from '@adsapp/ui';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';

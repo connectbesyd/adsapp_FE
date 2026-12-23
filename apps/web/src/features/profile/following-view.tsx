@@ -2,7 +2,7 @@
 
 import { type FollowingList, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Badge, Button, Card, EmptyState, Switch } from '@adsapp/ui';
-import { Heart } from 'lucide-react';
+import { Heart } from '@/components/solid-icons';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { date } from '@/lib/format';

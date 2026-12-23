@@ -1,8 +1,9 @@
 'use client';
 
 import { type Category, type FeedItem, type ShopCard, imageSrcSet } from '@adsapp/shared';
-import { Avatar, cn, Spinner, useVoiceSearch, VoiceButton } from '@adsapp/ui';
-import { Clock3, Search, X } from 'lucide-react';
+import { Avatar, CategoryIcon, cn, Spinner, useVoiceSearch, VoiceButton } from '@adsapp/ui';
+import { Search, X } from 'lucide-react';
+import { Clock3 } from '@/components/solid-icons';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   type KeyboardEvent,
@@ -13,8 +14,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { CategoryIcon } from '@/components/category-icon';
-import { distance, haversine } from '@/lib/format';
+import { distance, haversine, shortCategoryName } from '@/lib/format';
 import { useBrowseLocation } from '@/lib/location';
 import { readRecentSearches, saveRecentSearch } from '@/lib/recent-searches';
 import { useCategories, useFeed, useShopList } from '@/queries/browse';
@@ -288,7 +288,7 @@ export function LiveSearch({
             <Hint>Type a shop, offer or item, like “saree” or “cake”.</Hint>
           )}
           {typed.length >= MIN && !location && (
-            <Hint>Choose your location at the top to search nearby.</Hint>
+            <Hint>Choose your location on the Home page to search nearby.</Hint>
           )}
           {loading && (
             <div className="text-muted flex items-center gap-2 px-2.5 py-3 text-sm">
@@ -384,7 +384,6 @@ function buildOptions(p: {
           lead={
             <CategoryIcon
               icon={c.icon}
-              slug={c.slug}
               className="size-9 shrink-0"
               iconClassName="size-5"
             />
@@ -467,9 +466,7 @@ function buildOptions(p: {
 
 /** Short search hints from the category names ("Grocery & Supermarket" → "Grocery"), one every 3 s. */
 function useRotatingHint(categories: Category[] | undefined): string | null {
-  const words = (categories ?? [])
-    .map((c) => c.name.split(/\s*[&,/]\s*/)[0]!.trim())
-    .filter(Boolean);
+  const words = (categories ?? []).map((c) => shortCategoryName(c.name)).filter(Boolean);
   const [i, setI] = useState(0);
   const count = words.length;
   useEffect(() => {

@@ -8,7 +8,7 @@ import {
   type PublicShop,
 } from '@adsapp/shared';
 import { Card, cn, ConfirmDialog, EmptyState, Img, Tabs } from '@adsapp/ui';
-import { Bike, ShoppingBag, TicketPercent } from 'lucide-react';
+import { Bike, ShoppingBag, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { OfferTile } from '@/components/offer-tile';
@@ -223,7 +223,7 @@ export function ShopView(p: ShopViewProps) {
 
       {/* Above the phone's bottom nav, which grows by the home-bar inset (gesture navigation, iPhone). */}
       {inThisCart && (
-        <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4">
+        <div className="sticky bottom-[calc(1rem+var(--bottom-bar))] z-20 transition-[bottom] duration-200 ease-out motion-reduce:transition-none md:bottom-4">
           <Link
             href="/cart"
             className="rounded-control bg-primary shadow-pop hover:bg-primary-hover flex h-14 items-center justify-between gap-3 px-5 text-white"

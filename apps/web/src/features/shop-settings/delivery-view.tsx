@@ -2,7 +2,8 @@
 
 import { type DeliverySettings, shopDeliverySchema, type ShopDeliveryInput } from '@adsapp/shared';
 import { Badge, Button, Card, Divider, Field, FieldError, FieldHint, FieldLabel, PrefixInput, Presets, StickyActionBar, SuffixInput, Switch, TimeSelect, cn } from '@adsapp/ui';
-import { Banknote, Bike, Clock, IndianRupee, MapPin, Receipt, Timer } from 'lucide-react';
+import { Banknote, IndianRupee, Receipt, Timer } from 'lucide-react';
+import { Bike, Clock, MapPin } from '@/components/solid-icons';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';

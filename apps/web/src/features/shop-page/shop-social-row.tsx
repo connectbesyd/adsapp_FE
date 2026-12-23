@@ -1,6 +1,6 @@
 import { type PublicShop, type ShopSocialLinks } from '@adsapp/shared';
 import { Card, cn } from '@adsapp/ui';
-import { Phone } from 'lucide-react';
+import { Phone } from '@/components/solid-icons';
 import { type ComponentType, type SVGProps } from 'react';
 import {
   FacebookIcon,

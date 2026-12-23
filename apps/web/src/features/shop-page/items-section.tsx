@@ -2,7 +2,8 @@
 
 import { ORDER_LIMITS, type ItemVariant, type PublicItem } from '@adsapp/shared';
 import { Badge, Button, Chip, cn, EmptyState, Img, SearchSelect } from '@adsapp/ui';
-import { Minus, Package, Plus, Trash2 } from 'lucide-react';
+import { Minus, Plus, Trash2 } from 'lucide-react';
+import { Package } from '@/components/solid-icons';
 import { useMemo, useState } from 'react';
 import { rupees } from '@/lib/format';
 

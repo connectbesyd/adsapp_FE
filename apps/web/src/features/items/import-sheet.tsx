@@ -3,7 +3,8 @@
 import { errorMessage, isApiError } from '@adsapp/api';
 import { type ImportItemsInput } from '@adsapp/shared';
 import { Button, cn, Dropzone, FileStatus, Notice, Sheet } from '@adsapp/ui';
-import { Download, FileText, Upload } from 'lucide-react';
+import { Download, Upload } from 'lucide-react';
+import { FileText } from '@/components/solid-icons';
 import { useState } from 'react';
 import { plural, rupees } from '@/lib/format';
 import { CSV_HEADER, parseItemsCsv } from './csv';

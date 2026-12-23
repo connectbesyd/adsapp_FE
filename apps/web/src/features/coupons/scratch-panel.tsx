@@ -2,7 +2,8 @@
 
 import { type CouponDesign } from '@adsapp/shared';
 import { cn } from '@adsapp/ui';
-import { Coins, Pointer } from 'lucide-react';
+import { Pointer } from 'lucide-react';
+import { Coins } from '@/components/solid-icons';
 import {
   type ReactNode,
   type Ref,

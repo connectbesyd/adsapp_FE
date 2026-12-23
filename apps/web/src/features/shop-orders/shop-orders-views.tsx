@@ -2,7 +2,8 @@
 
 import { type OrderStatus, type ShopOrder, type ShopOrderSummary } from '@adsapp/shared';
 import { Button, Card, DateField, EmptyState, ErrorState, KeyValue, Notice, Select, Skeleton, Switch, Tabs } from '@adsapp/ui';
-import { ListFilter, MapPin, Phone, ShoppingBag } from 'lucide-react';
+import { ListFilter } from 'lucide-react';
+import { MapPin, Phone, ShoppingBag } from '@/components/solid-icons';
 import Link from 'next/link';
 import { OrderLines, OrderStatusChip, OrderTimeline, SHOP_ORDER_STATUS_TEXT } from '@/components/orders';
 import { PageHeader } from '@/components/page-header';

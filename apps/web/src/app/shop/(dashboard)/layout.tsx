@@ -3,7 +3,7 @@
 import { isApiError } from '@adsapp/api';
 import { Button, Card, EmptyState, ErrorState, Spinner } from '@adsapp/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Store } from 'lucide-react';
+import { Store } from '@/components/solid-icons';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';

@@ -7,7 +7,7 @@ import { BackButton } from './back-button';
 /**
  * True inside the customer app (AppShell). There, on phones, the page's header takes the place
  * of the app's top bar (owner's design, 21 Dec 2026): a white block, edge to edge, with a plain
- * back arrow, the title in bold, one line under it (often the location) and round buttons on
+ * back arrow, the title in bold, one line under it and round buttons on
  * the right; search and chips can sit in the same block (`below`). globals.css hides the app bar
  * on any page that has one (`data-page-header`). The shop dashboard keeps the old look.
  */
@@ -41,7 +41,7 @@ export function PageHeader({
       className={cn(
         'flex flex-col gap-3',
         // Phones: one white block, edge to edge, as in the owner's "Book a token" mockup
-        // (22 Dec 2026): back arrow, title with the location under it, then search and chips.
+        // (22 Dec 2026): back arrow, title, then search and chips.
         bar &&
           'max-sm:bg-surface max-sm:-mx-3 max-sm:-mt-3 max-sm:gap-3 max-sm:px-4 max-sm:pt-[calc(env(safe-area-inset-top)+0.75rem)] max-sm:pb-3',
         className,

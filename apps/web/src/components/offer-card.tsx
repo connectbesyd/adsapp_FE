@@ -2,7 +2,7 @@
 
 import { type FeedItem, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Badge, Button, Card, cn } from '@adsapp/ui';
-import { Clock, MapPin, TicketPercent } from 'lucide-react';
+import { Clock, MapPin, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';

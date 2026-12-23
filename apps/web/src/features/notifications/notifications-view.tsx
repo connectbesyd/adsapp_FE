@@ -2,21 +2,8 @@
 
 import { type AppNotification, type NotificationType } from '@adsapp/shared';
 import { Button, Card, cn, EmptyState, ErrorState, Skeleton, Tabs } from '@adsapp/ui';
-import {
-  Bell,
-  CalendarCheck,
-  CalendarClock,
-  Coins,
-  Flag,
-  Image,
-  LifeBuoy,
-  Package,
-  PartyPopper,
-  Store,
-  TicketPercent,
-  UserCheck,
-  Video,
-} from 'lucide-react';
+import { Image, PartyPopper, UserCheck, Video } from 'lucide-react';
+import { Bell, CalendarCheck, CalendarClock, Coins, Flag, LifeBuoy, Package, Store, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { ago } from '@/lib/format';

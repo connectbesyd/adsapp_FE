@@ -17,7 +17,8 @@ import {
 } from '@adsapp/shared';
 import { Button, Card, Field, FieldError, FieldLabel, Input, Notice, PrefixInput, StickyActionBar, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { AlignLeft, Crosshair, Landmark, MapPin, Phone, Store, UserPlus } from 'lucide-react';
+import { AlignLeft, Crosshair, Landmark, UserPlus } from 'lucide-react';
+import { MapPin, Phone, Store } from '@/components/solid-icons';
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { CategorySelect } from '@/components/category-select';

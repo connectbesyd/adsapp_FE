@@ -20,18 +20,8 @@ import {
   Sheet,
 } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import {
-  Crosshair,
-  Home,
-  House,
-  Landmark,
-  MapIcon,
-  MapPin,
-  Pencil,
-  Plus,
-  Tag,
-  Trash2,
-} from 'lucide-react';
+import { Crosshair, Landmark, MapIcon, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Home, House, MapPin, Tag } from '@/components/solid-icons';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';

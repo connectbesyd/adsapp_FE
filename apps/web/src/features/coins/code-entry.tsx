@@ -3,7 +3,7 @@
 import { isApiError } from '@adsapp/api';
 import { type CreatorCodeResult, creatorCodeInputSchema } from '@adsapp/shared';
 import { Button, Card, Field, Input } from '@adsapp/ui';
-import { Gift, Ticket } from 'lucide-react';
+import { Gift, Ticket } from '@/components/solid-icons';
 import { useForm } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
 import { date } from '@/lib/format';

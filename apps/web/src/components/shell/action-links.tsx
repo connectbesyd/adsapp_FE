@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@adsapp/ui';
-import { CalendarHeart, ClipboardList, type LucideIcon } from 'lucide-react';
+import { CalendarHeart, ClipboardList, type AppIcon } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ComponentProps } from 'react';
 import { useQuickLinks } from '@/features/feed/quick-links';
@@ -11,7 +11,7 @@ export interface ActionLink {
   href: string;
   title: string;
   subtitle: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   /** Icon tile colours; defaults to grey with a pink icon. */
   tone?: string;
 }

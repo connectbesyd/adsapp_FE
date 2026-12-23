@@ -285,9 +285,7 @@ export const billingOverviewSchema = z.object({
    * Cancelling now refunds this payment (CANCEL_REFUND): the shop's first paid
    * package, paid less than 48 hours ago. `until` = when the offer ends. Null otherwise.
    */
-  cancelRefund: z
-    .object({ amount: z.number().int(), until: z.iso.datetime() })
-    .nullable(),
+  cancelRefund: z.object({ amount: z.number().int(), until: z.iso.datetime() }).nullable(),
   /** A cancel-and-refund in the last 14 days: what was asked for, and whether it is paid back yet. */
   refundRequest: z
     .object({ amount: z.number().int(), requestedAt: z.iso.datetime(), refunded: z.boolean() })

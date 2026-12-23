@@ -8,7 +8,8 @@ import {
   tokenLabel,
 } from '@adsapp/shared';
 import { Badge, Button, Card } from '@adsapp/ui';
-import { Phone, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
+import { Phone } from '@/components/solid-icons';
 import { toast } from 'sonner';
 import { STATUS } from '@/features/appointments/customer-views';
 import { patientLine } from '@/features/appointments/patient';

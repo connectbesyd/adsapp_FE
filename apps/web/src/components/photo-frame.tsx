@@ -2,7 +2,8 @@
 
 import { imageSrcSet, type Media } from '@adsapp/shared';
 import { cn } from '@adsapp/ui';
-import { ChevronLeft, ChevronRight, Heart, TicketPercent } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
+import { TicketPercent } from '@/components/solid-icons';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { FEED_PHOTO } from '@/lib/image-sizes';
 

@@ -2,7 +2,8 @@
 
 import { isApiError } from '@adsapp/api';
 import { Badge, Card, EmptyState, ErrorState, Skeleton } from '@adsapp/ui';
-import { Clapperboard, ExternalLink, MapPin } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
+import { Clapperboard, MapPin } from '@/components/solid-icons';
 import { use, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { useLoginGate } from '@/features/auth/login-gate';

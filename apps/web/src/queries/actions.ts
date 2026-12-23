@@ -167,7 +167,12 @@ export function useLike(
       .then((s) => {
         answeredAt.current = Date.now();
         setState(s);
-        markStale(qc, kind === 'offers' ? ['feed', 'offer', 'shop'] : ['events-feed', 'event']);
+        markStale(
+          qc,
+          kind === 'offers'
+            ? ['feed', 'offer', 'shop', 'premium-shops']
+            : ['events-feed', 'event'],
+        );
       })
       .catch((e: unknown) => {
         setState(before);

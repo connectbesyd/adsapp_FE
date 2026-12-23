@@ -2,7 +2,8 @@
 
 import { type InsightMetric } from '@adsapp/shared';
 import { Card, cn } from '@adsapp/ui';
-import { ArrowDownRight, ArrowUpRight, Lock, Minus } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
+import { Lock } from '@/components/solid-icons';
 import Link from 'next/link';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 

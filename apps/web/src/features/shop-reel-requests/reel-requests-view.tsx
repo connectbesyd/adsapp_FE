@@ -3,7 +3,8 @@
 import { errorMessage, isApiError } from '@adsapp/api';
 import { REEL_REQUEST_LIMITS, type ReelRequestInput, reelRequestInputSchema, type ShopReelRequest } from '@adsapp/shared';
 import { addDays, Badge, type BadgeTone, Button, Card, Chip, ConfirmDialog, DateChoice, EmptyState, ErrorState, Field, FieldError, FieldLabel, Img, Input, Notice, Sheet, Skeleton, Textarea } from '@adsapp/ui';
-import { Clapperboard, Gift, Megaphone, Pencil, Plus } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
+import { Clapperboard, Gift, Megaphone } from '@/components/solid-icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';

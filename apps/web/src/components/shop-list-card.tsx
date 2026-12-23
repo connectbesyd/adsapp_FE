@@ -1,6 +1,7 @@
 import { type ShopCard, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Badge, Card, cn } from '@adsapp/ui';
-import { CalendarDays, ChevronRight, ShoppingBag } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import { CalendarDays, ShoppingBag } from '@/components/solid-icons';
 import Link from 'next/link';
 import { distance, plural } from '@/lib/format';
 import { PremiumBadge } from './premium-badge';

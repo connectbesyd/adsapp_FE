@@ -2,7 +2,7 @@
 
 import { staffChangePasswordSchema, type StaffChangePasswordInput } from '@adsapp/shared';
 import { Button, Card, Field, PasswordInput } from '@adsapp/ui';
-import { Lock } from 'lucide-react';
+import { Lock } from '@/components/solid-icons';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { useForm } from 'react-hook-form';
 import { FormError } from '@/components/form-error';

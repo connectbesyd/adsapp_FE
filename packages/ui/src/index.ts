@@ -77,4 +77,4 @@ export { Chip, Progress, Segmented, Tabs, UsageMeter, type TabItem } from './nav
 export { ThemeSetting, useTheme, type ThemePreference } from './theme';
 export { ThemeScript } from './theme-script';
 export { SearchSelect, type SearchSelectOption, type SearchSelectProps } from './search-select';
-export { CategoryIcon, categoryTint } from './category-icon';
+export { CategoryGlyph, CategoryIcon } from './category-icon';

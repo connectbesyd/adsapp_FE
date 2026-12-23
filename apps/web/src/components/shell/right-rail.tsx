@@ -2,7 +2,8 @@
 
 import { type ShopCard, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Card, IconButton } from '@adsapp/ui';
-import { Check, Store } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { Store } from '@/components/solid-icons';
 import Link from 'next/link';
 import { distance } from '@/lib/format';
 

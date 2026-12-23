@@ -17,7 +17,8 @@ import {
   Sheet,
   Textarea,
 } from '@adsapp/ui';
-import { Cake, User } from 'lucide-react';
+import { Cake } from 'lucide-react';
+import { User } from '@/components/solid-icons';
 import { useId } from 'react';
 import { type Path, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';

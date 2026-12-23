@@ -12,12 +12,12 @@ import {
   SearchSelect,
   Skeleton,
 } from '@adsapp/ui';
-import { Bike, CalendarClock, Clock3, Search, Store } from 'lucide-react';
+import { Search } from 'lucide-react';
+import { Bike, CalendarClock, Clock3, Store } from '@/components/solid-icons';
 import { categoryOptions } from '@/components/category-select';
 import { EventsStrip } from '@/components/events-strip';
 import { PageHeader, SectionBand } from '@/components/page-header';
 import { ShopListCard } from '@/components/shop-list-card';
-import { LocationLine } from '@/features/location/location-line';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { haversine, plural } from '@/lib/format';
 import { locationStore, type Radius } from '@/lib/location';
@@ -130,7 +130,6 @@ export function ShopsView({
     <div className="flex flex-col gap-2 sm:gap-4">
       <PageHeader
         title={m.title}
-        subtitle={<LocationLine />}
         below={
           <>
             <SearchInput

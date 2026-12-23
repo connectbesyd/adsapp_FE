@@ -1,7 +1,8 @@
 'use client';
 
 import { cn, Sheet } from '@adsapp/ui';
-import { CalendarCheck, Check, ChevronDown, Plus } from 'lucide-react';
+import { Check, ChevronDown, Plus } from 'lucide-react';
+import { CalendarCheck } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { type ListSort } from '@/queries/community';

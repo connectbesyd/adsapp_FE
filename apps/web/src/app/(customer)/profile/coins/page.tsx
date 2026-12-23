@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, EmptyState } from '@adsapp/ui';
-import { Store } from 'lucide-react';
+import { Store } from '@/components/solid-icons';
 import { RequireUser, stateOf } from '@/components/require-user';
 import { CoinsView } from '@/features/coins/coins-view';
 import { useUserSession } from '@/lib/session';

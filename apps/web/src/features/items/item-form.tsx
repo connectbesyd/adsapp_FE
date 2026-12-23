@@ -12,16 +12,8 @@ import {
   PrefixInput,
   Textarea,
 } from '@adsapp/ui';
-import {
-  AlignLeft,
-  Layers,
-  ListIcon,
-  Package,
-  Plus,
-  SlidersHorizontal,
-  Tag,
-  Trash2,
-} from 'lucide-react';
+import { AlignLeft, Layers, ListIcon, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Package, Tag } from '@/components/solid-icons';
 import { useEffect, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';

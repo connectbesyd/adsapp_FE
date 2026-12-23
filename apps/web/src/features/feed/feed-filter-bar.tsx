@@ -1,7 +1,8 @@
 'use client';
 
 import { Button, cn, Segmented, Sheet } from '@adsapp/ui';
-import { Check, ChevronDown, Clock3, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { Clock3 } from '@/components/solid-icons';
 import { type DiscountType } from '@adsapp/shared';
 import { type ReactNode, useState } from 'react';
 import { type FeedFilters, type FeedSort, type FeedType } from './feed-filters';

@@ -2,7 +2,7 @@
 
 import { type Place, placeLabel } from '@adsapp/shared';
 import { Chip, Field, FieldError, SearchInput, Spinner } from '@adsapp/ui';
-import { MapPin } from 'lucide-react';
+import { MapPin } from '@/components/solid-icons';
 import { useEffect, useState } from 'react';
 import { usePlaces } from '@/queries/community';
 

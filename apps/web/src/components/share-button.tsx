@@ -1,7 +1,8 @@
 'use client';
 
 import { Button, cn, IconButton, Sheet } from '@adsapp/ui';
-import { Copy, MessageCircle, Send } from 'lucide-react';
+import { Copy, Send } from 'lucide-react';
+import { MessageCircle } from '@/components/solid-icons';
 import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 import { env } from '@/lib/env';

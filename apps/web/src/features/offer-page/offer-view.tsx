@@ -2,7 +2,8 @@
 
 import { type OfferPage, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Badge, Button, Card, IconButton } from '@adsapp/ui';
-import { CalendarClock, Check, ChevronRight, Flag, TicketPercent } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
+import { CalendarClock, Flag, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { LikeButton } from '@/components/like-button';
 import { SaveButton } from '@/components/save-button';

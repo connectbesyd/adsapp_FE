@@ -2,15 +2,8 @@
 
 import { type PublicShop } from '@adsapp/shared';
 import { Badge, Card, cn } from '@adsapp/ui';
-import {
-  CalendarClock,
-  CalendarDays,
-  ChevronRight,
-  MapPin,
-  MessageCircle,
-  Navigation,
-  Phone,
-} from 'lucide-react';
+import { ChevronRight, Navigation } from 'lucide-react';
+import { CalendarClock, CalendarDays, MapPin, MessageCircle, Phone } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ComponentType, type ReactNode, type SVGProps } from 'react';
 import { When } from '@/components/when';

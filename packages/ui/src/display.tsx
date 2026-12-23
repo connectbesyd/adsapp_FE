@@ -139,7 +139,8 @@ export function Skeleton({ className }: { className?: string }) {
  * Save/Publish row for long forms. On phones it sticks above the bottom nav
  * (h-16, hidden from `lg`), so the main action is always in reach (UX P1-5).
  * With `viewportFit: 'cover'` that nav is 4rem plus the home-bar inset, so the
- * bar sits that much higher and needs no inset padding of its own.
+ * bar sits that much higher and needs no inset padding of its own. An app whose nav scrolls
+ * away sets --bottom-bar to the nav's height now.
  */
 export function StickyActionBar({
   children,
@@ -153,7 +154,7 @@ export function StickyActionBar({
       // Lets an app run the bar edge to edge on phones (the web app's globals.css).
       data-action-bar=""
       className={cn(
-        'border-line bg-surface lg:rounded-card sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex gap-3 border-t p-3 lg:bottom-0 lg:border lg:p-4',
+        'border-line bg-surface lg:rounded-card sticky bottom-[var(--bottom-bar,calc(4rem+env(safe-area-inset-bottom)))] z-20 flex gap-3 transition-[bottom] duration-200 ease-out motion-reduce:transition-none border-t p-3 lg:bottom-0 lg:border lg:p-4',
         className,
       )}
     >

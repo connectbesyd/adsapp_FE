@@ -1,24 +1,9 @@
-import {
-  Bell,
-  CalendarClock,
-  CalendarDays,
-  Clapperboard,
-  Compass,
-  Heart,
-  House,
-  Images,
-  type LucideIcon,
-  Package,
-  Settings,
-  Ticket,
-  TicketPercent,
-  UserRound,
-} from 'lucide-react';
+import { Bell, CalendarClock, CalendarDays, Clapperboard, Compass, Heart, House, Images, Package, Settings, Ticket, TicketPercent, UserRound, type AppIcon } from '@/components/solid-icons';
 
 export interface NavItem {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   /** Needs a login to be useful; guests get the login sheet. */
   auth?: boolean;
   /** Which count from the shell to show, if any. */

@@ -11,7 +11,8 @@ import {
   type UpdateAppointmentQueueInput,
 } from '@adsapp/shared';
 import { Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, EmptyState, Field, IconButton, Input, Notice, Sheet, Switch, UsageMeter, cn } from '@adsapp/ui';
-import { ArrowDown, ArrowUp, InfoIcon, Pencil, Plus, Stethoscope, UserRound } from 'lucide-react';
+import { ArrowDown, ArrowUp, InfoIcon, Pencil, Plus, Stethoscope } from 'lucide-react';
+import { UserRound } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type BaseSyntheticEvent, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';

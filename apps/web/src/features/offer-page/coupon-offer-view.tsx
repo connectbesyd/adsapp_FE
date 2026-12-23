@@ -2,7 +2,8 @@
 
 import { type OfferPage, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Button, Card, cn } from '@adsapp/ui';
-import { CalendarDays, Check, ChevronRight, Clock, Crown, Flag } from 'lucide-react';
+import { Check, ChevronRight, Crown } from 'lucide-react';
+import { CalendarDays, Clock, Flag } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { BackButton } from '@/components/back-button';

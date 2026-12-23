@@ -1,6 +1,7 @@
 import { type CouponDesign } from '@adsapp/shared';
 import { cn } from '@adsapp/ui';
-import { Crown, type LucideIcon, Scissors, Sparkles, TicketPercent, Zap } from 'lucide-react';
+import { Crown, Scissors, Sparkles, Zap } from 'lucide-react';
+import { TicketPercent, type AppIcon } from '@/components/solid-icons';
 import { type CSSProperties } from 'react';
 
 /**
@@ -12,7 +13,7 @@ interface Template {
   name: string;
   /** Small caps label at the top of the card. */
   tag: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   /** Card background, border and text colour. */
   root: string;
   rootStyle?: CSSProperties;

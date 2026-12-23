@@ -3,7 +3,8 @@
 import { errorMessage, isApiError } from '@adsapp/api';
 import { BANNER_EDITABLE_STATUSES, BANNER_LIMITS, BANNER_SLOT_STATUSES, type BannerInput, type BannerState, bannerInputSchema, type OwnerBanner, type OwnerOffer } from '@adsapp/shared';
 import { Button, Card, cn, ConfirmDialog, EmptyState, ErrorState, DateField, Field, Img, Notice, Select, Sheet, Skeleton } from '@adsapp/ui';
-import { ChevronRight, GalleryHorizontal, MousePointerClick, Pencil, Plus, Store, Ticket } from 'lucide-react';
+import { ChevronRight, MousePointerClick, Pencil, Plus } from 'lucide-react';
+import { GalleryHorizontal, Store, Ticket } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';

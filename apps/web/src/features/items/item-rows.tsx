@@ -2,7 +2,8 @@
 
 import { type Item } from '@adsapp/shared';
 import { Badge, Button, cn, IconButton, Img } from '@adsapp/ui';
-import { Ellipsis, Eye, EyeOff, Package, Pencil } from 'lucide-react';
+import { Ellipsis, Eye, EyeOff, Pencil } from 'lucide-react';
+import { Package } from '@/components/solid-icons';
 import { useEffect, useId, useRef, useState } from 'react';
 import { plural, rupees } from '@/lib/format';
 

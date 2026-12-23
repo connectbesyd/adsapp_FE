@@ -1,7 +1,8 @@
 'use client';
 
 import { cn } from '@adsapp/ui';
-import { ChevronRight, LogIn, UserRound } from 'lucide-react';
+import { ChevronRight, LogIn } from 'lucide-react';
+import { UserRound } from '@/components/solid-icons';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';

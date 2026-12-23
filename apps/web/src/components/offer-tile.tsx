@@ -2,7 +2,8 @@
 
 import { type PublicOffer } from '@adsapp/shared';
 import { Badge, Button, Img } from '@adsapp/ui';
-import { Check, TicketPercent } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type MouseEvent, useState } from 'react';
 import { endsIn, plural } from '@/lib/format';

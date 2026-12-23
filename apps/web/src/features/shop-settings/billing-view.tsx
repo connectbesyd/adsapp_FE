@@ -14,7 +14,7 @@ import {
   type SubscriptionSummary,
 } from '@adsapp/shared';
 import { Badge, Button, Card, CardHeader, Notice, UsageMeter } from '@adsapp/ui';
-import { Bike, CalendarClock, FileText } from 'lucide-react';
+import { Bike, CalendarClock, FileText } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';

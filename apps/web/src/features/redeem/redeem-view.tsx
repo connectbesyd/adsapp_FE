@@ -3,7 +3,8 @@
 import { errorMessage, isApiError } from '@adsapp/api';
 import { type Redemption, type RedeemPreview, normalizeCouponCode } from '@adsapp/shared';
 import { Avatar, Badge, Button, Card, Field, Input, Notice, Segmented } from '@adsapp/ui';
-import { CheckCircle2, Keyboard, ScanLine, Ticket, XCircle } from 'lucide-react';
+import { CheckCircle2, Keyboard, ScanLine, XCircle } from 'lucide-react';
+import { Ticket } from '@/components/solid-icons';
 import { type FormEvent, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { date, dateTime, time } from '@/lib/format';

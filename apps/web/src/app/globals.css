@@ -130,6 +130,11 @@
   }
 }
 
+/* The phone bottom bar's height; use-bottom-bar.ts lowers it while the bar is scrolled away. */
+:root {
+  --bottom-bar: calc(4rem + env(safe-area-inset-bottom));
+}
+
 /*
  * Phones: a page with its own header (PageHeader inside the customer app) shows that instead of
  * the app's top bar (menu, location, bell), as in the owner's "Book a token" design (21 Dec 2026).

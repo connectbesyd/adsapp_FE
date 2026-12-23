@@ -1,6 +1,7 @@
 import { type PlanList } from '@adsapp/shared';
 import { Badge, Card } from '@adsapp/ui';
-import { BadgeCheck, Bell, ChartLine, QrCode, Store, Timer } from 'lucide-react';
+import { ChartLine, Timer } from 'lucide-react';
+import { BadgeCheck, Bell, QrCode, Store } from '@/components/solid-icons';
 import Link from 'next/link';
 import { PackagePicker } from './package-picker';
 import { BackButton } from '@/components/back-button';
@@ -18,7 +19,7 @@ export function BusinessView({ plans }: { plans: PlanList | null }) {
             Post offers and coupons, get followers who hear about every new deal, take home-delivery orders and see who is interested in your shop.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/shop/signup" className="inline-flex h-12 items-center rounded-control bg-white px-5 font-semibold text-primary-ink hover:bg-white/90">
+            <Link href="/shop/signup" className="inline-flex h-12 items-center rounded-control bg-white px-5 font-semibold text-primary hover:bg-white/90">
               Register your shop
             </Link>
             <Link href="/shop/login" className="inline-flex h-12 items-center rounded-control border border-white/40 px-5 font-semibold text-white hover:bg-white/10">

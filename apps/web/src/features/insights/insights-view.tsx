@@ -2,7 +2,7 @@
 
 import { type InsightRange, type OfferStatsList, type ShopInsights } from '@adsapp/shared';
 import { Card, cn, EmptyState, ErrorState, Segmented, Sheet, Skeleton, Switch } from '@adsapp/ui';
-import { Lock } from 'lucide-react';
+import { Lock } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -150,7 +150,7 @@ function Results({ insights, onOpen }: { insights: ShopInsights; onOpen: (m: Met
       {locked ? (
         <Link
           href="/shop/billing"
-          className="inline-flex items-center gap-2 self-start rounded-[12px] bg-white px-4 py-2.5 text-sm font-bold text-primary-ink hover:bg-white/90"
+          className="inline-flex items-center gap-2 self-start rounded-[12px] bg-white px-4 py-2.5 text-sm font-bold text-primary hover:bg-white/90"
         >
           <Lock className="size-4" aria-hidden /> With Basic and Premium packages
         </Link>

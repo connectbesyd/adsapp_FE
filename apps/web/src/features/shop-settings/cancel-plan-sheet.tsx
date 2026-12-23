@@ -2,7 +2,7 @@
 
 import { CANCEL_REASONS, CANCEL_REFUND, type BillingOverview, type CancelReason } from '@adsapp/shared';
 import { Presets, Sheet } from '@adsapp/ui';
-import { CalendarX2 } from 'lucide-react';
+import { CalendarX2 } from '@/components/solid-icons';
 import { useState } from 'react';
 import { date, rupees } from '@/lib/format';
 
