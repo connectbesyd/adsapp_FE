@@ -6,40 +6,23 @@ import {
   type CreateTicketInput,
   type CustomerOrder,
   type CustomerOrderPage,
-  customerOrderPageSchema,
-  customerOrderSchema,
   type FollowingList,
-  followingListSchema,
   type SavedOfferPage,
-  savedOfferPageSchema,
   type SavedShopPage,
-  savedShopPageSchema,
   type NotificationPage,
-  notificationPageSchema,
   type OtpSent,
-  otpSentSchema,
   type PlaceOrderInput,
   type Profile,
-  profileSchema,
   type ReportReceipt,
-  reportReceiptSchema,
   type SavedLocation,
   type SavedLocationInput,
   type SavedLocationList,
-  savedLocationListSchema,
-  savedLocationSchema,
   type Ticket,
   type TicketList,
-  ticketListSchema,
-  ticketSchema,
   type UnreadCount,
-  unreadCountSchema,
   type UploadTicket,
-  uploadTicketSchema,
   type Wallet,
-  walletSchema,
   type Media,
-  mediaSchema,
 } from '@adsapp/shared';
 import { uploadImage } from '@adsapp/api';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -57,7 +40,7 @@ export function useWallet(status: ClaimStatus) {
   return useQuery({
     queryKey: ['wallet', uid, status],
     enabled,
-    queryFn: () => userApi.get<Wallet>('/me/coupons', { query: { status }, schema: walletSchema }),
+    queryFn: () => userApi.get<Wallet>('/me/coupons', { query: { status }, schema: 'walletSchema' }),
   });
 }
 
@@ -66,7 +49,7 @@ export function useProfile() {
   return useQuery({
     queryKey: ['profile', uid],
     enabled,
-    queryFn: () => userApi.get<Profile>('/me/profile', { schema: profileSchema }),
+    queryFn: () => userApi.get<Profile>('/me/profile', { schema: 'profileSchema' }),
   });
 }
 
@@ -74,7 +57,7 @@ export function useSaveProfile() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (patch: { name?: string; notifyOffers?: boolean }) =>
-      userApi.patch<Profile>('/me/profile', patch, { schema: profileSchema }),
+      userApi.patch<Profile>('/me/profile', patch, { schema: 'profileSchema' }),
     onSuccess: (p) => {
       qc.setQueryData(['profile', p.id], p);
       userApi.session.updateUser({ name: p.name });
@@ -88,7 +71,7 @@ export async function sendContactCode(
   target: string,
 ): Promise<number> {
   const body = channel === 'whatsapp' ? { channel, phone: target } : { channel, email: target };
-  return (await userApi.post<OtpSent>('/me/contact/otp', body, { schema: otpSentSchema })).resendIn;
+  return (await userApi.post<OtpSent>('/me/contact/otp', body, { schema: 'otpSentSchema' })).resendIn;
 }
 
 export async function verifyContact(
@@ -98,7 +81,7 @@ export async function verifyContact(
 ): Promise<Profile> {
   const body =
     channel === 'whatsapp' ? { channel, phone: target, code } : { channel, email: target, code };
-  const p = await userApi.post<Profile>('/me/contact/verify', body, { schema: profileSchema });
+  const p = await userApi.post<Profile>('/me/contact/verify', body, { schema: 'profileSchema' });
   userApi.session.updateUser({ phone: p.phone, email: p.email });
   return p;
 }
@@ -109,7 +92,7 @@ export function useLocations() {
     queryKey: ['locations', uid],
     enabled,
     queryFn: () =>
-      userApi.get<SavedLocationList>('/me/locations', { schema: savedLocationListSchema }),
+      userApi.get<SavedLocationList>('/me/locations', { schema: 'savedLocationListSchema' }),
   });
 }
 
@@ -118,8 +101,8 @@ export function useSaveLocation() {
   return useMutation({
     mutationFn: ({ v, id }: { v: SavedLocationInput; id: string | null }) =>
       id
-        ? userApi.put<SavedLocation>(`/me/locations/${id}`, v, { schema: savedLocationSchema })
-        : userApi.post<SavedLocation>('/me/locations', v, { schema: savedLocationSchema }),
+        ? userApi.put<SavedLocation>(`/me/locations/${id}`, v, { schema: 'savedLocationSchema' })
+        : userApi.post<SavedLocation>('/me/locations', v, { schema: 'savedLocationSchema' }),
     onSettled: () => qc.invalidateQueries({ queryKey: ['locations'] }),
   });
 }
@@ -137,7 +120,7 @@ export function useFollowing() {
   return useQuery({
     queryKey: ['following', uid],
     enabled,
-    queryFn: () => userApi.get<FollowingList>('/me/following', { schema: followingListSchema }),
+    queryFn: () => userApi.get<FollowingList>('/me/following', { schema: 'followingListSchema' }),
   });
 }
 
@@ -151,7 +134,7 @@ export function useSavedOffers() {
     queryFn: ({ pageParam }) =>
       userApi.get<SavedOfferPage>('/me/saved/offers', {
         query: { page: pageParam },
-        schema: savedOfferPageSchema,
+        schema: 'savedOfferPageSchema',
       }),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
   });
@@ -167,7 +150,7 @@ export function useSavedShops() {
     queryFn: ({ pageParam }) =>
       userApi.get<SavedShopPage>('/me/saved/shops', {
         query: { page: pageParam },
-        schema: savedShopPageSchema,
+        schema: 'savedShopPageSchema',
       }),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
   });
@@ -182,7 +165,7 @@ export function useMyOrders(status: 'all' | 'active' | 'past') {
     queryFn: ({ pageParam }) =>
       userApi.get<CustomerOrderPage>('/me/orders', {
         query: { status, cursor: pageParam },
-        schema: customerOrderPageSchema,
+        schema: 'customerOrderPageSchema',
       }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
@@ -193,7 +176,7 @@ export function useMyOrder(id: string) {
   return useQuery({
     queryKey: ['my-order', uid, id],
     enabled,
-    queryFn: () => userApi.get<CustomerOrder>(`/me/orders/${id}`, { schema: customerOrderSchema }),
+    queryFn: () => userApi.get<CustomerOrder>(`/me/orders/${id}`, { schema: 'customerOrderSchema' }),
     // The shop moves the order along; keep the timeline fresh while it's open.
     refetchInterval: (q) =>
       q.state.data && ['delivered', 'rejected', 'cancelled'].includes(q.state.data.status)
@@ -206,7 +189,7 @@ export function usePlaceOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: PlaceOrderInput) =>
-      userApi.post<CustomerOrder>('/orders', body, { schema: customerOrderSchema }),
+      userApi.post<CustomerOrder>('/orders', body, { schema: 'customerOrderSchema' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['my-orders'] }),
   });
 }
@@ -218,7 +201,7 @@ export function useCancelOrder(id: string) {
       userApi.post<CustomerOrder>(
         `/me/orders/${id}/cancel`,
         { reason: reason || null },
-        { schema: customerOrderSchema },
+        { schema: 'customerOrderSchema' },
       ),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ['my-order'] });
@@ -234,7 +217,7 @@ export function useUnreadCount() {
     queryKey: ['unread', uid],
     enabled,
     queryFn: () =>
-      userApi.get<UnreadCount>('/notifications/unread-count', { schema: unreadCountSchema }),
+      userApi.get<UnreadCount>('/notifications/unread-count', { schema: 'unreadCountSchema' }),
     refetchInterval: 60_000,
   });
 }
@@ -256,7 +239,7 @@ export function useNotifications(
     queryFn: ({ pageParam }) =>
       userApi.get<NotificationPage>('/notifications', {
         query: { unreadOnly, cursor: pageParam, limit },
-        schema: notificationPageSchema,
+        schema: 'notificationPageSchema',
       }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
@@ -279,7 +262,7 @@ export function useTickets() {
   return useQuery({
     queryKey: ['tickets', uid],
     enabled,
-    queryFn: () => userApi.get<TicketList>('/tickets', { schema: ticketListSchema }),
+    queryFn: () => userApi.get<TicketList>('/tickets', { schema: 'ticketListSchema' }),
   });
 }
 
@@ -288,7 +271,7 @@ export function useTicket(id: string) {
   return useQuery({
     queryKey: ['ticket', uid, id],
     enabled,
-    queryFn: () => userApi.get<Ticket>(`/tickets/${id}`, { schema: ticketSchema }),
+    queryFn: () => userApi.get<Ticket>(`/tickets/${id}`, { schema: 'ticketSchema' }),
   });
 }
 
@@ -296,7 +279,7 @@ export function useCreateTicket() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: CreateTicketInput) =>
-      userApi.post<Ticket>('/tickets', v, { schema: ticketSchema }),
+      userApi.post<Ticket>('/tickets', v, { schema: 'ticketSchema' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['tickets'] }),
   });
 }
@@ -305,14 +288,14 @@ export function useReplyTicket(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: string) =>
-      userApi.post<Ticket>(`/tickets/${id}/messages`, { body }, { schema: ticketSchema }),
+      userApi.post<Ticket>(`/tickets/${id}/messages`, { body }, { schema: 'ticketSchema' }),
     onSettled: () => qc.invalidateQueries({ queryKey: ['ticket'] }),
   });
 }
 
 /** Report a shop or offer (U-20a). */
 export async function sendReport(v: CreateReportInput): Promise<string> {
-  return (await userApi.post<ReportReceipt>('/reports', v, { schema: reportReceiptSchema }))
+  return (await userApi.post<ReportReceipt>('/reports', v, { schema: 'reportReceiptSchema' }))
     .message;
 }
 
@@ -324,12 +307,12 @@ export async function uploadReportPhoto(
   const ticket = await userApi.post<UploadTicket>(
     '/reports/uploads',
     { contentType: file.type, size: file.size },
-    { schema: uploadTicketSchema },
+    { schema: 'uploadTicketSchema' },
   );
   return uploadImage(
     ticket,
     file,
-    (key) => userApi.post<Media>('/reports/uploads/confirm', { key }, { schema: mediaSchema }),
+    (key) => userApi.post<Media>('/reports/uploads/confirm', { key }, { schema: 'mediaSchema' }),
     onProgress,
   );
 }

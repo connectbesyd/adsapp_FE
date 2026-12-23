@@ -1,4 +1,5 @@
 import { type AuthResult, type AuthUser } from '@adsapp/shared';
+import type * as Shared from '@adsapp/shared';
 import { ApiError, toApiError } from './errors';
 
 /**
@@ -30,16 +31,20 @@ export interface RequestOptions<T> {
   query?: Query;
   body?: unknown;
   /**
-   * Response schema from @adsapp/shared, checked in development. Typed
-   * structurally: the shared schemas come from the backend's own zod copy.
+   * Response schema from @adsapp/shared, checked in development: its name
+   * ('feedPageSchema', or 'categorySchema[]' for a bare array of them), so the
+   * schemas and zod stay out of the production app. The schema itself also works.
    */
-  schema?: ResponseSchema<T>;
+  schema?: ResponseSchema<T> | SchemaName | `${SchemaName}[]`;
   /** false = never send the token (public SSR fetches). */
   auth?: boolean;
   signal?: AbortSignal;
   /** Extra fetch options, e.g. `{ next: { revalidate: 60 } }` in server components. */
   init?: RequestInit & { next?: { revalidate?: number | false; tags?: string[] } };
 }
+
+/** Every `…Schema` export of @adsapp/shared. */
+export type SchemaName = Extract<keyof typeof Shared, `${string}Schema`>;
 
 export interface ResponseSchema<T> {
   safeParse(data: unknown): { success: boolean; error?: { issues: unknown[] } };
@@ -57,6 +62,8 @@ export interface ApiClientConfig {
   kind: SessionKind;
   /** Validate responses against their schemas and warn on mismatch. */
   contractChecks?: boolean;
+  /** Development: loads @adsapp/shared, to check responses whose schema is given by name. */
+  loadSchemas?: () => Promise<Partial<Record<string, unknown>>>;
   /**
    * Development only: replace a URL prefix in every response, e.g. the local
    * S3 (`http://localhost:9000/adsapp-media/`) with the app's own proxied path
@@ -208,6 +215,27 @@ export function createApiClient(config: ApiClientConfig) {
     return refreshing;
   }
 
+  /** Development only: warns when a response doesn't match its schema. */
+  async function checkContract(call: string, schema: ResponseSchema<unknown> | string, body: unknown) {
+    const warn = (issues: unknown) => console.warn(`[api] ${call}: response doesn't match its schema`, issues);
+    let check = schema;
+    let rows = [body];
+    if (typeof check === 'string') {
+      const name = check.replace(/\[\]$/, '');
+      if (name !== check) {
+        if (!Array.isArray(body)) return warn(['expected an array']);
+        rows = body;
+      }
+      const found = (await config.loadSchemas?.())?.[name] as ResponseSchema<unknown> | undefined;
+      if (!found) return;
+      check = found;
+    }
+    for (const row of rows) {
+      const parsed = check.safeParse(row);
+      if (!parsed.success) return warn(parsed.error?.issues);
+    }
+  }
+
   async function request<T>(method: string, path: string, opts: RequestOptions<T> = {}): Promise<T> {
     const sentToken = accessToken;
     let res = await rawFetch(method, path, opts);
@@ -231,12 +259,7 @@ export function createApiClient(config: ApiClientConfig) {
       throw error;
     }
 
-    if (opts.schema && config.contractChecks) {
-      const parsed = opts.schema.safeParse(body);
-      if (!parsed.success) {
-        console.warn(`[api] ${method} ${path}: response doesn't match its schema`, parsed.error?.issues);
-      }
-    }
+    if (opts.schema && config.contractChecks) void checkContract(`${method} ${path}`, opts.schema, body);
     return body as T;
   }
 

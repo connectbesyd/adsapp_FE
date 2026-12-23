@@ -8,7 +8,10 @@ import { useLinkStatus } from 'next/link';
  */
 export function PendingBar() {
   return (
-    <span role="status" className="nav-pending pointer-events-none fixed inset-x-0 top-0 z-[60] block h-[3px] overflow-hidden">
+    <span
+      role="status"
+      className="nav-pending pointer-events-none fixed inset-x-0 top-0 z-[60] block h-[3px] overflow-hidden"
+    >
       <span className="sr-only">Loading</span>
       <span aria-hidden className="bg-primary block h-full w-1/3 rounded-full" />
     </span>

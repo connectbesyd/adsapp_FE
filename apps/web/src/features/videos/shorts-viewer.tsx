@@ -3,12 +3,13 @@
 import { type VideoCard } from '@adsapp/shared';
 import { Spinner } from '@adsapp/ui';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Slide } from './shorts-slide';
+
+const neverChanges = () => () => {};
 
 /** Autoplay only when it's welcome: not with Data Saver on, not with reduced motion. */
 function autoplayAllowed(): boolean {
-  if (typeof window === 'undefined') return false;
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
     ?.saveData;
   return !saveData && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,7 +42,8 @@ export function ShortsViewer({
   const box = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(true);
-  const [auto] = useState(autoplayAllowed);
+  // False while the page is drawn on the server and first matched in the browser, then the real answer.
+  const auto = useSyncExternalStore(neverChanges, autoplayAllowed, () => false);
 
   // The slide that is mostly on screen is the active one.
   useEffect(() => {

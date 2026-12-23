@@ -211,8 +211,10 @@ export const shopContactSchema = z.object({
   landline: z
     .string()
     .trim()
-    .regex(/^\+?[0-9][0-9\s-]{5,18}$/, 'Enter a valid phone number')
-    .nullish(),
+    // Optional: the form sends '' for an empty box, saved as null.
+    .regex(/^(\+?[0-9][0-9\s-]{5,18})?$/, 'Enter a valid phone number')
+    .nullish()
+    .transform((v) => v || null),
 });
 export type ShopContactInput = z.input<typeof shopContactSchema>;
 

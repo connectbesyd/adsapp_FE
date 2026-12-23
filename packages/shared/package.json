@@ -16,7 +16,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -b tsconfig.build.json tsconfig.esm.json && node -e \"require('fs').mkdirSync('dist/esm',{recursive:true});require('fs').writeFileSync('dist/esm/package.json','{\\\"type\\\":\\\"module\\\",\\\"sideEffects\\\":false}\\\\n')\"",
+    "build": "tsc -b --force tsconfig.build.json tsconfig.esm.json && node -e \"require('fs').mkdirSync('dist/esm',{recursive:true});require('fs').writeFileSync('dist/esm/package.json','{\\\"type\\\":\\\"module\\\",\\\"sideEffects\\\":false}\\\\n')\" && node ../../scripts/split-shared.mjs",
     "dev": "node -e \"require('fs').mkdirSync('dist/esm',{recursive:true});require('fs').writeFileSync('dist/esm/package.json','{\\\"type\\\":\\\"module\\\",\\\"sideEffects\\\":false}\\\\n')\" && tsc -b tsconfig.build.json tsconfig.esm.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

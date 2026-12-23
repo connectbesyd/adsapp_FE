@@ -4,54 +4,34 @@ import { type ApiClient, uploadImage } from '@adsapp/api';
 import {
   type BillingOverview,
   type CancelReason,
-  billingOverviewSchema,
   type Checkout,
-  checkoutSchema,
   type CouponInput,
   type DeliverySettings,
-  deliverySettingsSchema,
   type ImportItemsInput,
   type InsightRange,
   type Item,
   type ItemInput,
   type ItemList,
   type ItemQuickUpdate,
-  itemListSchema,
-  itemSchema,
   type OfferInput,
   type OfferStatsList,
-  offerStatsListSchema,
   type OwnerOffer,
-  ownerOfferSchema,
-  ownerOfferListSchema,
   type OwnerOfferList,
   type OwnerShop,
-  ownerShopSchema,
   type PlanList,
-  planListSchema,
   type RecentRedemptions,
-  recentRedemptionsSchema,
   type RedeemPreview,
-  redeemPreviewSchema,
   type ShopDeliveryInput,
   type ShopInsights,
-  shopInsightsSchema,
   type ShopOrder,
   type ShopOrderPage,
-  shopOrderPageSchema,
-  shopOrderSchema,
   type ShopPaymentList,
-  shopPaymentListSchema,
   type ShopRole,
   type StaffCredentials,
-  staffCredentialsSchema,
   type StaffList,
-  staffListSchema,
   type UploadTicket,
-  uploadTicketSchema,
   type VerifyPaymentInput,
   type Media,
-  mediaSchema,
 } from '@adsapp/shared';
 import { type InfiniteData, keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
@@ -75,7 +55,7 @@ export function useShopCtx(): ShopCtx {
 export function ownerShopQuery(client: ApiClient, key: string) {
   return {
     queryKey: ['owner-shop', key],
-    queryFn: () => client.get<OwnerShop>('/shop', { schema: ownerShopSchema }),
+    queryFn: () => client.get<OwnerShop>('/shop', { schema: 'ownerShopSchema' }),
     retry: false,
   } as const;
 }
@@ -87,13 +67,13 @@ export function useRefreshShop() {
 
 /** Shop photos: pre-signed PUT, confirm (checked and resized on the server), then the key is saved on the shop. */
 export async function uploadShopMedia(client: ApiClient, kind: 'logo' | 'signboard' | 'banner' | 'photo', file: File, onProgress: (f: number) => void) {
-  const t = await client.post<UploadTicket>('/shop/uploads', { kind, contentType: file.type, size: file.size }, { schema: uploadTicketSchema });
-  return uploadImage(t, file, (key) => client.post<Media>('/shop/uploads/confirm', { key }, { schema: mediaSchema }), onProgress);
+  const t = await client.post<UploadTicket>('/shop/uploads', { kind, contentType: file.type, size: file.size }, { schema: 'uploadTicketSchema' });
+  return uploadImage(t, file, (key) => client.post<Media>('/shop/uploads/confirm', { key }, { schema: 'mediaSchema' }), onProgress);
 }
 
 export async function uploadCatalogMedia(client: ApiClient, kind: 'item' | 'poster', file: File, onProgress: (f: number) => void) {
-  const t = await client.post<UploadTicket>('/shop/catalog/uploads', { kind, contentType: file.type, size: file.size }, { schema: uploadTicketSchema });
-  return uploadImage(t, file, (key) => client.post<Media>('/shop/catalog/uploads/confirm', { key }, { schema: mediaSchema }), onProgress);
+  const t = await client.post<UploadTicket>('/shop/catalog/uploads', { kind, contentType: file.type, size: file.size }, { schema: 'uploadTicketSchema' });
+  return uploadImage(t, file, (key) => client.post<Media>('/shop/catalog/uploads/confirm', { key }, { schema: 'mediaSchema' }), onProgress);
 }
 
 // ─── Orders (S-11, S-12) ──────────────────────────────────────────
@@ -127,7 +107,7 @@ export function useShopOrders(q: OrderQuery) {
   const { client, shop } = useShopCtx();
   const qc = useQueryClient();
   const key = ['shop-orders', shop.id, q];
-  const page = (cursor?: string) => client.get<ShopOrderPage>('/shop/orders', { query: { status: q.status, from: q.from || undefined, to: q.to || undefined, cursor }, schema: shopOrderPageSchema });
+  const page = (cursor?: string) => client.get<ShopOrderPage>('/shop/orders', { query: { status: q.status, from: q.from || undefined, to: q.to || undefined, cursor }, schema: 'shopOrderPageSchema' });
   // New orders arrive by push once FCM is set up; until then the board polls (history doesn't).
   const live = q.status === 'placed' || q.status === 'active' || q.status === 'in_progress';
   const list = useInfiniteQuery({
@@ -161,7 +141,7 @@ export function useShopOrders(q: OrderQuery) {
 function openOrdersQuery(ctx: ShopCtx | null) {
   return {
     queryKey: ['shop-orders-count', ctx?.shop.id],
-    queryFn: () => ctx!.client.get<ShopOrderPage>('/shop/orders', { query: { status: 'active', limit: 10 }, schema: shopOrderPageSchema }),
+    queryFn: () => ctx!.client.get<ShopOrderPage>('/shop/orders', { query: { status: 'active', limit: 10 }, schema: 'shopOrderPageSchema' }),
     refetchInterval: 15_000,
   } as const;
 }
@@ -181,7 +161,7 @@ export function useShopOrder(id: string) {
   const { client, shop } = useShopCtx();
   return useQuery({
     queryKey: ['shop-order', shop.id, id],
-    queryFn: () => client.get<ShopOrder>(`/shop/orders/${id}`, { schema: shopOrderSchema }),
+    queryFn: () => client.get<ShopOrder>(`/shop/orders/${id}`, { schema: 'shopOrderSchema' }),
     // Polled while it can still move (the customer may cancel); a finished order stops polling.
     refetchInterval: (query) => (query.state.data && query.state.data.nextStatuses.length === 0 ? false : 20_000),
   });
@@ -191,7 +171,7 @@ export function useMoveOrder() {
   const { client } = useShopCtx();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status, reason }: { id: string; status: string; reason: string | null }) => client.post<ShopOrder>(`/shop/orders/${id}/status`, { status, reason }, { schema: shopOrderSchema }),
+    mutationFn: ({ id, status, reason }: { id: string; status: string; reason: string | null }) => client.post<ShopOrder>(`/shop/orders/${id}/status`, { status, reason }, { schema: 'shopOrderSchema' }),
     // Returned, so mutateAsync waits for the fresh lists: the buttons stay busy
     // until the new `nextStatuses` arrive and a second tap can't send a stale move.
     onSettled: () =>
@@ -207,14 +187,14 @@ export function useMoveOrder() {
 
 export function useRecentRedemptions() {
   const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['redemptions', shop.id], queryFn: () => client.get<RecentRedemptions>('/shop/redeem/recent', { schema: recentRedemptionsSchema }) });
+  return useQuery({ queryKey: ['redemptions', shop.id], queryFn: () => client.get<RecentRedemptions>('/shop/redeem/recent', { schema: 'recentRedemptionsSchema' }) });
 }
 
 export function useRedeem() {
   const { client } = useShopCtx();
   const qc = useQueryClient();
   return {
-    preview: (code: string) => client.post<RedeemPreview>('/shop/redeem/preview', { code }, { schema: redeemPreviewSchema }),
+    preview: (code: string) => client.post<RedeemPreview>('/shop/redeem/preview', { code }, { schema: 'redeemPreviewSchema' }),
     redeem: async (code: string) => {
       await client.post('/shop/redeem', { code });
       void qc.invalidateQueries({ queryKey: ['redemptions'] });
@@ -247,7 +227,7 @@ export function useOwnerOffers() {
   const q = useInfiniteQuery({
     queryKey: ['owner-offers', shop.id],
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => client.get<OwnerOfferList>('/shop/offers', { query: { page: pageParam }, schema: ownerOfferListSchema }),
+    queryFn: ({ pageParam }) => client.get<OwnerOfferList>('/shop/offers', { query: { page: pageParam }, schema: 'ownerOfferListSchema' }),
     getNextPageParam: (l) => (l.hasMore ? l.page + 1 : undefined),
   });
   return merged(q, (pages) => ({ offers: pages.flatMap((p) => p.offers) }));
@@ -261,7 +241,7 @@ export function useOwnerOffer(id: string) {
   const { client, shop } = useShopCtx();
   return useQuery({
     queryKey: ['owner-offers', shop.id, 'one', id],
-    queryFn: () => client.get<OwnerOffer>(`/shop/offers/${encodeURIComponent(id)}`, { schema: ownerOfferSchema }),
+    queryFn: () => client.get<OwnerOffer>(`/shop/offers/${encodeURIComponent(id)}`, { schema: 'ownerOfferSchema' }),
   });
 }
 
@@ -274,17 +254,17 @@ export function useOfferActions() {
   };
   return {
     save: async (v: OfferInput, id: string | null) => {
-      const o = id ? await client.put<OwnerOffer>(`/shop/offers/${id}`, v, { schema: ownerOfferSchema }) : await client.post<OwnerOffer>('/shop/offers', v, { schema: ownerOfferSchema });
+      const o = id ? await client.put<OwnerOffer>(`/shop/offers/${id}`, v, { schema: 'ownerOfferSchema' }) : await client.post<OwnerOffer>('/shop/offers', v, { schema: 'ownerOfferSchema' });
       done();
       return o;
     },
     setCoupon: async (id: string, c: CouponInput | null) => {
-      const o = c ? await client.put<OwnerOffer>(`/shop/offers/${id}/coupon`, c, { schema: ownerOfferSchema }) : await client.delete<OwnerOffer>(`/shop/offers/${id}/coupon`, { schema: ownerOfferSchema });
+      const o = c ? await client.put<OwnerOffer>(`/shop/offers/${id}/coupon`, c, { schema: 'ownerOfferSchema' }) : await client.delete<OwnerOffer>(`/shop/offers/${id}/coupon`, { schema: 'ownerOfferSchema' });
       done();
       return o;
     },
     act: async (id: string, action: 'publish' | 'pause' | 'end') => {
-      const o = await client.post<OwnerOffer>(`/shop/offers/${id}/${action}`, {}, { schema: ownerOfferSchema });
+      const o = await client.post<OwnerOffer>(`/shop/offers/${id}/${action}`, {}, { schema: 'ownerOfferSchema' });
       done();
       return o;
     },
@@ -304,7 +284,7 @@ export function useItems(filter: { q?: string; category?: string } = {}) {
   const query = useInfiniteQuery({
     queryKey: ['items', shop.id, { q, category }],
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => client.get<ItemList>('/shop/items', { query: { page: pageParam, q, category }, schema: itemListSchema }),
+    queryFn: ({ pageParam }) => client.get<ItemList>('/shop/items', { query: { page: pageParam, q, category }, schema: 'itemListSchema' }),
     getNextPageParam: (l) => (l.hasMore ? l.page + 1 : undefined),
     placeholderData: keepPreviousData,
   });
@@ -323,13 +303,13 @@ export function useItemActions() {
   const done = () => qc.invalidateQueries({ queryKey: ['items'] });
   return {
     save: async (v: ItemInput, id: string | null) => {
-      const i = id ? await client.put<Item>(`/shop/items/${id}`, v, { schema: itemSchema }) : await client.post<Item>('/shop/items', v, { schema: itemSchema });
+      const i = id ? await client.put<Item>(`/shop/items/${id}`, v, { schema: 'itemSchema' }) : await client.post<Item>('/shop/items', v, { schema: 'itemSchema' });
       void done();
       return i;
     },
     /** The list's switches: in stock, hidden (`PATCH /shop/items/:id`). */
     quick: async (id: string, v: ItemQuickUpdate) => {
-      const i = await client.patch<Item>(`/shop/items/${id}`, v, { schema: itemSchema });
+      const i = await client.patch<Item>(`/shop/items/${id}`, v, { schema: 'itemSchema' });
       void done();
       return i;
     },
@@ -345,26 +325,26 @@ export function useItemActions() {
 
 export function useInsights(range: InsightRange) {
   const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['insights', shop.id, range], queryFn: () => client.get<ShopInsights>('/shop/insights', { query: { range }, schema: shopInsightsSchema }), placeholderData: keepPreviousData });
+  return useQuery({ queryKey: ['insights', shop.id, range], queryFn: () => client.get<ShopInsights>('/shop/insights', { query: { range }, schema: 'shopInsightsSchema' }), placeholderData: keepPreviousData });
 }
 
 export function useOfferStats(range: InsightRange, enabled = true) {
   const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['offer-stats', shop.id, range], enabled, queryFn: () => client.get<OfferStatsList>('/shop/insights/offers', { query: { range }, schema: offerStatsListSchema }), placeholderData: keepPreviousData });
+  return useQuery({ queryKey: ['offer-stats', shop.id, range], enabled, queryFn: () => client.get<OfferStatsList>('/shop/insights/offers', { query: { range }, schema: 'offerStatsListSchema' }), placeholderData: keepPreviousData });
 }
 
 // ─── Delivery, billing, staff (owner) ─────────────────────────────
 
 export function useDelivery() {
   const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['delivery', shop.id], queryFn: () => client.get<DeliverySettings>('/shop/delivery', { schema: deliverySettingsSchema }) });
+  return useQuery({ queryKey: ['delivery', shop.id], queryFn: () => client.get<DeliverySettings>('/shop/delivery', { schema: 'deliverySettingsSchema' }) });
 }
 
 export function useSaveDelivery() {
   const { client } = useShopCtx();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: ShopDeliveryInput) => client.put<DeliverySettings>('/shop/delivery', v, { schema: deliverySettingsSchema }),
+    mutationFn: (v: ShopDeliveryInput) => client.put<DeliverySettings>('/shop/delivery', v, { schema: 'deliverySettingsSchema' }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['delivery'] });
       void qc.invalidateQueries({ queryKey: ['owner-shop'] });
@@ -375,17 +355,17 @@ export function useSaveDelivery() {
 
 export function useBilling(enabled = true) {
   const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['billing', shop.id], enabled, queryFn: () => client.get<BillingOverview>('/shop/billing', { schema: billingOverviewSchema }) });
+  return useQuery({ queryKey: ['billing', shop.id], enabled, queryFn: () => client.get<BillingOverview>('/shop/billing', { schema: 'billingOverviewSchema' }) });
 }
 
 export function usePlans() {
   const { client } = useShopCtx();
-  return useQuery({ queryKey: ['plans'], queryFn: () => client.get<PlanList>('/plans', { auth: false, schema: planListSchema }), staleTime: 5 * 60_000 });
+  return useQuery({ queryKey: ['plans'], queryFn: () => client.get<PlanList>('/plans', { auth: false, schema: 'planListSchema' }), staleTime: 5 * 60_000 });
 }
 
 export function usePayments() {
   const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['payments', shop.id], queryFn: () => client.get<ShopPaymentList>('/shop/billing/payments', { schema: shopPaymentListSchema }) });
+  return useQuery({ queryKey: ['payments', shop.id], queryFn: () => client.get<ShopPaymentList>('/shop/billing/payments', { schema: 'shopPaymentListSchema' }) });
 }
 
 export function useBillingActions() {
@@ -400,10 +380,10 @@ export function useBillingActions() {
   return {
     /** One package per shop; the server decides upgrade (now) or downgrade (at the month end). */
     checkout: (packageCode: string, queuePacks = 0) =>
-      client.post<Checkout>('/shop/billing/subscribe', { package: packageCode, queuePacks }, { schema: checkoutSchema }),
+      client.post<Checkout>('/shop/billing/subscribe', { package: packageCode, queuePacks }, { schema: 'checkoutSchema' }),
     /** The server checks the signature and reads the subscription back from Razorpay. */
     verify: async (v: VerifyPaymentInput) => {
-      await client.post<BillingOverview>('/shop/billing/verify', v, { schema: billingOverviewSchema });
+      await client.post<BillingOverview>('/shop/billing/verify', v, { schema: 'billingOverviewSchema' });
       done();
     },
     /** Within 48 h of the first paid package the server ends it now and sends the refund for approval. */
@@ -420,7 +400,7 @@ export function useBillingActions() {
 /** The shop's staff logins (owner only: pass `enabled: false` for staff, who can't read them). */
 export function useStaff({ enabled = true }: { enabled?: boolean } = {}) {
   const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['staff', shop.id], queryFn: () => client.get<StaffList>('/shop/staff', { schema: staffListSchema }), enabled });
+  return useQuery({ queryKey: ['staff', shop.id], queryFn: () => client.get<StaffList>('/shop/staff', { schema: 'staffListSchema' }), enabled });
 }
 
 export function useStaffActions() {
@@ -432,12 +412,12 @@ export function useStaffActions() {
   };
   return {
     add: async (v: { name: string; username?: string }) => {
-      const c = await client.post<StaffCredentials>('/shop/staff', v, { schema: staffCredentialsSchema });
+      const c = await client.post<StaffCredentials>('/shop/staff', v, { schema: 'staffCredentialsSchema' });
       done();
       return c;
     },
     reset: async (id: string) => {
-      const c = await client.post<StaffCredentials>(`/shop/staff/${id}/reset-password`, {}, { schema: staffCredentialsSchema });
+      const c = await client.post<StaffCredentials>(`/shop/staff/${id}/reset-password`, {}, { schema: 'staffCredentialsSchema' });
       done();
       return c;
     },

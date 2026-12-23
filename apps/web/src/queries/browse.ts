@@ -1,37 +1,27 @@
 'use client';
 
 import {
-  bannerListSchema,
   type BannerList,
   type Category,
-  categorySchema,
-  feedPageSchema,
   type FeedPage,
   type OfferPage,
-  offerPageSchema,
   type PublicItemPage,
-  publicItemPageSchema,
   type PublicShop,
-  publicShopSchema,
-  shopPageSchema,
   type ShopPage,
 } from '@adsapp/shared';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { type FeedFilters } from '@/features/feed/feed-filters';
 import { userApi } from '@/lib/api';
-import { arrayOf } from '@/lib/schemas';
 import { type BrowseLocation, type Radius } from '@/lib/location';
 import { useUserSession } from '@/lib/session';
 
 /** Public browsing (U-04 – U-10). Location goes with each request only (rule 1). */
 
-const categoryListSchema = arrayOf<Category>(categorySchema);
-
 export function useCategories() {
   return useQuery({
     queryKey: ['categories'],
     queryFn: () =>
-      userApi.get<Category[]>('/categories', { auth: false, schema: categoryListSchema }),
+      userApi.get<Category[]>('/categories', { auth: false, schema: 'categorySchema[]' }),
     staleTime: 10 * 60_000,
   });
 }
@@ -46,7 +36,7 @@ export function useBanners(loc: BrowseLocation | null, radiusKm: Radius) {
       userApi.get<BannerList>('/browse/banners', {
         auth: false,
         query: where(loc!, radiusKm),
-        schema: bannerListSchema,
+        schema: 'bannerListSchema',
       }),
     staleTime: 60_000,
   });
@@ -102,7 +92,7 @@ export function useFeed(
       userApi.get<FeedPage>('/browse/feed', {
         signal,
         query: feedQuery(loc!, radiusKm, filters, pageParam, q),
-        schema: feedPageSchema,
+        schema: 'feedPageSchema',
       }),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
@@ -150,7 +140,7 @@ export function useShopList(
           delivery: filters.delivery ? true : undefined,
           page: pageParam,
         },
-        schema: shopPageSchema,
+        schema: 'shopPageSchema',
       }),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
@@ -186,7 +176,7 @@ export function usePremiumShops(
         signal,
         // Not the feed's own `sort` ("popular"): the shops list doesn't accept it.
         query: { ...where(loc!, radiusKm), ...filterQuery({ category, openNow }), premium: true },
-        schema: shopPageSchema,
+        schema: 'shopPageSchema',
       }),
     select: (page) => page.items.filter((s) => s.premium && s.topOffer?.poster),
     staleTime: 60_000,
@@ -212,7 +202,7 @@ export function useShopForRail(slug: string) {
     queryKey: shopKey(slug, session),
     queryFn: () =>
       userApi.get<PublicShop>(`/browse/shops/${encodeURIComponent(slug)}`, {
-        schema: publicShopSchema,
+        schema: 'publicShopSchema',
       }),
     staleTime: 60_000,
     enabled: session.status !== 'unknown',
@@ -225,7 +215,7 @@ export function usePublicShop(slug: string, initial: PublicShop) {
     queryKey: shopKey(slug, session),
     queryFn: () =>
       userApi.get<PublicShop>(`/browse/shops/${encodeURIComponent(slug)}`, {
-        schema: publicShopSchema,
+        schema: 'publicShopSchema',
       }),
     initialData: session.status === 'authenticated' ? undefined : initial,
     // The server-rendered copy can be up to a minute old (ISR): show it, then
@@ -248,7 +238,7 @@ export function useMoreShopItems(slug: string, enabled: boolean) {
     queryFn: ({ pageParam }) =>
       userApi.get<PublicItemPage>(`/browse/shops/${encodeURIComponent(slug)}/items`, {
         query: { page: String(pageParam) },
-        schema: publicItemPageSchema,
+        schema: 'publicItemPageSchema',
       }),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
   });
@@ -260,7 +250,7 @@ export function useOfferPage(id: string, initial: OfferPage) {
     queryKey: ['offer', id, session.status === 'authenticated' ? session.user?.id : 'guest'],
     queryFn: () =>
       userApi.get<OfferPage>(`/browse/offers/${encodeURIComponent(id)}`, {
-        schema: offerPageSchema,
+        schema: 'offerPageSchema',
       }),
     initialData: session.status === 'authenticated' ? undefined : initial,
     // The server-rendered copy can be up to a minute old (ISR): show it, then

@@ -1,6 +1,6 @@
 'use client';
 
-import { ownerShopSchema, type OwnerShop } from '@adsapp/shared';
+import { type OwnerShop } from '@adsapp/shared';
 import { toast } from 'sonner';
 import { ProfileEditView } from '@/features/shop-settings/profile-edit-view';
 import { useUserSession } from '@/lib/session';
@@ -14,7 +14,7 @@ export default function ShopProfilePage() {
   const refresh = useRefreshShop();
   const owner = useUserSession();
   const put = (step: string) => async (v: unknown) => {
-    await client.put<OwnerShop>(`/shop/${step}`, v, { schema: ownerShopSchema });
+    await client.put<OwnerShop>(`/shop/${step}`, v, { schema: 'ownerShopSchema' });
     await refresh();
     toast.success('Saved');
   };

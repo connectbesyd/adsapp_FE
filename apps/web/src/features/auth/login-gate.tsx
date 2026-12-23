@@ -1,6 +1,6 @@
 'use client';
 
-import { type Profile, profileSchema } from '@adsapp/shared';
+import { type Profile } from '@adsapp/shared';
 import { Sheet, Spinner } from '@adsapp/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
@@ -99,7 +99,7 @@ export function LoginGateProvider({ children }: { children: ReactNode }) {
       const cached = qc.getQueryData<Profile>(['profile', uid]);
       if (cached?.phoneVerified && !opts?.recheck) return true;
       try {
-        const fresh = await userApi.get<Profile>('/me/profile', { schema: profileSchema });
+        const fresh = await userApi.get<Profile>('/me/profile', { schema: 'profileSchema' });
         qc.setQueryData(['profile', fresh.id], fresh);
         if (fresh.phoneVerified) return true;
       } catch {

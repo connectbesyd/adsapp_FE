@@ -1,7 +1,7 @@
 'use client';
 
 import { isApiError } from '@adsapp/api';
-import { type PublicShop, publicShopSchema } from '@adsapp/shared';
+import { type PublicShop } from '@adsapp/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -42,7 +42,7 @@ function Checkout() {
   const shop = useQuery({
     queryKey: ['shop', cart?.shopSlug, 'cart'],
     enabled: !!cart,
-    queryFn: () => userApi.get<PublicShop>(`/browse/shops/${cart!.shopSlug}`, { schema: publicShopSchema }),
+    queryFn: () => userApi.get<PublicShop>(`/browse/shops/${cart!.shopSlug}`, { schema: 'publicShopSchema' }),
   });
 
   return (

@@ -22,7 +22,7 @@ packages/api  typed fetch client, sessions and refresh, ApiError, error messages
 docs/PRD.md   frontend spec: screens, API calls, server errors, build plan
 ```
 
-`packages/shared` is a copy of the backend's `@adsapp/shared` (zod schemas, types, error codes), so this repo builds on its own. Don't edit it here: change it in the backend, then run `pnpm sync:shared` (the repos side by side). turbo builds it before the apps.
+`packages/shared` is a copy of the backend's `@adsapp/shared` (zod schemas, types, error codes), so this repo builds on its own. Don't edit it here: change it in the backend, then run `pnpm sync:shared` (the repos side by side). turbo builds it before the apps. The build also splits each module into helpers and zod schemas (`scripts/split-shared.mjs`), so pages without a form don't download zod; for the same reason API calls name their response schema (`schema: 'feedPageSchema'`) instead of importing it.
 
 Each screen is a **view** (`src/features/**`, props in, UI out) plus a **page** (`src/app/**`) that loads data with TanStack Query (`src/queries/*` in web, `src/lib/queries.ts` in admin).
 
@@ -77,6 +77,7 @@ The e2e tests use the real API; nothing is mocked. `e2e/coupon.spec.ts` skips it
 | Variable | App | What it does |
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | both | The API. Its `CORS_ORIGINS` must list this app's origin |
+| `NEXT_PUBLIC_MEDIA_ORIGIN` | web | Optional: where photos are served from, so the page connects to it early |
 | `API_INTERNAL_URL` | web | The API as the Next.js server reaches it (server-rendered shop and offer pages) |
 | `NEXT_PUBLIC_SITE_URL` | web | Share links and link previews |
 | `NEXT_PUBLIC_WEB_URL` | admin | "Open shop page" links |

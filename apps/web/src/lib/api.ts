@@ -2,6 +2,10 @@ import { createApiClient } from '@adsapp/api';
 import { takeEarly } from './early-request';
 import { env } from './env';
 
+/** Only development loads the response schemas (and zod) for checking. */
+const loadSchemas =
+  process.env.NODE_ENV === 'production' ? undefined : () => import('@adsapp/shared');
+
 /**
  * Two separate sessions, as the API keeps them (PRD §2.3): customers and
  * shop owners share `userApi`; shop staff use `staffApi` with their own
@@ -11,6 +15,7 @@ export const userApi = createApiClient({
   baseUrl: env.apiUrl,
   kind: 'user',
   contractChecks: env.isDev,
+  loadSchemas,
   takeEarly,
   rewriteUrl: env.rewriteUrl,
 });
@@ -19,6 +24,7 @@ export const staffApi = createApiClient({
   baseUrl: env.apiUrl,
   kind: 'staff',
   contractChecks: env.isDev,
+  loadSchemas,
   rewriteUrl: env.rewriteUrl,
 });
 

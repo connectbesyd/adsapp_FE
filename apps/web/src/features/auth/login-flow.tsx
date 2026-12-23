@@ -1,7 +1,7 @@
 'use client';
 
 import { isApiError } from '@adsapp/api';
-import { type AuthResult, authResultSchema, type OtpSent, otpSentSchema } from '@adsapp/shared';
+import { type AuthResult, type OtpSent } from '@adsapp/shared';
 import { Divider, Notice } from '@adsapp/ui';
 import { useState } from 'react';
 import { withCaptcha } from '@/components/captcha-host';
@@ -19,7 +19,7 @@ export const target = (c: ContactValues) =>
 /** POST /auth/otp/send → ms timestamp when "Resend" opens. */
 export async function sendOtp(c: ContactValues): Promise<number> {
   const r = await withCaptcha((captchaToken) =>
-    userApi.post<OtpSent>('/auth/otp/send', { ...target(c), captchaToken }, { auth: false, schema: otpSentSchema }),
+    userApi.post<OtpSent>('/auth/otp/send', { ...target(c), captchaToken }, { auth: false, schema: 'otpSentSchema' }),
   );
   return Date.now() + r.resendIn * 1000;
 }
@@ -29,7 +29,7 @@ export async function verifyOtp(c: ContactValues, code: string): Promise<AuthRes
   const r = await userApi.post<AuthResult>(
     '/auth/otp/verify',
     { ...target(c), code, consent: true },
-    { auth: false, schema: authResultSchema },
+    { auth: false, schema: 'authResultSchema' },
   );
   userApi.session.set(r);
   return r;

@@ -1,7 +1,7 @@
 'use client';
 
 import { isApiError } from '@adsapp/api';
-import { type OwnerShop, ownerShopSchema, type ShopStatusCard, shopStatusCardSchema } from '@adsapp/shared';
+import { type OwnerShop, type ShopStatusCard } from '@adsapp/shared';
 import { Button, Card, cn, EmptyState, ErrorState, Spinner } from '@adsapp/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
@@ -95,7 +95,7 @@ export default function SetupStepPage() {
     retry: false,
     queryFn: async () => {
       try {
-        return await userApi.get<OwnerShop>('/shop', { schema: ownerShopSchema });
+        return await userApi.get<OwnerShop>('/shop', { schema: 'ownerShopSchema' });
       } catch (e) {
         if (isApiError(e, 'SHOP_NOT_SET_UP')) return null; // step 1 creates it
         throw e;
@@ -118,7 +118,7 @@ export default function SetupStepPage() {
     void qc.invalidateQueries({ queryKey: ['owner-shop'] });
     go(next);
   };
-  const put = (path: string, next: number) => async (v: unknown) => saved(await userApi.put<OwnerShop>(`/shop/${path}`, v, { schema: ownerShopSchema }), next);
+  const put = (path: string, next: number) => async (v: unknown) => saved(await userApi.put<OwnerShop>(`/shop/${path}`, v, { schema: 'ownerShopSchema' }), next);
   const upload = (kind: 'logo' | 'signboard' | 'banner' | 'photo', f: File, p: (n: number) => void) => uploadShopMedia(userApi, kind, f, p);
 
   if (session.status !== 'authenticated' || (session.user?.role === 'owner' && shop.isPending)) {
@@ -162,8 +162,8 @@ export default function SetupStepPage() {
           upload={upload}
           onDraft={onDraft}
           onSubmit={async (v) => {
-            if (current) return saved(await userApi.put<OwnerShop>('/shop/basics', v, { schema: ownerShopSchema }), 2);
-            const s = await userApi.post<OwnerShop>('/shop', v, { schema: ownerShopSchema });
+            if (current) return saved(await userApi.put<OwnerShop>('/shop/basics', v, { schema: 'ownerShopSchema' }), 2);
+            const s = await userApi.post<OwnerShop>('/shop', v, { schema: 'ownerShopSchema' });
             qc.setQueryData(['owner-shop', 'setup', session.user?.id], s);
             void qc.invalidateQueries({ queryKey: ['owner-shop'] });
             setCreated(s); // step 2 opens when the QR sheet closes
@@ -194,7 +194,7 @@ export default function SetupStepPage() {
           shop={current}
           onBack={() => go(4)}
           onPublish={async () => {
-            const card = await userApi.post<ShopStatusCard>('/shop/publish', { acceptTerms: true }, { schema: shopStatusCardSchema });
+            const card = await userApi.post<ShopStatusCard>('/shop/publish', { acceptTerms: true }, { schema: 'shopStatusCardSchema' });
             void qc.invalidateQueries({ queryKey: ['owner-shop'] });
             toast.success(card.goLiveAt ? `Published! Your shop goes live at ${new Date(card.goLiveAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}.` : 'Published!');
             router.push('/shop');

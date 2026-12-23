@@ -3,15 +3,10 @@
 import { errorMessage, isApiError } from '@adsapp/api';
 import {
   type EventGoingState,
-  eventGoingStateSchema,
   type FollowState,
-  followStateSchema,
   type LikeState,
-  likeStateSchema,
   type SaveState,
-  saveStateSchema,
   type WalletCoupon,
-  walletCouponSchema,
 } from '@adsapp/shared';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -49,7 +44,7 @@ export function useClaimCoupon() {
           userApi.post<WalletCoupon>(
             `/coupons/${c.couponId}/claim`,
             {},
-            { schema: walletCouponSchema },
+            { schema: 'walletCouponSchema' },
           );
         try {
           let w: WalletCoupon;
@@ -96,8 +91,8 @@ export function useFollow() {
     requireLogin(() => {
       setBusyId(shopId);
       const req = following
-        ? userApi.delete<FollowState>(`/shops/${shopId}/follow`, { schema: followStateSchema })
-        : userApi.post<FollowState>(`/shops/${shopId}/follow`, {}, { schema: followStateSchema });
+        ? userApi.delete<FollowState>(`/shops/${shopId}/follow`, { schema: 'followStateSchema' })
+        : userApi.post<FollowState>(`/shops/${shopId}/follow`, {}, { schema: 'followStateSchema' });
       req
         .then((s) => {
           onDone?.(s);
@@ -162,8 +157,8 @@ export function useLike(
     const before = state;
     setState({ liked: like, likeCount: Math.max(0, before.likeCount + (like ? 1 : -1)) });
     const req = like
-      ? userApi.put<LikeState>(`/${kind}/${id}/like`, {}, { schema: likeStateSchema })
-      : userApi.delete<LikeState>(`/${kind}/${id}/like`, { schema: likeStateSchema });
+      ? userApi.put<LikeState>(`/${kind}/${id}/like`, {}, { schema: 'likeStateSchema' })
+      : userApi.delete<LikeState>(`/${kind}/${id}/like`, { schema: 'likeStateSchema' });
     req
       .then((s) => {
         answeredAt.current = Date.now();
@@ -222,8 +217,8 @@ export function useGoing(id: string, initial: { going: boolean | null; goingCoun
     const before = state;
     setState({ going: go, goingCount: Math.max(0, before.goingCount + (go ? 1 : -1)) });
     const req = go
-      ? userApi.put<EventGoingState>(`/events/${id}/going`, {}, { schema: eventGoingStateSchema })
-      : userApi.delete<EventGoingState>(`/events/${id}/going`, { schema: eventGoingStateSchema });
+      ? userApi.put<EventGoingState>(`/events/${id}/going`, {}, { schema: 'eventGoingStateSchema' })
+      : userApi.delete<EventGoingState>(`/events/${id}/going`, { schema: 'eventGoingStateSchema' });
     req
       .then((s) => {
         answeredAt.current = Date.now();
@@ -272,8 +267,8 @@ export function useSave(kind: 'offers' | 'shops', id: string, initial: boolean |
     setSaved(save);
     const path = `/${kind}/${id}/save`;
     const req = save
-      ? userApi.put<SaveState>(path, {}, { schema: saveStateSchema })
-      : userApi.delete<SaveState>(path, { schema: saveStateSchema });
+      ? userApi.put<SaveState>(path, {}, { schema: 'saveStateSchema' })
+      : userApi.delete<SaveState>(path, { schema: 'saveStateSchema' });
     req
       .then((s) => {
         answeredAt.current = Date.now();

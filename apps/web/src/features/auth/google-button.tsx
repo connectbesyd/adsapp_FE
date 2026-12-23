@@ -1,7 +1,7 @@
 'use client';
 
 import { errorMessage } from '@adsapp/api';
-import { type AuthResult, authResultSchema } from '@adsapp/shared';
+import { type AuthResult } from '@adsapp/shared';
 import { Notice } from '@adsapp/ui';
 import { useEffect, useRef, useState } from 'react';
 import { userApi } from '@/lib/api';
@@ -57,7 +57,7 @@ export function GoogleButton({ onDone }: { onDone: (r: AuthResult) => void }) {
               .post<AuthResult>(
                 '/auth/google',
                 { idToken: credential, consent: true },
-                { schema: authResultSchema },
+                { schema: 'authResultSchema' },
               )
               .then((r) => {
                 userApi.session.set(r);

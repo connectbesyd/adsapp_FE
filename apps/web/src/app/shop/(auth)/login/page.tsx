@@ -1,6 +1,6 @@
 'use client';
 
-import { type AuthResult, authResultSchema } from '@adsapp/shared';
+import { type AuthResult } from '@adsapp/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { sendOtp, verifyOtp } from '@/features/auth/login-flow';
 import { ShopLoginView } from '@/features/shop-auth/shop-login-view';
@@ -19,7 +19,7 @@ export default function ShopLoginPage() {
         go();
       }}
       staffLogin={async (v) => {
-        const r = await staffApi.post<AuthResult>('/auth/staff/login', v, { auth: false, schema: authResultSchema });
+        const r = await staffApi.post<AuthResult>('/auth/staff/login', v, { auth: false, schema: 'authResultSchema' });
         staffApi.session.set(r);
         go();
       }}

@@ -4,7 +4,9 @@ import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { useScratchCurrent } from './scratch-store';
 
-const ScratchSheet = dynamic(() => import('./scratch-sheet').then((m) => m.ScratchSheet), { ssr: false });
+const ScratchSheet = dynamic(() => import('./scratch-sheet').then((m) => m.ScratchSheet), {
+  ssr: false,
+});
 
 /**
  * Mounted once in Providers, on every page: the sheet with its card, foil, QR code and confetti

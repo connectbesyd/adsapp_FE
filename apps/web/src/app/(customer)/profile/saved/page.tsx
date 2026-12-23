@@ -1,7 +1,7 @@
 'use client';
 
 import { errorMessage } from '@adsapp/api';
-import { saveStateSchema } from '@adsapp/shared';
+
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -51,7 +51,7 @@ function Saved() {
   function remove(kind: SavedTab, id: string) {
     setBusyId(id);
     userApi
-      .delete(`/${kind}/${id}/save`, { schema: saveStateSchema })
+      .delete(`/${kind}/${id}/save`, { schema: 'saveStateSchema' })
       .then(() => {
         // Drop the row at once, then reload the loaded pages: the list is paged by
         // offset, so without that the next page would skip the row that moved up.

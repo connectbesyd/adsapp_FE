@@ -7,7 +7,15 @@ const API = 'https://api.example.in';
 const run = () => new Function(earlyScript(API))();
 const save = (v: object) => localStorage.setItem('adsapp.location', JSON.stringify(v));
 const place = { lat: 9.9312, lng: 76.2673, label: 'Kochi', source: 'gps' };
-const filters = { type: 'all', category: null, openNow: false, appointments: false, delivery: false, discountType: null, sort: 'popular' } as const;
+const filters = {
+  type: 'all',
+  category: null,
+  openNow: false,
+  appointments: false,
+  delivery: false,
+  discountType: null,
+  sort: 'popular',
+} as const;
 
 describe("home's early requests", () => {
   const fetchMock = vi.fn(() => Promise.resolve(new Response('{}')));
@@ -22,7 +30,11 @@ describe("home's early requests", () => {
     save({ location: place, radiusKm: 10 });
     run();
     const feed = buildUrl(API, '/browse/feed', feedQuery(place, 10, filters, 1));
-    const banners = buildUrl(API, '/browse/banners', { lat: place.lat, lng: place.lng, radiusKm: 10 });
+    const banners = buildUrl(API, '/browse/banners', {
+      lat: place.lat,
+      lng: place.lng,
+      radiusKm: 10,
+    });
     expect(fetchMock.mock.calls.map((c) => (c as unknown[])[0])).toEqual([feed, banners]);
     expect(takeEarly(feed)).toBeInstanceOf(Promise);
     expect(takeEarly(feed)).toBeUndefined();
