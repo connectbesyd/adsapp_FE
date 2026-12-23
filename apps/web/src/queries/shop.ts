@@ -53,7 +53,7 @@ import {
   type Media,
   mediaSchema,
 } from '@adsapp/shared';
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type InfiniteData, keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
 import { openHtmlInNewTab } from '@/lib/open-html';
 
@@ -104,30 +104,77 @@ export interface OrderQuery {
   to?: string;
 }
 
-export function useShopOrders(q: OrderQuery) {
-  const { client, shop } = useShopCtx();
-  return useInfiniteQuery({
-    queryKey: ['shop-orders', shop.id, q],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => client.get<ShopOrderPage>('/shop/orders', { query: { status: q.status, from: q.from || undefined, to: q.to || undefined, cursor: pageParam }, schema: shopOrderPageSchema }),
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-    // New orders arrive by push once FCM is set up; until then the board polls.
-    // History isn't polled: it can hold many pages, and each poll refetches all of them.
-    refetchInterval: q.status === 'placed' || q.status === 'active' || q.status === 'in_progress' ? 15_000 : false,
-    placeholderData: keepPreviousData,
-  });
+type OrderPages = InfiniteData<ShopOrderPage, string | undefined>;
+
+/**
+ * Puts a freshly polled first page on top of the loaded ones. The poll covers every order down to
+ * its last one (ids sort by time), so an order in that span that it doesn't list has moved to
+ * another status and goes; older ones stay as they were.
+ */
+export function mergeHead(old: OrderPages, head: ShopOrderPage): OrderPages {
+  const last = head.orders.at(-1);
+  if (!head.nextCursor || !last) return { pages: [head], pageParams: [undefined] };
+  const pages = old.pages.map((p) => ({ ...p, orders: p.orders.filter((o) => o.id < last.id) }));
+  const [first, ...rest] = pages;
+  if (!first) return { pages: [head], pageParams: [undefined] };
+  return {
+    ...old,
+    pages: [{ ...first, orders: [...head.orders, ...first.orders], counts: head.counts }, ...rest],
+  };
 }
 
-/** New-order badge + sound trigger, polled. */
+export function useShopOrders(q: OrderQuery) {
+  const { client, shop } = useShopCtx();
+  const qc = useQueryClient();
+  const key = ['shop-orders', shop.id, q];
+  const page = (cursor?: string) => client.get<ShopOrderPage>('/shop/orders', { query: { status: q.status, from: q.from || undefined, to: q.to || undefined, cursor }, schema: shopOrderPageSchema });
+  // New orders arrive by push once FCM is set up; until then the board polls (history doesn't).
+  const live = q.status === 'placed' || q.status === 'active' || q.status === 'in_progress';
+  const list = useInfiniteQuery({
+    queryKey: key,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => page(pageParam),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    // A refetch asks for every loaded page, so with several pages only the first is polled (below).
+    refetchInterval: (query) => (live && (query.state.data?.pages.length ?? 0) <= 1 ? 15_000 : false),
+    placeholderData: keepPreviousData,
+  });
+  const many = live && !list.isPlaceholderData && (list.data?.pages.length ?? 0) > 1;
+  useQuery({
+    queryKey: ['shop-orders-head', shop.id, q],
+    enabled: many,
+    queryFn: async () => {
+      const head = await page();
+      qc.setQueryData<OrderPages>(key, (old) => old && mergeHead(old, head));
+      return head.counts;
+    },
+    staleTime: 15_000,
+    refetchInterval: 15_000,
+  });
+  return list;
+}
+
+/**
+ * The newest open orders with the counts, polled. One request shared by the dashboard's new-order
+ * badge and sound (every page) and the list on its home page.
+ */
+function openOrdersQuery(ctx: ShopCtx | null) {
+  return {
+    queryKey: ['shop-orders-count', ctx?.shop.id],
+    queryFn: () => ctx!.client.get<ShopOrderPage>('/shop/orders', { query: { status: 'active', limit: 10 }, schema: shopOrderPageSchema }),
+    refetchInterval: 15_000,
+  } as const;
+}
+
+/** New-order badge + sound trigger. */
 export function useNewOrderCount(enabled: boolean) {
   const ctx = useContext(ShopContext);
-  return useQuery({
-    queryKey: ['shop-orders-count', ctx?.shop.id],
-    enabled: enabled && !!ctx,
-    queryFn: () => ctx!.client.get<ShopOrderPage>('/shop/orders', { query: { status: 'placed', limit: 1 }, schema: shopOrderPageSchema }),
-    refetchInterval: 15_000,
-    select: (p) => p.counts,
-  });
+  return useQuery({ ...openOrdersQuery(ctx), enabled: enabled && !!ctx, select: (p) => p.counts });
+}
+
+/** The 10 newest open orders, for the dashboard's home page. */
+export function useOpenOrders(enabled: boolean) {
+  return useQuery({ ...openOrdersQuery(useShopCtx()), enabled });
 }
 
 export function useShopOrder(id: string) {

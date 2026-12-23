@@ -422,7 +422,7 @@ The server enforces all of these. Reflecting them in the UI avoids dead ends.
 ### 12.1 Shop wizard and status (S-02, S-03)
 - Steps: `POST /shop` (basics, creates the shop) → `PUT /shop/location` → `PUT /shop/photos` → `PUT /shop/contact` (timings + WhatsApp) → `POST /shop/publish`. The same `PUT`s edit the profile later (not while `suspended`, `SHOP_SUSPENDED`).
 - **Photos are optional.** Publishing needs name, category, location, timings and WhatsApp. `statusCard.missing` lists what is missing; publish answers `422 SHOP_INCOMPLETE { missing }` otherwise. (Some summaries in the reference still say the shop-front photo is required; it isn't.)
-- Location: map pin anywhere in India (`OUTSIDE_SERVICE_AREA` otherwise) and a real pincode (`VALIDATION_FAILED` on `pincode`, "Unknown PIN code").
+- Location: map pin anywhere in India (`OUTSIDE_SERVICE_AREA` otherwise) and a real pincode (`VALIDATION_FAILED` on `pincode`, "Unknown PIN code"). A pin far from its pincode answers `422 PIN_FAR_FROM_PINCODE { pincodePlace, pinPlace, distanceKm }`: ask the owner to fix one of them, or send the same body with `confirmPinFar: true` to save it anyway (a manager then checks the shop).
 - Status: `setting_up → going_live → live`; `live ↔ paused`; any → `suspended`. After publish the shop goes live **about 1 hour later** (`statusCard.goLiveAt`). Show that time; edits don't restart the timer.
 
 ### 12.2 Packages and limits (S-04)
@@ -5160,6 +5160,7 @@ The pin can be anywhere in India; the pincode is required and must be a real one
   addressLine: string;  // 5–200 chars
   landmark?: string | null;  // max 100 chars
   pincode: string;  // pattern `^[1-9]\d{5}$`
+  confirmPinFar?: boolean;
 }
 ```
 
@@ -5210,7 +5211,7 @@ The pin can be anywhere in India; the pincode is required and must be a real one
 
 **Documented errors**
 
-- **422** — OUTSIDE_SERVICE_AREA (outside India)
+- **422** — OUTSIDE_SERVICE_AREA (outside India) or PIN_FAR_FROM_PINCODE
 
 ---
 
@@ -12628,6 +12629,7 @@ Every error body is `{ code, message, details? }`. Switch on `code`, never on `m
 |---|---|---|
 | `SHOP_ALREADY_EXISTS` | 409 | The owner already has a shop (one shop per owner in the MVP). |
 | `OUTSIDE_SERVICE_AREA` | 422 | The point is outside India. Shops, events and videos can be anywhere in India (there are no service areas). |
+| `PIN_FAR_FROM_PINCODE` | 422 | The shop's pin is far from its pincode. details: `{ pincodePlace, pinPlace, distanceKm }`. Send `confirmPinFar: true` to save anyway. |
 | `SHOP_INCOMPLETE` | 422 | details: { missing: string[] } — wizard fields still needed before publishing. |
 | `SHOP_ALREADY_PUBLISHED` | 409 | Publish was called on a shop that is not in `setting_up`. details: { status } |
 | `SHOP_SUSPENDED` | 403 | The shop is suspended: only support can restore it. |

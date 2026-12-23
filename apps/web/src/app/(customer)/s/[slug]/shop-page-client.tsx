@@ -15,12 +15,24 @@ import { useMoreShopItems, usePublicShop } from '@/queries/browse';
 const TABS: Tab[] = ['offers', 'items', 'about'];
 
 export function ShopPageClient({ initial }: { initial: PublicShop }) {
+  const params = useSearchParams();
+  return (
+    <ShopPageBody initial={initial} tabParam={params.get('tab')} itemParam={params.get('item')} />
+  );
+}
+
+export function ShopPageBody({
+  initial,
+  tabParam,
+  itemParam,
+}: {
+  initial: PublicShop;
+  tabParam: string | null;
+  itemParam: string | null;
+}) {
   const { data } = usePublicShop(initial.slug, initial);
   const shop = data ?? initial;
-  const params = useSearchParams();
-  const tabParam = params.get('tab');
   // "Order item" under an offer's photo: open the items at these (22 Dec 2026).
-  const itemParam = params.get('item');
   const focusItems = useMemo(() => focusedItemIds(itemParam), [itemParam]);
   const initialTab = TABS.includes(tabParam as Tab)
     ? (tabParam as Tab)

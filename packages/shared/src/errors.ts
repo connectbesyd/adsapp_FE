@@ -64,6 +64,12 @@ export const ErrorCode = {
   SHOP_ALREADY_EXISTS: 'SHOP_ALREADY_EXISTS',
   /** The map pin is outside every active service area. */
   OUTSIDE_SERVICE_AREA: 'OUTSIDE_SERVICE_AREA',
+  /**
+   * The shop's pin is far from its pincode: a wrong pin or a typo. Send the
+   * location again with `confirmPinFar: true` to save it anyway.
+   * details: PinFarDetails { pincodePlace, pinPlace, distanceKm }
+   */
+  PIN_FAR_FROM_PINCODE: 'PIN_FAR_FROM_PINCODE',
   /** details: { missing: string[] } — wizard fields still needed before publishing. */
   SHOP_INCOMPLETE: 'SHOP_INCOMPLETE',
   /** Publish was called on a shop that is not in `setting_up`. details: { status } */

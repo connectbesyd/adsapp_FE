@@ -2,19 +2,19 @@
 
 import { cn } from '@adsapp/ui';
 import { usePathname } from 'next/navigation';
-import { type ReactNode, Suspense } from 'react';
+import { type ReactNode, Suspense, useState } from 'react';
 import { PageBarContext } from '@/components/page-header';
 import { ShopRail } from '@/features/shop-page/shop-rail';
 import { useBrowseLocation } from '@/lib/location';
+import { LG, useMediaQuery, XL } from '@/lib/media-query';
 import { useUserSession } from '@/lib/session';
-import { useFollowing, useUnreadCount } from '@/queries/account';
-import { useFollow } from '@/queries/actions';
+import { useUnreadCount } from '@/queries/account';
 import { useShopList } from '@/queries/browse';
 import { Header } from './header';
 import { EventsRail } from './events-rail';
 import { BottomNav, MobileTopBar } from './mobile-bars';
 import { PullToRefresh } from './pull-to-refresh';
-import { RightRail } from './right-rail';
+import { NearbyRail } from './right-rail';
 import { SideNav } from './side-nav';
 
 /**
@@ -24,13 +24,13 @@ import { SideNav } from './side-nav';
 export function AppShell({ children }: { children: ReactNode }) {
   const session = useUserSession();
   const { location, radiusKm } = useBrowseLocation();
-  const nearby = useShopList(location, radiusKm, {});
+  // Phones never show the side columns, so they don't ask for what is in them: nearby shops load
+  // on laptops, or once the phone's menu (with its "deals" badge) is opened.
+  const laptop = useMediaQuery(LG);
+  const threeColumns = useMediaQuery(XL);
+  const [menuOpened, setMenuOpened] = useState(false);
+  const nearby = useShopList(laptop || menuOpened ? location : null, radiusKm, {});
   const unread = useUnreadCount();
-  const { toggle } = useFollow();
-  const followed = useFollowing();
-  const following = new Set(
-    session.status === 'authenticated' ? followed.data?.shops.map((s) => s.id) : [],
-  );
   const shops = nearby.data?.pages[0]?.items ?? [];
   const pathname = usePathname();
   // Shop pages (/s/<slug>/…) get a side column about that shop only.
@@ -60,7 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Header unread={counts.unread} />
       </Suspense>
       {/* The video player fills the phone screen, with no top bar (23 Dec 2026). */}
-      {!videoPlayer && <MobileTopBar counts={counts} />}
+      {!videoPlayer && <MobileTopBar counts={counts} onMenuOpen={() => setMenuOpened(true)} />}
       <div
         className={cn(
           'mx-auto grid max-w-[1364px] gap-8 px-3 pt-3 sm:px-4 sm:pt-0 md:grid-cols-[72px_minmax(0,1fr)] md:px-6 md:pt-2.5 lg:grid-cols-[260px_minmax(0,1fr)]',
@@ -95,15 +95,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         {!noRail && (
           <aside className="hidden xl:block">
             <div className="sticky top-[106px] flex max-h-[calc(100dvh-106px)] scrollbar-none flex-col gap-4 overflow-y-auto pb-6">
-              {shopSlug ? (
+              {!threeColumns ? null : shopSlug ? (
                 <ShopRail slug={decodeURIComponent(shopSlug)} />
               ) : (
                 <>
-                  <RightRail
-                    shops={location ? shops : []}
-                    following={following}
-                    onFollow={(shop) => toggle(shop.id, following.has(shop.id))}
-                  />
+                  <NearbyRail shops={location ? shops : []} />
                   <EventsRail />
                 </>
               )}

@@ -1,4 +1,5 @@
 import { createApiClient } from '@adsapp/api';
+import { takeEarly } from './early-request';
 import { env } from './env';
 
 /**
@@ -10,6 +11,7 @@ export const userApi = createApiClient({
   baseUrl: env.apiUrl,
   kind: 'user',
   contractChecks: env.isDev,
+  takeEarly,
   rewriteUrl: env.rewriteUrl,
 });
 

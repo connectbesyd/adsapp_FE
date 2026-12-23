@@ -130,9 +130,20 @@
   }
 }
 
-/* The phone bottom bar's height; use-bottom-bar.ts lowers it while the bar is scrolled away. */
+/*
+ * The phone bottom bar's height. While a bar is scrolled away, <html> gets an attribute
+ * (use-bottom-bar.ts, mobile-bars.tsx) and only the elements that sit on that bar get its new
+ * height. Setting the variable on <html> instead restyled every element on the page.
+ */
 :root {
   --bottom-bar: calc(4rem + env(safe-area-inset-bottom));
+}
+[data-bottom-bar='hidden'] .follows-bottom-bar,
+[data-bottom-bar='hidden'] [data-action-bar] {
+  --bottom-bar: env(safe-area-inset-bottom);
+}
+[data-top-bar='hidden'] .follows-top-bar {
+  --mobile-bar: 0px;
 }
 
 /*
@@ -169,5 +180,29 @@
       bottom: 0;
       padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
     }
+  }
+}
+
+/* The "page is loading" line (nav-pending.tsx). */
+.nav-pending {
+  animation: nav-pending-show 0s linear 120ms both;
+}
+.nav-pending > :last-child {
+  animation: nav-pending-slide 1s ease-in-out infinite;
+}
+@keyframes nav-pending-show {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+@keyframes nav-pending-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
   }
 }

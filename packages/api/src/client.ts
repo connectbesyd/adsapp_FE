@@ -69,6 +69,8 @@ export interface ApiClientConfig {
    * never put a secret here in a client that runs in the browser.
    */
   headers?: Record<string, string>;
+  /** An answer the page already asked for before the app loaded; used for GETs without a token. */
+  takeEarly?: (url: string) => Promise<Response> | undefined;
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
@@ -147,6 +149,10 @@ export function createApiClient(config: ApiClientConfig) {
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     if (opts.auth !== false && accessToken) headers.Authorization = `Bearer ${accessToken}`;
     const url = buildUrl(baseUrl, path, opts.query);
+    if (method === 'GET' && !headers.Authorization) {
+      const early = await config.takeEarly?.(url)?.catch(() => undefined);
+      if (early) return early;
+    }
     try {
       return await fetch(url, {
         method,

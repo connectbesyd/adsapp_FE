@@ -455,9 +455,10 @@ export function useCancelAppointment() {
   };
 }
 
-export function useVideo(id: string) {
+export function useVideo(id: string, initial?: VideoCard) {
   return useQuery({
     queryKey: ['video', id],
+    initialData: initial,
     queryFn: () => userApi.get<VideoCard>(`/browse/videos/${encodeURIComponent(id)}`, { auth: false, schema: videoCardSchema }),
   });
 }

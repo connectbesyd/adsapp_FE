@@ -12,6 +12,9 @@ import { getShop } from './data';
  * No "Open now": apps keep the picture for days, so it would soon be wrong.
  */
 
+/** Drawn on the first request, then kept like the page instead of drawn again every time. */
+export const generateStaticParams = () => [];
+
 export const alt = 'Shop on Adsapp';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';

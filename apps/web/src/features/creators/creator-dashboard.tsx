@@ -20,34 +20,23 @@ import {
 } from '@adsapp/ui';
 import { Copy, ExternalLink, Pencil, Share2, Trophy } from 'lucide-react';
 import { Clapperboard, MapPin, Store, Users } from '@/components/solid-icons';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { toast } from 'sonner';
 import { FormError } from '@/components/form-error';
 import { applyServerError } from '@/lib/forms';
 import { date } from '@/lib/format';
 import { CategoryPicker } from './creator-apply-form';
 import { CreatorEarnings } from './creator-earnings';
+import { SERIES, SHOPS_SERIES } from './series-colors';
 
-const SERIES = '#3862FD';
-/** Shops in the chart, stacked on users. */
-const SHOPS_SERIES = '#E5197A';
-const GRID = 'var(--color-line)';
-const MUTED = 'var(--color-muted)';
-const TOOLTIP_STYLE = {
-  background: 'var(--color-surface)',
-  border: '1px solid var(--color-line)',
-  borderRadius: 8,
-  color: 'var(--color-ink)',
-};
-const shortDate = (d: string) =>
-  new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'Asia/Kolkata',
-  });
+/** The chart library is ~117 KB: loaded only when this dashboard is on screen. */
+const CreatorSeriesChart = dynamic(
+  () => import('./creator-series-chart').then((m) => m.CreatorSeriesChart),
+  { ssr: false },
+);
 const n = (v: number) => v.toLocaleString('en-IN');
 
 export type Days = 7 | 30 | 90;
@@ -223,40 +212,7 @@ export function CreatorDashboardView({
           role="img"
           aria-label={`Joined with your code in the last ${days} days: ${data.series.reduce((a, p) => a + p.count, 0)} users, ${data.series.reduce((a, p) => a + p.shops, 0)} shops`}
         >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data.series} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
-              <CartesianGrid vertical={false} stroke={GRID} />
-              <XAxis
-                dataKey="date"
-                tickFormatter={shortDate}
-                tick={{ fill: MUTED, fontSize: 12 }}
-                tickLine={false}
-                axisLine={{ stroke: GRID }}
-                minTickGap={28}
-              />
-              <YAxis
-                allowDecimals={false}
-                tick={{ fill: MUTED, fontSize: 12 }}
-                tickLine={false}
-                axisLine={false}
-                width={32}
-              />
-              <Tooltip
-                cursor={{ fill: 'var(--color-subtle)' }}
-                contentStyle={TOOLTIP_STYLE}
-                labelFormatter={(d) => shortDate(String(d))}
-                formatter={(v, name) => [String(v), name === 'shops' ? 'Shops' : 'Users']}
-              />
-              <Bar dataKey="count" stackId="joined" fill={SERIES} isAnimationActive={false} />
-              <Bar
-                dataKey="shops"
-                stackId="joined"
-                fill={SHOPS_SERIES}
-                radius={[3, 3, 0, 0]}
-                isAnimationActive={false}
-              />
-            </BarChart>
-          </ResponsiveContainer>
+          <CreatorSeriesChart series={data.series} />
         </div>
         <div className="text-muted flex gap-4 text-xs" aria-hidden>
           <span className="flex items-center gap-1.5">

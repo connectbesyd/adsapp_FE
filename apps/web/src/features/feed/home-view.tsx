@@ -8,7 +8,7 @@ import { POST_LIST } from '@/components/feed-post';
 import { OfferCard, OfferCardSkeleton } from '@/components/offer-card';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { haversine } from '@/lib/format';
-import { BannerCarousel } from './banner-carousel';
+import { BannerCarousel, BannerSkeleton } from './banner-carousel';
 import { QuickLinks } from './quick-links';
 import { FeedFilterBar } from './feed-filter-bar';
 import { type FeedFilters } from './feed-filters';
@@ -19,6 +19,8 @@ export interface HomeViewProps {
   /** null = no location chosen yet. */
   origin: { lat: number; lng: number } | null;
   banners: BannerList['banners'];
+  /** Holds the banners' place while they load, so the posts under them don't jump. */
+  bannersLoading?: boolean;
   categories: Category[];
   /** Holds the categories card's place while they load, so the posts under it don't jump. */
   categoriesLoading?: boolean;
@@ -53,7 +55,7 @@ export function HomeView(p: HomeViewProps) {
     p.filters.sort !== 'popular' ||
     p.filters.discountType !== null;
   /** Categories, banner and filters are one block, with no gaps, when there is a banner. */
-  const joined = p.banners.length > 0;
+  const joined = p.banners.length > 0 || !!p.bannersLoading;
 
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
@@ -66,7 +68,7 @@ export function HomeView(p: HomeViewProps) {
         onSelect={(category) => p.onFiltersChange({ category })}
         joined={joined}
       />
-      <BannerCarousel banners={p.banners} />
+      {p.bannersLoading ? <BannerSkeleton /> : <BannerCarousel banners={p.banners} />}
       {/* The filter chips in a white card. While a filter is on they stay pinned under the top
           bar; the strip around the card keeps the page grey to hide the posts scrolling under it. */}
       <div
@@ -77,7 +79,7 @@ export function HomeView(p: HomeViewProps) {
           joined && '-mt-3 pt-0 sm:-mt-4',
           // Pinned under the top bar only while a filter is on (16 Dec 2026).
           filtersOn &&
-            'sticky top-[var(--mobile-bar,4rem)] z-30 transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-24 md:z-20',
+            'follows-top-bar sticky top-[var(--mobile-bar,4rem)] z-30 transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-24 md:z-20',
         )}
       >
         {/* keep-inset: the strip around it already runs edge to edge (globals.css). */}

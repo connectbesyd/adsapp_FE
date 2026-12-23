@@ -18,8 +18,8 @@ const SHOW_STEP = 2;
 /**
  * True while the phone's bottom bar is out of the way (23 Dec 2026): it slides off while
  * scrolling down and comes back on the smallest scroll up, at the top, and at the end of a page (where
- * its strip would be empty). Sets --bottom-bar (its height now) on <html>, so things that sit
- * on the bar move with it.
+ * its strip would be empty). Marks <html data-bottom-bar="hidden">, so things that sit on the bar
+ * (.follows-bottom-bar and [data-action-bar], globals.css) move with it.
  */
 export function useBottomBarHidden(): boolean {
   const [hidden, setHidden] = useState(false);
@@ -77,9 +77,9 @@ export function useBottomBarHidden(): boolean {
   useEffect(() => {
     if (!hidden) return;
     const root = document.documentElement;
-    root.style.setProperty('--bottom-bar', 'env(safe-area-inset-bottom)');
+    root.dataset.bottomBar = 'hidden';
     return () => {
-      root.style.removeProperty('--bottom-bar');
+      delete root.dataset.bottomBar;
     };
   }, [hidden]);
 

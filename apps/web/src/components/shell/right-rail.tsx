@@ -6,6 +6,26 @@ import { Check } from 'lucide-react';
 import { Store } from '@/components/solid-icons';
 import Link from 'next/link';
 import { distance } from '@/lib/format';
+import { useUserSession } from '@/lib/session';
+import { useFollowing } from '@/queries/account';
+import { useFollow } from '@/queries/actions';
+
+/** The column with its data: who this person follows is asked for only where the column shows. */
+export function NearbyRail({ shops }: { shops: ShopCard[] }) {
+  const session = useUserSession();
+  const { toggle } = useFollow();
+  const followed = useFollowing();
+  const following = new Set(
+    session.status === 'authenticated' ? followed.data?.shops.map((s) => s.id) : [],
+  );
+  return (
+    <RightRail
+      shops={shops}
+      following={following}
+      onFollow={(shop) => toggle(shop.id, following.has(shop.id))}
+    />
+  );
+}
 
 /**
  * Right column on laptops (prototype "Find What You Love"): nearby shops to

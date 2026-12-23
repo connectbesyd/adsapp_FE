@@ -24,6 +24,9 @@ const getEvent = cache(async (id: string): Promise<EventPage> => {
   }
 });
 
+/** None built ahead; each is rendered on its first visit, then kept (60 s) like a static page. */
+export const generateStaticParams = () => [];
+
 export async function generateMetadata({
   params,
 }: {

@@ -4,13 +4,16 @@ import { type AdminPayment, type AdminRole, type AdminSubscription, type Approva
 import { Badge, Button, Card, CardHeader, DateField, EmptyState, Field, Input, Select, Tabs } from '@adsapp/ui';
 import { CalendarPlus, Download, IndianRupee } from 'lucide-react';
 import { useState } from 'react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import dynamic from 'next/dynamic';
 import { type Column, DataTable, FilterBar } from '@/components/data-table';
 import { LoadMore } from '@/components/load-more';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { SubscriptionBadge } from '@/components/status';
 import { date, dateTime, rupees } from '@/lib/format';
+
+/** The chart library is ~100 KB: loaded only on the revenue page. */
+const RevenueChart = dynamic(() => import('./revenue-chart').then((m) => m.RevenueChart), { ssr: false });
 
 /** Money actions are the super admin's; admin and manager requests go to approvals (PRD §3). */
 const moneyVerb = (role: AdminRole, verb: string) => (role === 'super_admin' ? verb : `Request ${verb.toLowerCase()}`);
@@ -209,27 +212,7 @@ export function RevenueView({
           </table>
         ) : (
           <div className="h-72" role="img" aria-label={`Net revenue by ${groupBy}, total ${rupees(t.net)}`}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={report.rows} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
-                <CartesianGrid vertical={false} stroke="var(--color-line)" />
-                <XAxis dataKey="label" tickFormatter={(l: string) => (groupBy === 'day' ? l.slice(5) : l)} tick={{ fill: 'var(--color-muted)', fontSize: 12 }} tickLine={false} axisLine={{ stroke: 'var(--color-line)' }} />
-                <YAxis tickFormatter={(v: number) => `₹${Math.round(v / 100).toLocaleString('en-IN')}`} tick={{ fill: 'var(--color-muted)', fontSize: 12 }} tickLine={false} axisLine={false} width={72} />
-                <Tooltip
-                  cursor={{ fill: 'var(--color-subtle)' }}
-                  content={({ active, payload }) => {
-                    const r = payload?.[0]?.payload as RevenueReport['rows'][number] | undefined;
-                    if (!active || !r) return null;
-                    return (
-                      <div className="rounded-[8px] border border-line bg-surface px-3 py-2 shadow-pop">
-                        <p className="font-semibold tabular-nums">{rupees(r.net)}</p>
-                        <p className="text-xs text-muted">{r.label} · {r.payments} payments</p>
-                      </div>
-                    );
-                  }}
-                />
-                <Bar dataKey="net" fill="#3862FD" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
-              </BarChart>
-            </ResponsiveContainer>
+            <RevenueChart rows={report.rows} groupBy={groupBy} />
           </div>
         )}
       </Card>

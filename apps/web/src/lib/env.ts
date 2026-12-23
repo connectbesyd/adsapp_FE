@@ -33,6 +33,8 @@ export const env = {
   /** The API as the Next.js server reaches it (SSR). */
   apiInternalUrl:
     process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001',
+  /** Where photos are served from (the CDN), to connect to it early; null = don't. */
+  mediaOrigin: process.env.NEXT_PUBLIC_MEDIA_ORIGIN || null,
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3100',
   googleMapsKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || null,
   googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || null,

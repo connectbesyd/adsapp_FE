@@ -2,6 +2,7 @@ import { imageSrcSet, type ShopCard } from '@adsapp/shared';
 import { CategoryGlyph, cn, Img } from '@adsapp/ui';
 import { Heart } from 'lucide-react';
 import Link from 'next/link';
+import { LinkPending } from '@/components/nav-pending';
 import { PremiumBadge } from '@/components/premium-badge';
 import { distance, haversine } from '@/lib/format';
 import { fixedImageSizes } from '@/lib/image-sizes';
@@ -82,6 +83,7 @@ function TopOfferTile({
   return (
     <div className="relative">
       <Link href={`/s/${shop.slug}/offers/${offer.id}`} className="group flex flex-col gap-2.5">
+        <LinkPending />
         <span className="bg-skeleton relative block aspect-[6/7] overflow-hidden rounded-[20px]">
           <Img
             src={offer.poster?.sizes.sm}

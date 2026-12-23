@@ -223,7 +223,7 @@ export function ShopView(p: ShopViewProps) {
 
       {/* Above the phone's bottom nav, which grows by the home-bar inset (gesture navigation, iPhone). */}
       {inThisCart && (
-        <div className="sticky bottom-[calc(1rem+var(--bottom-bar))] z-20 transition-[bottom] duration-200 ease-out motion-reduce:transition-none md:bottom-4">
+        <div className="follows-bottom-bar sticky bottom-[calc(1rem+var(--bottom-bar))] z-20 transition-[bottom] duration-200 ease-out motion-reduce:transition-none md:bottom-4">
           <Link
             href="/cart"
             className="rounded-control bg-primary shadow-pop hover:bg-primary-hover flex h-14 items-center justify-between gap-3 px-5 text-white"

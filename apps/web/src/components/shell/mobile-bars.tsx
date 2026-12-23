@@ -32,8 +32,10 @@ export const PAGE_SEARCH_ID = 'page-search';
 const SCROLL_STEP = 8;
 /**
  * full at the top of the page, hidden while scrolling down, search-only
- * while scrolling back up. Also sets --mobile-bar (the bar's height now) on
- * <html>, so things pinned under the bar move up with it.
+ * while scrolling back up. Also marks <html data-top-bar="hidden">, so things
+ * pinned under the bar (.follows-top-bar, globals.css) move up with it. An
+ * attribute, not a variable on <html>: every element inherits a variable, so
+ * changing one restyled the whole page (75-200 ms on a phone, 23 Dec 2026).
  */
 function useBarMode(locked: boolean): BarMode {
   const [mode, setMode] = useState<BarMode>('full');
@@ -79,9 +81,10 @@ function useBarMode(locked: boolean): BarMode {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty('--mobile-bar', mode === 'hidden' ? '0px' : '4rem');
+    if (mode !== 'hidden') return;
+    root.dataset.topBar = 'hidden';
     return () => {
-      root.style.removeProperty('--mobile-bar');
+      delete root.dataset.topBar;
     };
   }, [mode]);
 
@@ -96,7 +99,14 @@ function useBarMode(locked: boolean): BarMode {
  * drop down under the box.
  * The location shows on the home feed only; other pages show the logo there (23 Dec 2026).
  */
-export function MobileTopBar({ counts }: { counts: ShellCounts }) {
+export function MobileTopBar({
+  counts,
+  onMenuOpen,
+}: {
+  counts: ShellCounts;
+  /** The menu opened: its badges are only counted then. */
+  onMenuOpen?: () => void;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   /** The search drop-down is open. */
@@ -123,7 +133,14 @@ export function MobileTopBar({ counts }: { counts: ShellCounts }) {
         {showSearch ? (
           <LiveSearch className="min-w-0 flex-1" hints onOpenChange={setDropdown} />
         ) : (
-          <FullBar unread={counts.unread} menuOpen={menuOpen} onMenu={() => setMenuOpen(true)} />
+          <FullBar
+            unread={counts.unread}
+            menuOpen={menuOpen}
+            onMenu={() => {
+              onMenuOpen?.();
+              setMenuOpen(true);
+            }}
+          />
         )}
       </header>
     </>
@@ -350,6 +367,8 @@ function PlusMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                 link={link}
                 featured={i === 0}
                 onClick={onClose}
+                // Shut, the menu is still on the page: don't download its screens until it opens.
+                prefetch={open ? null : false}
                 className="py-2.5"
               />
             </li>

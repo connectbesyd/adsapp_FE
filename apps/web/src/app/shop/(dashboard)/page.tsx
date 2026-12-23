@@ -1,20 +1,14 @@
 'use client';
 
-import { shopOrderPageSchema, type ShopOrderPage } from '@adsapp/shared';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { ShopHomeView } from '@/features/shop-dashboard/home-view';
-import { useRecentRedemptions, useShopCtx } from '@/queries/shop';
+import { useOpenOrders, useRecentRedemptions, useShopCtx } from '@/queries/shop';
 
 /** Dashboard home (S-03): GET /shop (status card), active orders, today's redemptions. */
 export default function ShopHomePage() {
-  const { client, role, shop } = useShopCtx();
-  const active = useQuery({
-    queryKey: ['shop-orders', shop.id, { status: 'active', home: true }],
-    enabled: shop.deliveryLive,
-    queryFn: () => client.get<ShopOrderPage>('/shop/orders', { query: { status: 'active', limit: 10 }, schema: shopOrderPageSchema }),
-    refetchInterval: 15_000,
-  });
+  const { role, shop } = useShopCtx();
+  const active = useOpenOrders(shop.deliveryLive);
   const redemptions = useRecentRedemptions();
   // "Goes live at …": the worker flips the shop at goLiveAt. Read it again then
   // (and every 30 s after, in case the worker is late) so the card doesn't stay on "Any moment now".

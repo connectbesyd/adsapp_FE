@@ -5,13 +5,11 @@ import { Card, cn } from '@adsapp/ui';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import { Lock } from '@/components/solid-icons';
 import Link from 'next/link';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import dynamic from 'next/dynamic';
+import { shortDate } from './chart-date';
 
-const SERIES = '#3862FD';
-const GRID = 'var(--color-line)';
-const MUTED = 'var(--color-muted)';
-
-const shortDate = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+/** The chart library is ~117 KB: loaded when a chart opens. */
+const MetricAreaChart = dynamic(() => import('./metric-area-chart').then((m) => m.MetricAreaChart), { ssr: false });
 
 /** "+12.5% vs previous 30 days" — direction carried by icon and words, not color alone. */
 function Change({ pct, range }: { pct: number | null; range: number }) {
@@ -117,36 +115,7 @@ export function MetricChart({ title, metric, range, showTable }: { title: string
         </div>
       ) : (
         <div className="h-40" role="img" aria-label={`${title}: ${metric.total} in the last ${range} days`}>
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={metric.series} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
-              <defs>
-                <linearGradient id={`fill-${title.replace(/\W/g, "")}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={SERIES} stopOpacity={0.18} />
-                  <stop offset="100%" stopColor={SERIES} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid vertical={false} stroke={GRID} />
-              <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fill: MUTED, fontSize: 12 }} tickLine={false} axisLine={{ stroke: GRID }} minTickGap={28} />
-              <YAxis allowDecimals={false} tick={{ fill: MUTED, fontSize: 12 }} tickLine={false} axisLine={false} width={36} />
-              <Tooltip
-                cursor={{ stroke: MUTED, strokeWidth: 1 }}
-                content={({ active, payload }) => {
-                  const p = payload?.[0]?.payload as { date: string; value: number } | undefined;
-                  if (!active || !p) return null;
-                  return (
-                    <div className="rounded-[8px] border border-line bg-surface px-3 py-2 shadow-pop">
-                      <p className="text-base font-semibold tabular-nums">{p.value.toLocaleString('en-IN')}</p>
-                      <p className="flex items-center gap-1.5 text-xs text-muted">
-                        <span className="inline-block h-0.5 w-3 rounded-full" style={{ background: SERIES }} aria-hidden />
-                        {title} · {shortDate(p.date)}
-                      </p>
-                    </div>
-                  );
-                }}
-              />
-              <Area type="monotone" dataKey="value" stroke={SERIES} strokeWidth={2} fill={`url(#fill-${title.replace(/\W/g, "")})`} activeDot={{ r: 4, stroke: 'var(--color-surface)', strokeWidth: 2 }} isAnimationActive={false} />
-            </AreaChart>
-          </ResponsiveContainer>
+          <MetricAreaChart title={title} series={metric.series} />
         </div>
       )}
     </Card>

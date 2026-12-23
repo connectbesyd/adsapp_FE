@@ -2,7 +2,7 @@
 
 import { type BannerList, imageSrcSet } from '@adsapp/shared';
 import { PAGE_WIDE } from '@/lib/image-sizes';
-import { cn, Img } from '@adsapp/ui';
+import { cn, Img, Skeleton } from '@adsapp/ui';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 
@@ -23,6 +23,8 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
       const el = track.current;
       const [first, second] = el ? Array.from(el.children as HTMLCollectionOf<HTMLElement>) : [];
       if (!el || !first || !second) return;
+      // Scrolled past, or in a background tab: nothing to show, so do no work.
+      if (document.hidden || el.getBoundingClientRect().bottom <= 0) return;
       // One card and its gap; past the last card, back to the first.
       const step = second.offsetLeft - first.offsetLeft;
       const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
@@ -61,6 +63,9 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
               srcSet={imageSrcSet(b.image)}
               sizes={PAGE_WIDE}
               alt=""
+              // The first banner is the first big picture on the page; the rest wait for it.
+              loading={i === 0 ? 'eager' : 'lazy'}
+              fetchPriority={i === 0 ? 'high' : 'low'}
               // A little taller than the 8:3 upload, so 5% is cut from each side.
               className="aspect-[12/5] w-full object-cover"
             />
@@ -68,5 +73,14 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
         ))}
       </div>
     </section>
+  );
+}
+
+/** The strip's place while the banners load: the same height, so nothing under it moves. */
+export function BannerSkeleton() {
+  return (
+    <div className="bg-surface -mt-3 px-4 py-3 max-md:mx-[calc(50%-50vw)] sm:-mt-4" aria-hidden>
+      <Skeleton className="aspect-[12/5] w-[calc(100%-1.75rem)] rounded-[16px]" />
+    </div>
   );
 }

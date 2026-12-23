@@ -66,6 +66,25 @@ export function sessionKey(s: ReturnType<typeof useUserSession>): string {
   return s.status === 'authenticated' ? (s.user?.id ?? 'guest') : 'guest';
 }
 
+/** The feed request's query; early-feed.tsx builds the same address before the app has loaded. */
+export function feedQuery(
+  loc: Pick<BrowseLocation, 'lat' | 'lng'>,
+  radiusKm: Radius,
+  filters: FeedFilters,
+  page: number,
+  q?: string,
+) {
+  return {
+    lat: loc.lat,
+    lng: loc.lng,
+    radiusKm,
+    ...filterQuery(filters, q),
+    type: filters.type,
+    discountType: filters.discountType ?? undefined,
+    page,
+  };
+}
+
 /** Offers and coupons feed, 20 a page (U-05). Server cache: 60 s. */
 export function useFeed(
   loc: BrowseLocation | null,
@@ -82,18 +101,14 @@ export function useFeed(
     queryFn: ({ pageParam, signal }) =>
       userApi.get<FeedPage>('/browse/feed', {
         signal,
-        query: {
-          ...where(loc!, radiusKm),
-          ...filterQuery(filters, q),
-          type: filters.type,
-          discountType: filters.discountType ?? undefined,
-          page: pageParam,
-        },
+        query: feedQuery(loc!, radiusKm, filters, pageParam, q),
         schema: feedPageSchema,
       }),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
-    staleTime: 60_000,
+    // Coming back to an old feed fetches every loaded page again, one after another, so it is
+    // kept 5 minutes; pulling down (or a like) refreshes it sooner.
+    staleTime: 5 * 60_000,
   });
 }
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { isApiError } from '@adsapp/api';
+import { type VideoCard } from '@adsapp/shared';
 import { Card, ErrorState, Skeleton } from '@adsapp/ui';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
@@ -13,9 +14,9 @@ import { useBrowseLocation } from '@/lib/location';
 import { sendReport, uploadReportPhoto } from '@/queries/account';
 import { useVideo } from '@/queries/community';
 
-/** The video page's interactive part; the server checked the video exists. */
-export function VideoPageClient({ id }: { id: string }) {
-  const video = useVideo(id);
+/** The video page's interactive part; the server already loaded the video. */
+export function VideoPageClient({ id, initial }: { id: string; initial: VideoCard }) {
+  const video = useVideo(id, initial);
   const { location } = useBrowseLocation();
   const { requireLogin } = useLoginGate();
   const [reporting, setReporting] = useState(false);

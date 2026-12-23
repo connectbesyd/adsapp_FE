@@ -5,7 +5,7 @@ import { Avatar, Badge, Button, Card, cn } from '@adsapp/ui';
 import { Clock, MapPin, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { CouponArt } from '@/features/coupons/coupon-art';
 import { orderItemsLink } from '@/features/shop-page/item-link';
 import { useLike, useSave } from '@/queries/actions';
@@ -17,6 +17,7 @@ import { offerPhotos, PhotoFrame } from './photo-frame';
 import { PhotoViewer } from './photo-viewer';
 import { PostMenu } from './post-menu';
 import { ago, distance, endsIn } from '@/lib/format';
+import { LinkPending, PendingBar } from './nav-pending';
 import { PremiumBadge } from './premium-badge';
 import { ShareButton } from './share-button';
 import { When } from './when';
@@ -53,6 +54,7 @@ export function OfferCard({
   const href = `/s/${shop.slug}/offers/${offer.id}`;
   const photos = offerPhotos(offer);
   const router = useRouter();
+  const [opening, startOpening] = useTransition();
   const like = useLike('offers', offer.id, { liked: item.liked, likeCount: offer.likeCount });
   const save = useSave('offers', offer.id, item.saved);
   const [viewing, setViewing] = useState<number | null>(null);
@@ -61,15 +63,17 @@ export function OfferCard({
   // opens the offer page; a plain poster just opens the photo (21 Dec 2026).
   const opensPage = !!coupon && !order;
   const open = (i: number) => {
-    if (opensPage || photos.length === 0) router.push(href);
+    if (opensPage || photos.length === 0) startOpening(() => router.push(href));
     else setViewing(i);
   };
 
   return (
     <article aria-label={`${offer.discountLabel}: ${offer.title}`}>
+      {opening && <PendingBar />}
       <Card className={POST_CARD}>
         <header className={cn('flex items-center gap-3', POST_ROW)}>
           <Link href={`/s/${shop.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
+            <LinkPending />
             <Avatar
               src={shop.logo?.sizes.sm}
               srcSet={imageSrcSet(shop.logo)}
@@ -109,6 +113,7 @@ export function OfferCard({
           }}
           className={cn('flex flex-col gap-3.5', POST_ROW)}
         >
+          <LinkPending />
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="solid">{offer.discountLabel}</Badge>
@@ -124,6 +129,7 @@ export function OfferCard({
         </Link>
         {offer.kind === 'coupon' ? (
           <Link href={href} tabIndex={-1} className={POST_ROW}>
+            <LinkPending />
             <CouponArt
               design={offer.couponDesign}
               discountLabel={offer.discountLabel}

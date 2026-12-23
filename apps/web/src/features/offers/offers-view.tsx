@@ -13,6 +13,7 @@ import {
   Notice,
   Tabs,
   UsageMeter,
+  Skeleton,
 } from '@adsapp/ui';
 import { Pencil, Plus } from 'lucide-react';
 import { BarChart3, TicketPercent } from '@/components/solid-icons';
@@ -50,6 +51,7 @@ export function OffersView({
   offers,
   stats,
   usage,
+  usageLoading,
   onAction,
   onUpgrade,
   more,
@@ -63,6 +65,8 @@ export function OffersView({
     offers: { used: number; limit: number };
     coupons: { used: number; limit: number };
   } | null;
+  /** Holds the meter's place while it loads, so the list doesn't jump. */
+  usageLoading?: boolean;
   onAction: (offer: OwnerOffer, action: Action) => Promise<void>;
   onUpgrade: () => void;
 }) {
@@ -108,6 +112,7 @@ export function OffersView({
           </div>
         }
       />
+      {!usage && usageLoading && <Skeleton className="h-[138px] sm:h-[90px]" />}
       {usage && (
         <Card className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
           <UsageMeter label="Live offers" used={usage.offers.used} limit={usage.offers.limit} />

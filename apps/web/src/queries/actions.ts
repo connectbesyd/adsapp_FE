@@ -76,7 +76,8 @@ export function useClaimCoupon() {
           void qc.invalidateQueries({ queryKey: ['shop'] });
           void qc.invalidateQueries({ queryKey: ['offer'] });
           void qc.invalidateQueries({ queryKey: ['wallet'] });
-          void qc.invalidateQueries({ queryKey: ['feed'] });
+          // Not refetched now: that would reload every loaded feed page, one after another.
+          markStale(qc, ['feed']);
         }
       })();
     }, 'Log in to get this coupon. It goes into your wallet.');

@@ -140,7 +140,7 @@ export function Skeleton({ className }: { className?: string }) {
  * (h-16, hidden from `lg`), so the main action is always in reach (UX P1-5).
  * With `viewportFit: 'cover'` that nav is 4rem plus the home-bar inset, so the
  * bar sits that much higher and needs no inset padding of its own. An app whose nav scrolls
- * away sets --bottom-bar to the nav's height now.
+ * away sets --bottom-bar on [data-action-bar] to the nav's height now.
  */
 export function StickyActionBar({
   children,

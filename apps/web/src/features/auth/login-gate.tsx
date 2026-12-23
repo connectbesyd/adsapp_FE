@@ -1,13 +1,21 @@
 'use client';
 
 import { type Profile, profileSchema } from '@adsapp/shared';
-import { Sheet } from '@adsapp/ui';
+import { Sheet, Spinner } from '@adsapp/ui';
 import { useQueryClient } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { userApi } from '@/lib/api';
 import { useClearCacheOnSessionChange, useUserSession } from '@/lib/session';
-import { LoginFlow } from './login-flow';
-import { VerifyPhoneFlow } from './verify-phone';
+
+const Loading = () => (
+  <div className="flex min-h-48 items-center justify-center">
+    <Spinner />
+  </div>
+);
+/** This provider is on every page: the forms (and their form library) load when a sheet opens. */
+const LoginFlow = dynamic(() => import('./login-flow').then((m) => m.LoginFlow), { ssr: false, loading: Loading });
+const VerifyPhoneFlow = dynamic(() => import('./verify-phone').then((m) => m.VerifyPhoneFlow), { ssr: false, loading: Loading });
 
 interface LoginGate {
   /**

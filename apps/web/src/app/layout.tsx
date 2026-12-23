@@ -46,6 +46,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en-IN" className={`${roboto.variable} ${malayalam.variable}`} suppressHydrationWarning>
       <head>
         <ThemeScript />
+        {/* Connect while the app's JavaScript is still loading: a new connection takes ~3 round trips. */}
+        {!env.isDev && <link rel="preconnect" href={new URL(env.apiUrl).origin} />}
+        {env.mediaOrigin && <link rel="preconnect" href={env.mediaOrigin} />}
       </head>
       <body className="min-h-dvh">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-control focus:bg-surface focus:px-4 focus:py-3 focus:font-semibold focus:shadow-lg">

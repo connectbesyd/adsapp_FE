@@ -22,9 +22,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title, description: `${v.placeName} · on Adsapp`, openGraph: { title, images: v.thumbnailUrl ? [v.thumbnailUrl] : undefined } };
 }
 
+/** None built ahead; each is rendered on its first visit, then kept (60 s) like a static page. */
+export const generateStaticParams = () => [];
+
 /** A shared video link (U-19, U-24): GET /browse/videos/:id. */
 export default async function VideoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await getVideo(id);
-  return <VideoPageClient id={id} />;
+  return <VideoPageClient id={id} initial={await getVideo(id)} />;
 }

@@ -1,11 +1,12 @@
 'use client';
 
-import { Skeleton } from '@adsapp/ui';
 import { Suspense } from 'react';
 import { PlaceChips } from '@/components/place-chips';
 import { OfferCardSkeleton } from '@/components/offer-card';
+import { EarlyFeed } from '@/features/feed/early-feed';
 import { useFeedFilters } from '@/features/feed/feed-filters';
 import { HomeHeaderSkeleton } from '@/features/feed/home-header';
+import { BannerSkeleton } from '@/features/feed/banner-carousel';
 import { HomeView } from '@/features/feed/home-view';
 import { useBrowseLocation } from '@/lib/location';
 import { useClaimCoupon } from '@/queries/actions';
@@ -15,7 +16,7 @@ function HomeSkeleton() {
   return (
     <div className="flex flex-col gap-3 sm:gap-4" aria-busy="true">
       <HomeHeaderSkeleton />
-      <Skeleton className="-mt-3 aspect-[12/5] w-auto rounded-none max-md:mx-[calc(50%-50vw)] sm:-mt-4" />
+      <BannerSkeleton />
       <OfferCardSkeleton />
     </div>
   );
@@ -28,9 +29,12 @@ function HomeSkeleton() {
  */
 export default function HomePage() {
   return (
-    <Suspense fallback={<HomeSkeleton />}>
-      <Home />
-    </Suspense>
+    <>
+      <EarlyFeed />
+      <Suspense fallback={<HomeSkeleton />}>
+        <Home />
+      </Suspense>
+    </>
   );
 }
 
@@ -51,6 +55,7 @@ function Home() {
       premiumShops={premium.data ?? []}
       origin={ready ? location : null}
       banners={banners.data?.banners ?? []}
+      bannersLoading={banners.isPending}
       categories={categories.data ?? []}
       categoriesLoading={categories.isPending}
       items={feed.data?.pages.flatMap((p) => p.items) ?? []}

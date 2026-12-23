@@ -1,10 +1,13 @@
 'use client';
 
-import { errorMessage } from '@adsapp/api';
+import { errorMessage, isApiError } from '@adsapp/api';
 import {
   type Category,
   DEFAULT_SHOP_TIMINGS,
   type OwnerShop,
+  type PinFarDetails,
+  pinFarDetailsSchema,
+  placeLabel,
   SHOP_LIMITS,
   createShopSchema,
   type CreateShopInput,
@@ -19,7 +22,7 @@ import { Button, Card, Field, FieldError, FieldLabel, Input, Notice, PrefixInput
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { AlignLeft, Crosshair, Landmark, UserPlus } from 'lucide-react';
 import { MapPin, Phone, Store } from '@/components/solid-icons';
-import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { CategorySelect } from '@/components/category-select';
 import { FormError } from '@/components/form-error';
@@ -163,6 +166,9 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: {
   const [accuracy, setAccuracy] = useState<number | null>(null);
   /** The pin was put at the middle of a searched area: it still needs a drag. */
   const [rough, setRough] = useState(false);
+  /** The server says the pin is far from the PIN code; gone once either changes. */
+  const [far, setFar] = useState<PinFarDetails | null>(null);
+  const pinCard = useRef<HTMLDivElement>(null);
   const form = useForm<ShopLocationInput>({ mode: 'onBlur', reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(shopLocationSchema),
     defaultValues: {
@@ -173,7 +179,7 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: {
       pincode: shop.pincode ?? '',
     },
   });
-  const { register, handleSubmit, formState, setValue, control } = form;
+  const { register, handleSubmit, formState, setValue, setFocus, control } = form;
   const [lat, lng, addressLine, landmark, pincode] = useWatch({ control, name: ['lat', 'lng', 'addressLine', 'landmark', 'pincode'] });
   const pinned = Number.isFinite(lat) && Number.isFinite(lng);
   useEffect(() => {
@@ -194,6 +200,7 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: {
       setValue('lng', p.lng, { shouldValidate: true });
       setAccuracy(p.accuracy);
       setRough(false);
+      setFar(null);
     } catch (e) {
       setGpsError((e as Error).message);
     } finally {
@@ -206,20 +213,30 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: {
     setValue('lng', p.lng, { shouldValidate: true });
     setAccuracy(null);
     setRough(false);
+    setFar(null);
+  }
+
+  const save = (confirmPinFar: boolean) =>
+    handleSubmit(async (v) => {
+      setFar(null);
+      try {
+        await onSubmit(confirmPinFar ? { ...v, confirmPinFar } : v);
+      } catch (e) {
+        const details = isApiError(e, 'PIN_FAR_FROM_PINCODE') ? pinFarDetailsSchema.safeParse(e.details) : null;
+        if (details?.success) setFar(details.data);
+        else applyServerError(form, e);
+      }
+    });
+
+  /** Back to the pin; without a map the only way to set it is GPS, so ask for it at once. */
+  function fixPin() {
+    pinCard.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!mapsAvailable()) void gps();
   }
 
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-4 sm:gap-5"
-      onSubmit={handleSubmit(async (v) => {
-        try {
-          await onSubmit(v);
-        } catch (e) {
-          applyServerError(form, e);
-        }
-      })}
-    >
+    <form noValidate className="flex flex-col gap-4 sm:gap-5" onSubmit={(e) => void save(false)(e)}>
+      <div ref={pinCard}>
       <FormSection
         title="Where is your shop?"
         subtitle={mapsAvailable() ? 'Stand at your shop and tap the button, or find your area and drag the pin onto your shop.' : 'Stand at your shop and tap the button. Customers find you by this pin.'}
@@ -251,6 +268,7 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: {
         {(gpsError || formState.errors.lat) && <FieldError>{gpsError ?? 'Set your shop’s location: use your location or search for the area.'}</FieldError>}
       </div>
       </FormSection>
+      </div>
       <FormSection title="Address" subtitle="Shown on your shop page, so people can walk in.">
       <Field label="Address" required hint="Building, street — as customers would find it." error={formState.errors.addressLine?.message}>
         {(p) => <Input {...p} icon={<MapPin />} maxLength={200} autoComplete="street-address" {...register('addressLine')} />}
@@ -260,10 +278,28 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: {
           {(p) => <Input icon={<Landmark />} {...p} maxLength={100} {...register('landmark')} />}
         </Field>
         <Field label="PIN code" required error={formState.errors.pincode?.message}>
-          {(p) => <Input icon={<MapPin />} {...p} inputMode="numeric" maxLength={6} autoComplete="postal-code" {...register('pincode')} />}
+          {(p) => <Input icon={<MapPin />} {...p} inputMode="numeric" maxLength={6} autoComplete="postal-code" {...register('pincode', { onChange: () => setFar(null) })} />}
         </Field>
       </div>
       </FormSection>
+      {far && (
+        <Notice tone="warning" title="Your pin and PIN code don’t match">
+          <p>
+            Your pin is {far.pinPlace ? `near ${placeLabel(far.pinPlace)}` : `about ${far.distanceKm} km away`}, but PIN code {far.pincodePlace.pincode} is {placeLabel(far.pincodePlace)}. Which one is wrong?
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" loading={locating} disabled={formState.isSubmitting} onClick={fixPin}>
+              Set the pin again
+            </Button>
+            <Button size="sm" variant="outline" disabled={formState.isSubmitting} onClick={() => setFocus('pincode', { shouldSelect: true })}>
+              Change PIN code
+            </Button>
+            <Button size="sm" variant="ghost" disabled={formState.isSubmitting} onClick={() => void save(true)()}>
+              Both are right, save anyway
+            </Button>
+          </div>
+        </Notice>
+      )}
       <FormError errors={formState.errors} />
       <StepActions busy={formState.isSubmitting} onBack={onBack} submitLabel={submitLabel} />
     </form>

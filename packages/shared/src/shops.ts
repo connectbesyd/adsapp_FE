@@ -187,6 +187,8 @@ export const shopLocationSchema = z.object({
   addressLine: z.string().trim().min(5).max(200),
   landmark: z.string().trim().max(100).nullish(),
   pincode: pincodeSchema,
+  /** The owner saw PIN_FAR_FROM_PINCODE and saves anyway; a manager gets to check the shop. */
+  confirmPinFar: z.boolean().optional(),
 });
 export type ShopLocationInput = z.input<typeof shopLocationSchema>;
 

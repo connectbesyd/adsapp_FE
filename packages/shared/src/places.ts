@@ -15,6 +15,11 @@ export const PLACES = {
   SUSPECT_KM: 15,
   /** The middle is only trusted with at least this many live shops in the pincode. */
   SUSPECT_MIN_SHOPS: 3,
+  /**
+   * A pin further than this from India Post's position of its pincode needs the
+   * owner's confirmation. Generous on purpose: those positions can be 20 km off.
+   */
+  PIN_FAR_KM: 40,
   /** Places returned by GET /browse/places. */
   LIST_LIMIT: 12,
   /** Places near a point are looked for this far away at most. */
@@ -60,6 +65,16 @@ export const placeRefSchema = z.object({
   state: z.string(),
 });
 export type PlaceRef = z.infer<typeof placeRefSchema>;
+
+/** `details` of PIN_FAR_FROM_PINCODE (PUT /shop/location). */
+export const pinFarDetailsSchema = z.object({
+  /** The pincode the owner typed. */
+  pincodePlace: placeRefSchema,
+  /** The pincode nearest to the pin; null when none is known near it. */
+  pinPlace: placeRefSchema.nullable(),
+  distanceKm: z.number().int(),
+});
+export type PinFarDetails = z.infer<typeof pinFarDetailsSchema>;
 
 /** GET /browse/places: places near a point, or found by name or pincode. */
 export const placesQuerySchema = z
