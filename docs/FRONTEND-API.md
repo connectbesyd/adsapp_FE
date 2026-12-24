@@ -20,7 +20,7 @@ Everything the web app (end users + shop dashboard + staff) and the admin panel 
 10. [Payments (Razorpay)](#10-payments-razorpay)
 11. [Notifications and push](#11-notifications-and-push)
 12. [Rules the UI must follow, by feature](#12-rules-the-ui-must-follow-by-feature)
-13. [Endpoint index](#13-endpoint-index) (all 258 endpoints in one table)
+13. [Endpoint index](#13-endpoint-index) (all 259 endpoints in one table)
 14. [Endpoint reference](#14-endpoint-reference) (request and response for each)
 - [Appendix A. Common types](#appendix-a-common-types)
 - [Appendix B. Error codes](#appendix-b-error-codes)
@@ -348,8 +348,9 @@ Errors: `422 MEDIA_INVALID { field, reason }` with `reason` = `not_image` | `too
 ## 9. Location, browsing and analytics
 
 - The browser sends **`lat`, `lng`** (current GPS, a typed place, a dropped pin or a saved location) on every browse call. The server **never stores a guest's location**, so keep the chosen location on the client (and in `/me/locations` for logged-in users).
-- **`radiusKm` must be one of `1, 3, 5, 10, 20, 30`** (default 5). Anything else is `400`. Use `RADII_KM` from `@adsapp/shared`.
+- **`radiusKm` must be one of `1, 3, 5, 10, 20, 30, 50`** (default 5). Anything else is `400`. Use `RADII_KM` from `@adsapp/shared`.
 - Places (towns and areas): `GET /browse/places?lat&lng` (nearby places with live shops) or `GET /browse/places?q=` (search by name, district or pincode). Opening a place = using its `lat`, `lng` and `radiusKm` in the normal feeds.
+- After GPS, `GET /browse/place-name?lat&lng` gives a name to show ("Near Edapally, Ernakulam"). Don't wait for it: browse with the GPS point first, and keep "Current location" when it fails or `place` is null.
 - Categories for filters and the shop wizard: `GET /categories` (filter by `category=<slug>`).
 - Feeds: `GET /browse/feed` (offers and coupons: `type=all|offers|coupons`, `sort=popular|distance|newest`), `/browse/shops` (list and map), `/browse/banners` (area banners to show first), `/browse/events`, `/browse/videos`. Shared links open `/browse/shops/{slug}`, `/browse/offers/{id}`, `/browse/events/{id}`.
 - **Personal fields** (`liked`, `saved`, `isFollowing`, `isSaved`, `coupon.claimed`) are `null` for guests. Send the token to get them.
@@ -539,6 +540,7 @@ Legend: 🌐 public · 🔒 logged-in customer/owner · 🏪 shop dashboard · �
 | GET | [`/browse/shops/{slug}/videos`](#get-browse-shops-slug-videos) | 🌐 | Videos tagged to a shop, newest first |
 | GET | [`/categories`](#get-categories) | 🌐 | Active shop categories, in display order |
 | GET | [`/browse/places`](#get-browse-places) | 🌐 | Places to browse: pincodes with live shops, near a location or by name / pincode |
+| GET | [`/browse/place-name`](#get-browse-place-name) | 🌐 | The name of a GPS point: its nearest pincode |
 | GET | [`/plans`](#get-plans) | 🌐 | Plan levels with their limits, and the packages on sale with prices |
 
 ### End-user features
@@ -2077,6 +2079,37 @@ With lat/lng: places with at least `placeMinShops` live shops within 30 km, near
     shopCount: number;
     distanceKm: number | null;
   }[];
+}
+```
+
+---
+
+<a id="get-browse-place-name"></a>
+##### `GET /browse/place-name`
+
+**The name of a GPS point: its nearest pincode**
+
+🌐 **Public** — no login needed.
+
+The nearest pincode within 10 km, with or without live shops; `place` is null when there is none. Approximate, so show it as "Near …". The point is not stored.
+
+**Query parameters**
+
+| Name | Type | Required | Notes |
+|---|---|---|---|
+| `lat` | `number` | yes | -90–90 |
+| `lng` | `number` | yes | -180–180 |
+
+**Response `200`**
+
+```ts
+{
+  place: {
+    pincode: string;
+    name: string;
+    district: string;
+    state: string;
+  } | null;
 }
 ```
 

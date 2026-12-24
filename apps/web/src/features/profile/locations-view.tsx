@@ -28,6 +28,7 @@ import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
 import { applyServerError } from '@/lib/forms';
 import { currentPosition, useBrowseLocation } from '@/lib/location';
+import { usePlaceName } from '@/queries/community';
 
 /** Saved locations (U-02, U-18): browse from them and deliver to them. */
 export function LocationsView({
@@ -178,6 +179,8 @@ export function LocationForm({
   });
   const { register, handleSubmit, formState, setValue, control } = form;
   const [lat, lng] = useWatch({ control, name: ['lat', 'lng'] });
+  const pinned = Number.isFinite(lat) && Number.isFinite(lng);
+  const pinName = usePlaceName(pinned ? { lat, lng } : null);
 
   async function pinFromGps() {
     setLocating(true);
@@ -217,9 +220,10 @@ export function LocationForm({
       </Field>
       <div className="flex flex-col gap-2">
         <span className="text-ink text-sm font-bold">Map pin</span>
-        {Number.isFinite(lat) && Number.isFinite(lng) ? (
+        {pinned ? (
           <p className="rounded-control bg-success-soft text-success flex items-center gap-2 px-3 py-2.5 text-sm">
-            <MapPin className="size-4" aria-hidden /> Pin set ({lat.toFixed(5)}, {lng.toFixed(5)})
+            <MapPin className="size-4" aria-hidden /> Pin set:{' '}
+            {pinName ?? `${lat.toFixed(5)}, ${lng.toFixed(5)}`}
           </p>
         ) : (
           <p className="text-muted text-sm">

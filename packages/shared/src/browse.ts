@@ -10,7 +10,7 @@ import { mediaSchema, shopTimingsSchema } from './shops.js';
  * location; the server never stores a guest's location (rule 1).
  */
 
-export const RADII_KM = [1, 3, 5, 10, 20, 30] as const;
+export const RADII_KM = [1, 3, 5, 10, 20, 30, 50] as const;
 export const DEFAULT_RADIUS_KM = 5;
 export const BROWSE_PAGE_SIZE = 20;
 /**
@@ -28,7 +28,7 @@ export const browseQuerySchema = z.object({
   radiusKm: z.coerce
     .number()
     .refine((r) => (RADII_KM as readonly number[]).includes(r), {
-      message: 'Radius must be 1, 3, 5, 10, 20 or 30 km',
+      message: 'Radius must be 1, 3, 5, 10, 20, 30 or 50 km',
     })
     .default(DEFAULT_RADIUS_KM),
   /** Category slug. */

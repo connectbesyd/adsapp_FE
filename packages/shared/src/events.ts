@@ -188,7 +188,7 @@ export const eventFeedQuerySchema = z.object({
   radiusKm: z.coerce
     .number()
     .refine((r) => (RADII_KM as readonly number[]).includes(r), {
-      message: 'Radius must be 1, 3, 5, 10, 20 or 30 km',
+      message: 'Radius must be 1, 3, 5, 10, 20, 30 or 50 km',
     })
     .default(DEFAULT_RADIUS_KM),
   /** Search event titles and place names. */

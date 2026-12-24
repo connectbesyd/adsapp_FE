@@ -10,14 +10,14 @@ const GLIDE_MS = 220;
 
 /**
  * "Show results within" as a drag bar (16 Dec 2026). The value still snaps to
- * the radii the API allows (RADII_KM: 1, 3, 5, 10, 20, 30 km), equally spaced;
+ * the radii the API allows (RADII_KM: 1, 3, 5, 10, 20, 30, 50 km), equally spaced;
  * anything else would be refused. While dragging, the thumb follows the finger
  * freely and the label shows the nearest stop; on release it glides to that
  * stop and only then is the radius saved. Arrow keys, Home/End and the stops
  * under the bar move one stop at a time with the same glide.
  *
  * The farther the radius, the deeper the pink (16 Dec 2026): `--t` runs 0 → 1
- * from 1 km to 30 km and sets the bar's shade (light pink → deep pink). It
+ * from 1 km to 50 km and sets the bar's shade (light pink → deep pink). It
  * follows the thumb frame by frame, so it changes smoothly.
  */
 export function RadiusSlider({ value, onChange, className }: { value: number; onChange: (r: Radius) => void; className?: string }) {

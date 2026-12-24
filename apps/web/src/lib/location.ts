@@ -14,7 +14,7 @@ export type Radius = (typeof RADII_KM)[number];
 export interface BrowseLocation {
   lat: number;
   lng: number;
-  /** "Palazhi, Kozhikode", "Home", "Current location". */
+  /** "Palazhi, Kozhikode", "Home", "Near Edapally, Ernakulam", "Current location". */
   label: string;
   source: 'gps' | 'search' | 'pin' | 'saved';
 }
@@ -59,6 +59,12 @@ function write(next: LocationState) {
 export const locationStore = {
   get: read,
   setLocation: (location: BrowseLocation) => write({ ...read(), location }),
+  /** Names a GPS point once its name arrives, unless another location was chosen meanwhile. */
+  nameGps: (at: { lat: number; lng: number }, label: string) => {
+    const { location } = read();
+    if (location?.source !== 'gps' || location.lat !== at.lat || location.lng !== at.lng) return;
+    write({ ...read(), location: { ...location, label } });
+  },
   setRadius: (radiusKm: Radius) => write({ ...read(), radiusKm }),
   /**
    * On logout: a place picked from the account's saved locations ("Home" and

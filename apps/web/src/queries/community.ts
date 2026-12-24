@@ -26,6 +26,8 @@ import {
   type MyVideo,
   type MyVideoList,
   type PlaceList,
+  type PlaceName,
+  placeLabel,
   type PublicCreator,
   type UpdateCreatorProfileInput,
   type UploadTicket,
@@ -73,6 +75,31 @@ export function usePlaces(near: { lat: number; lng: number } | null, q: string) 
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
   });
+}
+
+/**
+ * "Near Edapally, Ernakulam" for a GPS point, or null when no pincode is near.
+ * The point is rounded to about 100 m: enough for a name.
+ */
+export async function fetchPlaceName(at: { lat: number; lng: number }, signal?: AbortSignal): Promise<string | null> {
+  const { place } = await userApi.get<PlaceName>('/browse/place-name', {
+    auth: false,
+    signal,
+    query: { lat: Number(at.lat.toFixed(3)), lng: Number(at.lng.toFixed(3)) },
+    schema: 'placeNameSchema',
+  });
+  return place && `Near ${placeLabel(place)}`;
+}
+
+/** The name of a pin in a form; undefined or null until (or unless) there is one. */
+export function usePlaceName(at: { lat: number; lng: number } | null) {
+  return useQuery({
+    queryKey: ['place-name', at?.lat, at?.lng],
+    enabled: !!at,
+    queryFn: ({ signal }) => fetchPlaceName(at!, signal),
+    staleTime: Infinity,
+    retry: false,
+  }).data;
 }
 
 // ─── Events (U-29 – U-33) ───────────────────────────────────────────

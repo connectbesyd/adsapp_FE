@@ -20,7 +20,7 @@ For each screen also show the **loading** (skeletons that match the layout), **e
 
 **Product rules that shape the UI**
 - **Browsing never needs a login.** Following, liking, claiming a coupon, ordering, booking, reporting and posting do. When a guest taps one of these, the login sheet opens and, after login, the action completes on the same screen.
-- **Location first.** A first-time visitor sees a location prompt. The location pill in the header shows the area and the radius ("Kakkanad, Kochi · Within 10 km"). Radius choices: 1, 3, 5, 10, 20, 30 km.
+- **Location first.** A first-time visitor sees a location prompt. The location pill in the header shows the area and the radius ("Kakkanad, Kochi · Within 10 km"). Radius choices: 1, 3, 5, 10, 20, 30, 50 km.
 - **The server decides what's allowed.** Buttons, limits and badges appear only when allowed (e.g. "Cancel order" only while the shop hasn't accepted it). Design the "not allowed" versions too: hidden, disabled with a reason, or an upgrade card.
 - Shares are never counted. Show a share button but no share number.
 - Videos are YouTube links only. Show the thumbnail with a play button; the player loads only on tap.

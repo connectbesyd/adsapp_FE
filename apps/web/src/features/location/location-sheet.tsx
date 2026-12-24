@@ -18,6 +18,7 @@ import {
   type Radius,
   useBrowseLocation,
 } from '@/lib/location';
+import { fetchPlaceName } from '@/queries/community';
 
 /**
  * Where to browse from (U-02) and how far (U-03). GPS, a place (a pincode
@@ -52,6 +53,10 @@ export function LocationSheet({
     try {
       const p = await currentPosition();
       choose({ lat: p.lat, lng: p.lng, label: 'Current location', source: 'gps' });
+      // The feed doesn't wait for the name; without one "Current location" stays.
+      void fetchPlaceName(p)
+        .then((name) => name && locationStore.nameGps(p, name))
+        .catch(() => undefined);
       if (p.accuracy > 500) toast.info('Location is approximate. Pick your area for better results.', { action: { label: 'Pick area', onClick: () => onReopen?.() } });
     } catch (e) {
       setGpsError((e as Error).message);
@@ -130,7 +135,7 @@ export function LocationSheet({
         <RadiusSlider value={radiusKm} onChange={(r) => locationStore.setRadius(r)} />
         {location && (
           <p className="text-sm text-muted">
-            Now browsing near <strong className="text-ink">{location.label}</strong>.
+            Now browsing: <strong className="text-ink">{location.label}</strong>
           </p>
         )}
       </div>

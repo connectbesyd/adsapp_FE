@@ -31,7 +31,7 @@ Every rule is enforced by the API (backend CLAUDE.md: "enforce on the server, ne
 ### 1.2 Product rules the UI must respect
 
 - **Browsing never needs login (U-10).** The actions that do (follow, like, claim, order, report, post) call `requireLogin()`, which opens the login sheet and brings the user back to the same screen with the action still pending.
-- **Location stays on the device.** It is kept in `localStorage` (U-02) and sent only as `lat/lng` on each browse request. Radius is one of 1, 3, 5, 10, 20, 30 km; the default is 5.
+- **Location stays on the device.** It is kept in `localStorage` (U-02) and sent only as `lat/lng` on each browse request. Radius is one of 1, 3, 5, 10, 20, 30, 50 km; the default is 5.
 - **Mobile first.** Every screen works at 360 px, tap targets are at least 44 px, and every screen has loading, empty and error states. Text contrast is at least 4.5:1, everything works from the keyboard on a laptop, and the layout holds at 200% zoom.
 - **Time** is shown in Asia/Kolkata. **Money** is formatted with `formatRupees(paise)`.
 

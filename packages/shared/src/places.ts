@@ -24,6 +24,8 @@ export const PLACES = {
   LIST_LIMIT: 12,
   /** Places near a point are looked for this far away at most. */
   NEAR_MAX_KM: 30,
+  /** A GPS point is named after the nearest pincode at most this far away. */
+  NAME_MAX_KM: 10,
 } as const;
 
 /**
@@ -108,6 +110,17 @@ export type Place = z.infer<typeof placeSchema>;
 
 export const placeListSchema = z.object({ items: z.array(placeSchema) });
 export type PlaceList = z.infer<typeof placeListSchema>;
+
+/** GET /browse/place-name: what to call a GPS point. */
+export const placeNameQuerySchema = z.object({
+  lat: z.coerce.number().min(-90).max(90),
+  lng: z.coerce.number().min(-180).max(180),
+});
+export type PlaceNameQuery = z.output<typeof placeNameQuerySchema>;
+
+/** The nearest pincode; null when none is known within PLACES.NAME_MAX_KM. */
+export const placeNameSchema = z.object({ place: placeRefSchema.nullable() });
+export type PlaceName = z.infer<typeof placeNameSchema>;
 
 /** "Edappally, Ernakulam" — the locality and its district, once when they match. */
 export function placeLabel(p: Pick<PlaceRef, 'name' | 'district'>): string {
