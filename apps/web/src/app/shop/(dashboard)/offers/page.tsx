@@ -22,6 +22,7 @@ export default function ShopOffersPage() {
       more={{ hasMore: offers.hasMore, loading: offers.loadingMore, onLoad: offers.loadMore }}
       stats={stats.data ?? null}
       usage={billing.data ? { offers: billing.data.usage.offers, coupons: billing.data.usage.coupons } : null}
+      usageLoading={billing.isLoading}
       onAction={async (o, a) => {
         await act(o.id, a);
         toast.success(a === 'publish' ? 'Published' : a === 'pause' ? 'Paused' : 'Ended');

@@ -18,6 +18,8 @@ export default function WhatsappPage() {
   const [buying, setBuying] = useState<string | null>(null);
 
   async function buy(p: WhatsappPack) {
+    // One checkout at a time: a second pack's Razorpay window would race the first.
+    if (buying) return;
     setBuying(p.code);
     try {
       const c = await actions.recharge(p.code);

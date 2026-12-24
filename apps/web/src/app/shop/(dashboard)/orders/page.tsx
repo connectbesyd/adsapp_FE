@@ -1,5 +1,6 @@
 'use client';
 
+import { isApiError } from '@adsapp/api';
 import { useState } from 'react';
 import { stateOf } from '@/components/require-user';
 import { type BoardTab, type HistoryFilters, ShopOrdersView } from '@/features/shop-orders/shop-orders-views';
@@ -11,7 +12,8 @@ export default function ShopOrdersPage() {
   const { shop } = useShopCtx();
   const [tab, setTab] = useState<BoardTab>('placed');
   const [filters, setFilters] = useState<HistoryFilters>({ status: 'all', from: '', to: '' });
-  const status = tab === 'placed' ? 'placed' : tab === 'active' ? 'active' : filters.status;
+  // "In progress" = accepted onwards, paged by the server (`in_progress`), so a page never looks empty while more exist.
+  const status = tab === 'placed' ? 'placed' : tab === 'active' ? 'in_progress' : filters.status;
   const q = useShopOrders({ status, from: tab === 'history' ? filters.from : undefined, to: tab === 'history' ? filters.to : undefined });
   const move = useMoveOrder();
   const counts = q.data?.pages[0]?.counts;
@@ -20,8 +22,7 @@ export default function ShopOrdersPage() {
     <ShopOrdersView
       tab={tab}
       onTabChange={setTab}
-      // The API's `active` includes new (placed) orders; "In progress" shows only accepted ones onwards (test report T-7).
-      orders={(q.data?.pages.flatMap((p) => p.orders) ?? []).filter((o) => tab !== 'active' || o.status !== 'placed')}
+      orders={q.data?.pages.flatMap((p) => p.orders) ?? []}
       counts={counts ? { placed: counts.placed, active: Math.max(0, counts.active - counts.placed) } : { placed: 0, active: 0 }}
       state={stateOf(q)}
       filters={filters}
@@ -29,6 +30,7 @@ export default function ShopOrdersPage() {
       hasMore={!!q.hasNextPage}
       onLoadMore={() => void q.fetchNextPage()}
       onRetry={() => void q.refetch()}
+      errorText={isApiError(q.error, 'VALIDATION_FAILED') ? q.error.issues.map((i) => i.message).join(' ') || undefined : undefined}
       onMove={async (o, s, reason) => void (await move.mutateAsync({ id: o.id, status: s, reason }))}
       soundOn={sound}
       onSoundChange={soundStore.set}

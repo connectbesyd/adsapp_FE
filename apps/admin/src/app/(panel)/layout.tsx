@@ -10,7 +10,7 @@ import { useOverview } from '@/lib/queries';
 import { useAdminRole, useAdminSession } from '@/lib/session';
 
 /**
- * Admin panel guard. The API logs admins out after 30 minutes idle (A-01):
+ * Admin panel guard. The API logs admins out after 1 hour idle (A-01):
  * the next request answers SESSION_EXPIRED and this sends them to login.
  */
 export default function PanelLayout({ children }: { children: ReactNode }) {

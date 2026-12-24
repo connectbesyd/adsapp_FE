@@ -18,7 +18,7 @@ const { hostname, protocol } = new URL(serverUrl);
 const isHttp = protocol === 'http:';
 
 const config: CapacitorConfig = {
-  appId: 'com.adsapp.app',
+  appId: 'in.adsapp.app',
   appName: 'Adsapp',
   // Only the offline page lives in the app; everything else comes from serverUrl.
   webDir: 'www',

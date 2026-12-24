@@ -1,39 +1,63 @@
 'use client';
 
-import { Skeleton } from '@adsapp/ui';
+import { Suspense } from 'react';
 import { PlaceChips } from '@/components/place-chips';
 import { OfferCardSkeleton } from '@/components/offer-card';
+import { EarlyFeed } from '@/features/feed/early-feed';
 import { useFeedFilters } from '@/features/feed/feed-filters';
+import { HomeHeaderSkeleton } from '@/features/feed/home-header';
+import { BannerSkeleton } from '@/features/feed/banner-carousel';
 import { HomeView } from '@/features/feed/home-view';
 import { useBrowseLocation } from '@/lib/location';
 import { useClaimCoupon } from '@/queries/actions';
-import { useBanners, useCategories, useFeed } from '@/queries/browse';
+import { useBanners, useCategories, useFeed, usePremiumShops } from '@/queries/browse';
 
-/** Home (U-04, U-05, U-07): GET /browse/banners, /categories, /browse/feed. */
+function HomeSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 sm:gap-4" aria-busy="true">
+      <HomeHeaderSkeleton />
+      <BannerSkeleton />
+      <OfferCardSkeleton />
+    </div>
+  );
+}
+
+/**
+ * Home (U-04, U-05, U-07): GET /browse/banners, /categories, /browse/feed.
+ * The filters live in the URL (`useSearchParams`), which needs a Suspense
+ * boundary or `next build` fails prerendering this page.
+ */
 export default function HomePage() {
+  return (
+    <>
+      <EarlyFeed />
+      <Suspense fallback={<HomeSkeleton />}>
+        <Home />
+      </Suspense>
+    </>
+  );
+}
+
+function Home() {
   const { location, radiusKm, ready } = useBrowseLocation();
   const [filters, setFilters] = useFeedFilters();
   const banners = useBanners(location, radiusKm);
   const categories = useCategories();
   const feed = useFeed(location, radiusKm, filters);
+  const premium = usePremiumShops(location, radiusKm, filters);
   const { claim, claimingId } = useClaimCoupon();
 
-  // Before the stored location is read (first render), show the page's shape, not "Choose location".
-  if (!ready)
-    return (
-      <div className="flex flex-col gap-4 sm:gap-8" aria-busy="true">
-        <Skeleton className="aspect-[8/3] w-full" />
-        <OfferCardSkeleton />
-      </div>
-    );
+  if (!ready) return <HomeSkeleton />;
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
-      {location && <PlaceChips className="pt-3 sm:pt-0" />}
-      <HomeView
+    <HomeView
+      places={<PlaceChips />}
+      premiumShops={premium.data ?? []}
       origin={ready ? location : null}
       banners={banners.data?.banners ?? []}
+      bannersLoading={banners.isPending}
       categories={categories.data ?? []}
+      categoriesLoading={categories.isPending}
       items={feed.data?.pages.flatMap((p) => p.items) ?? []}
       status={!ready || feed.isPending ? 'loading' : feed.isError ? 'error' : 'ready'}
       hasMore={!!feed.hasNextPage}
@@ -42,9 +66,11 @@ export default function HomePage() {
       onRetry={() => void feed.refetch()}
       filters={filters}
       onFiltersChange={setFilters}
-      onGetCoupon={(item) => item.coupon && claim({ couponId: item.coupon.id, offerId: item.offer.id, shopId: item.shop.id })}
+      onGetCoupon={(item) =>
+        item.coupon &&
+        claim({ couponId: item.coupon.id, offerId: item.offer.id, shopId: item.shop.id })
+      }
       claimingId={claimingId}
-      />
-    </div>
+    />
   );
 }

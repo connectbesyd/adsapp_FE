@@ -14,7 +14,11 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "e2e": "pnpm --filter web e2e",
-    "format": "prettier --write ."
+    "tunnel": "ngrok http 3100",
+    "tunnel:admin": "cloudflared tunnel --no-autoupdate --url http://localhost:3101",
+    "tunnel:all": "bash scripts/tunnels.sh",
+    "format": "prettier --write .",
+    "sync:shared": "node scripts/sync-shared.mjs"
   },
   "devDependencies": {
     "prettier": "3.10.1",

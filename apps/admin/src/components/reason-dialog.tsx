@@ -63,7 +63,7 @@ export function ReasonDialog({
     >
       <div className="flex flex-col gap-3">
         {children}
-        <Field label={required ? 'Reason' : 'Note (optional)'} error={error ?? undefined}>
+        <Field label={required ? 'Reason' : 'Note'} required={required} optional={!required} error={error ?? undefined}>
           {(p) => <Textarea {...p} rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
       </div>

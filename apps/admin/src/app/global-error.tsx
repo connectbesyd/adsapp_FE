@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { reportPageCrash } from '@/lib/report-page-crash';
 
 /**
  * Last resort when the root layout itself fails (UX P1-10). It replaces the
@@ -10,10 +11,11 @@ import { useEffect } from 'react';
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    reportPageCrash(error);
   }, [error]);
   return (
     <html lang="en-IN">
-      <body style={{ margin: 0, fontFamily: 'system-ui, sans-serif', background: '#f1f1f1', color: '#111' }}>
+      <body style={{ margin: 0, fontFamily: 'system-ui, sans-serif', background: '#eef0f3', color: '#101322' }}>
         <main style={{ maxWidth: 420, margin: '20vh auto', padding: 24, background: '#fff', borderRadius: 10, textAlign: 'center' }}>
           <h1 style={{ fontSize: 20, margin: '0 0 8px' }}>Something went wrong</h1>
           <p style={{ color: '#6b6b6b', margin: '0 0 20px' }}>Please try again. If it keeps happening, contact support.</p>

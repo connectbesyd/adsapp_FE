@@ -21,6 +21,33 @@ export function dateTime(iso: string): string {
 }
 
 /** "21 Nov 2026". */
+/** "Sat, 21 Nov" in India time. */
+export function weekdayDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: IST,
+  });
+}
+
+/** "Tue, 22 Dec 2026". */
+export function fullDate(iso: string): string {
+  const d = new Date(iso);
+  const part = (o: Intl.DateTimeFormatOptions) =>
+    d.toLocaleDateString('en-IN', { ...o, timeZone: IST });
+  return `${part({ weekday: 'short' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })} ${part({ year: 'numeric' })}`;
+}
+
+/** { month: "DEC", day: "22" } for a calendar tile (India time). */
+export function monthDay(iso: string): { month: string; day: string } {
+  const d = new Date(iso);
+  return {
+    month: d.toLocaleDateString('en-IN', { month: 'short', timeZone: IST }).toUpperCase(),
+    day: d.toLocaleDateString('en-IN', { day: 'numeric', timeZone: IST }),
+  };
+}
+
 export function date(iso: string, withYear = true): string {
   return new Date(iso).toLocaleDateString('en-IN', {
     day: 'numeric',
@@ -33,7 +60,12 @@ export function date(iso: string, withYear = true): string {
 /** "10:20 AM". */
 export function time(iso: string): string {
   return new Date(iso)
-    .toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST })
+    .toLocaleTimeString('en-IN', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+      timeZone: IST,
+    })
     .toUpperCase();
 }
 
@@ -46,12 +78,29 @@ export function clock(hhmm: string): string {
   return m ? `${hour}:${String(m).padStart(2, '0')} ${suffix}` : `${hour} ${suffix}`;
 }
 
-/** "Ends today", "Ends in 3 days", "Ended". */
+/** Days since 1970 on India's calendar (IST is UTC+5:30, no daylight saving). */
+const istDay = (ms: number) => Math.floor((ms + 330 * 60_000) / 86_400_000);
+
+/**
+ * "Ends today", "Ends tomorrow", "Ends in 3 days", "Ended": counted in India
+ * calendar days, not 24-hour blocks (an offer ending tomorrow at 9 AM, seen
+ * tonight, ends tomorrow). An end at exactly midnight belongs to the day before.
+ */
+/** "In 3 days", "Tomorrow", "Today", "Happening now", "Ended": in India calendar days. */
+export function startsIn(startsAt: string, endsAt: string, now = Date.now()): string {
+  const start = new Date(startsAt).getTime();
+  if (start <= now) return new Date(endsAt).getTime() > now ? 'Happening now' : 'Ended';
+  const days = istDay(start) - istDay(now);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  return `In ${days} days`;
+}
+
 export function endsIn(iso: string, now = Date.now()): string {
-  const ms = new Date(iso).getTime() - now;
-  if (ms <= 0) return 'Ended';
-  const days = Math.floor(ms / 86_400_000);
-  if (days === 0) return 'Ends today';
+  const end = new Date(iso).getTime();
+  if (end - now <= 0) return 'Ended';
+  const days = istDay(end - 1) - istDay(now);
+  if (days <= 0) return 'Ends today';
   if (days === 1) return 'Ends tomorrow';
   return `Ends in ${days} days`;
 }
@@ -79,7 +128,8 @@ export function haversine(a: { lat: number; lng: number }, b: { lat: number; lng
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
   const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
@@ -92,4 +142,9 @@ export function phone(e164: string | null | undefined): string {
 
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
+}
+
+/** The first part of a category name, for tight spots: "Grocery & Supermarket" → "Grocery". */
+export function shortCategoryName(name: string): string {
+  return name.split(/\s*[&,/]\s*/)[0]!.trim() || name;
 }

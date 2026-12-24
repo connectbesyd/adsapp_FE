@@ -2,15 +2,14 @@
 
 import { type InsightMetric } from '@adsapp/shared';
 import { Card, cn } from '@adsapp/ui';
-import { ArrowDownRight, ArrowUpRight, Lock, Minus } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
+import { Lock } from '@/components/solid-icons';
 import Link from 'next/link';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import dynamic from 'next/dynamic';
+import { shortDate } from './chart-date';
 
-const SERIES = '#3862FD';
-const GRID = 'var(--color-line)';
-const MUTED = 'var(--color-muted)';
-
-const shortDate = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+/** The chart library is ~117 KB: loaded when a chart opens. */
+const MetricAreaChart = dynamic(() => import('./metric-area-chart').then((m) => m.MetricAreaChart), { ssr: false });
 
 /** "+12.5% vs previous 30 days" — direction carried by icon and words, not color alone. */
 function Change({ pct, range }: { pct: number | null; range: number }) {
@@ -24,15 +23,26 @@ function Change({ pct, range }: { pct: number | null; range: number }) {
   );
 }
 
-/** Compact change chip for stat tiles: "↑ 12%". Nothing when there is no previous period to compare with. */
-function ChangeChip({ pct }: { pct: number | null }) {
-  if (pct == null) return null;
+/**
+ * Compact change for stat tiles: "↑ 12%". `plain` drops the pill (small tiles, 21 Dec 2026 design).
+ * With no previous period to compare with: a dash ("—"), or nothing when `hideEmpty`.
+ */
+export function ChangeChip({ pct, plain, hideEmpty }: { pct: number | null; plain?: boolean; hideEmpty?: boolean }) {
+  if (pct == null) {
+    if (hideEmpty) return null;
+    return (
+      <span className={cn('inline-flex items-center text-xs font-semibold text-muted', !plain && 'rounded-full bg-canvas px-2 py-0.5')}>
+        —<span className="sr-only">No earlier period to compare with</span>
+      </span>
+    );
+  }
   const Icon = pct > 0 ? ArrowUpRight : pct < 0 ? ArrowDownRight : Minus;
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
-        pct > 0 ? 'bg-success-soft text-success' : pct < 0 ? 'bg-danger-soft text-danger' : 'bg-canvas text-muted',
+        'inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums',
+        pct > 0 ? 'text-success' : pct < 0 ? 'text-danger' : 'text-muted',
+        !plain && ['rounded-full px-2 py-0.5', pct > 0 ? 'bg-success-soft' : pct < 0 ? 'bg-danger-soft' : 'bg-canvas'],
       )}
     >
       <Icon className="size-3.5" aria-hidden />
@@ -46,10 +56,12 @@ function ChangeChip({ pct }: { pct: number | null }) {
 export function MetricTile({ title, metric, onOpen }: { title: string; metric: InsightMetric; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} className="text-left" aria-haspopup="dialog">
-      <Card className="flex h-full flex-col gap-1 p-4 transition-colors hover:bg-subtle">
+      <Card className="flex h-full flex-col gap-1.5 p-4 transition-colors hover:bg-subtle">
         <span className="text-sm text-muted">{title}</span>
-        <span className="text-2xl font-semibold tabular-nums">{metric.total.toLocaleString('en-IN')}</span>
-        <ChangeChip pct={metric.changePercent} />
+        <span className="flex flex-wrap items-baseline gap-x-2">
+          <span className="text-2xl font-bold tabular-nums">{metric.total.toLocaleString('en-IN')}</span>
+          <ChangeChip pct={metric.changePercent} plain />
+        </span>
       </Card>
     </button>
   );
@@ -103,36 +115,7 @@ export function MetricChart({ title, metric, range, showTable }: { title: string
         </div>
       ) : (
         <div className="h-40" role="img" aria-label={`${title}: ${metric.total} in the last ${range} days`}>
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={metric.series} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
-              <defs>
-                <linearGradient id={`fill-${title.replace(/\W/g, "")}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={SERIES} stopOpacity={0.18} />
-                  <stop offset="100%" stopColor={SERIES} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid vertical={false} stroke={GRID} />
-              <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fill: MUTED, fontSize: 12 }} tickLine={false} axisLine={{ stroke: GRID }} minTickGap={28} />
-              <YAxis allowDecimals={false} tick={{ fill: MUTED, fontSize: 12 }} tickLine={false} axisLine={false} width={36} />
-              <Tooltip
-                cursor={{ stroke: MUTED, strokeWidth: 1 }}
-                content={({ active, payload }) => {
-                  const p = payload?.[0]?.payload as { date: string; value: number } | undefined;
-                  if (!active || !p) return null;
-                  return (
-                    <div className="rounded-[8px] border border-line bg-surface px-3 py-2 shadow-pop">
-                      <p className="text-base font-semibold tabular-nums">{p.value.toLocaleString('en-IN')}</p>
-                      <p className="flex items-center gap-1.5 text-xs text-muted">
-                        <span className="inline-block h-0.5 w-3 rounded-full" style={{ background: SERIES }} aria-hidden />
-                        {title} · {shortDate(p.date)}
-                      </p>
-                    </div>
-                  );
-                }}
-              />
-              <Area type="monotone" dataKey="value" stroke={SERIES} strokeWidth={2} fill={`url(#fill-${title.replace(/\W/g, "")})`} activeDot={{ r: 4, stroke: 'var(--color-surface)', strokeWidth: 2 }} isAnimationActive={false} />
-            </AreaChart>
-          </ResponsiveContainer>
+          <MetricAreaChart title={title} series={metric.series} />
         </div>
       )}
     </Card>

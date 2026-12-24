@@ -1,8 +1,18 @@
 'use client';
 
-import { type SavedOffer, type SavedShop } from '@adsapp/shared';
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Img, Spinner, Tabs } from '@adsapp/ui';
-import { Bookmark, Store, TicketPercent } from 'lucide-react';
+import { type SavedOffer, type SavedShop, imageSrcSet } from '@adsapp/shared';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Img,
+  Spinner,
+  Tabs,
+} from '@adsapp/ui';
+import { Bookmark, Store, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -136,7 +146,12 @@ function ListBody<T>({
     <div className="flex flex-col gap-4">
       <Card className="divide-line flex flex-col divide-y">{list.items.map(render)}</Card>
       {list.hasMore && (
-        <Button variant="outline" className="self-center" loading={list.loadingMore} onClick={list.onMore}>
+        <Button
+          variant="outline"
+          className="self-center"
+          loading={list.loadingMore}
+          onClick={list.onMore}
+        >
           Show more
         </Button>
       )}
@@ -144,7 +159,15 @@ function ListBody<T>({
   );
 }
 
-function RemoveButton({ busy, onRemove, name }: { busy: boolean; onRemove: () => void; name: string }) {
+function RemoveButton({
+  busy,
+  onRemove,
+  name,
+}: {
+  busy: boolean;
+  onRemove: () => void;
+  name: string;
+}) {
   return (
     <Button
       variant="outline"
@@ -159,14 +182,27 @@ function RemoveButton({ busy, onRemove, name }: { busy: boolean; onRemove: () =>
   );
 }
 
-function OfferRow({ item, busy, onRemove }: { item: SavedOffer; busy: boolean; onRemove: () => void }) {
+function OfferRow({
+  item,
+  busy,
+  onRemove,
+}: {
+  item: SavedOffer;
+  busy: boolean;
+  onRemove: () => void;
+}) {
   const { offer, shop, available } = item;
   const href = `/s/${shop.slug}/offers/${offer.id}`;
   const thumb =
     offer.kind === 'coupon' ? (
       <CouponArt size="mini" design={offer.couponDesign} discountLabel={offer.discountLabel} />
     ) : offer.poster ? (
-      <Img src={offer.poster.sizes.sm} alt="" className="aspect-[4/5] w-20 rounded-[8px] object-cover" loading="lazy" />
+      <Img
+        src={offer.poster.sizes.sm}
+        alt=""
+        className="aspect-[4/5] w-20 rounded-[8px] object-cover"
+        loading="lazy"
+      />
     ) : (
       <span className="bg-canvas text-muted flex aspect-[4/5] w-20 items-center justify-center rounded-[8px]">
         <TicketPercent className="size-6" aria-hidden />
@@ -208,13 +244,24 @@ function OfferRow({ item, busy, onRemove }: { item: SavedOffer; busy: boolean; o
   );
 }
 
-function ShopRow({ shop, busy, onRemove }: { shop: SavedShop; busy: boolean; onRemove: () => void }) {
+function ShopRow({
+  shop,
+  busy,
+  onRemove,
+}: {
+  shop: SavedShop;
+  busy: boolean;
+  onRemove: () => void;
+}) {
   return (
     <div className="flex items-center gap-3 p-4 sm:p-[18px]">
-      <Avatar src={shop.logo?.sizes.sm} name={shop.name} />
+      <Avatar src={shop.logo?.sizes.sm} srcSet={imageSrcSet(shop.logo)} name={shop.name} />
       <div className="min-w-0 flex-1">
         {shop.isLive ? (
-          <Link href={`/s/${shop.slug}`} className="block truncate font-semibold hover:underline">
+          <Link
+            href={`/s/${shop.slug}`}
+            className="line-clamp-2 font-semibold break-words hover:underline"
+          >
             {shop.name}
           </Link>
         ) : (

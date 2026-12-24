@@ -11,7 +11,7 @@ import {
   WEEKDAYS,
   type Weekday,
 } from '@adsapp/shared';
-import { Button, Card, CardHeader, IconButton, Input, Notice, TimeSelect } from '@adsapp/ui';
+import { Button, Card, CardHeader, FieldError, IconButton, Input, Notice, TimeSelect } from '@adsapp/ui';
 import { Copy, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -104,9 +104,9 @@ export function QueueScheduleEditor({
                 return (
                   <div key={i} className="flex flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <TimeSelect aria-label={`${DAY_NAMES[d]} session ${i + 1} start`} step={15} value={s.start} onChange={(t) => setDay(d, list.map((x, j) => (j === i ? { ...x, start: t } : x)))} className="w-auto min-w-32" />
+                      <TimeSelect aria-label={`${DAY_NAMES[d]} session ${i + 1} start`} step={15} value={s.start} onChange={(t) => setDay(d, list.map((x, j) => (j === i ? { ...x, start: t } : x)))} className="min-w-0 flex-1 basis-24 sm:w-auto sm:min-w-32 sm:flex-none" />
                       <span aria-hidden>–</span>
-                      <TimeSelect aria-label={`${DAY_NAMES[d]} session ${i + 1} end`} step={15} endOfDay value={s.end} onChange={(t) => setDay(d, list.map((x, j) => (j === i ? { ...x, end: t } : x)))} className="w-auto min-w-32" />
+                      <TimeSelect aria-label={`${DAY_NAMES[d]} session ${i + 1} end`} step={15} endOfDay value={s.end} onChange={(t) => setDay(d, list.map((x, j) => (j === i ? { ...x, end: t } : x)))} className="min-w-0 flex-1 basis-24 sm:w-auto sm:min-w-32 sm:flex-none" />
                       <label className="flex items-center gap-1.5 text-sm">
                         <Input
                           type="number"
@@ -120,14 +120,14 @@ export function QueueScheduleEditor({
                         />
                         min each
                       </label>
-                      <IconButton label="Remove session" tone="plain" size="sm" onClick={() => setDay(d, list.filter((_, j) => j !== i))}>
+                      <IconButton label="Remove session" tone="plain" size="sm" className="ml-auto sm:ml-0" onClick={() => setDay(d, list.filter((_, j) => j !== i))}>
                         <Trash2 className="size-4" />
                       </IconButton>
                     </div>
                     {err ? (
-                      <p role="alert" className="text-danger text-sm">
+                      <FieldError>
                         {err}
-                      </p>
+                      </FieldError>
                     ) : (
                       plan && (
                         <p className="text-muted text-sm">
@@ -139,18 +139,20 @@ export function QueueScheduleEditor({
                 );
               })}
               {issueFor(d) && !list.some((_, i) => issueFor(`${d}.${i}`)) && (
-                <p role="alert" className="text-danger text-sm">
+                <FieldError>
                   {issueFor(d)}
-                </p>
+                </FieldError>
               )}
             </fieldset>
           );
         })}
       </Card>
-      <div className="border-line bg-surface fixed inset-x-0 bottom-16 z-20 border-t px-4 py-3 lg:sticky lg:bottom-0 lg:rounded-card lg:border">
+      {/* Sits on the phone nav, which is 4rem plus the home-indicator inset. */}
+      <div className="border-line bg-surface fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t px-4 py-3 lg:sticky lg:bottom-0 lg:rounded-card lg:border">
         <div className="mx-auto flex max-w-[1100px] justify-end">
-          <Button size="lg" loading={saving} onClick={() => void save()}>
-            {showName ? `Save sessions of ${queue.name}` : 'Save sessions'}
+          {/* A long queue name is cut short instead of pushing the button off a phone screen. */}
+          <Button size="lg" loading={saving} onClick={() => void save()} className="max-w-full min-w-0 shrink" title={showName ? `Save sessions of ${queue.name}` : undefined}>
+            <span className="truncate">{showName ? `Save sessions of ${queue.name}` : 'Save sessions'}</span>
           </Button>
         </div>
       </div>

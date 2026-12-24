@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { cartCount, cartStore, cartSubtotal } from './cart';
+import { cartCount, cartStore, cartSubtotal, lineKey } from './cart';
 
 const shopA = { shopId: 'a', shopSlug: 'shop-a', shopName: 'Shop A' };
 const shopB = { shopId: 'b', shopSlug: 'shop-b', shopName: 'Shop B' };
@@ -26,9 +26,9 @@ describe('cartStore', () => {
 
   it('caps quantity at 20 and drops lines at 0', () => {
     cartStore.add(shopA, line('x', 1000));
-    cartStore.setQuantity('x', 99);
+    cartStore.setQuantity(lineKey({ itemId: 'x' }), 99);
     expect(cartStore.get()?.lines[0]?.quantity).toBe(20);
-    cartStore.setQuantity('x', 0);
+    cartStore.setQuantity(lineKey({ itemId: 'x' }), 0);
     expect(cartStore.get()).toBeNull();
   });
 
@@ -37,5 +37,24 @@ describe('cartStore', () => {
     cartStore.add(shopA, line('y', 1000));
     cartStore.remove(['x']);
     expect(cartStore.get()?.lines.map((l) => l.itemId)).toEqual(['y']);
+  });
+
+  it('keeps each size of an item as its own line (14 Dec 2026)', () => {
+    const tea = (variantId: string, label: string, price: number) => ({
+      ...line('tea', price),
+      variantId,
+      variantLabel: label,
+    });
+    cartStore.add(shopA, tea('v2', '2 kg', 45000));
+    cartStore.add(shopA, tea('v5', '5 kg', 110000));
+    cartStore.add(shopA, tea('v2', '2 kg', 45000));
+    expect(cartStore.get()?.lines.map((l) => [l.variantLabel, l.quantity])).toEqual([
+      ['2 kg', 2],
+      ['5 kg', 1],
+    ]);
+    expect(cartSubtotal(cartStore.get())).toBe(200000);
+    // The server names the exact size that is gone; the other size stays.
+    cartStore.remove(['tea'], [{ itemId: 'tea', variantId: 'v5' }]);
+    expect(cartStore.get()?.lines.map((l) => l.variantLabel)).toEqual(['2 kg']);
   });
 });

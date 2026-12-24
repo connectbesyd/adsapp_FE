@@ -1,9 +1,10 @@
 'use client';
 
-import { createTicketSchema, type CreateTicketInput, type Ticket, ticketMessageInputSchema, type TicketStatus, type TicketSummary } from '@adsapp/shared';
+import { createTicketSchema, type CreateTicketInput, type Ticket, ticketMessageInputSchema, ticketRef, type TicketStatus, type TicketSummary } from '@adsapp/shared';
 import { Badge, type BadgeTone, Button, Card, cn, EmptyState, Field, Input, Sheet, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { LifeBuoy, Plus } from 'lucide-react';
+import { MessageSquare, Plus } from 'lucide-react';
+import { LifeBuoy } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -34,7 +35,7 @@ export function TicketsView({
   onCreate: (v: CreateTicketInput) => Promise<string>;
 }) {
   const [open, setOpen] = useState(false);
-  const form = useForm<CreateTicketInput>({ resolver: standardSchemaResolver(createTicketSchema), defaultValues: { subject: '', body: '' } });
+  const form = useForm<CreateTicketInput>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(createTicketSchema), defaultValues: { subject: '', body: '' } });
   const { register, handleSubmit, formState } = form;
 
   return (
@@ -51,7 +52,7 @@ export function TicketsView({
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{t.subject}</p>
                 <p className="text-sm text-muted">
-                  #{t.number} · updated <When>{ago(t.updatedAt)}</When>
+                  {ticketRef(t.number)} · updated <When>{ago(t.updatedAt)}</When>
                 </p>
               </div>
               <TicketStatusChip status={t.status} />
@@ -73,10 +74,10 @@ export function TicketsView({
             }
           })}
         >
-          <Field label="Subject" error={formState.errors.subject?.message}>
-            {(p) => <Input {...p} maxLength={120} {...register('subject')} />}
+          <Field label="Subject" required error={formState.errors.subject?.message}>
+            {(p) => <Input icon={<MessageSquare />} {...p} maxLength={120} {...register('subject')} />}
           </Field>
-          <Field label="What happened?" error={formState.errors.body?.message}>
+          <Field label="What happened?" required error={formState.errors.body?.message}>
             {(p) => <Textarea {...p} rows={5} maxLength={2000} {...register('body')} />}
           </Field>
           <FormError errors={formState.errors} />
@@ -90,16 +91,16 @@ export function TicketsView({
 }
 
 export function TicketView({ basePath, ticket, onReply }: { basePath: string; ticket: Ticket; onReply: (body: string) => Promise<void> }) {
-  const form = useForm<{ body: string }>({ resolver: standardSchemaResolver(ticketMessageInputSchema), defaultValues: { body: '' } });
+  const form = useForm<{ body: string }>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(ticketMessageInputSchema), defaultValues: { body: '' } });
   const { register, handleSubmit, formState } = form;
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title={ticket.subject} subtitle={`#${ticket.number}`} back={{ href: basePath, label: 'Back to tickets' }} actions={<TicketStatusChip status={ticket.status} />} />
+      <PageHeader title={ticket.subject} subtitle={ticketRef(ticket.number)} back={{ href: basePath, label: 'Back to tickets' }} actions={<TicketStatusChip status={ticket.status} />} />
       <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
         {ticket.messages.map((m) => (
           <div key={m.id} className={cn('flex max-w-[85%] flex-col gap-1 rounded-card px-4 py-3', m.from === 'customer' ? 'self-end bg-primary-soft' : 'self-start bg-canvas')}>
             <p className="text-sm font-semibold">{m.from === 'customer' ? 'You' : (m.authorName ?? 'Adsapp support')}</p>
-            <p className="text-[15px] whitespace-pre-line">{m.body}</p>
+            <p className="text-sm whitespace-pre-line">{m.body}</p>
             <p className="text-xs text-muted">{dateTime(m.createdAt)}</p>
           </div>
         ))}
@@ -117,7 +118,7 @@ export function TicketView({ basePath, ticket, onReply }: { basePath: string; ti
             }
           })}
         >
-          <Field label="Reply" error={formState.errors.body?.message}>
+          <Field label="Reply" required error={formState.errors.body?.message}>
             {(p) => <Textarea {...p} rows={3} maxLength={2000} {...register('body')} />}
           </Field>
           <FormError errors={formState.errors} />

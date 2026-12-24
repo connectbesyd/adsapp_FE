@@ -55,6 +55,8 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   PHONE_IN_USE: () => 'This number belongs to another Adsapp account.',
   SIGNUP_EXPIRED: () => 'Sign-up timed out. Start again with your phone number.',
   OTP_LOGIN_REQUIRED: () => 'Shop accounts log in with a phone or email code.',
+  PHONE_NOT_VERIFIED: () =>
+    'Verify your mobile number first. We send a code on WhatsApp.',
   ADMIN_LOGIN_REQUIRED: () => 'Admin accounts log in through the admin panel.',
   INVALID_CREDENTIALS: () => 'Wrong login ID or password.',
   ACCOUNT_LOCKED: (e) => `Too many wrong passwords. Try again in ${wait(e)}.`,
@@ -63,6 +65,8 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   SHOP_NOT_SET_UP: () => 'Finish setting up your shop first.',
   SHOP_ALREADY_EXISTS: () => 'You already have a shop on Adsapp.',
   OUTSIDE_SERVICE_AREA: () => 'This place is outside India. Move the pin.',
+  PIN_FAR_FROM_PINCODE: () =>
+    "Your shop's pin is far from its PIN code. Check both.",
   SHOP_INCOMPLETE: () => 'A few details are still missing before you can publish.',
   SHOP_ALREADY_PUBLISHED: () => 'Your shop is already published.',
   SHOP_SUSPENDED: () => 'Your shop is suspended. Contact support to appeal.',
@@ -121,6 +125,7 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
 
   ORDERS_UNAVAILABLE: () => "This shop isn't taking orders right now.",
   NOT_DELIVERING_NOW: () => "This shop isn't delivering right now. Try during its delivery hours.",
+  SHOP_ORDER_LIMIT: () => 'This shop has taken all the orders it can this month. Try another shop or ask them directly.',
   OUTSIDE_DELIVERY_AREA: (e) => {
     const d = e.detail<number>('distanceM');
     const r = e.detail<number>('radiusM');
@@ -137,7 +142,6 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   ITEM_UNAVAILABLE: () => 'Some items are no longer available. We removed them from your cart.',
   PRICE_CHANGED: () => 'Prices changed since you opened the cart. Check the new total.',
   ADDRESS_INCOMPLETE: () => 'Add the address line and area to this location first.',
-  PHONE_REQUIRED: () => 'Add a phone number so the shop can call you.',
   OWN_SHOP_ORDER: () => "You can't order from your own shop.",
   ORDER_STATE_INVALID: () => 'This order has already moved on. Refreshing it.',
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { DiscountType } from '@adsapp/shared';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 
@@ -20,8 +21,12 @@ export interface FeedFilters {
   appointments: boolean;
   /** Shops list only: shops that deliver now. */
   delivery: boolean;
+  /** Feed only: posts with this kind of discount (% off, ₹ off, buy X get Y, free item). */
+  discountType: DiscountType | null;
   sort: FeedSort;
 }
+
+const DISCOUNT_TYPES = Object.values(DiscountType) as string[];
 
 export function useFeedFilters(): [FeedFilters, (patch: Partial<FeedFilters>) => void] {
   const params = useSearchParams();
@@ -31,12 +36,15 @@ export function useFeedFilters(): [FeedFilters, (patch: Partial<FeedFilters>) =>
   const filters = useMemo<FeedFilters>(() => {
     const type = params.get('type');
     const sort = params.get('sort');
+    const offerType = params.get('offerType');
     return {
       type: type === 'offers' || type === 'coupons' ? type : 'all',
       category: params.get('category'),
       openNow: params.get('openNow') === 'true',
       appointments: params.get('appointments') === 'true',
       delivery: params.get('delivery') === 'true',
+      discountType:
+        offerType && DISCOUNT_TYPES.includes(offerType) ? (offerType as DiscountType) : null,
       sort: sort === 'newest' || sort === 'distance' ? sort : 'popular',
     };
   }, [params]);
@@ -51,6 +59,7 @@ export function useFeedFilters(): [FeedFilters, (patch: Partial<FeedFilters>) =>
       set('openNow', next.openNow ? 'true' : null);
       set('appointments', next.appointments ? 'true' : null);
       set('delivery', next.delivery ? 'true' : null);
+      set('offerType', next.discountType);
       set('sort', next.sort === 'popular' ? null : next.sort);
       const s = q.toString();
       router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });

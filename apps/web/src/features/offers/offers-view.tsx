@@ -13,8 +13,10 @@ import {
   Notice,
   Tabs,
   UsageMeter,
+  Skeleton,
 } from '@adsapp/ui';
-import { BarChart3, Pencil, Plus, TicketPercent } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
+import { BarChart3, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -49,6 +51,7 @@ export function OffersView({
   offers,
   stats,
   usage,
+  usageLoading,
   onAction,
   onUpgrade,
   more,
@@ -62,6 +65,8 @@ export function OffersView({
     offers: { used: number; limit: number };
     coupons: { used: number; limit: number };
   } | null;
+  /** Holds the meter's place while it loads, so the list doesn't jump. */
+  usageLoading?: boolean;
   onAction: (offer: OwnerOffer, action: Action) => Promise<void>;
   onUpgrade: () => void;
 }) {
@@ -107,6 +112,7 @@ export function OffersView({
           </div>
         }
       />
+      {!usage && usageLoading && <Skeleton className="h-[138px] sm:h-[90px]" />}
       {usage && (
         <Card className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
           <UsageMeter label="Live offers" used={usage.offers.used} limit={usage.offers.limit} />
@@ -186,11 +192,19 @@ export function OffersView({
                       {o.kind === 'coupon' && <Badge tone="primary">Coupon only</Badge>}
                       <Badge tone="solid">{o.discountLabel}</Badge>
                     </div>
-                    <p className="font-semibold">{o.title}</p>
+                    <p className="font-semibold break-words">{o.title}</p>
                     <p className="text-muted text-sm">
                       {date(o.validFrom, false)} – {date(o.validTo)}
                     </p>
                     {o.statusReason && <p className="text-danger text-sm">{o.statusReason}</p>}
+                    {o.deletesAt && (
+                      <p className="text-warning text-sm">
+                        Photos and details are deleted on {date(o.deletesAt)}
+                        {o.state === 'ended' || o.state === 'removed'
+                          ? '. Insights keeps its numbers.'
+                          : '. Change the dates to run it again, or Insights keeps only its numbers.'}
+                      </p>
+                    )}
                     {o.coupon && (
                       <p className="text-primary-ink text-sm">
                         {o.kind === 'coupon' ? '' : `Coupon ${o.coupon.isActive ? 'on' : 'off'} · `}

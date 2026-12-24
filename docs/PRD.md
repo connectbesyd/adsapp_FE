@@ -50,7 +50,7 @@ addsapp_FE/
   docs/PRD.md   this file
 ```
 
-pnpm workspaces + Turborepo, the same tooling as the backend. **`@adsapp/shared` comes from the backend repo** (`link:../../addsapp_BE/packages/shared`, built to `dist`), so the frontend validates with exactly the schemas the API uses. Turbopack's root is set to the folder that holds both repos so the link resolves. For CI and deploy the package has to be published (GitHub Packages) or both repos checked out side by side. See open items, §10.
+pnpm workspaces + Turborepo, the same tooling as the backend. **`@adsapp/shared` is a copy of the backend's package** (`packages/shared`, built to `dist`), so the frontend validates with the schemas the API uses and the repo builds on its own (Vercel builds only this repo). The backend's copy is the real one: change it there and run `pnpm sync:shared`; `pnpm sync:shared --check` reports a stale copy.
 
 ### 2.2 Stack
 
@@ -136,7 +136,7 @@ Each screen is built as a pure **view** (props in, UI out) plus a **page** that 
 | sheet | Location picker: GPS, place search, map pin, saved locations; radius | U-02, U-03 | `GET /me/locations` (logged in) | GPS denied → place search or pin |
 | sheet | Login: phone OTP, email OTP, Continue with Google, consent | U-11, U-20 | `POST /auth/otp/send`, `/auth/otp/verify`, `/auth/google` | `resendIn` countdown; `OTP_INVALID {attemptsLeft}`; `OTP_EXPIRED`; `OTP_TOO_MANY_ATTEMPTS`; `OTP_LOCKED {retryAfter}` (suggest the other channel); `SMS_UNAVAILABLE` (switch to email); `ADMIN_LOGIN_REQUIRED`; `ACCOUNT_BLOCKED`; Google hidden when `GOOGLE_UNAVAILABLE` |
 | `/wallet` | Coupon wallet: Active, Redeemed, Expired; code + QR, shop distance and timings | U-15 | `GET /me/coupons?status=` | QR = `qrToken`, code shown in large type for reading aloud |
-| `/cart` | Cart (one shop), quantities, address, note, phone, totals, place order (cash on delivery) | U-16 | `GET /me/locations`, `POST /orders` | Cart is kept on the device. Errors: `ORDERS_UNAVAILABLE`, `NOT_DELIVERING_NOW`, `OUTSIDE_DELIVERY_AREA {distanceM, radiusM}`, `BELOW_MIN_ORDER`, `ITEM_UNAVAILABLE {itemIds}`, `PRICE_CHANGED {…}`, `ADDRESS_INCOMPLETE {missing}`, `PHONE_REQUIRED`, `OWN_SHOP_ORDER`, `RATE_LIMITED` |
+| `/cart` | Cart (one shop), quantities, address, note, the verified phone the shop calls, totals, place order (cash on delivery) | U-16 | `GET /me/locations`, `POST /orders` | Cart is kept on the device. Errors: `ORDERS_UNAVAILABLE`, `NOT_DELIVERING_NOW`, `OUTSIDE_DELIVERY_AREA {distanceM, radiusM}`, `BELOW_MIN_ORDER`, `ITEM_UNAVAILABLE {itemIds}`, `PRICE_CHANGED {…}`, `ADDRESS_INCOMPLETE {missing}`, `PHONE_NOT_VERIFIED` (verify-phone sheet, then retry once), `OWN_SHOP_ORDER`, `RATE_LIMITED` |
 | `/orders`, `/orders/[id]` | Orders (Active / Past) and detail with status timeline, cancel while placed | U-17 | `GET /me/orders`, `GET /me/orders/:id`, `POST /me/orders/:id/cancel` | Cancel shown only when `canCancel`; still handles `ORDER_STATE_INVALID` |
 | `/notifications` | Bell list, mark read, open link | U-13 | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/read` | The link is a path in this app |
 | `/profile` | Name, phone, email (change by OTP), offer notifications switch, logout | U-18 | `GET/PATCH /me/profile`, `POST /me/contact/otp`, `/me/contact/verify` | `PHONE_IN_USE`, `EMAIL_IN_USE` |
@@ -175,7 +175,7 @@ What staff see is decided by `STAFF_PERMISSIONS` (items, offers and coupons, ord
 
 | Route | Screen | IDs | API | Notes |
 | --- | --- | --- | --- | --- |
-| `/login` | Email + password → email OTP | A-01 | `POST /auth/admin/login`, `/login/verify` | `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED {retryAfter}`, OTP errors. Idle logout after 30 min is enforced by the server; the UI handles `SESSION_EXPIRED` |
+| `/login` | Email + password → email OTP | A-01 | `POST /auth/admin/login`, `/login/verify` | `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED {retryAfter}`, OTP errors. Idle logout after 1 hour (16 Dec 2026; was 30 min) is enforced by the server; the UI handles `SESSION_EXPIRED` |
 | `/setup-password` | Set a password from the invite link (`#token=`) | A-02 | `POST /auth/admin/setup-password` | `SETUP_LINK_INVALID`; minimum length `ADMIN_PASSWORD_MIN_LENGTH` |
 | `/` | Overview tiles | A-03 | `GET /admin/overview` | |
 | `/shops/new` | New shops: waiting to go live first, then live in the last 7 days; photo, pin; pause, suspend or restore with a reason | A-04 | `GET /admin/shops/new`, `POST /admin/shops/:id/pause`, `/suspend`, `/restore` | Support can't act (the API refuses; the buttons are hidden by role) |
@@ -259,7 +259,7 @@ Steps 1–3 of §8 are done for every P0 screen in §5 that has an API. Both app
 
 ## 10. Open items
 
-- **`@adsapp/shared` for CI and deploy:** publish it to GitHub Packages, or build with both repos side by side. Locally it is linked.
+- **`@adsapp/shared` for CI and deploy:** done 22 Dec 2026: copied into `packages/shared`, refreshed with `pnpm sync:shared`.
 - **Google Maps browser key** (`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`), restricted to the Adsapp domains, Maps JavaScript + Places only. Until it exists, location works with GPS and a typed address.
 - **Google client ID** for Continue with Google (also `GOOGLE_CLIENT_IDS` on the API). Until then the button is hidden.
 - **Firebase web config and VAPID key** for push. Until then the bell polls the unread count.

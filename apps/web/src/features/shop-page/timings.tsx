@@ -32,12 +32,14 @@ export function TimingsTable({ timings }: { timings: ShopTimings }) {
         <div
           key={d}
           className={cn(
-            'flex justify-between gap-4 rounded-[8px] px-3 py-2 text-[15px]',
+            'flex justify-between gap-4 rounded-[8px] px-3 py-2 text-sm',
             d === today && 'bg-primary-soft font-semibold',
           )}
         >
           <dt>{DAY_NAMES[d]}</dt>
-          <dd className={cn(dayText(timings, d) === 'Closed' && 'text-danger')}>{dayText(timings, d)}</dd>
+          <dd className={cn(dayText(timings, d) === 'Closed' && 'text-danger')}>
+            {dayText(timings, d)}
+          </dd>
         </div>
       ))}
     </dl>

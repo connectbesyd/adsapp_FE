@@ -26,8 +26,8 @@ export default function SubscriptionsPage() {
         state={q.isPending ? 'loading' : q.isError ? 'error' : 'ready'}
         hasMore={!!q.hasNextPage}
         onLoadMore={() => void q.fetchNextPage()}
-        onExtend={async (s, days, reason) => void (await act(() => adminApi.post(`/admin/subscriptions/${s.id}/extend`, { days, reason }), ['subscriptions', 'approvals'], 'Extended'))}
-        onCancel={async (s, reason) => void (await act(() => adminApi.post(`/admin/subscriptions/${s.id}/cancel`, { atPeriodEnd: true, reason }), ['subscriptions', 'approvals'], 'Cancelled at the end of the paid month'))}
+        onExtend={async (s, days, reason) => void (await act(() => adminApi.post(`/admin/subscriptions/${s.id}/extend`, { days, reason }), ['subscriptions', 'approvals', 'shops', 'shop', 'overview'], 'Extended'))}
+        onCancel={async (s, reason) => void (await act(() => adminApi.post(`/admin/subscriptions/${s.id}/cancel`, { atPeriodEnd: true, reason }), ['subscriptions', 'approvals', 'shops', 'shop', 'overview'], 'Cancelled at the end of the paid month'))}
         onGrant={() => setGranting(true)}
       />
       <GrantSheet open={granting} onClose={() => setGranting(false)} />

@@ -1,50 +1,18 @@
 'use client';
 
-import { type OwnerShop, type PublicShop } from '@adsapp/shared';
-import { Button, Checkbox, Notice } from '@adsapp/ui';
+import { type OwnerShop } from '@adsapp/shared';
+import { Button, Checkbox, Notice, StickyActionBar } from '@adsapp/ui';
 import { CheckCircle2, Circle } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { errorMessage, isApiError } from '@adsapp/api';
-import { ShopHero } from '@/features/shop-page/shop-hero';
 import { MISSING_TEXT } from '@/features/shop-dashboard/status-card';
-
-/** The shop as customers will see it, from the owner's view of it. */
-function toPreview(shop: OwnerShop): PublicShop {
-  return {
-    id: shop.id,
-    slug: shop.slug,
-    name: shop.name,
-    description: shop.description,
-    category: shop.category ? { slug: shop.category.slug, name: shop.category.name } : null,
-    place: shop.place,
-    logo: shop.logo,
-    signboardPhoto: shop.signboardPhoto,
-    bannerImage: shop.bannerImage,
-    photos: shop.photos,
-    location: shop.location,
-    addressLine: shop.addressLine,
-    landmark: shop.landmark,
-    pincode: shop.pincode,
-    timings: shop.timings,
-    isOpenNow: true,
-    whatsapp: shop.whatsapp,
-    landline: shop.landline,
-    followerCount: 0,
-    isFollowing: null,
-    isSaved: null,
-    delivery: null,
-    takesAppointments: false,
-    offers: [],
-    items: [],
-    itemsHasMore: false,
-    events: [],
-  };
-}
+import { FormSection } from './wizard-steps';
 
 /**
- * Last step (S-02): preview, what's still missing (from the server), shop
- * terms, Publish. The shop goes live 1 hour after publishing.
+ * Last step (S-02): what's still missing (from the server), shop terms,
+ * Publish; the page beside it shows the preview. The shop goes live 1 hour
+ * after publishing.
  */
 export function PublishStep({ shop, onPublish, onBack }: { shop: OwnerShop; onPublish: () => Promise<void>; onBack: () => void }) {
   const [accepted, setAccepted] = useState(false);
@@ -54,18 +22,13 @@ export function PublishStep({ shop, onPublish, onBack }: { shop: OwnerShop; onPu
   const required = Object.entries(MISSING_TEXT) as [keyof typeof MISSING_TEXT, (typeof MISSING_TEXT)[keyof typeof MISSING_TEXT]][];
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="pointer-events-none overflow-hidden rounded-card ring-1 ring-line" aria-label="Preview of your shop page">
-        <ShopHero shop={toPreview(shop)} distanceM={null} following={false} followBusy={false} onFollow={() => undefined} onReport={() => undefined} />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <p className="font-semibold">Needed to publish</p>
+    <div className="flex flex-col gap-4 sm:gap-5">
+      <FormSection title="Needed to publish" subtitle={missing.length ? 'Add these, then publish.' : 'All set. Check the preview, then publish.'}>
         <ul className="flex flex-col gap-1.5">
           {required.map(([key, r]) => {
             const done = !missing.includes(key);
             return (
-              <li key={key} className="flex items-center gap-2 text-[15px]">
+              <li key={key} className="flex items-center gap-2 text-sm">
                 {done ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <Circle className="size-5 text-muted" aria-hidden />}
                 <span className={done ? '' : 'text-muted'}>{r.label}</span>
                 {!done && (
@@ -77,9 +40,9 @@ export function PublishStep({ shop, onPublish, onBack }: { shop: OwnerShop; onPu
             );
           })}
         </ul>
-      </div>
+      </FormSection>
 
-      <Notice tone="info">After you publish, your shop goes live in 1 hour. You can add offers, coupons and items while you wait.</Notice>
+      <FormSection title="Go live" subtitle="After you publish, your shop goes live in 1 hour. You can add offers, coupons and items while you wait.">
       <Checkbox
         checked={accepted}
         onChange={(e) => setAccepted(e.target.checked)}
@@ -89,8 +52,10 @@ export function PublishStep({ shop, onPublish, onBack }: { shop: OwnerShop; onPu
           </>
         }
       />
+      </FormSection>
       {error && <Notice tone="danger">{error}</Notice>}
-      <div className="flex gap-3">
+      <StickyActionBar className="items-center">
+        <p className="text-muted hidden flex-1 text-sm md:block">Customers see your page as shown, once it goes live.</p>
         <Button variant="outline" onClick={onBack} disabled={busy}>
           Back
         </Button>
@@ -105,14 +70,15 @@ export function PublishStep({ shop, onPublish, onBack }: { shop: OwnerShop; onPu
             onPublish()
               .catch((e: unknown) => {
                 const fields = isApiError(e, 'SHOP_INCOMPLETE') ? e.detail<string[]>('missing') : null;
-                setError(fields?.length ? `Still missing: ${fields.join(', ')}.` : errorMessage(e));
+                const labels = fields?.map((f) => MISSING_TEXT[f as keyof typeof MISSING_TEXT]?.label ?? f);
+                setError(labels?.length ? `Still missing: ${labels.join(', ')}.` : errorMessage(e));
               })
               .finally(() => setBusy(false));
           }}
         >
           Publish my shop
         </Button>
-      </div>
+      </StickyActionBar>
     </div>
   );
 }

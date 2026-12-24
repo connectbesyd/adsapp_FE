@@ -3,7 +3,7 @@
  * app, so https://<site>/... links open in the app instead of the browser.
  *
  * Server env, read per request:
- *   ANDROID_APP_ID             default com.adsapp.app
+ *   ANDROID_APP_ID             default in.adsapp.app
  *   ANDROID_CERT_SHA256        comma-separated SHA-256 signing cert fingerprints
  *                              (Play Console → App integrity → App signing key,
  *                              plus the upload or debug key for test builds)
@@ -20,7 +20,7 @@ export function GET() {
           relation: ['delegate_permission/common.handle_all_urls'],
           target: {
             namespace: 'android_app',
-            package_name: process.env.ANDROID_APP_ID || 'com.adsapp.app',
+            package_name: process.env.ANDROID_APP_ID || 'in.adsapp.app',
             sha256_cert_fingerprints: fingerprints,
           },
         },

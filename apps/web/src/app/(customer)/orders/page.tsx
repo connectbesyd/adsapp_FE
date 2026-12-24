@@ -8,7 +8,7 @@ import { useMyOrders } from '@/queries/account';
 /** Your orders (U-17): GET /me/orders. */
 export default function OrdersPage() {
   return (
-    <RequireUser what="your orders">
+    <RequireUser what="your orders" title="Your orders">
       <Orders />
     </RequireUser>
   );

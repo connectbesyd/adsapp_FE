@@ -8,7 +8,7 @@ import { useMyAppointments } from '@/queries/community';
 /** My appointments (U-37): GET /me/appointments?when=, cursor pages. */
 export default function AppointmentsPage() {
   return (
-    <RequireUser what="your appointments">
+    <RequireUser what="your appointments" title="My appointments">
       <Appointments />
     </RequireUser>
   );

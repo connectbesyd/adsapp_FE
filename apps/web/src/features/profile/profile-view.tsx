@@ -1,52 +1,45 @@
 'use client';
 
-import { type Profile } from '@adsapp/shared';
-import { Button, Card, Field, Input, Sheet, Switch, ThemeSetting } from '@adsapp/ui';
+import { type Profile, type SavedLocation, type SavedLocationInput } from '@adsapp/shared';
+import { Button, Card, cn, Field, Input, Progress, Sheet, Switch, ThemeSetting } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import {
-  BadgeCheck,
-  Bookmark,
-  CalendarClock,
-  CalendarDays,
-  ChevronRight,
-  Clapperboard,
-  Coins,
-  FileText,
-  Heart,
-  LifeBuoy,
-  LogOut,
-  MapPin,
-  Shield,
-  Store,
-  Trash2,
-} from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Circle, LogOut, Trash2 } from 'lucide-react';
+import { BadgeCheck, Bookmark, CalendarClock, CalendarDays, Clapperboard, Coins, Compass, FileText, Heart, LifeBuoy, MapPin, Package, Shield, Store, TicketPercent, User } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { FormError } from '@/components/form-error';
-import { PageHeader } from '@/components/page-header';
+import { PageHeader, SectionBand } from '@/components/page-header';
 import {
   CodeStep,
   ContactStep,
   type ContactValues,
   type OtpChannel,
 } from '@/features/auth/otp-steps';
+import { LocationForm } from '@/features/profile/locations-view';
 import { applyServerError } from '@/lib/forms';
 import { phone } from '@/lib/format';
+import { FULL_WIDTH_ON_PHONE } from '@/components/feed-post';
 
 /** Profile (U-18, U-20): name, contacts (changed by OTP), offer alerts, appearance, links. */
 export function ProfileView({
   profile,
+  locations,
   onSaveName,
   onToggleOffers,
+  onSaveLocation,
   onSendContactCode,
   onVerifyContact,
   onLogout,
 }: {
   profile: Profile;
+  /** Saved addresses; undefined while loading. */
+  locations?: SavedLocation[];
   onSaveName: (name: string) => Promise<void>;
   onToggleOffers: (on: boolean) => Promise<void>;
+  /** Saves a new address (id null) or changes one. */
+  onSaveLocation: (v: SavedLocationInput, id: string | null) => Promise<void>;
   /** Resolves with the seconds before a resend is allowed. */
   onSendContactCode: (channel: OtpChannel, target: string) => Promise<number>;
   onVerifyContact: (channel: OtpChannel, target: string, code: string) => Promise<void>;
@@ -54,108 +47,156 @@ export function ProfileView({
 }) {
   const [changing, setChanging] = useState<OtpChannel | null>(null);
   const [savingToggle, setSavingToggle] = useState(false);
+  const [addressOpen, setAddressOpen] = useState(false);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader title="Profile" />
-      <Card className="flex flex-col gap-5 p-4 sm:p-[18px]">
-        <NameForm name={profile.name ?? ''} onSave={onSaveName} />
-        <ContactRow
-          label="Mobile number"
-          value={profile.phone ? phone(profile.phone) : 'Not added'}
-          action={profile.phone ? 'Change' : 'Add'}
-          onAction={() => setChanging('whatsapp')}
-        />
-        <ContactRow
-          label="Email"
-          value={profile.email ?? 'Not added'}
-          action={profile.email ? 'Change' : 'Add'}
-          onAction={() => setChanging('email')}
-        />
-      </Card>
+      {/* Phones: settings, then the menu, then log out. Wider: the menu is a left sidebar. */}
+      <div className="grid items-start gap-2 sm:grid-cols-[210px_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-6 sm:gap-y-6 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-2 sm:col-start-2 sm:row-start-1 sm:gap-6 md:max-w-[655px]">
+          <Completion
+            profile={profile}
+            locations={locations}
+            onChange={setChanging}
+            onAddAddress={() => setAddressOpen(true)}
+          />
+          <SectionBand className="pt-2 sm:hidden">Your details</SectionBand>
+          <Card className={cn('flex flex-col gap-5 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
+            <NameForm name={profile.name ?? ''} onSave={onSaveName} />
+            <ContactRow
+              label="Mobile number"
+              value={profile.phone ? phone(profile.phone) : 'Not added'}
+              action={profile.phone ? 'Change' : 'Add'}
+              onAction={() => setChanging('whatsapp')}
+            />
+            <ContactRow
+              label="Email"
+              value={profile.email ?? 'Not added'}
+              action={profile.email ? 'Change' : 'Add'}
+              onAction={() => setChanging('email')}
+            />
+          </Card>
 
-      <Card className="p-4 sm:p-[18px]">
-        <Switch
-          label="New offers from shops I follow"
-          description="In the bell, and as a browser notification if you allow it."
-          checked={profile.notifyOffers}
-          disabled={savingToggle}
-          onChange={(on) => {
-            setSavingToggle(true);
-            void onToggleOffers(on).finally(() => setSavingToggle(false));
-          }}
-        />
-      </Card>
+          <AddressCard
+            locations={locations}
+            open={addressOpen}
+            onToggle={setAddressOpen}
+            onSave={onSaveLocation}
+          />
 
-      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-[18px]">
-        <div className="flex flex-col">
-          <span className="font-medium">Appearance</span>
-          <span className="text-muted text-sm">System follows your phone or computer.</span>
+          <SectionBand className="pt-2 sm:hidden">Settings</SectionBand>
+          <Card className={cn('p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
+            <Switch
+              label="New offers from shops I follow"
+              description="In the bell, and as a browser notification if you allow it."
+              checked={profile.notifyOffers}
+              disabled={savingToggle}
+              onChange={(on) => {
+                setSavingToggle(true);
+                void onToggleOffers(on).finally(() => setSavingToggle(false));
+              }}
+            />
+          </Card>
+
+          <Card
+            className={cn(
+              'flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-[18px]',
+              FULL_WIDTH_ON_PHONE,
+            )}
+          >
+            <div className="flex flex-col">
+              <span className="font-medium">Appearance</span>
+              <span className="text-muted text-sm">System follows your phone or computer.</span>
+            </div>
+            <ThemeSetting className="self-start sm:self-auto" />
+          </Card>
         </div>
-        <ThemeSetting className="self-start sm:self-auto" />
-      </Card>
+        <div className="flex min-w-0 flex-col gap-2 sm:sticky sm:top-4 sm:col-start-1 sm:row-span-2 sm:row-start-1 sm:max-h-[calc(100dvh-2rem)] sm:gap-6 sm:self-start sm:overflow-y-auto md:top-[106px] md:max-h-[calc(100dvh-106px)]">
+          <SectionBand className="pt-2 sm:hidden">Your activity</SectionBand>
+          <Card
+            className={cn(
+              'divide-line flex flex-col divide-y overflow-hidden',
+              FULL_WIDTH_ON_PHONE,
+            )}
+          >
+            {profile.role === 'owner' ? (
+              <LinkRow href="/shop" icon={<Store className="size-5" />}>
+                My shop dashboard
+              </LinkRow>
+            ) : (
+              <LinkRow href="/business" icon={<Store className="size-5" />}>
+                List your business — free
+              </LinkRow>
+            )}
+            {/* Phones' bottom bar has no Orders, Wallet or Shops: they live here. */}
+            <LinkRow href="/orders" icon={<Package className="size-5" />}>
+              My orders
+            </LinkRow>
+            <LinkRow href="/wallet" icon={<TicketPercent className="size-5" />}>
+              Coupon wallet
+            </LinkRow>
+            <LinkRow href="/shops" icon={<Compass className="size-5" />}>
+              Explore shops
+            </LinkRow>
+            <LinkRow href="/appointments" icon={<CalendarClock className="size-5" />}>
+              My appointments
+            </LinkRow>
+            <LinkRow href="/events/mine" icon={<CalendarDays className="size-5" />}>
+              My events
+            </LinkRow>
+            <LinkRow href="/videos/mine" icon={<Clapperboard className="size-5" />}>
+              My videos
+            </LinkRow>
+            <LinkRow href="/creator" icon={<BadgeCheck className="size-5" />}>
+              Creator programme — apply with your YouTube channel
+            </LinkRow>
+            {profile.role === 'user' && (
+              <LinkRow href="/profile/coins" icon={<Coins className="size-5" />}>
+                Coins and creator code
+              </LinkRow>
+            )}
+          </Card>
 
-      <Card className="divide-line flex flex-col divide-y overflow-hidden">
-        {profile.role === 'owner' ? (
-          <LinkRow href="/shop" icon={<Store className="size-5" />}>
-            My shop dashboard
-          </LinkRow>
-        ) : (
-          <LinkRow href="/business" icon={<Store className="size-5" />}>
-            List your business — free
-          </LinkRow>
-        )}
-        <LinkRow href="/appointments" icon={<CalendarClock className="size-5" />}>
-          My appointments
-        </LinkRow>
-        <LinkRow href="/events/mine" icon={<CalendarDays className="size-5" />}>
-          My events
-        </LinkRow>
-        <LinkRow href="/videos/mine" icon={<Clapperboard className="size-5" />}>
-          My videos
-        </LinkRow>
-        <LinkRow href="/creator" icon={<BadgeCheck className="size-5" />}>
-          Creator programme — apply with your YouTube channel
-        </LinkRow>
-        {profile.role === 'user' && (
-          <LinkRow href="/profile/coins" icon={<Coins className="size-5" />}>
-            Coins and creator code
-          </LinkRow>
-        )}
-      </Card>
-
-      <Card className="divide-line flex flex-col divide-y overflow-hidden">
-        <LinkRow href="/profile/locations" icon={<MapPin className="size-5" />}>
-          Saved locations
-        </LinkRow>
-        <LinkRow href="/profile/saved" icon={<Bookmark className="size-5" />}>
-          Saved offers and shops
-        </LinkRow>
-        <LinkRow href="/profile/following" icon={<Heart className="size-5" />}>
-          Shops I follow
-        </LinkRow>
-        <LinkRow href="/help" icon={<LifeBuoy className="size-5" />}>
-          Help and support
-        </LinkRow>
-        <LinkRow href="/privacy" icon={<Shield className="size-5" />}>
-          Privacy policy
-        </LinkRow>
-        <LinkRow href="/terms" icon={<FileText className="size-5" />}>
-          Terms of use
-        </LinkRow>
-      </Card>
-
-      <div className="flex flex-col items-stretch gap-2 sm:items-start">
-        <Button variant="outline" leftIcon={<LogOut className="size-4" />} onClick={onLogout}>
-          Log out
-        </Button>
-        {/* A quiet row at the very end: deleting shouldn't be the second-loudest thing here (UX P2-6). */}
-        <Link
-          href="/profile/delete"
-          className="rounded-control text-muted hover:bg-subtle hover:text-danger inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm"
-        >
-          <Trash2 className="size-4" aria-hidden /> Delete account
-        </Link>
+          <SectionBand className="pt-2 sm:hidden">More</SectionBand>
+          <Card
+            className={cn(
+              'divide-line flex flex-col divide-y overflow-hidden',
+              FULL_WIDTH_ON_PHONE,
+            )}
+          >
+            <LinkRow href="/profile/locations" icon={<MapPin className="size-5" />}>
+              Saved locations
+            </LinkRow>
+            <LinkRow href="/profile/saved" icon={<Bookmark className="size-5" />}>
+              Saved offers and shops
+            </LinkRow>
+            <LinkRow href="/profile/following" icon={<Heart className="size-5" />}>
+              Shops I follow
+            </LinkRow>
+            <LinkRow href="/help" icon={<LifeBuoy className="size-5" />}>
+              Help and support
+            </LinkRow>
+            <LinkRow href="/privacy" icon={<Shield className="size-5" />}>
+              Privacy policy
+            </LinkRow>
+            <LinkRow href="/terms" icon={<FileText className="size-5" />}>
+              Terms of use
+            </LinkRow>
+          </Card>
+        </div>
+        <div className="flex min-w-0 flex-col items-stretch gap-2 sm:col-start-2 sm:row-start-2 sm:items-start">
+          <Button variant="outline" leftIcon={<LogOut className="size-4" />} onClick={onLogout}>
+            Log out
+          </Button>
+          {/* A quiet row at the very end: deleting shouldn't be the second-loudest thing here (UX P2-6). */}
+          <Link
+            href="/profile/delete"
+            className="rounded-control text-muted hover:bg-subtle hover:text-danger inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm"
+          >
+            <Trash2 className="size-4" aria-hidden /> Delete account
+          </Link>
+        </div>
       </div>
 
       <Sheet
@@ -185,6 +226,8 @@ const nameForm = z.object({ name: z.string().trim().min(1, 'Enter your name').ma
 
 function NameForm({ name, onSave }: { name: string; onSave: (name: string) => Promise<void> }) {
   const form = useForm<{ name: string }>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(nameForm),
     defaultValues: { name },
   });
@@ -203,8 +246,8 @@ function NameForm({ name, onSave }: { name: string; onSave: (name: string) => Pr
       className="flex flex-col gap-2"
     >
       <div className="flex items-end gap-2">
-        <Field label="Your name" error={formState.errors.name?.message} className="flex-1">
-          {(p) => <Input {...p} autoComplete="name" maxLength={80} {...register('name')} />}
+        <Field label="Your name" required error={formState.errors.name?.message} className="flex-1">
+          {(p) => <Input icon={<User />} {...p} autoComplete="name" maxLength={80} {...register('name')} />}
         </Field>
         {formState.isDirty && (
           <Button type="submit" loading={formState.isSubmitting}>
@@ -284,13 +327,156 @@ function LinkRow({ href, icon, children }: { href: string; icon: ReactNode; chil
   return (
     <Link
       href={href}
-      className="hover:bg-subtle flex min-h-14 items-center gap-3 px-4 sm:px-[18px]"
+      className="hover:bg-subtle flex min-h-14 items-center gap-3 px-4 text-[15px] md:px-[18px] md:text-base"
     >
-      <span className="text-muted" aria-hidden>
+      {/* A round tile like the design's "Only 1 nearby" row (21 Dec 2026). */}
+      <span
+        className="bg-canvas text-ink flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-[18px]"
+        aria-hidden
+      >
         {icon}
       </span>
       <span className="flex-1 font-medium">{children}</span>
-      <ChevronRight className="text-muted size-5" aria-hidden />
+      <ChevronRight className="text-muted size-5 shrink-0" aria-hidden />
     </Link>
+  );
+}
+
+/** How much of the profile is filled in: name, verified mobile, email and a saved address. */
+function Completion({
+  profile,
+  locations,
+  onChange,
+  onAddAddress,
+}: {
+  profile: Profile;
+  locations?: SavedLocation[];
+  onChange: (c: OtpChannel) => void;
+  onAddAddress: () => void;
+}) {
+  const hasAddress = (locations ?? []).some((l) => !!l.line);
+  const steps: { label: string; done: boolean; action?: ReactNode }[] = [
+    { label: 'Your name', done: !!profile.name?.trim() },
+    {
+      label: 'Verified mobile number',
+      done: !!profile.phone && profile.phoneVerified,
+      action: (
+        <Button size="sm" variant="outline" onClick={() => onChange('whatsapp')}>
+          {profile.phone ? 'Verify' : 'Add'}
+        </Button>
+      ),
+    },
+    {
+      label: 'Email',
+      done: !!profile.email,
+      action: (
+        <Button size="sm" variant="outline" onClick={() => onChange('email')}>
+          Add
+        </Button>
+      ),
+    },
+    {
+      label: 'Delivery address',
+      done: hasAddress,
+      action:
+        locations === undefined ? null : (
+          <a
+            href="#address"
+            onClick={onAddAddress}
+            className="rounded-control border-line hover:bg-subtle inline-flex h-9 items-center border px-3 text-sm font-medium"
+          >
+            Add address
+          </a>
+        ),
+    },
+  ];
+  const done = steps.filter((x) => x.done).length;
+  const pct = Math.round((done / steps.length) * 100);
+  // Hidden once everything is filled in, and while addresses load (no flash of 75%).
+  if (locations === undefined || done === steps.length) return null;
+  return (
+    <Card className={cn('flex flex-col gap-3 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="font-semibold">Complete your profile</h2>
+        <span className="text-primary-ink text-sm font-semibold">{pct}%</span>
+      </div>
+      <Progress value={pct} label="Profile completion" />
+      <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+        {steps.map((x) => (
+          <li key={x.label} className="flex min-h-11 items-center gap-2 text-sm">
+            {x.done ? (
+              <Check className="text-success size-4 shrink-0" aria-hidden />
+            ) : (
+              <Circle className="text-muted size-4 shrink-0" aria-hidden />
+            )}
+            <span className={x.done ? 'text-muted' : 'font-medium'}>{x.label}</span>
+            {!x.done && <span className="ml-auto">{x.action}</span>}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** The delivery address, edited in place (same form and API as Saved locations). */
+function AddressCard({
+  locations,
+  open,
+  onToggle,
+  onSave,
+}: {
+  locations?: SavedLocation[];
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  onSave: (v: SavedLocationInput, id: string | null) => Promise<void>;
+}) {
+  const address = locations?.find((l) => l.isDefault && l.line) ?? locations?.find((l) => l.line);
+  // A pin without an address line is finished here rather than saved twice.
+  const pinOnly = address ? null : (locations?.[0] ?? null);
+  const summary = address
+    ? [address.line, address.landmark, address.area, address.pincode].filter(Boolean).join(', ')
+    : 'Not added';
+
+  return (
+    <Card
+      id="address"
+      className={cn('flex scroll-mt-28 flex-col overflow-hidden', FULL_WIDTH_ON_PHONE)}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="address-form"
+        onClick={() => onToggle(!open)}
+        className="hover:bg-subtle flex w-full items-start gap-3 p-4 text-left sm:p-[18px]"
+      >
+        <MapPin className="text-muted mt-0.5 size-5 shrink-0" aria-hidden />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-medium">Delivery address</span>
+          <span className="text-muted text-sm break-words">
+            {address && <span className="text-ink font-semibold">{address.label} · </span>}
+            {summary}
+          </span>
+        </span>
+        <ChevronDown
+          className={cn(
+            'text-muted mt-0.5 size-5 shrink-0 transition-transform',
+            open && 'rotate-180',
+          )}
+          aria-hidden
+        />
+      </button>
+      {open && locations !== undefined && (
+        <div id="address-form" className="border-line border-t p-4 sm:p-[18px]">
+          <LocationForm
+            initial={address ?? pinOnly}
+            submitLabel="Save address"
+            onSubmit={async (v) => {
+              await onSave(v, (address ?? pinOnly)?.id ?? null);
+              onToggle(false);
+            }}
+          />
+        </div>
+      )}
+    </Card>
   );
 }

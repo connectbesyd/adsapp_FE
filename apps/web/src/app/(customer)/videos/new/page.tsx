@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, EmptyState, Skeleton } from '@adsapp/ui';
-import { Clapperboard } from 'lucide-react';
+import { Clapperboard } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -12,7 +12,7 @@ import { useMyCreator, useMyVideos, useVideoActions } from '@/queries/community'
 /** Post a YouTube Short (U-25): POST /videos/preview, POST /videos. */
 export default function NewVideoPage() {
   return (
-    <RequireUser what="your videos">
+    <RequireUser what="your videos" title="Post a video">
       <NewVideo />
     </RequireUser>
   );

@@ -1,26 +1,22 @@
 'use client';
 
+import { isApiError } from '@adsapp/api';
 import { Card, EmptyState, ErrorState, Spinner } from '@adsapp/ui';
 import { useParams } from 'next/navigation';
-import { useEffect } from 'react';
 import { OfferEditor } from '@/features/offers/offer-editor';
-import { useOwnerOffers } from '@/queries/shop';
+import { useOwnerOffer } from '@/queries/shop';
 
-/**
- * The API has no single-offer read for owners, so this walks the 50-a-page
- * list until it finds the offer (ended ones come last).
- */
+/** Edit an offer: `GET /shop/offers/:id` (another shop's, a purged post or a bad id is "not found"). */
 export default function EditOfferPage() {
   const { id } = useParams<{ id: string }>();
-  const offers = useOwnerOffers();
-  const offer = offers.data?.offers.find((o) => o.id === id);
-  const { hasMore, loadingMore, loadMore } = offers;
-  useEffect(() => {
-    if (offers.data && !offer && hasMore && !loadingMore) loadMore();
-  }, [offers.data, offer, hasMore, loadingMore, loadMore]);
+  const offer = useOwnerOffer(id);
 
-  if (offers.isError) return <Card><ErrorState onRetry={offers.refetch} /></Card>;
-  if (offers.isPending || (!offer && (hasMore || loadingMore))) return <div className="flex justify-center py-24"><Spinner /></div>;
-  if (!offer) return <Card><EmptyState title="Offer not found" /></Card>;
-  return <OfferEditor offer={offer} />;
+  if (offer.isError)
+    return isApiError(offer.error, 'NOT_FOUND') || isApiError(offer.error, 'BAD_REQUEST') || isApiError(offer.error, 'VALIDATION_FAILED') ? (
+      <Card><EmptyState title="Offer not found" /></Card>
+    ) : (
+      <Card><ErrorState onRetry={() => void offer.refetch()} /></Card>
+    );
+  if (offer.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
+  return <OfferEditor offer={offer.data} />;
 }

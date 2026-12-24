@@ -9,10 +9,11 @@ import {
   eventModerationQueueSchema,
 } from '@adsapp/shared';
 import { Badge, type BadgeTone, Button, Card, Checkbox, EmptyState, ErrorState, Img, Spinner, Tabs } from '@adsapp/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { AlertTriangle, CalendarDays } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { LoadMore } from '@/components/load-more';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { When } from '@/components/when';
@@ -55,16 +56,18 @@ export function EventQueue({ role }: { role: AdminRole }) {
   const on = useAdminSession().status === 'authenticated';
   const focus = useSearchParams().get('event');
   const [view, setView] = useState<'open' | 'handled'>('open');
-  const q = useQuery({
+  const q = useInfiniteQuery({
     queryKey: ['event-moderation', view],
     enabled: on,
-    queryFn: () => adminApi.get<EventModerationQueue>('/admin/moderation/events', { query: { view }, schema: eventModerationQueueSchema }),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => adminApi.get<EventModerationQueue>('/admin/moderation/events', { query: { view, page: pageParam }, schema: eventModerationQueueSchema }),
+    getNextPageParam: (l) => l.nextPage ?? undefined,
   });
   const act = useAct();
   const [acting, setActing] = useState<{ group: EventModerationGroup; action: EventModerationAction } | null>(null);
   const [block, setBlock] = useState(false);
 
-  const groups = (q.data?.events ?? []).slice().sort((a, b) => (a.event.id === focus ? -1 : b.event.id === focus ? 1 : 0));
+  const groups = (q.data?.pages.flatMap((p) => p.events) ?? []).sort((a, b) => (a.event.id === focus ? -1 : b.event.id === focus ? 1 : 0));
   const label = (a: (typeof ACTIONS)[number]) => (role === 'support' && a.supportRequest) || a.label;
 
   return (
@@ -148,6 +151,7 @@ export function EventQueue({ role }: { role: AdminRole }) {
           </Card>
         ))
       )}
+      {!q.isPending && !q.isError && <LoadMore hasMore={q.hasNextPage} loading={q.isFetchingNextPage} onLoadMore={() => void q.fetchNextPage()} />}
       <ReasonDialog
         open={acting !== null}
         onClose={() => {

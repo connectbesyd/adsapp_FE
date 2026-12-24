@@ -1,23 +1,33 @@
 'use client';
 
-import { type BannerList, type Category, type FeedItem } from '@adsapp/shared';
-import { Button, Card, Chip, EmptyState, ErrorState, Segmented, Tabs } from '@adsapp/ui';
-import { Clock3, Search, SearchX } from 'lucide-react';
-import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { type BannerList, type Category, type FeedItem, type ShopCard } from '@adsapp/shared';
+import { Button, Card, cn, EmptyState, ErrorState } from '@adsapp/ui';
+import { SearchX } from 'lucide-react';
+import { Fragment, type ReactNode, useEffect, useRef } from 'react';
+import { POST_LIST } from '@/components/feed-post';
 import { OfferCard, OfferCardSkeleton } from '@/components/offer-card';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { haversine } from '@/lib/format';
-import { BannerCarousel } from './banner-carousel';
-import { CategoryStrip } from './category-strip';
+import { BannerCarousel, BannerSkeleton } from './banner-carousel';
 import { QuickLinks } from './quick-links';
-import { type FeedFilters, type FeedSort, type FeedType } from './feed-filters';
+import { FeedFilterBar } from './feed-filter-bar';
+import { type FeedFilters } from './feed-filters';
+import { HomeHeader } from './home-header';
+import { premiumRowAfter, PremiumShopsRow } from './premium-shops';
 
 export interface HomeViewProps {
   /** null = no location chosen yet. */
   origin: { lat: number; lng: number } | null;
   banners: BannerList['banners'];
+  /** Holds the banners' place while they load, so the posts under them don't jump. */
+  bannersLoading?: boolean;
   categories: Category[];
+  /** Holds the categories card's place while they load, so the posts under it don't jump. */
+  categoriesLoading?: boolean;
+  /** Place chips, under the filters. */
+  places?: ReactNode;
+  /** Premium shops nearby, shown in rows between the posts. */
+  premiumShops: ShopCard[];
   items: FeedItem[];
   status: 'loading' | 'error' | 'ready';
   hasMore: boolean;
@@ -30,65 +40,62 @@ export interface HomeViewProps {
   claimingId: string | null;
 }
 
-const TYPE_TABS: { value: FeedType; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'offers', label: 'Offers' },
-  { value: 'coupons', label: 'Coupons' },
-];
-
-/** Home (U-04, U-05, U-07, U-10): banners, categories, then the offers feed. */
+/**
+ * Home (U-04, U-05, U-07, U-10): the header (search, categories), banners, then the offers
+ * feed with rows of Premium shops between the posts.
+ */
 export function HomeView(p: HomeViewProps) {
   if (!p.origin) return <LocationPrompt />;
-  const filtered = p.filters.category || p.filters.openNow || p.filters.type !== 'all';
+  const filtered =
+    p.filters.category || p.filters.openNow || p.filters.type !== 'all' || p.filters.discountType;
+  /** Something in the filter row is set: the row stays pinned while scrolling. */
+  const filtersOn =
+    p.filters.openNow ||
+    p.filters.type !== 'all' ||
+    p.filters.sort !== 'popular' ||
+    p.filters.discountType !== null;
+  /** Categories, banner and filters are one block, with no gaps, when there is a banner. */
+  const joined = p.banners.length > 0 || !!p.bannersLoading;
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-8">
-      {/* Phones have no search box in the header: a tappable field that opens /search (UX P0-3). */}
-      <Link
-        href="/search"
-        className="mt-3 flex h-12 items-center gap-3 rounded-full border border-line-strong bg-surface px-4 text-muted md:hidden"
-      >
-        <Search className="size-5 shrink-0" aria-hidden />
-        <span>Search offers and shops</span>
-      </Link>
-      <BannerCarousel banners={p.banners} />
-      <QuickLinks />
-      <CategoryStrip
+    <div className="flex flex-col gap-3 sm:gap-4">
+      {/* The page's title for screen readers; the sections below start at h2. */}
+      <h1 className="sr-only">Offers near you</h1>
+      <HomeHeader
         categories={p.categories}
+        loading={p.categoriesLoading}
         selected={p.filters.category}
         onSelect={(category) => p.onFiltersChange({ category })}
+        joined={joined}
       />
-
-      <section aria-label="Offers near you" className="flex flex-col gap-4">
-        <Card className="flex flex-col gap-3 px-4 pt-1 pb-3 sm:px-[18px]">
-          <Tabs
-            label="Show"
-            items={TYPE_TABS}
-            value={p.filters.type}
-            onChange={(type) => p.onFiltersChange({ type })}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Chip
-              selected={p.filters.openNow}
-              onClick={() => p.onFiltersChange({ openNow: !p.filters.openNow })}
-              icon={<Clock3 className="size-4" aria-hidden />}
-            >
-              Open now
-            </Chip>
-            <Segmented<FeedSort>
-              label="Sort by"
-              size="sm"
-              value={p.filters.sort}
-              onChange={(sort) => p.onFiltersChange({ sort })}
-              options={[
-                { value: 'popular', label: 'Popular' },
-                { value: 'distance', label: 'Nearest' },
-                { value: 'newest', label: 'Newest' },
-              ]}
-            />
-          </div>
+      {p.bannersLoading ? <BannerSkeleton /> : <BannerCarousel banners={p.banners} />}
+      {/* The filter chips in a white card. While a filter is on they stay pinned under the top
+          bar; the strip around the card keeps the page grey to hide the posts scrolling under it. */}
+      <div
+        className={cn(
+          // -my-2 cancels py-2, so the gap around the filter card matches the page's other gaps.
+          // On phones the card runs edge to edge (no grey sides), as wide as the posts.
+          'bg-canvas -mx-3 -my-2 py-2 sm:-mx-4 sm:px-4 md:mx-0 md:px-0',
+          joined && '-mt-3 pt-0 sm:-mt-4',
+          // Pinned under the top bar only while a filter is on (16 Dec 2026).
+          filtersOn &&
+            'follows-top-bar sticky top-[var(--mobile-bar,4rem)] z-30 transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-24 md:z-20',
+        )}
+      >
+        {/* keep-inset: the strip around it already runs edge to edge (globals.css). */}
+        <Card
+          className={cn(
+            'keep-inset px-3 py-2.5 max-sm:rounded-none sm:px-4',
+            joined && 'rounded-t-none',
+          )}
+        >
+          <FeedFilterBar filters={p.filters} onChange={p.onFiltersChange} />
         </Card>
+      </div>
+      {p.places}
+      <QuickLinks />
 
+      <section aria-label="Offers near you" className={POST_LIST}>
         {p.status === 'loading' ? (
           <>
             <OfferCardSkeleton />
@@ -112,7 +119,14 @@ export function HomeView(p: HomeViewProps) {
                 filtered ? (
                   <Button
                     variant="soft"
-                    onClick={() => p.onFiltersChange({ type: 'all', category: null, openNow: false })}
+                    onClick={() =>
+                      p.onFiltersChange({
+                        type: 'all',
+                        category: null,
+                        openNow: false,
+                        discountType: null,
+                      })
+                    }
                   >
                     Clear filters
                   </Button>
@@ -122,16 +136,21 @@ export function HomeView(p: HomeViewProps) {
           </Card>
         ) : (
           <>
-            {p.items.map((item, i) => (
-              <OfferCard
-                key={item.offer.id}
-                priority={i === 0}
-                item={item}
-                distanceM={haversine(p.origin!, item.shop.location)}
-                onGetCoupon={p.onGetCoupon}
-                claiming={p.claimingId === item.coupon?.id}
-              />
-            ))}
+            {p.items.map((item, i) => {
+              const row = premiumRowAfter(i, p.items.length, p.premiumShops);
+              return (
+                <Fragment key={item.offer.id}>
+                  <OfferCard
+                    priority={i === 0}
+                    item={item}
+                    distanceM={haversine(p.origin!, item.shop.location)}
+                    onGetCoupon={p.onGetCoupon}
+                    claiming={p.claimingId === item.coupon?.id}
+                  />
+                  {row && <PremiumShopsRow shops={row} origin={p.origin!} />}
+                </Fragment>
+              );
+            })}
             {p.hasMore && <LoadMore loading={p.loadingMore} onLoadMore={p.onLoadMore} />}
           </>
         )}
@@ -153,7 +172,8 @@ function LoadMore({ loading, onLoadMore }: { loading: boolean; onLoadMore: () =>
   });
   useEffect(() => {
     const el = ref.current;
-    if (!el || loading || auto.current >= AUTO_PAGES || typeof IntersectionObserver === 'undefined') return;
+    if (!el || loading || auto.current >= AUTO_PAGES || typeof IntersectionObserver === 'undefined')
+      return;
     const io = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting) || auto.current >= AUTO_PAGES) return;

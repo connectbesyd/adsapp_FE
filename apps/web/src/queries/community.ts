@@ -3,68 +3,43 @@
 import { isApiError, uploadFile, uploadImage } from '@adsapp/api';
 import {
   type AppointmentAvailability,
-  appointmentAvailabilitySchema,
   type BookAppointmentInput,
   type CodeLanding,
-  codeLandingSchema,
   type CoinsPage,
-  coinsPageSchema,
   type CreatorApplicationInput,
   type CreatorCodeResult,
-  creatorCodeResultSchema,
   type CreatorDashboard,
-  creatorDashboardSchema,
   type CreatorReelRequestPage,
-  creatorReelRequestPageSchema,
   type CustomerAppointment,
   type CustomerAppointmentPage,
-  customerAppointmentPageSchema,
-  customerAppointmentSchema,
   type EventCheckout,
-  eventCheckoutSchema,
   type EventFeedPage,
-  eventFeedPageSchema,
   type EventInput,
   type EventPage,
-  eventPageSchema,
   type EventPricing,
-  eventPricingSchema,
   type Media,
-  mediaSchema,
   type MyCreator,
   type MyCreatorCode,
-  myCreatorCodeSchema,
-  myCreatorSchema,
   type MyEvent,
   type MyEventList,
-  myEventListSchema,
-  myEventSchema,
   type MyVideo,
   type MyVideoList,
-  myVideoListSchema,
-  myVideoSchema,
   type PlaceList,
-  placeListSchema,
   type PublicCreator,
-  publicCreatorSchema,
   type UpdateCreatorProfileInput,
   type UploadTicket,
-  uploadTicketSchema,
   type VerifyEventPaymentInput,
   type VideoCard,
-  videoCardSchema,
   type VideoFeedPage,
-  videoFeedPageSchema,
   type VideoInput,
   type VideoList,
-  videoListSchema,
   type VideoPreview,
-  videoPreviewSchema,
   type VideoUpdateInput,
 } from '@adsapp/shared';
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { userApi } from '@/lib/api';
 import { type BrowseLocation, type Radius } from '@/lib/location';
+import { openHtmlInNewTab } from '@/lib/open-html';
 import { useUserSession } from '@/lib/session';
 import { sessionKey } from './browse';
 
@@ -92,7 +67,7 @@ export function usePlaces(near: { lat: number; lng: number } | null, q: string) 
         auth: false,
         signal,
         query: search ? { q: query } : { lat: near!.lat, lng: near!.lng },
-        schema: placeListSchema,
+        schema: 'placeListSchema',
       }),
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
@@ -115,7 +90,7 @@ export function useEventFeed(loc: BrowseLocation | null, radiusKm: Radius, sort:
       userApi.get<EventFeedPage>('/browse/events', {
         signal,
         query: { lat: loc!.lat, lng: loc!.lng, radiusKm, sort, q: query.length >= 2 ? query : undefined, page: pageParam },
-        schema: eventFeedPageSchema,
+        schema: 'eventFeedPageSchema',
       }),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
@@ -128,14 +103,14 @@ export function useEvent(id: string) {
   return useQuery({
     queryKey: ['event', id, s.user?.id ?? 'guest'],
     enabled: s.status !== 'unknown',
-    queryFn: () => userApi.get<EventPage>(`/browse/events/${encodeURIComponent(id)}`, { schema: eventPageSchema }),
+    queryFn: () => userApi.get<EventPage>(`/browse/events/${encodeURIComponent(id)}`, { schema: 'eventPageSchema' }),
   });
 }
 
 export function useEventPricing() {
   return useQuery({
     queryKey: ['event-pricing'],
-    queryFn: () => userApi.get<EventPricing>('/events/pricing', { auth: false, schema: eventPricingSchema }),
+    queryFn: () => userApi.get<EventPricing>('/events/pricing', { auth: false, schema: 'eventPricingSchema' }),
     staleTime: 60_000,
   });
 }
@@ -145,7 +120,7 @@ export function useMyEvents() {
   return useQuery({
     queryKey: ['my-events', uid],
     enabled,
-    queryFn: () => userApi.get<MyEventList>('/events/mine', { schema: myEventListSchema }),
+    queryFn: () => userApi.get<MyEventList>('/events/mine', { schema: 'myEventListSchema' }),
   });
 }
 
@@ -154,7 +129,7 @@ export function useMyEvent(id: string | null) {
   return useQuery({
     queryKey: ['my-event', uid, id],
     enabled: enabled && !!id,
-    queryFn: () => userApi.get<MyEvent>(`/events/mine/${id}`, { schema: myEventSchema }),
+    queryFn: () => userApi.get<MyEvent>(`/events/mine/${id}`, { schema: 'myEventSchema' }),
   });
 }
 
@@ -167,16 +142,16 @@ export function useEventActions() {
   };
   return {
     upload: async (file: File, onProgress: (f: number) => void) => {
-      const t = await userApi.post<UploadTicket>('/events/uploads', { contentType: file.type, size: file.size }, { schema: uploadTicketSchema });
-      return uploadImage(t, file, (key) => userApi.post<Media>('/events/uploads/confirm', { key }, { schema: mediaSchema }), onProgress);
+      const t = await userApi.post<UploadTicket>('/events/uploads', { contentType: file.type, size: file.size }, { schema: 'uploadTicketSchema' });
+      return uploadImage(t, file, (key) => userApi.post<Media>('/events/uploads/confirm', { key }, { schema: 'mediaSchema' }), onProgress);
     },
     create: async (body: EventInput) => {
-      const e = await userApi.post<MyEvent>('/events', body, { schema: myEventSchema });
+      const e = await userApi.post<MyEvent>('/events', body, { schema: 'myEventSchema' });
       done(e);
       return e;
     },
     update: async (id: string, body: EventInput) => {
-      const e = await userApi.put<MyEvent>(`/events/${id}`, body, { schema: myEventSchema });
+      const e = await userApi.put<MyEvent>(`/events/${id}`, body, { schema: 'myEventSchema' });
       done(e);
       return e;
     },
@@ -184,19 +159,15 @@ export function useEventActions() {
       await userApi.delete(`/events/${id}`);
       done();
     },
-    checkout: (id: string) => userApi.post<EventCheckout>(`/events/${id}/checkout`, {}, { schema: eventCheckoutSchema }),
+    checkout: (id: string) => userApi.post<EventCheckout>(`/events/${id}/checkout`, {}, { schema: 'eventCheckoutSchema' }),
     verify: async (id: string, v: VerifyEventPaymentInput) => {
-      const e = await userApi.post<MyEvent>(`/events/${id}/checkout/verify`, v, { schema: myEventSchema });
+      const e = await userApi.post<MyEvent>(`/events/${id}/checkout/verify`, v, { schema: 'myEventSchema' });
       done(e);
       return e;
     },
-    openInvoice: async (paymentId: string) => {
-      const win = window.open('', '_blank');
-      const html = await userApi.get<string>(`/events/payments/${paymentId}/invoice`);
-      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-      if (win) win.location.href = url;
-      else window.location.href = url;
-    },
+    /** GST invoice (HTML, needs the token): opened as a script-free blob in a new tab. */
+    openInvoice: (paymentId: string) =>
+      openHtmlInNewTab(() => userApi.get<string>(`/events/payments/${encodeURIComponent(paymentId)}/invoice`)),
   };
 }
 
@@ -212,7 +183,7 @@ export function useVideoFeed(loc: BrowseLocation | null, radiusKm: Radius, sort:
         auth: false,
         signal,
         query: { lat: loc!.lat, lng: loc!.lng, radiusKm, sort, page: pageParam },
-        schema: videoFeedPageSchema,
+        schema: 'videoFeedPageSchema',
       }),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
@@ -225,7 +196,7 @@ export function useMyVideos() {
   return useQuery({
     queryKey: ['my-videos', uid],
     enabled,
-    queryFn: () => userApi.get<MyVideoList>('/videos/mine', { schema: myVideoListSchema }),
+    queryFn: () => userApi.get<MyVideoList>('/videos/mine', { schema: 'myVideoListSchema' }),
   });
 }
 
@@ -236,14 +207,14 @@ export function useVideoActions() {
     void qc.invalidateQueries({ queryKey: ['videos-feed'] });
   };
   return {
-    preview: (url: string) => userApi.post<VideoPreview>('/videos/preview', { url }, { schema: videoPreviewSchema }),
+    preview: (url: string) => userApi.post<VideoPreview>('/videos/preview', { url }, { schema: 'videoPreviewSchema' }),
     create: async (body: VideoInput) => {
-      const v = await userApi.post<MyVideo>('/videos', body, { schema: myVideoSchema });
+      const v = await userApi.post<MyVideo>('/videos', body, { schema: 'myVideoSchema' });
       done();
       return v;
     },
     update: async (id: string, body: VideoUpdateInput) => {
-      const v = await userApi.put<MyVideo>(`/videos/${id}`, body, { schema: myVideoSchema });
+      const v = await userApi.put<MyVideo>(`/videos/${id}`, body, { schema: 'myVideoSchema' });
       done();
       return v;
     },
@@ -263,7 +234,7 @@ export function useCoins() {
     queryKey: ['coins', uid],
     enabled: enabled && customer,
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => userApi.get<CoinsPage>('/me/coins', { query: { cursor: pageParam }, schema: coinsPageSchema }),
+    queryFn: ({ pageParam }) => userApi.get<CoinsPage>('/me/coins', { query: { cursor: pageParam }, schema: 'coinsPageSchema' }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 }
@@ -273,14 +244,14 @@ export function useMyCreatorCode() {
   return useQuery({
     queryKey: ['my-creator-code', uid],
     enabled: enabled && customer,
-    queryFn: () => userApi.get<MyCreatorCode>('/me/creator-code', { schema: myCreatorCodeSchema }),
+    queryFn: () => userApi.get<MyCreatorCode>('/me/creator-code', { schema: 'myCreatorCodeSchema' }),
   });
 }
 
 export function useEnterCreatorCode() {
   const qc = useQueryClient();
   return async (code: string) => {
-    const r = await userApi.post<CreatorCodeResult>('/me/creator-code', { code }, { schema: creatorCodeResultSchema });
+    const r = await userApi.post<CreatorCodeResult>('/me/creator-code', { code }, { schema: 'creatorCodeResultSchema' });
     void qc.invalidateQueries({ queryKey: ['coins'] });
     void qc.invalidateQueries({ queryKey: ['my-creator-code'] });
     return r;
@@ -290,7 +261,7 @@ export function useEnterCreatorCode() {
 export function useCodeLanding(code: string) {
   return useQuery({
     queryKey: ['code-landing', code],
-    queryFn: () => userApi.get<CodeLanding>(`/c/${encodeURIComponent(code)}`, { auth: false, schema: codeLandingSchema }),
+    queryFn: () => userApi.get<CodeLanding>(`/c/${encodeURIComponent(code)}`, { auth: false, schema: 'codeLandingSchema' }),
   });
 }
 
@@ -301,8 +272,23 @@ export function useMyCreator() {
   return useQuery({
     queryKey: ['my-creator', uid],
     enabled,
-    queryFn: () => userApi.get<MyCreator>('/me/creator', { schema: myCreatorSchema }),
+    queryFn: () => userApi.get<MyCreator>('/me/creator', { schema: 'myCreatorSchema' }),
   });
+}
+
+/**
+ * Whether this account is an approved creator, for the menus' creator shortcut. Customer
+ * accounts only (shop accounts can't be creators); shares the cache with useMyCreator.
+ */
+export function useIsCreator(): boolean {
+  const { enabled, uid, customer } = useAuthed();
+  const me = useQuery({
+    queryKey: ['my-creator', uid],
+    enabled: enabled && customer,
+    queryFn: () => userApi.get<MyCreator>('/me/creator', { schema: 'myCreatorSchema' }),
+    staleTime: 5 * 60_000,
+  });
+  return customer && me.data?.state === 'approved';
 }
 
 export function useCreatorDashboard(days: 7 | 30 | 90, enabled: boolean) {
@@ -310,7 +296,7 @@ export function useCreatorDashboard(days: 7 | 30 | 90, enabled: boolean) {
   return useQuery({
     queryKey: ['creator-dashboard', uid, days],
     enabled,
-    queryFn: () => userApi.get<CreatorDashboard>('/creator/dashboard', { query: { days }, schema: creatorDashboardSchema }),
+    queryFn: () => userApi.get<CreatorDashboard>('/creator/dashboard', { query: { days }, schema: 'creatorDashboardSchema' }),
     placeholderData: keepPreviousData,
   });
 }
@@ -324,20 +310,20 @@ export function useCreatorActions() {
   return {
     /** A private screenshot: PUT only, managers see it through short signed links. */
     uploadScreenshot: async (file: File, onProgress: (f: number) => void) => {
-      const t = await userApi.post<UploadTicket>('/me/creator/uploads', { contentType: file.type, size: file.size }, { schema: uploadTicketSchema });
+      const t = await userApi.post<UploadTicket>('/me/creator/uploads', { contentType: file.type, size: file.size }, { schema: 'uploadTicketSchema' });
       return uploadFile(t, file, onProgress);
     },
     apply: async (body: CreatorApplicationInput) => {
-      const r = await userApi.post<MyCreator>('/me/creator/application', body, { schema: myCreatorSchema });
+      const r = await userApi.post<MyCreator>('/me/creator/application', body, { schema: 'myCreatorSchema' });
       done();
       return r;
     },
     withdraw: async () => {
-      await userApi.delete<MyCreator>('/me/creator/application', { schema: myCreatorSchema });
+      await userApi.delete<MyCreator>('/me/creator/application', { schema: 'myCreatorSchema' });
       done();
     },
     updateProfile: async (body: UpdateCreatorProfileInput) => {
-      const r = await userApi.put<CreatorDashboard>('/creator/profile', body, { schema: creatorDashboardSchema });
+      const r = await userApi.put<CreatorDashboard>('/creator/profile', body, { schema: 'creatorDashboardSchema' });
       done();
       return r;
     },
@@ -353,7 +339,7 @@ export function useCreatorReelRequests(loc: BrowseLocation | null, radiusKm: Rad
     queryFn: ({ pageParam }) =>
       userApi.get<CreatorReelRequestPage>('/creator/reel-requests', {
         query: { lat: loc!.lat, lng: loc!.lng, radiusKm, page: pageParam },
-        schema: creatorReelRequestPageSchema,
+        schema: 'creatorReelRequestPageSchema',
       }),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
@@ -370,14 +356,14 @@ export const reelRequestTaps = {
 export function usePublicCreator(id: string) {
   return useQuery({
     queryKey: ['creator', id],
-    queryFn: () => userApi.get<PublicCreator>(`/creators/${encodeURIComponent(id)}`, { auth: false, schema: publicCreatorSchema }),
+    queryFn: () => userApi.get<PublicCreator>(`/creators/${encodeURIComponent(id)}`, { auth: false, schema: 'publicCreatorSchema' }),
   });
 }
 
 export function useCreatorVideos(id: string) {
   return useQuery({
     queryKey: ['creator-videos', id],
-    queryFn: () => userApi.get<VideoList>(`/creators/${encodeURIComponent(id)}/videos`, { auth: false, schema: videoListSchema }),
+    queryFn: () => userApi.get<VideoList>(`/creators/${encodeURIComponent(id)}/videos`, { auth: false, schema: 'videoListSchema' }),
   });
 }
 
@@ -398,7 +384,7 @@ export function useAvailability(slug: string, date: string | null, queueId: stri
         userApi.get<AppointmentAvailability>(`/browse/shops/${encodeURIComponent(slug)}/appointments`, {
           auth: false,
           query: { date: d ?? undefined, queueId: q ?? undefined },
-          schema: appointmentAvailabilitySchema,
+          schema: 'appointmentAvailabilitySchema',
         });
       try {
         return await get(queueId, date);
@@ -414,7 +400,7 @@ export function useAvailability(slug: string, date: string | null, queueId: stri
 export function useBookAppointment() {
   const qc = useQueryClient();
   return async (body: BookAppointmentInput) => {
-    const a = await userApi.post<CustomerAppointment>('/appointments', body, { schema: customerAppointmentSchema });
+    const a = await userApi.post<CustomerAppointment>('/appointments', body, { schema: 'customerAppointmentSchema' });
     void qc.invalidateQueries({ queryKey: ['availability'] });
     void qc.invalidateQueries({ queryKey: ['my-appointments'] });
     return a;
@@ -428,7 +414,7 @@ export function useMyAppointments(when: 'upcoming' | 'past') {
     enabled,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      userApi.get<CustomerAppointmentPage>('/me/appointments', { query: { when, cursor: pageParam }, schema: customerAppointmentPageSchema }),
+      userApi.get<CustomerAppointmentPage>('/me/appointments', { query: { when, cursor: pageParam }, schema: 'customerAppointmentPageSchema' }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 }
@@ -436,17 +422,18 @@ export function useMyAppointments(when: 'upcoming' | 'past') {
 export function useCancelAppointment() {
   const qc = useQueryClient();
   return async (id: string, reason?: string) => {
-    const a = await userApi.post<CustomerAppointment>(`/me/appointments/${id}/cancel`, reason ? { reason } : {}, { schema: customerAppointmentSchema });
+    const a = await userApi.post<CustomerAppointment>(`/me/appointments/${id}/cancel`, reason ? { reason } : {}, { schema: 'customerAppointmentSchema' });
     void qc.invalidateQueries({ queryKey: ['my-appointments'] });
     void qc.invalidateQueries({ queryKey: ['availability'] });
     return a;
   };
 }
 
-export function useVideo(id: string) {
+export function useVideo(id: string, initial?: VideoCard) {
   return useQuery({
     queryKey: ['video', id],
-    queryFn: () => userApi.get<VideoCard>(`/browse/videos/${encodeURIComponent(id)}`, { auth: false, schema: videoCardSchema }),
+    initialData: initial,
+    queryFn: () => userApi.get<VideoCard>(`/browse/videos/${encodeURIComponent(id)}`, { auth: false, schema: 'videoCardSchema' }),
   });
 }
 
@@ -454,7 +441,7 @@ export function useVideo(id: string) {
 export function useShopVideos(slug: string) {
   return useQuery({
     queryKey: ['shop-videos', slug],
-    queryFn: () => userApi.get<VideoList>(`/browse/shops/${encodeURIComponent(slug)}/videos`, { auth: false, schema: videoListSchema }),
+    queryFn: () => userApi.get<VideoList>(`/browse/shops/${encodeURIComponent(slug)}/videos`, { auth: false, schema: 'videoListSchema' }),
     staleTime: 60_000,
   });
 }
@@ -464,6 +451,6 @@ export function useMyAppointment(id: string) {
   return useQuery({
     queryKey: ['my-appointments', uid, 'one', id],
     enabled,
-    queryFn: () => userApi.get<CustomerAppointment>(`/me/appointments/${encodeURIComponent(id)}`, { schema: customerAppointmentSchema }),
+    queryFn: () => userApi.get<CustomerAppointment>(`/me/appointments/${encodeURIComponent(id)}`, { schema: 'customerAppointmentSchema' }),
   });
 }

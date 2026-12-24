@@ -2,7 +2,8 @@
 
 import { type MyCreator } from '@adsapp/shared';
 import { Badge, Button, Card, ConfirmDialog, EmptyState, KeyValue, Notice } from '@adsapp/ui';
-import { Ban, BadgeCheck, Clapperboard, Coins, Hourglass, MapPin, TrendingUp } from 'lucide-react';
+import { Ban, Hourglass, TrendingUp } from 'lucide-react';
+import { BadgeCheck, Clapperboard, Coins, MapPin } from '@/components/solid-icons';
 import { useState } from 'react';
 import { date } from '@/lib/format';
 
@@ -27,7 +28,7 @@ export function CreatorIntro({ minSubscribers }: { minSubscribers?: number }) {
     <Card className="flex flex-col gap-3 p-4 sm:p-5">
       <ul className="flex flex-col gap-2.5">
         {points.map(({ icon: Icon, text }) => (
-          <li key={text} className="flex items-start gap-3 text-[15px]">
+          <li key={text} className="flex items-start gap-3 text-sm">
             <Icon className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
             {text}
           </li>

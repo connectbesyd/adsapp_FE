@@ -3,7 +3,7 @@
 import { isApiError } from '@adsapp/api';
 import { type CreatorReelRequest } from '@adsapp/shared';
 import { Badge, Button, Card, EmptyState, ErrorState, Img, Skeleton } from '@adsapp/ui';
-import { Flag, MapPin, Megaphone, MessageCircle, Phone } from 'lucide-react';
+import { Flag, MapPin, Megaphone, MessageCircle, Phone } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ReportSheet } from '@/features/report/report-sheet';
@@ -124,7 +124,7 @@ function RequestCard({ r, onReport }: { r: CreatorReelRequest; onReport: () => v
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <Link href={`/s/${r.shop.slug}`} className="block truncate font-semibold hover:underline">
+          <Link href={`/s/${r.shop.slug}`} className="line-clamp-2 font-semibold break-words hover:underline">
             {r.shop.name}
           </Link>
           <p className="truncate text-sm text-muted">

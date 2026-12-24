@@ -1,8 +1,8 @@
-# Adsapp Android app
+# Adsapp mobile app
 
 A [Capacitor](https://capacitorjs.com) shell around the web app (`apps/web`). The WebView loads the hosted site (`CAP_SERVER_URL`), and Capacitor injects a bridge to native plugins. Web changes ship with a web deploy. Only native changes (plugins, permissions, icons, this folder) need a Play Store release.
 
-The plan, store policy and timeline are in [docs/MOBILE-APP-PLAN.md](../../docs/MOBILE-APP-PLAN.md). iOS comes later, on its own branch.
+The plan, store policy and timeline are in [docs/MOBILE-APP-PLAN.md](../../docs/MOBILE-APP-PLAN.md). Android comes first; see [iPhone](#iphone) for iOS.
 
 ## What is native
 
@@ -22,7 +22,8 @@ The web side lives in `apps/web/src/lib/native.ts`. In a browser, `isNativeApp()
 ## Setup (once)
 
 1. **JDK 21** and **Android Studio** (with the Android SDK). Set `JAVA_HOME` and `ANDROID_HOME`, or open the project from Android Studio.
-2. `pnpm install` at the repo root.
+2. **Node 24** or later for the Capacitor commands.
+3. `pnpm install` at the repo root.
 
 ## Develop
 
@@ -42,6 +43,21 @@ CAP_SERVER_URL=http://192.168.1.20:3100 pnpm run:android      # PowerShell: $env
 
 `pnpm sync` runs `scripts/prepare.mjs` and then `cap sync android`. The script writes `www/` (the offline page) and `network_security_config.xml`, which allows cleartext http only when `CAP_SERVER_URL` is http. A dev sync sets it to `true`: don't commit that.
 
+## GitHub build
+
+`.github/workflows/android.yml` runs on every push to `feat/android-app` and every pull request to `main`: typecheck, lint, tests, and a signed APK for testers (open the run, then **Artifacts → adsapp-android**). It loads the `CAP_SERVER_URL` set at the top of that file: staging for now, `https://adsapp.in` before the store submission.
+
+Signing needs these repository secrets (Settings → Secrets and variables → Actions). Without them the build only checks that the app compiles, and there is no APK to download:
+
+| Secret                      | Value                                       |
+| --------------------------- | ------------------------------------------- |
+| `ANDROID_KEYSTORE_BASE64`   | the output of `base64 -w0 <keystore>.jks`   |
+| `ANDROID_KEYSTORE_PASSWORD` | `storePassword` in `keystore.properties`    |
+| `ANDROID_KEY_ALIAS`         | `keyAlias`                                  |
+| `ANDROID_KEY_PASSWORD`      | `keyPassword`                               |
+
+Web code (`apps/web`) isn't in the APK: the app shows a web change only once it is deployed to that site.
+
 ## Release build
 
 ```bash
@@ -49,6 +65,8 @@ CAP_SERVER_URL=https://app.<domain> \
 ANDROID_VERSION_CODE=1 ANDROID_VERSION_NAME=0.1.0 \
 pnpm build:release            # → android/app/build/outputs/bundle/release/app-release.aab
 ```
+
+`pnpm build:apk` makes an APK to install directly; `build:release` makes the `.aab` that Play needs.
 
 **Signing:** set the upload key in `android/keystore.properties`. Never commit it, or the `.jks` file.
 
@@ -75,7 +93,7 @@ Use Play App Signing: Google holds the app signing key, and you upload with this
    - Play Console → App integrity → App signing key
    - your upload key, for internal builds: `keytool -list -v -keystore upload.jks`
 2. Set `ANDROID_CERT_SHA256=AA:BB:...,CC:DD:...` in the **web app's** server env. `apps/web` then serves `/.well-known/assetlinks.json`.
-3. Check it: `adb shell pm get-app-links com.adsapp.app`.
+3. Check it: `adb shell pm get-app-links in.adsapp.app`.
 
 The intent filter's host is taken from `CAP_SERVER_URL` at sync time.
 
@@ -83,7 +101,7 @@ The intent filter's host is taken from `CAP_SERVER_URL` at sync time.
 
 The web side is ready (`NativeAppBridge`). The native plugin is left out until Firebase exists, because the app crashes when it registers for push without Firebase config. To turn it on:
 
-1. Create the Firebase project. Add an Android app with ID `com.adsapp.app`, and put `google-services.json` in `android/app/` (it is gitignored, so add it in CI from a secret).
+1. Create the Firebase project. Add an Android app with ID `in.adsapp.app`, and put `google-services.json` in `android/app/` (it is gitignored, so add it in CI from a secret).
 2. `pnpm add --save-exact @capacitor/push-notifications@9.0.2` here, then `pnpm sync`.
 3. **Backend:**
    - `POST /me/devices { token, platform: 'android' }` for the logged-in user or staff member.
@@ -94,17 +112,16 @@ The web side is ready (`NativeAppBridge`). The native plugin is left out until F
 
 ## Icons and splash
 
-The project still has Capacitor's default icons. Make them from the brand mark:
+Made from the brand mark (`apps/web/public/icon.svg`): white mark on `#3862FD`, in `android/app/src/main/res` and `ios/App/App/Assets.xcassets`.
 
-```bash
-npx @capacitor/assets generate --android --iconBackgroundColor '#3862FD' --splashBackgroundColor '#3862FD'
-```
+## iPhone
 
-This needs `assets/icon-only.png` (1024×1024), and optionally `assets/icon-foreground.png`, `assets/icon-background.png` and `assets/splash.png`.
+`ios/` is the Xcode project, with the location, camera and photo permission messages. It has not been built or tested yet: that needs a Mac with Xcode. There, run `CAP_SERVER_URL=https://staging.adsapp.in pnpm sync:ios`, then `pnpm open:ios`. The QR scanner in `apps/web/src/lib/native.ts` uses Google's Android scanner module, so it needs an iPhone version first.
 
 ## Before the first Play submission
 
-- [ ] Real icons, splash, and store listing (screenshots, description, category)
+- [ ] `CAP_SERVER_URL` in `.github/workflows/android.yml` switched to https://adsapp.in
+- [ ] Store listing (screenshots, description, category)
 - [ ] Payments decision (docs/MOBILE-APP-PLAN.md, phase 3): Play Billing rules for shop plans, WhatsApp credits and paid events
 - [ ] Razorpay UPI: test that UPI apps open from Checkout inside the WebView
 - [ ] Push enabled (above), and App Links verified

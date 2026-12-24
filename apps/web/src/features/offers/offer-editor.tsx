@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { uploadCatalogMedia, useItems, useOfferActions, useShopCtx } from '@/queries/shop';
+import { CouponForm } from './coupon-form';
 import { OfferForm } from './offer-form';
 
 /**
@@ -35,30 +36,47 @@ export function OfferEditor({
   const router = useRouter();
   const [savedId, setSavedId] = useState<string | null>(offer?.id ?? null);
 
+  // Shared by both forms: save the post, then its coupon, then publish if asked.
+  const onSave: Parameters<typeof OfferForm>[0]['onSave'] = async (
+    { offer: body, coupon },
+    publish,
+  ) => {
+    const saved = await save(body, savedId);
+    setSavedId(saved.id);
+    try {
+      if (coupon) await setCoupon(saved.id, coupon);
+      else if (saved.coupon?.isActive) await setCoupon(saved.id, null);
+      if (publish) await act(saved.id, 'publish');
+    } catch (e) {
+      if (!offer)
+        toast.info(
+          `The ${noun.toLowerCase()} is saved as a draft. Fix the problem below and save again.`,
+        );
+      throw e;
+    }
+    toast.success(publish ? `${noun} published` : `${noun} saved`);
+    router.push('/shop/offers');
+  };
+  // Hidden items stay out of the picker, except ones this post already links: without
+  // their checkbox the form dropped them on every save.
+  const pickable =
+    items.data?.items.filter((i) => !i.isHidden || offer?.items.some((x) => x.id === i.id)) ?? [];
+
+  // A coupon-only post has its own form (owner's design, 21 Dec 2026).
+  if (kind === 'coupon') {
+    return (
+      <CouponForm offer={offer} items={pickable} itemsEnabled={shop.itemsEnabled} onSave={onSave} />
+    );
+  }
   return (
     <OfferForm
       kind={kind}
       offer={offer}
-      items={items.data?.items.filter((i) => !i.isHidden) ?? []}
+      items={pickable}
       itemsEnabled={shop.itemsEnabled}
+      shopName={shop.name}
       upload={(f, p) => uploadCatalogMedia(client, 'poster', f, p)}
-      onSave={async ({ offer: body, coupon }, publish) => {
-        const saved = await save(body, savedId);
-        setSavedId(saved.id);
-        try {
-          if (coupon) await setCoupon(saved.id, coupon);
-          else if (saved.coupon?.isActive) await setCoupon(saved.id, null);
-          if (publish) await act(saved.id, 'publish');
-        } catch (e) {
-          if (!offer)
-            toast.info(
-              `The ${noun.toLowerCase()} is saved as a draft. Fix the problem below and save again.`,
-            );
-          throw e;
-        }
-        toast.success(publish ? `${noun} published` : `${noun} saved`);
-        router.push('/shop/offers');
-      }}
+      onSave={onSave}
     />
   );
 }

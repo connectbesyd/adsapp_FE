@@ -1,22 +1,25 @@
 import { type PlanList } from '@adsapp/shared';
 import { Badge, Card } from '@adsapp/ui';
-import { BadgeCheck, Bell, ChartLine, QrCode, Store, Timer } from 'lucide-react';
+import { ChartLine, Timer } from 'lucide-react';
+import { BadgeCheck, Bell, QrCode, Store } from '@/components/solid-icons';
 import Link from 'next/link';
 import { PackagePicker } from './package-picker';
+import { BackButton } from '@/components/back-button';
 
 /** "List your business" landing (S-01): why, how, packages, then sign-up. */
 export function BusinessView({ plans }: { plans: PlanList | null }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
+      <BackButton fallback="/" className="mt-4 sm:mt-0" />
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-5 bg-primary px-6 py-10 text-white sm:px-10">
           <Badge className="self-start bg-white/15 text-white">For shop owners</Badge>
-          <h1 className="max-w-xl text-3xl leading-tight font-semibold sm:text-4xl">Put your shop in front of people nearby</h1>
-          <p className="max-w-xl text-[17px] text-white/90">
+          <h1 className="max-w-xl text-2xl leading-tight font-semibold sm:text-3xl">Put your shop in front of people nearby</h1>
+          <p className="max-w-xl text-base text-white/90">
             Post offers and coupons, get followers who hear about every new deal, take home-delivery orders and see who is interested in your shop.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/shop/signup" className="inline-flex h-12 items-center rounded-control bg-white px-5 font-semibold text-primary-ink hover:bg-white/90">
+            <Link href="/shop/signup" className="inline-flex h-12 items-center rounded-control bg-white px-5 font-semibold text-primary hover:bg-white/90">
               Register your shop
             </Link>
             <Link href="/shop/login" className="inline-flex h-12 items-center rounded-control border border-white/40 px-5 font-semibold text-white hover:bg-white/10">
@@ -39,7 +42,7 @@ export function BusinessView({ plans }: { plans: PlanList | null }) {
             <p className="font-semibold">
               {i + 1}. {s.title}
             </p>
-            <p className="text-[15px] text-muted">{s.body}</p>
+            <p className="text-sm text-muted">{s.body}</p>
           </div>
         ))}
       </Card>
@@ -47,7 +50,7 @@ export function BusinessView({ plans }: { plans: PlanList | null }) {
       {plans && (
         <section className="flex flex-col gap-4">
           <h2 className="text-xl font-semibold">Packages</h2>
-          <p className="text-[15px] text-muted">
+          <p className="text-sm text-muted">
             Pick one package. Prices are per month plus {plans.gstPercent}% GST. Appointments (token booking) and home-delivery orders come in the packages that include them.
           </p>
           <PackagePicker plans={plans} />
@@ -63,7 +66,7 @@ export function BusinessView({ plans }: { plans: PlanList | null }) {
           <div key={s.title} className="flex flex-col gap-2">
             <s.icon className="size-6 text-accent-strong" aria-hidden />
             <p className="font-semibold">{s.title}</p>
-            <p className="text-[15px] text-muted">{s.body}</p>
+            <p className="text-sm text-muted">{s.body}</p>
           </div>
         ))}
       </Card>

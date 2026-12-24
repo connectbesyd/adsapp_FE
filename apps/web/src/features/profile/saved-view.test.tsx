@@ -3,6 +3,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type SavedList, SavedView } from './saved-view';
 
+// The page header's back button uses the app router.
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
+  usePathname: () => '/profile/saved',
+}));
+
 const offer = (id: string, available: boolean): SavedOffer => ({
   offer: {
     id,

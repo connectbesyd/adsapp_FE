@@ -3,12 +3,12 @@
 import { isApiError } from '@adsapp/api';
 import { Button, Card, EmptyState, ErrorState, Spinner } from '@adsapp/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Store } from 'lucide-react';
+import { Store } from '@/components/solid-icons';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { Brand } from '@/components/shell/brand';
-import { ShopShell } from '@/features/shop-dashboard/shop-shell';
+import { canOpenShopPage, ShopShell } from '@/features/shop-dashboard/shop-shell';
 import { useOrderChime } from '@/lib/chime';
 import { useShopSession, useUserSession } from '@/lib/session';
 import { ownerShopQuery, ShopContext, useNewOrderCount } from '@/queries/shop';
@@ -89,7 +89,18 @@ export default function ShopDashboardLayout({ children }: { children: ReactNode 
           })
         }
       >
-        {children}
+        {canOpenShopPage(session.role!, pathname) ? (
+          children
+        ) : (
+          <Card>
+            <EmptyState
+              icon={<Store className="size-6" />}
+              title="Only the shop owner can open this"
+              body="Your staff login can handle orders, offers, items, appointments and redemptions."
+              action={<Link href="/shop" className="font-semibold text-primary-ink hover:underline">Back to the dashboard</Link>}
+            />
+          </Card>
+        )}
       </ShopShell>
     </ShopContext.Provider>
   );

@@ -19,3 +19,9 @@ playwright-report/
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Vercel CLI (vercel link / vercel build)
+.vercel/
+
+# @adsapp/shared build output
+packages/shared/dist/

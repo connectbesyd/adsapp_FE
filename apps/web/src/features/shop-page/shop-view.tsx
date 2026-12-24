@@ -1,20 +1,29 @@
 'use client';
 
-import { type PublicItem, type PublicOffer, type PublicShop } from '@adsapp/shared';
-import { Card, ConfirmDialog, EmptyState, Img, Tabs } from '@adsapp/ui';
-import { Bike, ShoppingBag, TicketPercent } from 'lucide-react';
+import {
+  imageSrcSet,
+  type ItemVariant,
+  type PublicItem,
+  type PublicOffer,
+  type PublicShop,
+} from '@adsapp/shared';
+import { Card, cn, ConfirmDialog, EmptyState, Img, Tabs } from '@adsapp/ui';
+import { Bike, ShoppingBag, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { OfferTile } from '@/components/offer-tile';
-import { cartCount, cartStore, cartSubtotal, useCart } from '@/lib/cart';
+import { cartCount, cartStore, cartSubtotal, lineKey, useCart } from '@/lib/cart';
 import { haversine, rupees } from '@/lib/format';
+import { columnImageSizes } from '@/lib/image-sizes';
 import { useBrowseLocation } from '@/lib/location';
-import { ItemsSection } from './items-section';
+import { FULL_WIDTH_ON_PHONE } from '@/components/feed-post';
+import { ItemsSection, shopItemDomId } from './items-section';
 import { ShopExtras } from './shop-extras';
+import { NearbyShops } from './nearby-shops';
 import { ShopHero } from './shop-hero';
 import { TimingsTable } from './timings';
 
-type Tab = 'offers' | 'items' | 'about';
+export type Tab = 'offers' | 'items' | 'about';
 
 export interface ShopViewProps {
   shop: PublicShop;
@@ -30,6 +39,10 @@ export interface ShopViewProps {
   itemsHasMore: boolean;
   loadingMoreItems: boolean;
   onLoadMoreItems: () => void;
+  /** Open on this tab (`?tab=items` from "Order online" in the shop list). */
+  initialTab?: Tab;
+  /** Items to scroll to and highlight (`?item=`, "Order item" under an offer's photo). */
+  focusItems?: string[];
 }
 
 /** Public shop page (U-08, U-09). Data comes from GET /browse/shops/:slug. */
@@ -38,23 +51,59 @@ export function ShopView(p: ShopViewProps) {
   const { location } = useBrowseLocation();
   const cart = useCart();
   const canOrder = shop.delivery !== null;
-  const [tab, setTab] = useState<Tab>(shop.offers.length ? 'offers' : p.items.length > 0 || canOrder ? 'items' : 'about');
-  const [pending, setPending] = useState<PublicItem | null>(null);
+  const [tab, setTab] = useState<Tab>(
+    p.initialTab ??
+      (shop.offers.length ? 'offers' : p.items.length > 0 || canOrder ? 'items' : 'about'),
+  );
+  const [pending, setPending] = useState<{ item: PublicItem; size: ItemVariant | null } | null>(
+    null,
+  );
   const sectionsRef = useRef<HTMLDivElement>(null);
+  // "Order online" in the shop list opens on the items: go straight to them, not the shop's
+  // top (owner, 20 Dec 2026). Events, videos and photos above load a moment later and push
+  // the items down, so stay on them while the page settles, until the person scrolls.
+  useEffect(() => {
+    const el = sectionsRef.current;
+    if (p.initialTab !== 'items' || !el) return;
+    // "Order item": the item itself, once it has loaded (it may be on a later page).
+    const go = () => {
+      const id = p.focusItems?.find((i) => document.getElementById(shopItemDomId(i)));
+      const item = id ? document.getElementById(shopItemDomId(id)) : null;
+      (item ?? el).scrollIntoView({ block: item ? 'center' : 'start' });
+    };
+    go();
+    const grows = new ResizeObserver(go);
+    grows.observe(document.body);
+    const stop = () => {
+      grows.disconnect();
+      window.clearTimeout(timer);
+      for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const)
+        window.removeEventListener(e, stop);
+    };
+    const timer = window.setTimeout(stop, 4000);
+    for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const)
+      window.addEventListener(e, stop, { passive: true });
+    return stop;
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const distanceM = location && shop.location ? haversine(location, shop.location) : null;
   const ref = { shopId: shop.id, shopSlug: shop.slug, shopName: shop.name };
 
-  function addToCart(item: PublicItem, replace = false) {
+  function addToCart(item: PublicItem, size: ItemVariant | null, replace = false) {
     if (!replace && !cartStore.canAdd(shop.id)) {
-      setPending(item);
+      setPending({ item, size });
       return;
     }
+    const price = size ?? item;
     cartStore.add(
       ref,
       {
         itemId: item.id,
+        variantId: size?.id ?? null,
+        variantLabel: size?.label ?? null,
         name: item.name,
-        price: item.offerPrice ?? item.price,
+        price: price.offerPrice ?? price.price,
         photoUrl: item.photo?.sizes.sm ?? null,
       },
       replace,
@@ -62,9 +111,12 @@ export function ShopView(p: ShopViewProps) {
   }
 
   const inThisCart = cart?.shopId === shop.id ? cart : null;
+  const quantities = Object.fromEntries(
+    (inThisCart?.lines ?? []).map((l) => [lineKey(l), l.quantity]),
+  );
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-8">
+    <div className="flex flex-col gap-2 sm:gap-4">
       <ShopHero
         shop={shop}
         distanceM={distanceM}
@@ -83,11 +135,11 @@ export function ShopView(p: ShopViewProps) {
       />
 
       {shop.delivery && (
-        <Card className="flex items-start gap-3 p-4 sm:p-[18px]">
+        <Card className={cn('flex items-start gap-3 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
           <span className="bg-primary-soft text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full">
             <Bike className="size-5" aria-hidden />
           </span>
-          <div className="flex flex-col gap-0.5 text-[15px]">
+          <div className="flex flex-col gap-0.5 text-sm">
             <p className="font-semibold">
               Home delivery{' '}
               <span className={shop.delivery.deliversNow ? 'text-success' : 'text-danger'}>
@@ -114,8 +166,8 @@ export function ShopView(p: ShopViewProps) {
 
       <ShopExtras shop={shop} />
 
-      <div ref={sectionsRef} className="scroll-mt-20">
-        <Card className="flex flex-col gap-4 p-4 sm:p-[18px]">
+      <div ref={sectionsRef} className="scroll-mt-2 md:scroll-mt-20">
+        <Card className={cn('flex flex-col gap-4 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
           <Tabs<Tab>
             label="Shop sections"
             value={tab}
@@ -123,7 +175,9 @@ export function ShopView(p: ShopViewProps) {
             items={[
               { value: 'offers', label: 'Offers', count: shop.offers.length },
               // No empty "Items 0" tab for shops that neither list items nor take orders (UX P1-13).
-              ...(p.items.length > 0 || canOrder ? [{ value: 'items' as const, label: 'Items', count: p.items.length }] : []),
+              ...(p.items.length > 0 || canOrder
+                ? [{ value: 'items' as const, label: 'Items', count: p.items.length }]
+                : []),
               { value: 'about', label: 'About' },
             ]}
           />
@@ -151,8 +205,13 @@ export function ShopView(p: ShopViewProps) {
             <ItemsSection
               items={p.items}
               canOrder={canOrder}
-              onAdd={(i) => addToCart(i)}
+              onAdd={(i, size) => addToCart(i, size)}
+              quantities={quantities}
+              onSetQuantity={(i, size, q) =>
+                cartStore.setQuantity(lineKey({ itemId: i.id, variantId: size?.id ?? null }), q)
+              }
               onItemTap={p.onItemTap}
+              highlight={p.focusItems}
               hasMore={p.itemsHasMore}
               loadingMore={p.loadingMoreItems}
               onLoadMore={p.onLoadMoreItems}
@@ -162,8 +221,9 @@ export function ShopView(p: ShopViewProps) {
         </Card>
       </div>
 
+      {/* Above the phone's bottom nav, which grows by the home-bar inset (gesture navigation, iPhone). */}
       {inThisCart && (
-        <div className="sticky bottom-20 z-20 md:bottom-4">
+        <div className="follows-bottom-bar sticky bottom-[calc(1rem+var(--bottom-bar))] z-20 transition-[bottom] duration-200 ease-out motion-reduce:transition-none md:bottom-4">
           <Link
             href="/cart"
             className="rounded-control bg-primary shadow-pop hover:bg-primary-hover flex h-14 items-center justify-between gap-3 px-5 text-white"
@@ -177,6 +237,8 @@ export function ShopView(p: ShopViewProps) {
         </div>
       )}
 
+      <NearbyShops excludeId={shop.id} />
+
       <ConfirmDialog
         open={pending !== null}
         onClose={() => setPending(null)}
@@ -184,13 +246,16 @@ export function ShopView(p: ShopViewProps) {
         body={`Your cart has items from ${cart?.shopName ?? 'another shop'}. An order can only be from one shop.`}
         confirmLabel="Start new cart"
         onConfirm={() => {
-          if (pending) addToCart(pending, true);
+          if (pending) addToCart(pending.item, pending.size, true);
           setPending(null);
         }}
       />
     </div>
   );
 }
+
+/** The shop's photos: two across on phones, three from `sm` (8 px gaps). */
+const GALLERY_SIZES = columnImageSizes({ base: [2, 8], sm: [3, 8] });
 
 function AboutSection({ shop }: { shop: PublicShop }) {
   return (
@@ -201,6 +266,8 @@ function AboutSection({ shop }: { shop: PublicShop }) {
             <Img
               key={ph.key}
               src={ph.url}
+              srcSet={imageSrcSet(ph)}
+              sizes={GALLERY_SIZES}
               alt=""
               className="aspect-[4/3] w-full rounded-[8px] object-cover"
               loading="lazy"
@@ -216,7 +283,7 @@ function AboutSection({ shop }: { shop: PublicShop }) {
       )}
       <section className="flex flex-col gap-1">
         <h3 className="font-semibold">Address</h3>
-        <p className="text-[15px]">
+        <p className="text-sm">
           {[shop.addressLine, shop.landmark, shop.place?.name, shop.pincode]
             .filter(Boolean)
             .join(', ')}

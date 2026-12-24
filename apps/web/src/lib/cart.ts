@@ -10,6 +10,10 @@ import { useSyncExternalStore } from 'react';
  */
 export interface CartLine {
   itemId: string;
+  /** The size picked, for items with sizes; each size is its own line. */
+  variantId?: string | null;
+  /** e.g. "2 kg", shown after the name. */
+  variantLabel?: string | null;
   name: string;
   /** Unit price shown when added (offer price if any), paise. */
   price: number;
@@ -49,6 +53,11 @@ function write(next: Cart | null) {
 
 type ShopRef = Pick<Cart, 'shopId' | 'shopSlug' | 'shopName'>;
 
+/** One line per item and size. */
+export function lineKey(l: Pick<CartLine, 'itemId' | 'variantId'>): string {
+  return `${l.itemId}/${l.variantId ?? ''}`;
+}
+
 export const cartStore = {
   get: read,
   subscribe(listener: () => void) {
@@ -64,30 +73,41 @@ export const cartStore = {
     const cart = read();
     const base: Cart =
       cart && cart.shopId === shop.shopId && !replace ? cart : { ...shop, lines: [] };
-    const existing = base.lines.find((l) => l.itemId === line.itemId);
+    const key = lineKey(line);
+    const existing = base.lines.find((l) => lineKey(l) === key);
     const lines = existing
       ? base.lines.map((l) =>
-          l.itemId === line.itemId
+          lineKey(l) === key
             ? { ...l, quantity: Math.min(ORDER_LIMITS.MAX_QUANTITY, l.quantity + 1) }
             : l,
         )
       : [...base.lines, { ...line, quantity: 1 }].slice(0, ORDER_LIMITS.MAX_LINES);
     write({ ...base, lines });
   },
-  setQuantity(itemId: string, quantity: number) {
+  /** `key` is `lineKey(line)`. */
+  setQuantity(key: string, quantity: number) {
     const cart = read();
     if (!cart) return;
     const q = Math.min(ORDER_LIMITS.MAX_QUANTITY, Math.max(0, quantity));
     write({
       ...cart,
       lines: cart.lines
-        .map((l) => (l.itemId === itemId ? { ...l, quantity: q } : l))
+        .map((l) => (lineKey(l) === key ? { ...l, quantity: q } : l))
         .filter((l) => l.quantity > 0),
     });
   },
-  remove(itemIds: string[]) {
+  /**
+   * Drops what the server said is unavailable (ITEM_UNAVAILABLE): the exact
+   * item + size `lines` when given, otherwise every line of `itemIds`.
+   */
+  remove(itemIds: string[], lines?: { itemId: string; variantId: string | null }[]) {
     const cart = read();
-    if (cart) write({ ...cart, lines: cart.lines.filter((l) => !itemIds.includes(l.itemId)) });
+    if (!cart) return;
+    const gone = lines?.length ? new Set(lines.map(lineKey)) : null;
+    write({
+      ...cart,
+      lines: cart.lines.filter((l) => (gone ? !gone.has(lineKey(l)) : !itemIds.includes(l.itemId))),
+    });
   },
   clear: () => write(null),
 };

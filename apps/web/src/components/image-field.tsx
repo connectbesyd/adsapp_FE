@@ -2,9 +2,9 @@
 
 import { IMAGE_CONTENT_TYPES, SHOP_LIMITS } from '@adsapp/shared';
 import { errorMessage } from '@adsapp/api';
-import { cn, IconButton } from '@adsapp/ui';
-import { Camera, ImagePlus, Loader2, X } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { cn, FieldError, FieldHint, FieldLabel, IconButton } from '@adsapp/ui';
+import { Camera, ImagePlus, Loader2, Plus, X } from 'lucide-react';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { shrinkImage } from '@/lib/shrink-image';
 
 export interface UploadedImage {
@@ -28,6 +28,11 @@ export function ImageField({
   error,
   aspect = 'square',
   camera,
+  labelHidden,
+  placeholder,
+  required,
+  optional,
+  cover,
   className,
 }: {
   value: UploadedImage | null;
@@ -37,9 +42,19 @@ export function ImageField({
   label: string;
   hint?: string;
   error?: string;
-  aspect?: 'square' | 'portrait' | 'wide' | 'banner';
+  /** `fill`: as tall as its parent (a tile in a photo mosaic); the error then shows inside the tile. */
+  aspect?: 'square' | 'portrait' | 'wide' | 'banner' | 'fill';
   /** Open the camera directly on phones (shop-front photo, offer photo). */
   camera?: boolean;
+  /** Keep the label for screen readers only (the tile shows its own badge). */
+  labelHidden?: boolean;
+  /** What the empty tile says, in place of "Add photo". */
+  placeholder?: ReactNode;
+  /** Red "Required" / grey "Optional" tag on the label (form kit). */
+  required?: boolean;
+  optional?: boolean;
+  /** Dark "Cover" badge on a filled tile: the first photo is the cover. */
+  cover?: boolean;
   className?: string;
 }) {
   const id = useId();
@@ -73,20 +88,35 @@ export function ImageField({
   }
 
   const shown = localError ?? error;
-  const ratio = aspect === 'portrait' ? 'aspect-[4/5]' : aspect === 'wide' ? 'aspect-[3/1]' : aspect === 'banner' ? 'aspect-[8/3]' : 'aspect-square';
+  const fill = aspect === 'fill';
+  const ratio = fill ? 'min-h-0 flex-1' : aspect === 'portrait' ? 'aspect-[4/5]' : aspect === 'wide' ? 'aspect-[3/1]' : aspect === 'banner' ? 'aspect-[8/3]' : 'aspect-square';
 
+  // Roomy tiles say the file type and size before people pick (form kit); grid tiles keep it short.
+  const roomy = !labelHidden && aspect !== 'portrait' && aspect !== 'fill';
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      <span id={`${id}-label`} className="text-sm font-medium">
+    <div className={cn('flex flex-col gap-2', fill && 'relative h-full', className)}>
+      <FieldLabel id={`${id}-label`} required={required} optional={optional} className={cn(labelHidden && 'sr-only')}>
         {label}
-      </span>
-      <div className={cn('relative w-full overflow-hidden rounded-card border border-dashed border-line bg-subtle', ratio, shown && 'border-danger')}>
+      </FieldLabel>
+      <div
+        className={cn(
+          'relative w-full overflow-hidden rounded-field',
+          value ? 'bg-subtle' : 'border-2 border-dashed border-primary/30 bg-primary-soft/50',
+          ratio,
+          shown && 'border-danger/60 bg-danger-soft/40',
+        )}
+      >
         {value ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- local preview or CDN */}
             <img src={value.url} alt="" className="size-full object-cover" />
-            <IconButton label={`Remove ${label.toLowerCase()}`} tone="grey" size="sm" className="absolute top-2 right-2 shadow" onClick={() => onChange(null)}>
-              <X className="size-4" />
+            {cover && (
+              <span className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-ink/85 px-1.5 py-0.5 text-[11px] font-bold text-surface">
+                Cover
+              </span>
+            )}
+            <IconButton label={`Remove ${label.toLowerCase()}`} tone="grey" size="sm" className="absolute top-1.5 right-1.5 size-7 bg-black/55 text-white shadow after:absolute after:-inset-2 hover:bg-black/70 pointer-coarse:size-7" onClick={() => onChange(null)}>
+              <X className="size-3.5" />
             </IconButton>
           </>
         ) : (
@@ -95,7 +125,7 @@ export function ImageField({
             aria-labelledby={`${id}-label`}
             onClick={() => input.current?.click()}
             disabled={progress !== null}
-            className="flex size-full flex-col items-center justify-center gap-2 text-muted hover:bg-canvas-hover"
+            className="flex size-full flex-col items-center justify-center gap-1.5 px-2 text-center text-primary-ink transition-colors hover:bg-primary-soft"
           >
             {progress !== null ? (
               <>
@@ -104,8 +134,17 @@ export function ImageField({
               </>
             ) : (
               <>
-                {camera ? <Camera className="size-7" aria-hidden /> : <ImagePlus className="size-7" aria-hidden />}
-                <span className="text-sm font-semibold">{camera ? 'Take or choose a photo' : 'Add photo'}</span>
+                {roomy ? (
+                  <span aria-hidden className="flex size-11 items-center justify-center rounded-full bg-surface text-primary shadow-sm">
+                    {camera ? <Camera className="size-5" /> : <ImagePlus className="size-5" />}
+                  </span>
+                ) : (
+                  <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-surface text-primary shadow-sm">
+                    <Plus className="size-5" />
+                  </span>
+                )}
+                <span className="text-sm font-bold">{placeholder ?? (camera ? 'Take or choose a photo' : roomy ? 'Add photo' : 'Add')}</span>
+                {roomy && <span className="text-xs font-medium text-muted">JPG, PNG or WebP, up to 10 MB</span>}
               </>
             )}
           </button>
@@ -122,12 +161,95 @@ export function ImageField({
         onChange={(e) => void pick(e.target.files?.[0])}
       />
       {shown ? (
-        <p role="alert" className="text-sm text-danger">
-          {shown}
-        </p>
+        <FieldError className={cn(fill && 'absolute inset-x-1.5 bottom-1.5 rounded-[6px] bg-danger-soft px-2 py-1')}>{shown}</FieldError>
       ) : (
-        hint && <p className="text-sm text-muted">{hint}</p>
+        hint && <FieldHint>{hint}</FieldHint>
       )}
+    </div>
+  );
+}
+
+/**
+ * Form kit "Photos" (owner's design, 21 Dec 2026): "Photos [Optional] · 2 of 4" over a row of
+ * tiles: the photos (the first one marked "Cover", an × on each), one dashed "+ Add" tile, then
+ * plain empty tiles for the places left. The line under it says what to pick ("First photo is
+ * the cover. JPG or PNG."); an error takes its place.
+ */
+export function PhotoGrid({
+  label,
+  photos,
+  onChange,
+  max,
+  upload,
+  aspect = 'square',
+  required,
+  optional,
+  hint,
+  error,
+  cover = true,
+  camera,
+  className,
+}: {
+  label: string;
+  photos: UploadedImage[];
+  onChange: (update: (all: UploadedImage[]) => UploadedImage[]) => void;
+  max: number;
+  upload: (file: File, onProgress: (f: number) => void) => Promise<string>;
+  aspect?: 'square' | 'portrait';
+  required?: boolean;
+  optional?: boolean;
+  hint?: ReactNode;
+  error?: string;
+  /** The first photo is the cover. */
+  cover?: boolean;
+  camera?: boolean;
+  className?: string;
+}) {
+  const id = useId();
+  const cols = max <= 3 ? 'grid-cols-3' : 'grid-cols-4';
+  const ratio = aspect === 'portrait' ? 'aspect-[4/5]' : 'aspect-square';
+  const empty = Math.max(0, max - photos.length - 1);
+  const noun = label.toLowerCase();
+  return (
+    <div role="group" aria-labelledby={`${id}-label`} className={cn('flex min-w-0 flex-col gap-2', className)}>
+      <FieldLabel
+        id={`${id}-label`}
+        required={required}
+        optional={optional}
+        aside={<span className="tabular-nums">{`${photos.length} of ${max}`}</span>}
+      >
+        {label}
+      </FieldLabel>
+      <div className={cn('grid gap-2', cols)}>
+        {photos.map((p, i) => (
+          <ImageField
+            key={p.key}
+            label={cover && i === 0 ? `Cover ${noun.replace(/s$/, '')}` : `${label.replace(/s$/, '')} ${i + 1}`}
+            labelHidden
+            cover={cover && i === 0}
+            aspect={aspect}
+            value={p}
+            onChange={(v) => onChange((all) => (v ? all.map((x, j) => (j === i ? v : x)) : all.filter((_, j) => j !== i)))}
+            upload={upload}
+          />
+        ))}
+        {photos.length < max && (
+          <ImageField
+            label={cover && photos.length === 0 ? `Add a cover ${noun.replace(/s$/, '')}` : `Add a ${noun.replace(/s$/, '')}`}
+            labelHidden
+            aspect={aspect}
+            camera={camera}
+            placeholder={cover && photos.length === 0 ? 'Add cover' : 'Add photo'}
+            value={null}
+            onChange={(v) => v && onChange((all) => (all.length < max ? [...all, v] : all))}
+            upload={upload}
+          />
+        )}
+        {Array.from({ length: empty }, (_, i) => (
+          <span key={`empty-${i}`} aria-hidden className={cn('rounded-field border-line/70 bg-subtle/60 border', ratio)} />
+        ))}
+      </div>
+      {error ? <FieldError>{error}</FieldError> : hint && <FieldHint>{hint}</FieldHint>}
     </div>
   );
 }

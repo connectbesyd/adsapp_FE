@@ -15,11 +15,14 @@ export default function ApprovalsPage() {
   const act = useAct();
   return (
     <ApprovalsView
-      approvals={q.data?.approvals ?? []}
+      approvals={q.data?.pages.flatMap((p) => p.approvals) ?? []}
+      hasMore={!!q.hasNextPage}
+      loadingMore={q.isFetchingNextPage}
+      onLoadMore={() => void q.fetchNextPage()}
       status={status}
       onStatus={setStatus}
       role={role}
-      onDecide={async (a, approve, note) => void (await act(() => adminApi.post(`/admin/approvals/${a.id}/${approve ? 'approve' : 'reject'}`, { note: note || null }), ['approvals', 'overview', 'payments', 'subscriptions', 'moderation'], approve ? 'Approved' : 'Rejected'))}
+      onDecide={async (a, approve, note) => void (await act(() => adminApi.post(`/admin/approvals/${a.id}/${approve ? 'approve' : 'reject'}`, { note: note || null }), ['approvals', 'overview', 'payments', 'subscriptions', 'moderation', 'event-moderation', 'shops', 'shop'], approve ? 'Approved' : 'Rejected'))}
     />
   );
 }

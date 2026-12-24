@@ -2,7 +2,7 @@
 
 import { placeLabel, RADII_KM } from '@adsapp/shared';
 import { Chip } from '@adsapp/ui';
-import { MapPin } from 'lucide-react';
+import { MapPin } from '@/components/solid-icons';
 import { locationStore, type Radius, useBrowseLocation } from '@/lib/location';
 import { usePlaces } from '@/queries/community';
 
@@ -18,7 +18,7 @@ export function PlaceChips({ className }: { className?: string }) {
   if (items.length === 0) return null;
   return (
     <nav aria-label="Places near you" className={className}>
-      <div className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 py-0.5">
+      <div className="scrollbar-none -mx-1 flex gap-1.5 overflow-x-auto px-1 py-0.5">
         {items.map((p) => {
           const label = placeLabel(p);
           const current = location?.label === label;
@@ -26,6 +26,7 @@ export function PlaceChips({ className }: { className?: string }) {
             <Chip
               key={p.pincode}
               selected={current}
+              className="gap-1 px-3"
               icon={<MapPin className="size-3.5" aria-hidden />}
               onClick={() => {
                 if ((RADII_KM as readonly number[]).includes(p.radiusKm)) locationStore.setRadius(p.radiusKm as Radius);

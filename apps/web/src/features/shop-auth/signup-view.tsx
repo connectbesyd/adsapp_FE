@@ -54,7 +54,7 @@ export function SignupView({
       <div className="flex flex-col gap-2">
         <p className="text-primary-ink text-sm font-semibold">Step {step} of 2</p>
         <Progress value={step === 1 ? 33 : 75} label="Sign-up progress" />
-        <h1 className="text-2xl font-semibold">
+        <h1 className="text-xl font-semibold sm:text-2xl">
           {step === 1 ? 'Verify your mobile number' : 'Verify your email'}
         </h1>
         <p className="text-muted">

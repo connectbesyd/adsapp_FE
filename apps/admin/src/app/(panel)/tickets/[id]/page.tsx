@@ -3,7 +3,7 @@
 import { adminTicketSchema } from '@adsapp/shared';
 import { Card, ErrorState, Spinner } from '@adsapp/ui';
 import { useParams } from 'next/navigation';
-import { AdminTicketView } from '@/features/people/people-views';
+import { AdminTicketView } from '@/features/people/ticket-view';
 import { adminApi } from '@/lib/api';
 import { useAccounts, useAct, useTicket } from '@/lib/queries';
 import { useAdminSession } from '@/lib/session';
@@ -18,7 +18,7 @@ export default function TicketPage() {
   if (q.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
   if (q.isError) return <Card><ErrorState onRetry={() => void q.refetch()} /></Card>;
   // Assignable people: me plus the accounts I can see.
-  const admins = [...(me ? [{ id: me.id, name: `${me.name ?? me.email} (me)` }] : []), ...(accounts.data?.accounts.filter((a) => a.status === 'active').map((a) => ({ id: a.id, name: a.name })) ?? [])];
+  const admins = [...(me ? [{ id: me.id, name: `${me.name ?? me.email} (me)` }] : []), ...(accounts.data?.accounts.filter((a) => a.status === 'active' && a.id !== me?.id).map((a) => ({ id: a.id, name: a.name })) ?? [])];
   return (
     <AdminTicketView
       ticket={q.data}

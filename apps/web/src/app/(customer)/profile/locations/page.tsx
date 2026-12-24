@@ -10,7 +10,7 @@ import { useDeleteLocation, useLocations, useSaveLocation } from '@/queries/acco
 /** Saved locations (U-02, U-18). */
 export default function LocationsPage() {
   return (
-    <RequireUser what="your saved locations">
+    <RequireUser what="your saved locations" title="Saved locations">
       <Locations />
     </RequireUser>
   );

@@ -23,7 +23,7 @@ packages/api  typed fetch client, sessions and refresh, ApiError, error messages
 docs/PRD.md   frontend spec: screens, API calls, server errors, build plan
 ```
 
-`@adsapp/shared` is linked from the backend repo (`link:../../../addsapp_BE/packages/shared`), so the two repos must sit side by side. Build it in the backend first (`pnpm --filter @adsapp/shared build`). For CI and deploy, see PRD §10.
+`packages/shared` is a copy of the backend's `@adsapp/shared` (zod schemas, types, error codes), so this repo builds on its own. Don't edit it here: change it in the backend, then run `pnpm sync:shared` (the repos side by side). turbo builds it before the apps. The build also splits each module into helpers and zod schemas (`scripts/split-shared.mjs`), so pages without a form don't download zod; for the same reason API calls name their response schema (`schema: 'feedPageSchema'`) instead of importing it.
 
 Each screen is a **view** (`src/features/**`, props in, UI out) plus a **page** (`src/app/**`) that loads data with TanStack Query (`src/queries/*` in web, `src/lib/queries.ts` in admin).
 
@@ -44,11 +44,23 @@ pnpm dev                        # web on :3100, admin on :3101
 
 Logging in locally:
 
-- **Customers and owners:** the API's test phones (`OTP_TEST_PHONES`, e.g. `9000000001`) with `OTP_TEST_CODE` (`123456`). Email codes go to Mailpit at http://localhost:8025.
+- **Customers and owners:** the API's test phones (`OTP_TEST_PHONES`, e.g. `9000000001`) with `OTP_TEST_CODE` (`123456`). Email codes go to Mailpit at http://localhost:8025. Ordering, booking and posting an event need the account's mobile number verified by a WhatsApp code, so an email login is asked to add one first.
 - **Staff:** the login ID and temporary password from the owner's Staff page.
 - **Admins:** an account made with the backend's `pnpm admin:create`, or invited from the panel. Each login also needs the code emailed to Mailpit.
 
 No GPS on a laptop? The location sheet has a development-only "use the pilot area" button.
+
+### Share it with ngrok
+
+With the stack above running:
+
+```bash
+pnpm tunnel:all      # both: user app on your ngrok domain, admin panel on a Cloudflare quick tunnel
+pnpm tunnel          # only the user app (ngrok)
+pnpm tunnel:admin    # only the admin panel (cloudflared)
+```
+
+A free ngrok account has one domain, so the admin panel uses `cloudflared` (no account; a new random `….trycloudflare.com` address each run, no warning page). ngrok shows a "Visit Site" page once per browser. Admin login codes go to Mailpit at http://localhost:8025, on this computer. One tunnel per app is enough: in development each app calls the API on its own origin at `/dev-api/*` (a proxy route, `src/app/dev-api`, 404 in production) and serves local photos at `/adsapp-media/*` (a `next.config.ts` rewrite to the local S3), so login cookies, photos and uploads all work from any phone. No backend settings change. The worker must be running for uploads.
 
 ## Check it
 
@@ -66,6 +78,7 @@ The e2e tests use the real API; nothing is mocked. `e2e/coupon.spec.ts` skips it
 | Variable | App | What it does |
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | both | The API. Its `CORS_ORIGINS` must list this app's origin |
+| `NEXT_PUBLIC_MEDIA_ORIGIN` | web | Optional: where photos are served from, so the page connects to it early |
 | `API_INTERNAL_URL` | web | The API as the Next.js server reaches it (server-rendered shop and offer pages) |
 | `NEXT_PUBLIC_SITE_URL` | web | Share links and link previews |
 | `NEXT_PUBLIC_WEB_URL` | admin | "Open shop page" links |

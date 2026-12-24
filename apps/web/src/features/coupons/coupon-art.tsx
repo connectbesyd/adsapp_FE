@@ -1,6 +1,7 @@
 import { type CouponDesign } from '@adsapp/shared';
 import { cn } from '@adsapp/ui';
-import { Crown, type LucideIcon, Scissors, Sparkles, TicketPercent, Zap } from 'lucide-react';
+import { Crown, Scissors, Sparkles, Zap } from 'lucide-react';
+import { TicketPercent, type AppIcon } from '@/components/solid-icons';
 import { type CSSProperties } from 'react';
 
 /**
@@ -12,7 +13,7 @@ interface Template {
   name: string;
   /** Small caps label at the top of the card. */
   tag: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   /** Card background, border and text colour. */
   root: string;
   rootStyle?: CSSProperties;
@@ -45,8 +46,8 @@ const GOLD_TEXT: CSSProperties = {
   color: 'transparent',
 };
 const NEON_TEXT: CSSProperties = {
-  color: '#ff5bd4',
-  textShadow: '0 0 6px rgba(255,91,212,0.85), 0 0 18px rgba(255,91,212,0.45)',
+  color: '#ff00b3',
+  textShadow: '0 0 6px rgba(255,0,179,0.85), 0 0 18px rgba(255,0,179,0.45)',
 };
 const BARCODE: CSSProperties = {
   backgroundImage:
@@ -58,7 +59,7 @@ export const COUPON_TEMPLATES: Record<CouponDesign, Template> = {
     name: 'Classic',
     tag: 'Coupon',
     icon: TicketPercent,
-    root: 'bg-gradient-to-br from-[#3862fd] to-[#7b3bf5] text-white',
+    root: 'bg-primary text-white',
     discount: 'text-white',
     text: 'text-white',
     perforation: 'border-white/50',
@@ -124,6 +125,25 @@ export const COUPON_TEMPLATES: Record<CouponDesign, Template> = {
   },
 };
 
+/** "₹100 OFF" → ["₹100", "off"], so the amount can be big and "off" smaller (always lower case). */
+export function splitDiscount(label: string): [string, string | null] {
+  const m = /^(.+?)\s+(off)$/i.exec(label.trim());
+  return m ? [m[1]!, m[2]!.toLowerCase()] : [label, null];
+}
+
+/**
+ * The short line under the amount: the title without the discount it starts
+ * with ("₹100 off on bills above ₹999" → "on bills above ₹999"), else the title.
+ */
+export function couponLine(title: string | undefined, discountLabel: string): string | null {
+  const t = title?.trim();
+  if (!t) return null;
+  const label = discountLabel.trim().toLowerCase();
+  if (!t.toLowerCase().startsWith(label)) return t;
+  const rest = t.slice(label.length).replace(/^[\s:,–—-]+/, '');
+  return rest || null;
+}
+
 export function CouponArt({
   design = 'classic',
   discountLabel,
@@ -138,7 +158,7 @@ export function CouponArt({
   discountLabel: string;
   title?: string;
   shopName?: string;
-  /** card: full width (feed, offer page); mini: a 4:5 thumbnail (lists, picker). */
+  /** card: full width, the same in the feed and on the offer page; mini: a 4:5 thumbnail (lists, picker). */
   size?: 'card' | 'mini';
   /** Background class behind the card, so the notches look cut out. */
   notch?: string;
@@ -161,7 +181,7 @@ export function CouponArt({
       >
         <Icon className={cn('size-5 opacity-90', t.text)} />
         <span
-          className={cn('line-clamp-3 text-[15px] leading-tight font-extrabold', t.discount)}
+          className={cn('line-clamp-3 text-sm leading-tight font-extrabold', t.discount)}
           style={t.discountStyle}
         >
           {discountLabel}
@@ -176,13 +196,15 @@ export function CouponArt({
     );
   }
 
+  const [amount, suffix] = splitDiscount(discountLabel);
+  const line = couponLine(title, discountLabel);
   return (
     <div
       role="img"
       aria-label={`Coupon: ${discountLabel}${title ? `, ${title}` : ''}${shopName ? ` at ${shopName}` : ''}`}
       style={t.rootStyle}
       className={cn(
-        'rounded-card relative flex min-h-40 overflow-hidden shadow-sm',
+        'rounded-card relative flex min-h-44 overflow-hidden shadow-sm',
         t.root,
         className,
       )}
@@ -193,31 +215,32 @@ export function CouponArt({
         </div>
       )}
 
-      <div className="relative flex min-w-0 flex-1 flex-col justify-between gap-3 p-4 pr-3 sm:p-5">
-        <p
-          className={cn(
-            'flex items-center gap-1.5 text-xs font-semibold tracking-[0.16em] uppercase opacity-90',
-            t.text,
-          )}
-        >
+      <div className="relative flex min-w-0 flex-1 flex-col justify-between gap-4 py-5 pr-4 pl-5">
+        <p className={cn('flex items-center gap-2 text-sm font-semibold', t.text)}>
           <Icon className="size-4" aria-hidden />
           {t.tag}
         </p>
-        <p
-          className={cn(
-            'text-[clamp(1.75rem,7vw,2.5rem)] leading-none font-extrabold break-words',
-            t.discount,
+        <div className="flex flex-col gap-1.5">
+          <p className="flex flex-wrap items-baseline gap-x-2 break-words">
+            <span
+              className={cn(
+                'text-[clamp(2.5rem,11vw,3.5rem)] leading-none font-extrabold',
+                t.discount,
+              )}
+              style={t.discountStyle}
+            >
+              {amount}
+            </span>
+            {suffix && (
+              <span className={cn('text-2xl font-bold', t.discount)} style={t.discountStyle}>
+                {suffix}
+              </span>
+            )}
+          </p>
+          {line && (
+            <p className={cn('line-clamp-2 text-base leading-snug font-medium', t.text)}>{line}</p>
           )}
-          style={t.discountStyle}
-        >
-          {discountLabel}
-        </p>
-        {(title || shopName) && (
-          <div className={cn('min-w-0', t.text)}>
-            {title && <p className="line-clamp-2 text-[15px] leading-snug font-medium">{title}</p>}
-            {shopName && <p className="truncate text-sm opacity-85">{shopName}</p>}
-          </div>
-        )}
+        </div>
       </div>
 
       {/* Perforation with the cut-out notches. */}
@@ -225,10 +248,7 @@ export function CouponArt({
         <span className={cn('absolute -top-3 -left-3 size-6 rounded-full', notch)} />
         <span className={cn('absolute -bottom-3 -left-3 size-6 rounded-full', notch)} />
       </div>
-      <div
-        aria-hidden
-        className={cn('relative flex w-16 items-center justify-center sm:w-20', t.text)}
-      >
+      <div aria-hidden className={cn('relative flex w-16 items-center justify-center', t.text)}>
         {t.stub}
       </div>
     </div>

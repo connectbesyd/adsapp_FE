@@ -1,7 +1,7 @@
 'use client';
 
 import { errorMessage } from '@adsapp/api';
-import { followStateSchema } from '@adsapp/shared';
+
 import { Spinner } from '@adsapp/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -14,7 +14,7 @@ import { useFollowing } from '@/queries/account';
 /** Shops I follow (U-12): mute or unfollow. */
 export default function FollowingPage() {
   return (
-    <RequireUser what="the shops you follow">
+    <RequireUser what="the shops you follow" title="Shops I follow">
       <Following />
     </RequireUser>
   );
@@ -36,8 +36,8 @@ function Following() {
     <FollowingView
       shops={list.data?.shops ?? []}
       busyId={busyId}
-      onMute={(s, muted) => run(s.id, userApi.patch(`/shops/${s.id}/follow`, { muted }, { schema: followStateSchema }))}
-      onUnfollow={(s) => run(s.id, userApi.delete(`/shops/${s.id}/follow`, { schema: followStateSchema }))}
+      onMute={(s, muted) => run(s.id, userApi.patch(`/shops/${s.id}/follow`, { muted }, { schema: 'followStateSchema' }))}
+      onUnfollow={(s) => run(s.id, userApi.delete(`/shops/${s.id}/follow`, { schema: 'followStateSchema' }))}
     />
   );
 }

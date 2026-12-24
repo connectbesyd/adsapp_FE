@@ -11,5 +11,18 @@ export default function TicketsPage() {
   const [status, setStatus] = useState<'' | TicketStatus>('');
   const [assigned, setAssigned] = useState<'' | 'me' | 'unassigned'>('');
   const q = useTickets({ status, assigned });
-  return <AdminTicketsView tickets={q.data?.tickets ?? []} status={status} onStatus={setStatus} assigned={assigned} onAssigned={setAssigned} state={q.isPending ? 'loading' : q.isError ? 'error' : 'ready'} />;
+  return (
+    <AdminTicketsView
+      tickets={q.data?.pages.flatMap((p) => p.tickets) ?? []}
+      status={status}
+      onStatus={setStatus}
+      assigned={assigned}
+      onAssigned={setAssigned}
+      state={q.isPending ? 'loading' : q.isError ? 'error' : 'ready'}
+      hasMore={!!q.hasNextPage}
+      loadingMore={q.isFetchingNextPage}
+      onLoadMore={() => void q.fetchNextPage()}
+      onRetry={() => void q.refetch()}
+    />
+  );
 }

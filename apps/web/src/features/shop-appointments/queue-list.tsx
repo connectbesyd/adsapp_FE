@@ -11,10 +11,11 @@ import {
   type UpdateAppointmentQueueInput,
 } from '@adsapp/shared';
 import { Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, EmptyState, Field, IconButton, Input, Notice, Sheet, Switch, UsageMeter, cn } from '@adsapp/ui';
-import { ArrowDown, ArrowUp, Pencil, Plus, Stethoscope } from 'lucide-react';
+import { ArrowDown, ArrowUp, InfoIcon, Pencil, Plus, Stethoscope } from 'lucide-react';
+import { UserRound } from '@/components/solid-icons';
 import Link from 'next/link';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { type BaseSyntheticEvent, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FormError } from '@/components/form-error';
 import { applyServerError } from '@/lib/forms';
@@ -118,12 +119,15 @@ export function QueueList({
           {queues.map((q, i) => (
             <li key={q.id} className={cn('rounded-control flex items-center gap-2 border p-2', q.id === selectedId ? 'border-primary bg-primary-soft' : 'border-line')}>
               <button type="button" aria-pressed={q.id === selectedId} onClick={() => onSelect(q.id)} className="flex min-h-11 min-w-0 flex-1 flex-col items-start px-2 text-left">
-                <span className="font-semibold">{q.name}</span>
+                <span className="font-semibold break-words">{q.name}</span>
                 {q.subtitle && <span className="text-muted text-sm">{q.subtitle}</span>}
+                {/* Under the name, so a long name and the buttons still fit on a phone. */}
+                <span className="mt-1">
+                  <QueueBadge q={q} />
+                </span>
               </button>
-              <QueueBadge q={q} />
               {isOwner && (
-                <>
+                <div className="flex shrink-0 items-center">
                   {queues.length > 1 && (
                     <>
                       <IconButton label={`Move ${q.name} up`} tone="plain" size="sm" disabled={i === 0 || moving} onClick={() => void move(i, -1)}>
@@ -137,7 +141,7 @@ export function QueueList({
                   <IconButton label={`Edit ${q.name}`} tone="plain" size="sm" onClick={() => setEditing(q)}>
                     <Pencil className="size-4" />
                   </IconButton>
-                </>
+                </div>
               )}
             </li>
           ))}
@@ -180,16 +184,21 @@ function QueueSheet({
   onUpdate: (id: string, v: UpdateAppointmentQueueInput) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
-  const form = useForm<QueueValues>({
+  const form = useForm<QueueValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: { name: queue?.name ?? '', subtitle: queue?.subtitle ?? '', active: queue?.active ?? true, staffIds: queue?.staffIds ?? [] },
   });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const { register, handleSubmit, formState, setError, watch, setValue } = form;
-  const active = watch('active');
-  const staffIds = watch('staffIds');
+  const { register, handleSubmit, formState, setError, setValue, control } = form;
+  const [active, staffIds] = useWatch({ control, name: ['active', 'staffIds'] });
 
-  const submit = handleSubmit(async (v) => {
+  // `active` and `staffIds` aren't registered inputs, so a server error put on them
+  // would block handleSubmit until cleared: clear every old error first.
+  const submit = (e?: BaseSyntheticEvent) => {
+    form.clearErrors();
+    return validSubmit(e);
+  };
+  const validSubmit = handleSubmit(async (v) => {
     const name = v.name.trim();
     const subtitle = v.subtitle.trim();
     if (name.length < 2) {
@@ -215,10 +224,10 @@ function QueueSheet({
       <Sheet open={!confirmDelete} onClose={onClose} title={queue ? `Edit ${queue.name}` : 'Add a doctor, chair or counter'} size="sm" dismissible={!formState.isSubmitting}>
         <form noValidate onSubmit={submit} className="flex flex-col gap-4">
           <Field label="Name" required hint='Customers see this, e.g. "Dr. Meera", "Chair 2", "Bay 1".' error={formState.errors.name?.message}>
-            {(p) => <Input {...p} maxLength={APPOINTMENT_LIMITS.QUEUE_NAME_MAX} {...register('name')} />}
+            {(p) => <Input icon={<UserRound />} {...p} maxLength={APPOINTMENT_LIMITS.QUEUE_NAME_MAX} {...register('name')} />}
           </Field>
-          <Field label="Line under the name (optional)" hint='e.g. "ENT · MBBS, MS" or "Ladies only".' error={formState.errors.subtitle?.message}>
-            {(p) => <Input {...p} maxLength={APPOINTMENT_LIMITS.QUEUE_SUBTITLE_MAX} {...register('subtitle')} />}
+          <Field label="Line under the name" optional hint='e.g. "ENT · MBBS, MS" or "Ladies only".' error={formState.errors.subtitle?.message}>
+            {(p) => <Input icon={<InfoIcon />} {...p} maxLength={APPOINTMENT_LIMITS.QUEUE_SUBTITLE_MAX} {...register('subtitle')} />}
           </Field>
           {queue && (
             <Switch
@@ -230,7 +239,7 @@ function QueueSheet({
           )}
           {queue && staff.length > 0 && (
             <fieldset className="flex flex-col">
-              <legend className="text-sm font-medium">Staff who handle it</legend>
+              <legend className="text-sm font-bold text-ink">Staff who handle it</legend>
               <p className="text-muted text-sm">They see only the queues they're on. Staff on no queue see all of them.</p>
               {staff.map((s) => (
                 <Checkbox

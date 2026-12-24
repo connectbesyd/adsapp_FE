@@ -1,7 +1,20 @@
-import { Bike, CalendarClock, Clapperboard, type LucideIcon } from 'lucide-react';
-import Link from 'next/link';
+'use client';
 
-const LINKS: { href: string; label: string; hint: string; icon: LucideIcon; tone: string }[] = [
+import { Bike, CalendarClock, Clapperboard, type AppIcon } from '@/components/solid-icons';
+import Link from 'next/link';
+import { useIsCreator } from '@/queries/community';
+
+export interface QuickLink {
+  href: string;
+  label: string;
+  hint: string;
+  icon: AppIcon;
+  /** Icon tile colours. */
+  tone: string;
+}
+
+/** Also shown in the laptop side column and the phone + menu (components/shell/action-links.tsx). */
+const QUICK_LINKS: QuickLink[] = [
   {
     href: '/shops?appointments=true',
     label: 'Book a token',
@@ -25,11 +38,29 @@ const LINKS: { href: string; label: string; hint: string; icon: LucideIcon; tone
   },
 ];
 
-/** Home shortcuts: shops that take bookings or deliver nearby (U-35, U-11), and the creator programme (CR-01). */
+/**
+ * The shortcuts for this account: an approved creator gets "Creator dashboard" in place of
+ * "Become a creator" (same /creator page, which shows the dashboard once approved).
+ */
+export function useQuickLinks(): QuickLink[] {
+  const creator = useIsCreator();
+  if (!creator) return QUICK_LINKS;
+  return QUICK_LINKS.map((q) =>
+    q.href === '/creator'
+      ? { ...q, label: 'Creator dashboard', hint: 'Your codes, sign-ups and reels' }
+      : q,
+  );
+}
+
+/**
+ * Home shortcuts: shops that take bookings or deliver nearby (U-35, U-11), and the creator programme (CR-01).
+ * Tablets only: phones have them in the bottom bar's + menu, laptops in the side column.
+ */
 export function QuickLinks() {
+  const links = useQuickLinks();
   return (
-    <nav aria-label="Shortcuts" className="grid grid-cols-3 gap-2 sm:gap-3">
-      {LINKS.map(({ href, label, hint, icon: Icon, tone }) => (
+    <nav aria-label="Shortcuts" className="hidden grid-cols-3 gap-3 md:grid lg:hidden">
+      {links.map(({ href, label, hint, icon: Icon, tone }) => (
         <Link
           key={href}
           href={href}
@@ -41,7 +72,7 @@ export function QuickLinks() {
             <Icon className="size-5" aria-hidden />
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className="text-sm leading-tight font-semibold sm:text-[15px]">{label}</span>
+            <span className="text-sm leading-tight font-semibold sm:text-sm">{label}</span>
             <span className="text-muted hidden text-xs sm:block">{hint}</span>
           </span>
         </Link>

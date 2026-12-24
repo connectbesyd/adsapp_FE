@@ -20,4 +20,22 @@ describe('parseItemsCsv', () => {
   it('leaves bad prices for the server to reject (NaN, not a guess)', () => {
     expect(parseItemsCsv('name,price\nA,abc').rows[0]!.price).toBeNaN();
   });
+
+  it('keeps line breaks and doubled quotes inside quoted cells (Excel), with CRLF rows', () => {
+    const { rows } = parseItemsCsv(
+      'name,price,description\r\n"Biryani ""special""",250,"Serves 2\r\nWith raita"\r\nTea,20,\r\n',
+    );
+    expect(rows.map((r) => [r.name, r.price, r.description])).toEqual([
+      ['Biryani "special"', 25000, 'Serves 2\r\nWith raita'],
+      ['Tea', 2000, null],
+    ]);
+  });
+
+  it('reads a BOM, Malayalam text, header case and spaces, and skips empty rows', () => {
+    const { rows, error } = parseItemsCsv('﻿Name,Price,Offer Price,In Stock\nപായസം,120,99,No\n,,,\n\n');
+    expect(error).toBeNull();
+    expect(rows).toEqual([
+      { name: 'പായസം', price: 12000, offerPrice: 9900, category: null, description: null, inStock: false },
+    ]);
+  });
 });

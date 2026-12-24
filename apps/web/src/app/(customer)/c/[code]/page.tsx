@@ -2,8 +2,8 @@
 
 import { errorMessage, isApiError } from '@adsapp/api';
 import { type CreatorCodeResult } from '@adsapp/shared';
-import { Button, Card, EmptyState, ErrorState, Notice, Skeleton } from '@adsapp/ui';
-import { Coins, Gift } from 'lucide-react';
+import { Button, Card, EmptyState, ErrorState, FieldError, Notice, Skeleton } from '@adsapp/ui';
+import { Coins, Gift } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -71,7 +71,7 @@ export default function CodeLandingPage() {
         <span className="flex size-16 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
           <Coins className="size-8" aria-hidden />
         </span>
-        <h1 className="text-2xl font-semibold">{l.creatorName} invited you to Adsapp</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{l.creatorName} invited you to Adsapp</h1>
         <p className="text-muted">
           Join with the code <strong className="font-mono text-ink">{l.code}</strong> and get <strong className="text-ink">{l.coins} coins</strong> once your phone number is verified.
         </p>
@@ -88,7 +88,7 @@ export default function CodeLandingPage() {
             {session.status === 'authenticated' ? 'Use this code' : 'Join with this code'}
           </Button>
         )}
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        {error && <FieldError>{error}</FieldError>}
         {result && (
           <Link href="/profile/coins" className="font-semibold text-primary-ink hover:underline">
             See my coins

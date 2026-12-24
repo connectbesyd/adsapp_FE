@@ -25,7 +25,7 @@ import {
   Tabs,
 } from '@adsapp/ui';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ExternalLink, UserCheck } from 'lucide-react';
+import { ExternalLink, Tag, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ReasonDialog } from '@/components/reason-dialog';
@@ -281,11 +281,13 @@ function ApplicationDetail({ id, onDone }: { id: string; onDone: () => void }) {
           </Notice>
           <Field
             label="Code name part"
+            required
             error={nameError ?? undefined}
             hint={`The code will look like ${part.toUpperCase()}-25-W.`}
           >
             {(p) => (
               <Input
+                icon={<Tag />}
                 {...p}
                 value={part}
                 maxLength={8}

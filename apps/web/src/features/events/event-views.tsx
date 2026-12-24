@@ -1,54 +1,92 @@
 'use client';
 
-import { type EventCard as EventCardData, type EventPage, type MyEvent } from '@adsapp/shared';
-import { Avatar, Badge, type BadgeTone, Button, Card, EmptyState, ErrorState, Input, Segmented, Skeleton } from '@adsapp/ui';
-import { CalendarDays, CalendarPlus, Flag, MapPin, Pencil, Search, Trash2 } from 'lucide-react';
+import { type EventCard as EventCardData, type MyEvent, imageSrcSet } from '@adsapp/shared';
+import {
+  Avatar,
+  Badge,
+  type BadgeTone,
+  Button,
+  Card,
+  cn,
+  EmptyState,
+  ErrorState,
+  SearchInput,
+  Skeleton,
+} from '@adsapp/ui';
+import { Pencil, Trash2 } from 'lucide-react';
+import { CalendarDays, CalendarPlus, MapPin } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import {
+  PLAIN_ON_PHONE,
+  POST_ACTIONS,
+  POST_CARD,
+  POST_LIST,
+  POST_PHOTO,
+  POST_ROW,
+} from '@/components/feed-post';
 import { LikeButton } from '@/components/like-button';
 import { PhotoFrame } from '@/components/photo-frame';
 import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
 import { LocationPrompt } from '@/features/location/location-prompt';
+import { HEADER_ADD, PageHeader } from '@/components/page-header';
 import { date, dateTime, distance, haversine, plural, rupees, time } from '@/lib/format';
 import { type ListSort } from '@/queries/community';
 import { useLike } from '@/queries/actions';
+import { EventFilterBar } from './event-filter-bar';
+import { PostMenu } from '@/components/post-menu';
 
 /** "14 Dec at 6:00 PM – 9:00 PM", or both dates when it runs over days (India time). */
 export function eventWhen(startsAt: string, endsAt: string): string {
-  return date(startsAt, false) === date(endsAt, false) ? `${dateTime(startsAt)} – ${time(endsAt)}` : `${dateTime(startsAt)} – ${dateTime(endsAt)}`;
+  return date(startsAt, false) === date(endsAt, false)
+    ? `${dateTime(startsAt)} – ${time(endsAt)}`
+    : `${dateTime(startsAt)} – ${dateTime(endsAt)}`;
 }
 
-function photosOf(e: { images: EventCardData['images']; poster: EventCardData['poster'] }) {
+export function photosOf(e: { images: EventCardData['images']; poster: EventCardData['poster'] }) {
   return e.images.length ? e.images : e.poster ? [e.poster] : [];
 }
 
-/** One event in the feed (U-30): photos, title, when and where, like and share. */
-export function EventCard({ event, origin }: { event: EventCardData; origin: { lat: number; lng: number } | null }) {
-  const router = useRouter();
+/**
+ * One event in the feed (U-30): photos, title, when and where, then like and share under the
+ * photo (18 Dec 2026, like the offer card). On phones it reads like a social feed post (feed-post.ts).
+ */
+export function EventCard({
+  event,
+  origin,
+}: {
+  event: EventCardData;
+  origin: { lat: number; lng: number } | null;
+}) {
   const href = `/events/${event.id}`;
   const like = useLike('events', event.id, { liked: event.liked, likeCount: event.likeCount });
+  const router = useRouter();
   const by = event.postedBy;
   return (
     <article aria-label={event.title}>
-      <Card className="flex flex-col gap-3.5 p-4 sm:p-[18px]">
-        <header className="flex items-center gap-3">
+      <Card className={POST_CARD}>
+        <header className={cn('flex items-center gap-3', POST_ROW)}>
           {by.shop ? (
             <Link href={`/s/${by.shop.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
-              <Avatar src={by.shop.logo?.sizes.sm} name={by.shop.name} size="md" />
-              <p className="line-clamp-2 break-words text-[17px] font-semibold">{by.shop.name}</p>
+              <Avatar
+                src={by.shop.logo?.sizes.sm}
+                srcSet={imageSrcSet(by.shop.logo)}
+                name={by.shop.name}
+                size="md"
+              />
+              <p className="line-clamp-2 text-sm font-semibold break-words">{by.shop.name}</p>
             </Link>
           ) : (
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <Avatar name={by.name} size="md" />
-              <p className="line-clamp-2 break-words text-[17px] font-semibold">{by.name}</p>
+              <p className="line-clamp-2 text-sm font-semibold break-words">{by.name}</p>
             </div>
           )}
-          <LikeButton liked={like.liked} likeCount={like.likeCount} onToggle={like.toggle} variant="round" />
-          <ShareButton title={event.title} text={`${event.title} · ${event.placeName} on Adsapp`} path={href} />
+          <PostMenu target={{ type: 'event', id: event.id }} what="event" />
         </header>
-        <Link href={href} className="flex flex-col gap-1.5">
-          <h3 className="text-[17px] leading-snug font-semibold">{event.title}</h3>
+        <Link href={href} className={cn('flex flex-col gap-1.5', POST_ROW)}>
+          <h2 className="text-base leading-snug font-semibold break-words">{event.title}</h2>
           <p className="text-muted flex items-center gap-1.5 text-sm">
             <CalendarDays className="size-4 shrink-0" aria-hidden />
             <When>{eventWhen(event.startsAt, event.endsAt)}</When>
@@ -56,11 +94,38 @@ export function EventCard({ event, origin }: { event: EventCardData; origin: { l
           <p className="text-muted flex items-center gap-1.5 text-sm">
             <MapPin className="size-4 shrink-0" aria-hidden />
             <span className="truncate">
-              {event.placeName} · {distance(origin ? haversine(origin, event.location) : event.distanceM)}
+              {event.placeName} ·{' '}
+              {distance(origin ? haversine(origin, event.location) : event.distanceM)}
             </span>
           </p>
         </Link>
-        {photosOf(event).length > 0 && <PhotoFrame layout="tiles" photos={photosOf(event)} alt={event.title} onTap={() => router.push(href)} onDoubleTap={like.like} />}
+        {photosOf(event).length > 0 && (
+          <PhotoFrame
+            photos={photosOf(event)}
+            alt={event.title}
+            // A tap opens the event page (19 Dec 2026, was a full-screen photo); a double tap likes it.
+            onTap={() => router.push(href)}
+            onDoubleTap={like.like}
+            className={POST_PHOTO}
+          />
+        )}
+        <footer className={POST_ACTIONS}>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <LikeButton
+              liked={like.liked}
+              likeCount={like.likeCount}
+              onToggle={like.toggle}
+              variant="round"
+              className={PLAIN_ON_PHONE}
+            />
+            <ShareButton
+              title={event.title}
+              text={`${event.title} · ${event.placeName} on Adsapp`}
+              path={href}
+              className={PLAIN_ON_PHONE}
+            />
+          </div>
+        </footer>
       </Card>
     </article>
   );
@@ -93,38 +158,43 @@ export function EventsFeedView({
 }) {
   if (!origin && status !== 'loading') return <LocationPrompt />;
   return (
-    <div className="flex flex-col gap-4 sm:gap-6">
-      <div className="flex flex-wrap items-center gap-3 pt-4 sm:pt-0">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="text-2xl font-semibold sm:text-[28px]">Events near you</h1>
-          <p className="text-muted text-[15px]">Fairs, concerts, sales and more around you.</p>
-        </div>
-        <div className="flex gap-2">
-          <Link href="/events/mine" className="rounded-control hover:bg-subtle inline-flex h-11 items-center px-3 text-[15px] font-semibold">
-            My events
-          </Link>
-          <Link href="/events/new" className="rounded-control bg-primary hover:bg-primary-hover inline-flex h-11 items-center gap-2 px-4 text-[15px] font-semibold text-white">
-            <CalendarPlus className="size-4" aria-hidden /> Post an event
-          </Link>
-        </div>
-      </div>
-      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-[18px]">
-        <div className="relative flex-1">
-          <Search className="text-muted pointer-events-none absolute top-3 left-3.5 size-5" aria-hidden />
-          <Input type="search" aria-label="Search events" placeholder="Search events or places" value={q} onChange={(e) => onQ(e.target.value)} className="pl-11" maxLength={60} />
-        </div>
-        <Segmented<ListSort>
-          label="Sort by"
-          size="sm"
-          value={sort}
-          onChange={onSort}
-          options={[
-            { value: 'popular', label: 'Popular' },
-            { value: 'distance', label: 'Nearest' },
-            { value: 'newest', label: 'Newest' },
-          ]}
-        />
-      </Card>
+    // The owner's inner-page design (21 Dec 2026): header with search and chips in one white
+    // block, then the posts edge to edge with a small grey gap, rounded cards from `sm` up.
+    <div className="flex flex-col gap-2 sm:gap-4">
+      <PageHeader
+        title="Events near you"
+        actions={
+          <>
+            {/* Wider screens only; on phones these sit next to Sort by (event-filter-bar.tsx). */}
+            <Link
+              href="/events/mine"
+              className="rounded-control border-line hover:bg-subtle hidden h-11 items-center justify-center border px-4 text-sm font-semibold sm:inline-flex"
+            >
+              My events
+            </Link>
+            <Link
+              href="/events/new"
+              className="rounded-control bg-primary hover:bg-primary-hover hidden h-11 items-center justify-center gap-2 px-4 text-sm font-semibold whitespace-nowrap text-white sm:inline-flex"
+            >
+              <CalendarPlus className="size-4" aria-hidden /> Post an event
+            </Link>
+          </>
+        }
+        below={
+          <>
+            <SearchInput
+              aria-label="Search events"
+              enterKeyHint="search"
+              placeholder="Search events or places"
+              value={q}
+              onChange={(e) => onQ(e.target.value)}
+              onClear={() => onQ('')}
+              maxLength={60}
+            />
+            <EventFilterBar sort={sort} onSort={onSort} />
+          </>
+        }
+      />
       {status === 'loading' ? (
         <>
           <Skeleton className="h-80" />
@@ -139,7 +209,7 @@ export function EventsFeedView({
           <EmptyState
             icon={<CalendarDays className="size-6" aria-hidden />}
             title={q.trim().length >= 2 ? 'No events match your search' : 'No events nearby yet'}
-            body="Try a bigger radius from the location menu, or post your own event."
+            body="Try a bigger radius from the location menu on the Home page, or post your own event."
             action={
               <Link href="/events/new" className="text-primary-ink font-semibold hover:underline">
                 Post an event
@@ -148,7 +218,7 @@ export function EventsFeedView({
           />
         </Card>
       ) : (
-        <>
+        <section aria-label="Events" className={POST_LIST}>
           {items.map((e) => (
             <EventCard key={e.id} event={e} origin={origin} />
           ))}
@@ -157,68 +227,8 @@ export function EventsFeedView({
               Show more events
             </Button>
           )}
-        </>
+        </section>
       )}
-    </div>
-  );
-}
-
-/** A shared event link (U-19, U-30). */
-export function EventView({ event, onReport }: { event: EventPage; onReport: () => void }) {
-  const like = useLike('events', event.id, { liked: event.liked, likeCount: event.likeCount });
-  const by = event.postedBy;
-  const photos = photosOf(event);
-  return (
-    <div className="flex flex-col gap-4 sm:gap-6">
-      <Card className="flex flex-col gap-4 overflow-hidden p-4 sm:p-6">
-        {photos.length > 0 && <PhotoFrame photos={photos} alt={event.title} onDoubleTap={like.like} />}
-        <div className="flex items-start gap-3">
-          <h1 className="min-w-0 flex-1 text-2xl leading-tight font-semibold">{event.title}</h1>
-          <LikeButton liked={like.liked} likeCount={like.likeCount} onToggle={like.toggle} variant="round" />
-          <ShareButton title={event.title} text={`${event.title} · ${event.placeName} on Adsapp`} path={`/events/${event.id}`} />
-        </div>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <div className="flex gap-3">
-            <CalendarDays className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
-            <div>
-              <dt className="text-muted text-sm">When</dt>
-              <dd className="font-medium">
-                <When>{eventWhen(event.startsAt, event.endsAt)}</When>
-              </dd>
-            </div>
-          </div>
-          <div className="flex gap-3">
-            <MapPin className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
-            <div>
-              <dt className="text-muted text-sm">Where</dt>
-              <dd className="font-medium">
-                <a className="hover:underline" href={`https://www.google.com/maps/search/?api=1&query=${event.location.lat},${event.location.lng}`} target="_blank" rel="noreferrer">
-                  {event.placeName}
-                </a>
-              </dd>
-            </div>
-          </div>
-        </dl>
-        <p className="text-[15px] leading-relaxed whitespace-pre-line">{event.description}</p>
-        <div className="border-line flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-          {by.shop ? (
-            <Link href={`/s/${by.shop.slug}`} className="flex items-center gap-3">
-              <Avatar src={by.shop.logo?.sizes.sm} name={by.shop.name} size="sm" />
-              <span>
-                <span className="text-muted block text-sm">Posted by</span>
-                <span className="font-semibold">{by.shop.name}</span>
-              </span>
-            </Link>
-          ) : (
-            <p className="text-muted text-sm">
-              Posted by <strong className="text-ink">{by.name}</strong>
-            </p>
-          )}
-          <Button variant="ghost" size="sm" leftIcon={<Flag className="size-4" />} onClick={onReport}>
-            Report
-          </Button>
-        </div>
-      </Card>
     </div>
   );
 }
@@ -254,15 +264,17 @@ export function MyEventsView({
 }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <div className="flex flex-wrap items-center gap-3 pt-4 sm:pt-0">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="text-2xl font-semibold sm:text-[28px]">My events</h1>
-          <p className="text-muted text-[15px]">An event goes live as soon as it is paid for.</p>
-        </div>
-        <Link href="/events/new" className="rounded-control bg-primary hover:bg-primary-hover inline-flex h-11 items-center gap-2 px-4 text-[15px] font-semibold text-white">
-          <CalendarPlus className="size-4" aria-hidden /> Post an event
-        </Link>
-      </div>
+      <PageHeader
+        title="My events"
+        back={{ href: '/events', label: 'Back' }}
+        actions={
+          <Link href="/events/new" className={HEADER_ADD}>
+            <CalendarPlus className="size-4" aria-hidden />
+            <span className="sm:hidden">Add post</span>
+            <span className="max-sm:hidden">Post an event</span>
+          </Link>
+        }
+      />
       {state === 'loading' ? (
         <Skeleton className="h-40" />
       ) : state === 'error' ? (
@@ -271,7 +283,11 @@ export function MyEventsView({
         </Card>
       ) : events.length === 0 ? (
         <Card>
-          <EmptyState icon={<CalendarDays className="size-6" aria-hidden />} title="No events yet" body="Post a fair, a concert or a sale and people nearby will see it." />
+          <EmptyState
+            icon={<CalendarDays className="size-6" aria-hidden />}
+            title="No events yet"
+            body="Post a fair, a concert or a sale and people nearby will see it."
+          />
         </Card>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -290,20 +306,33 @@ export function MyEventsView({
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={s.tone}>{s.label}</Badge>
-                      {e.likeCount > 0 && <span className="text-muted text-sm">{plural(e.likeCount, 'like')}</span>}
+                      {e.likeCount > 0 && (
+                        <span className="text-muted text-sm">{plural(e.likeCount, 'like')}</span>
+                      )}
+                      {e.goingCount > 0 && (
+                        <span className="text-muted text-sm">
+                          {e.goingCount.toLocaleString('en-IN')} going
+                        </span>
+                      )}
                     </div>
                     <p className="font-semibold">{e.title}</p>
                     <p className="text-muted text-sm">
                       <When>{eventWhen(e.startsAt, e.endsAt)}</When> · {e.placeName}
                     </p>
-                    {e.statusReason && <p className="text-danger text-sm">Reason: {e.statusReason}</p>}
+                    {e.statusReason && (
+                      <p className="text-danger text-sm">Reason: {e.statusReason}</p>
+                    )}
                     {e.payment?.status === 'paid' && (
                       <p className="text-muted text-sm">
                         Paid {rupees(e.payment.amount)}
                         {e.payment.invoiceNumber && (
                           <>
                             {' · '}
-                            <button type="button" className="text-primary-ink font-semibold hover:underline" onClick={() => onInvoice(e.payment!.id)}>
+                            <button
+                              type="button"
+                              className="text-primary-ink font-semibold hover:underline"
+                              onClick={() => onInvoice(e.payment!.id)}
+                            >
                               Invoice {e.payment.invoiceNumber}
                             </button>
                           </>
@@ -312,22 +341,40 @@ export function MyEventsView({
                     )}
                     <div className="mt-1 flex flex-wrap gap-2">
                       {e.state === 'draft' && (
-                        <Button size="sm" loading={payingId === e.id} disabled={!priceLabel} onClick={() => onPay(e)}>
-                          {priceLabel ? `Pay ${priceLabel} and go live` : 'Posting events opens soon'}
+                        <Button
+                          size="sm"
+                          loading={payingId === e.id}
+                          disabled={!priceLabel}
+                          onClick={() => onPay(e)}
+                        >
+                          {priceLabel
+                            ? `Pay ${priceLabel} and go live`
+                            : 'Posting events opens soon'}
                         </Button>
                       )}
                       {e.state === 'live' && (
-                        <Link href={`/events/${e.id}`} className="rounded-[10px] hover:bg-subtle inline-flex h-9 pointer-coarse:h-11 items-center px-3 text-sm font-semibold">
+                        <Link
+                          href={`/events/${e.id}`}
+                          className="hover:bg-subtle inline-flex h-9 items-center rounded-[10px] px-3 text-sm font-semibold pointer-coarse:h-11"
+                        >
                           View
                         </Link>
                       )}
                       {(e.state === 'draft' || e.state === 'live') && (
-                        <Link href={`/events/mine/${e.id}`} className="rounded-[10px] border-line hover:bg-subtle inline-flex h-9 pointer-coarse:h-11 items-center gap-1.5 border px-3 text-sm font-semibold">
+                        <Link
+                          href={`/events/mine/${e.id}`}
+                          className="border-line hover:bg-subtle inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-sm font-semibold pointer-coarse:h-11"
+                        >
                           <Pencil className="size-4" aria-hidden /> Edit
                         </Link>
                       )}
                       {e.state !== 'removed' && (
-                        <Button size="sm" variant="ghost" leftIcon={<Trash2 className="size-4" />} onClick={() => onDelete(e)}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          leftIcon={<Trash2 className="size-4" />}
+                          onClick={() => onDelete(e)}
+                        >
                           Delete
                         </Button>
                       )}

@@ -3,7 +3,7 @@
 import { isApiError } from '@adsapp/api';
 import { type CreatorCodeResult, creatorCodeInputSchema } from '@adsapp/shared';
 import { Button, Card, Field, Input } from '@adsapp/ui';
-import { Gift } from 'lucide-react';
+import { Gift, Ticket } from '@/components/solid-icons';
 import { useForm } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
 import { date } from '@/lib/format';
@@ -25,7 +25,7 @@ export function CodeEntryCard({
   onEnter: (code: string) => Promise<CreatorCodeResult>;
   onDone: (r: CreatorCodeResult) => void;
 }) {
-  const form = useForm<{ code: string }>({ defaultValues: { code: initialCode } });
+  const form = useForm<{ code: string }>({ mode: 'onBlur', reValidateMode: 'onBlur', defaultValues: { code: initialCode } });
   const { register, formState } = form;
   return (
     <Card className="flex flex-col gap-3 p-4 sm:p-[18px]">
@@ -55,10 +55,10 @@ export function CodeEntryCard({
           }
         })}
       >
-        <Field label="Creator code" error={formState.errors.code?.message}>
+        <Field label="Creator code" required error={formState.errors.code?.message}>
           {(f) => (
             <div className="flex gap-2">
-              <Input {...f} autoCapitalize="characters" autoComplete="off" maxLength={24} placeholder="ASHA-27-M" className="uppercase" {...register('code')} />
+              <Input icon={<Ticket />} {...f} autoCapitalize="characters" autoComplete="off" maxLength={24} placeholder="ASHA-27-M" className="uppercase" {...register('code')} />
               <Button type="submit" loading={formState.isSubmitting}>
                 Use code
               </Button>

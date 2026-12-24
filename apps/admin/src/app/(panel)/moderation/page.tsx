@@ -19,9 +19,12 @@ export default function ModerationPage() {
     <ModerationView
       view={view}
       onViewChange={setView}
-      groups={q.data?.groups ?? []}
+      groups={q.data?.pages.flatMap((p) => p.groups) ?? []}
+      hasMore={!!q.hasNextPage}
+      loadingMore={q.isFetchingNextPage}
+      onLoadMore={() => void q.fetchNextPage()}
       role={role}
-      onResolve={async (shopId, input) => void (await act(() => adminApi.post<ModerationResult>(`/admin/moderation/shops/${shopId}/resolve`, input), ['moderation', 'overview', 'shops'], 'Done — the owner and reporters are told'))}
+      onResolve={async (shopId, input) => void (await act(() => adminApi.post<ModerationResult>(`/admin/moderation/shops/${shopId}/resolve`, input), ['moderation', 'overview', 'shops', 'shop', 'approvals'], 'Done — the owner and reporters are told'))}
     />
   );
 }

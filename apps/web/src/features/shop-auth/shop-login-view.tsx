@@ -2,7 +2,9 @@
 
 import { isApiError } from '@adsapp/api';
 import { STAFF_PASSWORD_MIN_LENGTH, type StaffLoginInput } from '@adsapp/shared';
-import { Button, Card, Checkbox, Field, Input, Notice, Segmented } from '@adsapp/ui';
+import { Button, Card, Checkbox, Field, Input, Notice, PasswordInput, Segmented } from '@adsapp/ui';
+import { AtSign } from 'lucide-react';
+import { Lock } from '@/components/solid-icons';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -30,7 +32,7 @@ export function ShopLoginView({
   return (
     <Card className="flex flex-col gap-5 p-5 sm:p-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Log in to your shop</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">Log in to your shop</h1>
         <p className="text-muted">
           Owners use their phone or email. Staff use the login ID from the owner.
         </p>
@@ -92,6 +94,8 @@ type StaffForm = z.infer<typeof staffForm>;
 function StaffLoginForm({ onSubmit }: { onSubmit: (v: StaffLoginInput) => Promise<void> }) {
   const [mustChange, setMustChange] = useState(false);
   const form = useForm<StaffForm>({
+    mode: 'onBlur',
+    reValidateMode: 'onBlur',
     resolver: standardSchemaResolver(staffForm),
     defaultValues: { loginId: '', password: '', newPassword: '', consent: false },
   });
@@ -129,12 +133,14 @@ function StaffLoginForm({ onSubmit }: { onSubmit: (v: StaffLoginInput) => Promis
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <Field
         label="Login ID"
+        required
         hint="Looks like ravi@your-shop-name"
         error={formState.errors.loginId?.message}
       >
         {(p) => (
           <Input
             {...p}
+            icon={<AtSign />}
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
@@ -145,12 +151,13 @@ function StaffLoginForm({ onSubmit }: { onSubmit: (v: StaffLoginInput) => Promis
       </Field>
       <Field
         label={mustChange ? 'Temporary password' : 'Password'}
+        required
         error={formState.errors.password?.message}
       >
         {(p) => (
-          <Input
+          <PasswordInput
             {...p}
-            type="password"
+            icon={<Lock />}
             autoComplete="current-password"
             readOnly={mustChange}
             {...register('password')}
@@ -162,13 +169,14 @@ function StaffLoginForm({ onSubmit }: { onSubmit: (v: StaffLoginInput) => Promis
           <Notice tone="info">This is your first login. Choose your own password.</Notice>
           <Field
             label="New password"
+            required
             hint={`At least ${STAFF_PASSWORD_MIN_LENGTH} characters`}
             error={formState.errors.newPassword?.message}
           >
             {(p) => (
-              <Input
+              <PasswordInput
                 {...p}
-                type="password"
+                icon={<Lock />}
                 autoComplete="new-password"
                 autoFocus
                 {...register('newPassword')}

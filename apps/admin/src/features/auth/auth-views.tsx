@@ -2,9 +2,9 @@
 
 import { isApiError } from '@adsapp/api';
 import { ADMIN_PASSWORD_MIN_LENGTH, adminLoginSchema, otpCodeSchema } from '@adsapp/shared';
-import { Button, Card, Field, Input, Notice, OtpInput } from '@adsapp/ui';
+import { Button, Card, Field, Input, Notice, OtpInput, PasswordInput } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Lock, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -47,8 +47,8 @@ export function AdminLoginView({
   expired?: boolean;
 }) {
   const [challenge, setChallenge] = useState<{ id: string; email: string; resendAt: number } | null>(null);
-  const form = useForm<Login>({ resolver: standardSchemaResolver(adminLoginSchema), defaultValues: { email: '', password: '' } });
-  const codeForm = useForm<{ code: string }>({ resolver: standardSchemaResolver(z.object({ code: otpCodeSchema })), defaultValues: { code: '' } });
+  const form = useForm<Login>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(adminLoginSchema), defaultValues: { email: '', password: '' } });
+  const codeForm = useForm<{ code: string }>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(z.object({ code: otpCodeSchema })), defaultValues: { code: '' } });
   const wait = useCountdown(challenge?.resendAt ?? null);
   /** Set once the server asks for the check; `attempt` remounts the widget for a fresh token. */
   const [captcha, setCaptcha] = useState<{ siteKey: string; attempt: number } | null>(null);
@@ -69,7 +69,7 @@ export function AdminLoginView({
             }
           })}
         >
-          <h1 className="text-2xl font-semibold">Check your email</h1>
+          <h1 className="text-[26px] leading-8 font-extrabold">Check your email</h1>
           <p className="text-muted">
             We sent a 6-digit code to <strong className="text-ink">{challenge.email}</strong>.
           </p>
@@ -112,13 +112,13 @@ export function AdminLoginView({
           }
         })}
       >
-        <h1 className="text-2xl font-semibold">Admin login</h1>
+        <h1 className="text-[26px] leading-8 font-extrabold">Admin login</h1>
         {expired && <Notice tone="warning">You were logged out after 30 minutes without activity.</Notice>}
-        <Field label="Email" error={form.formState.errors.email?.message}>
-          {(p) => <Input {...p} type="email" autoComplete="username" {...form.register('email')} />}
+        <Field label="Email" required error={form.formState.errors.email?.message}>
+          {(p) => <Input {...p} icon={<Mail />} type="email" autoComplete="username" {...form.register('email')} />}
         </Field>
-        <Field label="Password" error={form.formState.errors.password?.message}>
-          {(p) => <Input {...p} type="password" autoComplete="current-password" {...form.register('password')} />}
+        <Field label="Password" required error={form.formState.errors.password?.message}>
+          {(p) => <PasswordInput {...p} icon={<Lock />} autoComplete="current-password" {...form.register('password')} />}
         </Field>
         {captcha && <Turnstile key={captcha.attempt} siteKey={captcha.siteKey} onToken={setCaptchaToken} />}
         <FormError errors={form.formState.errors} />
@@ -137,7 +137,7 @@ const setForm = z
 /** Set a password from the one-time invite or reset link (A-02). */
 export function SetupPasswordView({ hasToken, onSubmit }: { hasToken: boolean; onSubmit: (password: string) => Promise<void> }) {
   const [done, setDone] = useState(false);
-  const form = useForm<z.infer<typeof setForm>>({ resolver: standardSchemaResolver(setForm), defaultValues: { password: '', confirm: '' } });
+  const form = useForm<z.infer<typeof setForm>>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(setForm), defaultValues: { password: '', confirm: '' } });
   if (!hasToken) {
     return (
       <AuthFrame>
@@ -172,13 +172,13 @@ export function SetupPasswordView({ hasToken, onSubmit }: { hasToken: boolean; o
           }
         })}
       >
-        <h1 className="text-2xl font-semibold">Set your password</h1>
+        <h1 className="text-[26px] leading-8 font-extrabold">Set your password</h1>
         <p className="text-muted">At least {ADMIN_PASSWORD_MIN_LENGTH} characters. You'll also get an email code each time you log in.</p>
-        <Field label="New password" error={form.formState.errors.password?.message}>
-          {(p) => <Input {...p} type="password" autoComplete="new-password" {...form.register('password')} />}
+        <Field label="New password" required error={form.formState.errors.password?.message}>
+          {(p) => <PasswordInput {...p} icon={<Lock />} autoComplete="new-password" {...form.register('password')} />}
         </Field>
-        <Field label="Repeat it" error={form.formState.errors.confirm?.message}>
-          {(p) => <Input {...p} type="password" autoComplete="new-password" {...form.register('confirm')} />}
+        <Field label="Repeat it" required error={form.formState.errors.confirm?.message}>
+          {(p) => <PasswordInput {...p} icon={<Lock />} autoComplete="new-password" {...form.register('confirm')} />}
         </Field>
         <FormError errors={form.formState.errors} />
         <Button type="submit" size="lg" loading={form.formState.isSubmitting}>

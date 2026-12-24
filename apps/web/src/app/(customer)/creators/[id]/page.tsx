@@ -2,7 +2,8 @@
 
 import { isApiError } from '@adsapp/api';
 import { Badge, Card, EmptyState, ErrorState, Skeleton } from '@adsapp/ui';
-import { Clapperboard, ExternalLink, MapPin } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
+import { Clapperboard, MapPin } from '@/components/solid-icons';
 import { use, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { useLoginGate } from '@/features/auth/login-gate';
@@ -29,7 +30,8 @@ export default function CreatorPublicPage({ params }: { params: Promise<{ id: st
       ) : creator.isError ? (
         <Card>
           {isApiError(creator.error, 'NOT_FOUND') ||
-          isApiError(creator.error, 'VALIDATION_FAILED') ? (
+          isApiError(creator.error, 'VALIDATION_FAILED') ||
+          isApiError(creator.error, 'BAD_REQUEST') ? (
             <ErrorState title="This creator isn't on Adsapp any more" />
           ) : (
             <ErrorState onRetry={() => void creator.refetch()} />
@@ -55,7 +57,7 @@ export default function CreatorPublicPage({ params }: { params: Promise<{ id: st
               {creator.data.home.district}
             </p>
           )}
-          <p className="text-[15px]">{creator.data.bio}</p>
+          <p className="text-sm">{creator.data.bio}</p>
           <div className="flex flex-wrap gap-1.5">
             {creator.data.categories.map((c) => (
               <Badge key={c.id}>{c.name}</Badge>

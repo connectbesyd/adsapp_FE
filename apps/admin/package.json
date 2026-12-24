@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@adsapp/api": "workspace:*",
-    "@adsapp/shared": "link:../../../addsapp_BE/packages/shared",
+    "@adsapp/shared": "workspace:*",
     "@adsapp/ui": "workspace:*",
     "@hookform/resolvers": "7.0.9",
     "@tanstack/react-query": "5.108.4",

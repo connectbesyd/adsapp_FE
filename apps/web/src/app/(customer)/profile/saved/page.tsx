@@ -1,7 +1,7 @@
 'use client';
 
 import { errorMessage } from '@adsapp/api';
-import { saveStateSchema } from '@adsapp/shared';
+
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -13,7 +13,7 @@ import { useSavedOffers, useSavedShops } from '@/queries/account';
 /** Saved offers and shops (U-39). */
 export default function SavedPage() {
   return (
-    <RequireUser what="what you saved">
+    <RequireUser what="what you saved" title="Saved">
       <Saved />
     </RequireUser>
   );
@@ -51,9 +51,10 @@ function Saved() {
   function remove(kind: SavedTab, id: string) {
     setBusyId(id);
     userApi
-      .delete(`/${kind}/${id}/save`, { schema: saveStateSchema })
+      .delete(`/${kind}/${id}/save`, { schema: 'saveStateSchema' })
       .then(() => {
-        // Drop the row at once; the next visit refetches the pages.
+        // Drop the row at once, then reload the loaded pages: the list is paged by
+        // offset, so without that the next page would skip the row that moved up.
         qc.setQueriesData<InfiniteData<{ items: { offer?: { id: string }; id?: string }[] }>>(
           { queryKey: ['saved', kind] },
           (data) =>
@@ -67,6 +68,7 @@ function Saved() {
         );
         // The bookmark on cards and pages shows the change too.
         for (const key of ['feed', 'shop', 'offer']) void qc.invalidateQueries({ queryKey: [key] });
+        void qc.invalidateQueries({ queryKey: ['saved', kind] });
       })
       .catch((e: unknown) => toast.error(errorMessage(e)))
       .finally(() => setBusyId(null));

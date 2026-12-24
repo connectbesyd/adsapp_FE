@@ -14,7 +14,7 @@ import { useEventActions, useEventPricing, useMyEvents } from '@/queries/communi
 /** My events (U-32): GET /events/mine. */
 export default function MyEventsPage() {
   return (
-    <RequireUser what="your events">
+    <RequireUser what="your events" title="My events">
       <MyEvents />
     </RequireUser>
   );
@@ -38,13 +38,19 @@ function MyEvents() {
         payingId={payingId}
         onPay={(e) => void pay(e)}
         onDelete={setDeleting}
-        onInvoice={(id) => void actions.openInvoice(id).catch((e: unknown) => toast.error(errorMessage(e)))}
+        onInvoice={(id) =>
+          void actions.openInvoice(id).catch((e: unknown) => toast.error(errorMessage(e)))
+        }
       />
       <ConfirmDialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
         title="Delete this event?"
-        body={deleting?.paid ? 'It comes off Adsapp at once. The payment is not refunded.' : 'The draft is deleted.'}
+        body={
+          deleting?.paid
+            ? 'It comes off Adsapp at once. The payment is not refunded.'
+            : 'The draft is deleted.'
+        }
         confirmLabel="Delete"
         tone="danger"
         loading={busy}

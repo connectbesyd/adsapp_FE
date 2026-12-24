@@ -23,7 +23,7 @@ export const COVERS: Record<CouponDesign, CoverPalette> = {
     sheen: 'rgba(255,255,255,0.10)',
     sparkle: 'rgba(255,255,255,0.75)',
     ink: 'light',
-    confetti: ['#3862fd', '#7b3bf5', '#ff5bd4', '#ffd23f', '#22c55e', '#ffffff'],
+    confetti: ['#3862fd', '#7b3bf5', '#ff00b3', '#ffd23f', '#22c55e', '#ffffff'],
   },
   festive: {
     stops: ['#ff7a18', '#ff3d6e', '#c81d77', '#8f1259'],
@@ -37,7 +37,7 @@ export const COVERS: Record<CouponDesign, CoverPalette> = {
     sheen: 'rgba(255,255,255,0.28)',
     sparkle: 'rgba(90,60,20,0.35)',
     ink: 'dark',
-    confetti: ['#111111', '#3862fd', '#ff5bd4', '#ffd23f', '#22c55e', '#e11d48'],
+    confetti: ['#111111', '#3862fd', '#ff00b3', '#ffd23f', '#22c55e', '#e11d48'],
   },
   gold: {
     stops: ['#9c6f1f', '#e7bd5c', '#fff1c1', '#c9973a', '#8a5f17'],
@@ -48,12 +48,41 @@ export const COVERS: Record<CouponDesign, CoverPalette> = {
   },
   neon: {
     stops: ['#0b0b10', '#2a1238', '#1a1023', '#0b0b10'],
-    sheen: 'rgba(255,91,212,0.12)',
+    sheen: 'rgba(255,0,179,0.12)',
     sparkle: 'rgba(212,255,58,0.9)',
     ink: 'light',
-    confetti: ['#ff5bd4', '#d4ff3a', '#3ae0ff', '#ffffff', '#7b3bf5'],
+    confetti: ['#ff00b3', '#d4ff3a', '#3ae0ff', '#ffffff', '#7b3bf5'],
   },
 };
+
+/**
+ * The plain foil of the claim sheet's card (19 Dec 2026): light grey with
+ * white diagonal stripes, so the coupon around it stays the eye-catcher.
+ * `stops` colour the flakes; drawn by paintStripes.
+ */
+export const PLAIN_COVER: CoverPalette = {
+  stops: ['#c3c8d2', '#dde0e6', '#aeb4c0'],
+  sheen: 'rgba(255,255,255,0.55)',
+  sparkle: 'transparent',
+  ink: 'dark',
+  confetti: [],
+};
+
+/** Paints the plain foil at `width` × `height` CSS pixels (the context is already scaled). */
+export function paintStripes(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#dde0e6';
+  ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = PLAIN_COVER.sheen;
+  ctx.lineWidth = 9;
+  for (let x = -height; x < width + height; x += 24) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + height, height);
+    ctx.stroke();
+  }
+}
 
 /** The same sparkles every time for a card (seeded), so a resize doesn't reshuffle them. */
 function seeded(seed: number) {

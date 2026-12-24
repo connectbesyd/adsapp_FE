@@ -2,7 +2,8 @@
 
 import { type ShopRequiredField, type ShopStatusCard } from '@adsapp/shared';
 import { Card, Notice } from '@adsapp/ui';
-import { CheckCircle2, CircleDashed, Clock, PauseCircle, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, CircleDashed, PauseCircle, ShieldAlert } from 'lucide-react';
+import { Clock } from '@/components/solid-icons';
 import Link from 'next/link';
 import { formatCountdown } from '@/components/form-error';
 import { ShareButton } from '@/components/share-button';
@@ -29,7 +30,7 @@ export function StatusCard({ card, shopSlug, shopName }: { card: ShopStatusCard;
           <div className="flex items-center gap-3">
             <CircleDashed className="size-8 text-muted" aria-hidden />
             <div>
-              <h2 className="text-lg font-semibold">Finish setting up your shop</h2>
+              <h2 className="text-base font-semibold">Finish setting up your shop</h2>
               <p className="text-muted">Customers can't see it yet.</p>
             </div>
           </div>
@@ -37,7 +38,7 @@ export function StatusCard({ card, shopSlug, shopName }: { card: ShopStatusCard;
             <ul className="flex flex-col gap-1.5">
               {card.missing.map((m) => (
                 <li key={m}>
-                  <Link href={`/shop/setup/${MISSING_TEXT[m].step}`} className="text-[15px] font-medium text-primary-ink hover:underline">
+                  <Link href={`/shop/setup/${MISSING_TEXT[m].step}`} className="text-sm font-medium text-primary-ink hover:underline">
                     Add {MISSING_TEXT[m].label.toLowerCase()} →
                   </Link>
                 </li>
@@ -55,7 +56,7 @@ export function StatusCard({ card, shopSlug, shopName }: { card: ShopStatusCard;
           <div className="flex items-center gap-3">
             <Clock className="size-8 text-warning" aria-hidden />
             <div>
-              <h2 className="text-lg font-semibold">Your shop goes live at {card.goLiveAt ? time(card.goLiveAt) : 'soon'}</h2>
+              <h2 className="text-base font-semibold">Your shop goes live at {card.goLiveAt ? time(card.goLiveAt) : 'soon'}</h2>
               <p className="text-ink">
                 {left > 0 ? <>In <strong className="font-mono">{formatCountdown(left)}</strong>. </> : 'Any moment now. '}
                 Add offers, coupons and items now — they go live with the shop.
@@ -66,17 +67,19 @@ export function StatusCard({ card, shopSlug, shopName }: { card: ShopStatusCard;
       );
     case 'live':
       return (
-        <Card className="flex flex-wrap items-center gap-4 p-5">
-          <CheckCircle2 className="size-8 text-success" aria-hidden />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-semibold">Your shop is live</h2>
-            <p className="text-muted">People nearby can find it, follow it and see your offers.</p>
+        <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <CheckCircle2 className="mt-0.5 size-7 shrink-0 text-success" aria-hidden />
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold leading-tight">Your shop is live</h2>
+              <p className="mt-1 text-sm text-muted">People nearby can find it, follow it and see your offers.</p>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <Link href={`/s/${shopSlug}`} className="inline-flex h-11 items-center rounded-control border border-line px-4 font-semibold hover:bg-subtle">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+            <Link href={`/s/${shopSlug}`} className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-control border border-line px-4 font-semibold hover:bg-subtle">
               View shop page
             </Link>
-            <ShareButton variant="button" title={shopName} text={`${shopName} is on Adsapp`} path={`/s/${shopSlug}`} />
+            <ShareButton variant="button" className="w-full sm:w-auto" title={shopName} text={`${shopName} is on Adsapp`} path={`/s/${shopSlug}`} />
           </div>
         </Card>
       );

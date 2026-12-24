@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@adsapp/api": "workspace:*",
-    "@adsapp/shared": "link:../../../addsapp_BE/packages/shared",
+    "@adsapp/shared": "workspace:*",
     "@adsapp/ui": "workspace:*",
     "@capacitor-mlkit/barcode-scanning": "8.2.2",
     "@capacitor/app": "9.0.2",
@@ -34,6 +34,7 @@
     "react-dom": "19.3.1",
     "react-hook-form": "7.92.0",
     "recharts": "3.11.1",
+    "sharp": "0.35.5",
     "sonner": "2.0.8",
     "zod": "4.6.7"
   },

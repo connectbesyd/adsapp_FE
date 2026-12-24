@@ -17,17 +17,18 @@ import { useAct } from '@/lib/queries';
 import { useAdminSession } from '@/lib/session';
 
 const TABS: { value: BannerStatus; label: string }[] = [
-  { value: 'pending_review', label: 'Waiting' },
-  { value: 'active', label: 'Approved' },
+  // Banners go live without review (18 Dec 2026): live first; Waiting and Rejected hold older rows only.
+  { value: 'active', label: 'Live' },
   { value: 'paused', label: 'Paused' },
-  { value: 'rejected', label: 'Rejected' },
   { value: 'removed', label: 'Removed' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'pending_review', label: 'Waiting' },
 ];
 
 const STATE: Record<AdminBanner['state'], { label: string; tone: BadgeTone }> = {
   pending_review: { label: 'Waiting for review', tone: 'warning' },
   active: { label: 'Showing', tone: 'success' },
-  scheduled: { label: 'Approved · starts later', tone: 'primary' },
+  scheduled: { label: 'Starts later', tone: 'primary' },
   paused: { label: 'Paused', tone: 'warning' },
   rejected: { label: 'Rejected', tone: 'danger' },
   removed: { label: 'Removed', tone: 'neutral' },
@@ -39,13 +40,14 @@ const DONE: Record<BannerAction, string> = { approve: 'Approved', reject: 'Rejec
 const needsReason = (a: BannerAction) => a !== 'approve' && a !== 'restore';
 
 /**
- * Area banner review (A-11c): new and edited banners wait here, oldest first.
- * Managers and above approve, reject, pause, restore or remove (a reason
- * except to approve or restore); the owner is told. Support only looks.
+ * Area banner moderation (A-11c): banners go live without review (decided
+ * 18 Dec 2026), so this lists live banners first, newest first. Managers and
+ * above pause, restore or remove them (a reason except to restore; approve
+ * and reject remain for older waiting rows); the owner is told. Support only looks.
  */
 export function BannerQueue({ role }: { role: AdminRole }) {
   const on = useAdminSession().status === 'authenticated';
-  const [status, setStatus] = useState<BannerStatus>('pending_review');
+  const [status, setStatus] = useState<BannerStatus>('active');
   const q = useInfiniteQuery({
     queryKey: ['banners', status],
     enabled: on,
@@ -64,7 +66,7 @@ export function BannerQueue({ role }: { role: AdminRole }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Area banners" subtitle="Every new or edited banner waits here before it shows. Check the picture, the shop and the dates." />
+      <PageHeader title="Area banners" subtitle="Banners go live as soon as a Premium shop saves them. Check the picture, the shop and the dates, and pause or remove any that break the rules." />
       <Card className="overflow-x-auto px-4 pt-1">
         <Tabs label="Banner status" className="border-none" value={status} onChange={setStatus} items={TABS} />
       </Card>

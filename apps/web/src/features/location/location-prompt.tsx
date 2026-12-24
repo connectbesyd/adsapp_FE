@@ -14,8 +14,8 @@ export function LocationPrompt() {
         <MapPinned className="size-8" aria-hidden />
       </span>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold">What's on offer near you?</h1>
-        <p className="max-w-md text-[15px] text-muted">
+        <h1 className="text-xl font-semibold sm:text-2xl">What's on offer near you?</h1>
+        <p className="max-w-md text-sm text-muted">
           Share your location or pick an area to see live offers, coupons and shops around you. No
           login needed, and your location stays on this device.
         </p>

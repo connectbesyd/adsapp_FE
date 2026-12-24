@@ -17,7 +17,7 @@ export function CardHeader({
 }) {
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-3', className)}>
-      <h2 className="text-lg font-semibold text-ink">{title}</h2>
+      <h2 className="text-ink text-[17px] font-extrabold">{title}</h2>
       {action}
     </div>
   );
@@ -81,16 +81,27 @@ export function CountBadge({
   );
 }
 
-const avatarSizes = { xs: 'size-8 text-xs', sm: 'size-10 text-sm', md: 'size-12 text-base', lg: 'size-20 text-2xl', xl: 'size-28 text-3xl' } as const;
+const avatarSizes = {
+  xs: 'size-8 text-xs',
+  sm: 'size-10 text-sm',
+  md: 'size-12 text-base',
+  lg: 'size-20 text-2xl',
+  xl: 'size-28 text-3xl',
+} as const;
+/** CSS px each size shows at (xl grows to 144 px on the shop page), for the `sizes` hint. */
+const avatarPx = { xs: 32, sm: 40, md: 48, lg: 80, xl: 144 } as const;
 
-/** Round logo or photo; shows initials when there is no image. */
+/** Round logo or photo with a light grey edge (16 Dec 2026), so a white logo still reads as a circle; initials when there is no image. */
 export function Avatar({
   src,
+  srcSet,
   name,
   size = 'md',
   className,
 }: {
   src?: string | null;
+  /** All sizes of the logo (`imageSrcSet`), so a 3× phone gets a sharp one. */
+  srcSet?: string;
   name: string;
   size?: keyof typeof avatarSizes;
   className?: string;
@@ -104,29 +115,46 @@ export function Avatar({
   return (
     <span
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft font-semibold text-primary-ink',
+        'bg-primary-soft text-primary-ink ring-line relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold ring-1',
         avatarSizes[size],
         className,
       )}
     >
-      <Img src={src ?? undefined} className="size-full object-cover" fallback={<span aria-hidden>{initials || '?'}</span>} />
+      <Img
+        src={src ?? undefined}
+        srcSet={srcSet}
+        sizes={srcSet ? `${avatarPx[size]}px` : undefined}
+        className="size-full object-cover"
+        fallback={<span aria-hidden>{initials || '?'}</span>}
+      />
     </span>
   );
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-card bg-skeleton', className)} aria-hidden />;
+  return <div className={cn('rounded-card bg-skeleton animate-pulse', className)} aria-hidden />;
 }
 
 /**
  * Save/Publish row for long forms. On phones it sticks above the bottom nav
  * (h-16, hidden from `lg`), so the main action is always in reach (UX P1-5).
+ * With `viewportFit: 'cover'` that nav is 4rem plus the home-bar inset, so the
+ * bar sits that much higher and needs no inset padding of its own. An app whose nav scrolls
+ * away sets --bottom-bar on [data-action-bar] to the nav's height now.
  */
-export function StickyActionBar({ children, className }: { children: ReactNode; className?: string }) {
+export function StickyActionBar({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <div
+      // Lets an app run the bar edge to edge on phones (the web app's globals.css).
+      data-action-bar=""
       className={cn(
-        'sticky bottom-16 z-20 flex gap-3 border-t border-line bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:bottom-0 lg:rounded-card lg:border lg:p-4',
+        'border-line bg-surface lg:rounded-card sticky bottom-[var(--bottom-bar,calc(4rem+env(safe-area-inset-bottom)))] z-20 flex gap-3 transition-[bottom] duration-200 ease-out motion-reduce:transition-none border-t p-3 lg:bottom-0 lg:border lg:p-4',
         className,
       )}
     >
@@ -151,8 +179,8 @@ export function KeyValue({
 }) {
   return (
     <div className={cn('flex flex-col gap-0.5', className)}>
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="text-[15px] font-medium text-ink">{children}</dd>
+      <dt className="text-muted text-sm">{label}</dt>
+      <dd className="text-ink text-sm font-medium">{children}</dd>
     </div>
   );
 }
