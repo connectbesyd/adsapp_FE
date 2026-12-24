@@ -177,7 +177,7 @@ export function ShopShell({
   return (
     // The bottom nav is 4rem plus the home-indicator inset (viewport-fit=cover), so the page clears both.
     <div className="min-h-dvh pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
-      <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
+      <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b border-line bg-surface px-4 pt-[env(safe-area-inset-top)] lg:hidden">
         {/* The menu (every dashboard area) opens from here on phones and tablets, and from the "More" tab. */}
         <button ref={menuButtonRef} type="button" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-subtle">
           <Menu className="size-5" />
@@ -214,7 +214,7 @@ export function ShopShell({
       {menuOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" tabIndex={-1} aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={() => setMenuOpen(false)} />
-          <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Shop menu" className="absolute inset-y-0 left-0 flex w-[min(320px,85vw)] animate-fade-in flex-col gap-4 overflow-y-auto bg-surface p-4">
+          <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Shop menu" className="absolute inset-y-0 left-0 flex w-[min(320px,85vw)] animate-fade-in flex-col gap-4 overflow-y-auto bg-surface p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <div className="flex items-center justify-between">
               <Brand href="/shop" />
               <button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="flex size-11 items-center justify-center rounded-full hover:bg-subtle">

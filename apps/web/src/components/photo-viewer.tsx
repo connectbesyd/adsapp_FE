@@ -104,7 +104,7 @@ export function PhotoViewer({
       aria-label={alt}
       className="animate-fade-in fixed inset-0 z-[70] flex flex-col bg-black text-white"
     >
-      <div className="flex h-14 shrink-0 items-center gap-2 px-2 pt-[env(safe-area-inset-top)]">
+      <div className="flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 px-2 pt-[env(safe-area-inset-top)]">
         <button
           ref={closeRef}
           type="button"

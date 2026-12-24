@@ -79,7 +79,7 @@ export function HomeView(p: HomeViewProps) {
           joined && '-mt-3 pt-0 sm:-mt-4',
           // Pinned under the top bar only while a filter is on (16 Dec 2026).
           filtersOn &&
-            'follows-top-bar sticky top-[var(--mobile-bar,4rem)] z-30 transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-24 md:z-20',
+            'follows-top-bar sticky top-[var(--mobile-bar,calc(4rem+env(safe-area-inset-top)))] z-30 transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-24 md:z-20',
         )}
       >
         {/* keep-inset: the strip around it already runs edge to edge (globals.css). */}

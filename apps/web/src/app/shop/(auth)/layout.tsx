@@ -5,7 +5,7 @@ import { Brand } from '@/components/shell/brand';
 export default function ShopAuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-20 items-center justify-between bg-surface px-4 sm:px-8">
+      <header className="flex h-[calc(5rem+env(safe-area-inset-top))] items-center justify-between bg-surface px-4 pt-[env(safe-area-inset-top)] sm:px-8">
         <Brand />
         <span className="text-sm font-semibold text-muted">For shops</span>
       </header>
