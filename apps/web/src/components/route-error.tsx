@@ -3,6 +3,7 @@
 import { Button, Card, EmptyState } from '@adsapp/ui';
 import Link from 'next/link';
 import { useEffect } from 'react';
+import { reportPageCrash } from '@/lib/report-page-crash';
 
 /**
  * Shared body of the `error.tsx` boundaries (UX P1-10): says so plainly,
@@ -23,6 +24,7 @@ export function RouteError({
 }) {
   useEffect(() => {
     console.error(error);
+    reportPageCrash(error);
   }, [error]);
   const digest = error instanceof Error && 'digest' in error ? String((error as Error & { digest?: string }).digest ?? '') : '';
   return (

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { reportPageCrash } from '@/lib/report-page-crash';
 
 /**
  * Last resort when the root layout itself fails (UX P1-10). It replaces the
@@ -10,6 +11,7 @@ import { useEffect } from 'react';
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    reportPageCrash(error);
   }, [error]);
   return (
     <html lang="en-IN">

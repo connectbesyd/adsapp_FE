@@ -33,3 +33,4 @@ export * from './whatsapp.js';
 export * from './media.js';
 export * from './places.js';
 export * from './crm.js';
+export * from './client-errors.js';
