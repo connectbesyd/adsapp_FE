@@ -15,6 +15,7 @@ import {
   type EventCheckout,
   type EventFeedPage,
   type EventInput,
+  type EventInsights,
   type EventPage,
   type EventPricing,
   type Media,
@@ -130,6 +131,19 @@ export function useMyEvent(id: string | null) {
     queryKey: ['my-event', uid, id],
     enabled: enabled && !!id,
     queryFn: () => userApi.get<MyEvent>(`/events/mine/${id}`, { schema: 'myEventSchema' }),
+  });
+}
+
+/** Daily views, likes and going of one of my events. */
+export function useEventInsights(id: string) {
+  const { enabled, uid } = useAuthed();
+  return useQuery({
+    queryKey: ['event-insights', uid, id],
+    enabled,
+    queryFn: () =>
+      userApi.get<EventInsights>(`/events/mine/${encodeURIComponent(id)}/insights`, {
+        schema: 'eventInsightsSchema',
+      }),
   });
 }
 

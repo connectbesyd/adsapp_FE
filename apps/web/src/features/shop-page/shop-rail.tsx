@@ -6,8 +6,8 @@ import { ChevronRight, Navigation } from 'lucide-react';
 import { CalendarClock, CalendarDays, MapPin, MessageCircle, Phone } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ComponentType, type ReactNode, type SVGProps } from 'react';
+import { dateTime } from '@/lib/format';
 import { When } from '@/components/when';
-import { eventWhen } from '@/features/events/event-views';
 import { useShopForRail } from '@/queries/browse';
 import { TimingsTable } from './timings';
 
@@ -167,7 +167,7 @@ function EventsCard({ shop }: { shop: PublicShop }) {
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="line-clamp-2 leading-snug font-semibold">{e.title}</span>
                 <span className="text-muted text-sm">
-                  <When>{eventWhen(e.startsAt, e.endsAt)}</When>
+                  <When>{dateTime(e.startsAt)}</When>
                 </span>
               </div>
             </Link>

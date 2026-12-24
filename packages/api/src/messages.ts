@@ -181,8 +181,8 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   EVENT_DATES_INVALID: (e) => {
     const days = e.detail<number>('maxDays');
     return days != null
-      ? `The event must end in the future and at most ${days} days from today.`
-      : 'Check the dates: the event must end in the future.';
+      ? `An event post can show for at most ${days} days.`
+      : 'The event date must be today or later, and within a year.';
   },
   EVENT_POSTING_BLOCKED: () => 'Adsapp stopped this account from posting events. Contact support.',
 

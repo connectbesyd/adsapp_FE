@@ -26,3 +26,9 @@ export function track(type: ClientEventType, shopId: string, refId?: string): vo
   if (typeof window === 'undefined') return;
   void userApi.post('/track', { type, shopId, refId: refId ?? null, deviceId: deviceId() }).catch(() => undefined);
 }
+
+/** A local event's page was opened (the poster's event insights). Fire and forget, like `track`. */
+export function trackEventView(eventId: string): void {
+  if (typeof window === 'undefined') return;
+  void userApi.post('/track/event', { eventId, deviceId: deviceId() }).catch(() => undefined);
+}

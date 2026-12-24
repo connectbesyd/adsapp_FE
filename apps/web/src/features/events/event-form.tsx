@@ -21,6 +21,7 @@ import {
   Field,
   Input,
   Notice,
+  Stepper,
   StickyActionBar,
   Switch,
   Textarea,
@@ -33,9 +34,8 @@ import { FormError } from '@/components/form-error';
 import { PhotoGrid, type UploadedImage } from '@/components/image-field';
 import { LocationField, type PlacedAt } from '@/components/location-field';
 import { PageHeader } from '@/components/page-header';
-import { eventWhen } from '@/features/events/event-views';
 import { applyServerError } from '@/lib/forms';
-import { plural, rupees, weekdayDate } from '@/lib/format';
+import { date, dateTime, plural, rupees, weekdayDate } from '@/lib/format';
 
 /** Date-time values (`YYYY-MM-DDTHH:mm`) are India time; the API takes ISO with an offset. */
 const toIso = (local: string) => (local ? `${local}:00+05:30` : '');
@@ -44,23 +44,16 @@ function toLocal(iso: string | null | undefined): string {
   return new Date(new Date(iso).getTime() + 330 * 60_000).toISOString().slice(0, 16);
 }
 
-/** "3 hours", "2 hours 30 min", "2 days": how long the event runs, for the summary under the dates. */
-function lengthOf(startsAt: string, endsAt: string): string {
-  const mins = Math.round((Date.parse(endsAt) - Date.parse(startsAt)) / 60_000);
-  if (mins < 24 * 60) {
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
-    return [h ? plural(h, 'hour') : '', m ? `${m} min` : ''].filter(Boolean).join(' ');
-  }
-  return plural(Math.ceil(mins / (24 * 60)), 'day');
-}
+/** Days a new post shows, unless the admin's limit is lower. */
+const DEFAULT_SHOW_DAYS = 7;
+const DAY_MS = 86_400_000;
 
 interface Values {
   title: string;
   description: string;
   category: EventCategory;
   startsAt: string;
-  endsAt: string;
+  showDays: number;
   tagMyShop: boolean;
   /** Place errors land here. */
   location: string;
@@ -93,6 +86,8 @@ export function EventForm({
   onSave: (body: EventInput, pay: boolean) => Promise<void>;
 }) {
   const locked = event?.paid ?? false;
+  const maxDays = pricing?.maxDays ?? EVENT_LIMITS.SHOW_DAYS_MAX;
+  const [openedAt] = useState(() => Date.now());
   const [photos, setPhotos] = useState<UploadedImage[]>(
     event?.images.length ? event.images : event?.poster ? [event.poster] : [],
   );
@@ -109,7 +104,8 @@ export function EventForm({
       description: event?.description ?? '',
       category: event?.category ?? 'other',
       startsAt: toLocal(event?.startsAt),
-      endsAt: toLocal(event?.endsAt),
+      showDays:
+        event?.showDays ?? Math.min(DEFAULT_SHOW_DAYS, pricing?.maxDays ?? DEFAULT_SHOW_DAYS),
       tagMyShop: !!event?.shop,
       location: '',
       placeName: '',
@@ -117,9 +113,9 @@ export function EventForm({
     },
   });
   const { register, handleSubmit, formState, setError, clearErrors, control } = form;
-  const [title, description, startsAt, endsAt] = useWatch({
+  const [title, description, startsAt, showDays] = useWatch({
     control,
-    name: ['title', 'description', 'startsAt', 'endsAt'],
+    name: ['title', 'description', 'startsAt', 'showDays'],
   });
   // `images`, `location` and `placeName` aren't registered inputs: an error set
   // on them stays until cleared by hand, and while it stays handleSubmit never
@@ -143,7 +139,7 @@ export function EventForm({
         description: v.description,
         category: v.category,
         startsAt: toIso(v.startsAt),
-        endsAt: toIso(v.endsAt),
+        showDays: v.showDays,
         location: place.location ?? { lat: NaN, lng: NaN },
         placeName: place.placeName,
         images: photos.map((p) => p.key),
@@ -184,11 +180,11 @@ export function EventForm({
           if (f in v)
             setError(f as keyof Values, {
               message:
-                f === 'startsAt' || f === 'endsAt'
-                  ? i.message.includes('after')
-                    ? i.message
-                    : 'Pick a date and time'
-                  : i.message,
+                f === 'startsAt'
+                  ? 'Pick a date and time'
+                  : f === 'showDays'
+                    ? `Use 1 to ${maxDays} days`
+                    : i.message,
             });
         }
         return;
@@ -202,11 +198,10 @@ export function EventForm({
   };
 
   const canPay = (!event || event.state === 'draft') && !!pricing?.available;
-  // Only when both are set and the end is after the start; the schema says what is wrong on save.
-  const runs =
-    startsAt && endsAt && Date.parse(toIso(endsAt)) > Date.parse(toIso(startsAt))
-      ? { startsAt: toIso(startsAt), endsAt: toIso(endsAt) }
-      : null;
+  // When the post stops showing: fixed once paid; before that, as if it were paid for now.
+  const showsUntil =
+    locked && event ? event.endsAt : new Date(openedAt + showDays * DAY_MS).toISOString();
+  const stopsBeforeEvent = !!startsAt && Date.parse(showsUntil) < Date.parse(toIso(startsAt));
   const fixed = locked ? (
     <Badge>
       <Lock className="size-3" aria-hidden /> Fixed
@@ -348,18 +343,12 @@ export function EventForm({
       <Step
         n={3}
         title="Date and time"
-        subtitle={
-          locked
-            ? 'Fixed once paid.'
-            : pricing
-              ? `It can run for up to ${plural(pricing.maxDays, 'day')}.`
-              : 'When it starts and ends.'
-        }
-        done={!!startsAt && !!endsAt}
+        subtitle={locked ? 'Fixed once paid.' : 'When it happens, and how long your post shows.'}
+        done={!!startsAt && showDays >= 1}
         aside={fixed}
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Starts" required error={formState.errors.startsAt?.message}>
+          <Field label="Event date" required error={formState.errors.startsAt?.message}>
             {(p) => (
               <Controller
                 control={control}
@@ -376,31 +365,45 @@ export function EventForm({
               />
             )}
           </Field>
-          <Field label="Ends" required error={formState.errors.endsAt?.message}>
-            {(p) => (
-              <Controller
-                control={control}
-                name="endsAt"
-                render={({ field }) => (
-                  <DateTimeField
-                    {...p}
-                    {...field}
-                    timeLabel="End time"
-                    defaultTime="21:00"
-                    disabled={locked}
-                  />
-                )}
-              />
-            )}
+          <Field
+            label="Show the post for (days)"
+            required
+            error={formState.errors.showDays?.message}
+            hint={locked ? undefined : `1 to ${maxDays} days, counted from when you pay.`}
+          >
+            {(p) =>
+              locked ? (
+                <Input {...p} value={plural(showDays, 'day')} readOnly disabled />
+              ) : (
+                <Controller
+                  control={control}
+                  name="showDays"
+                  render={({ field }) => (
+                    <Stepper
+                      {...p}
+                      value={field.value}
+                      onChange={(n) => field.onChange(Math.round(n))}
+                      min={1}
+                      max={maxDays}
+                    />
+                  )}
+                />
+              )
+            }
           </Field>
         </div>
-        {runs && (
-          <p className="rounded-control bg-primary-soft text-primary-ink flex items-start gap-2.5 px-3.5 py-2.5 text-sm font-medium">
-            <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>
-              {eventWhen(runs.startsAt, runs.endsAt)} · {lengthOf(runs.startsAt, runs.endsAt)}
-            </span>
-          </p>
+        <p className="rounded-control bg-primary-soft text-primary-ink flex items-start gap-2.5 px-3.5 py-2.5 text-sm font-medium">
+          <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            {locked
+              ? `Your post shows until ${dateTime(showsUntil)}.`
+              : `If you pay today, your post shows until ${date(showsUntil)}.`}
+          </span>
+        </p>
+        {!locked && stopsBeforeEvent && (
+          <Notice tone="warning" title="Your post stops showing before the event">
+            Add more days, or pay closer to the event date.
+          </Notice>
         )}
       </Step>
 
@@ -422,7 +425,12 @@ export function EventForm({
         />
       </Step>
 
-      <Preview cover={photos[0] ?? null} title={title} runs={runs} placeName={place.placeName} />
+      <Preview
+        cover={photos[0] ?? null}
+        title={title}
+        startsAt={startsAt ? toIso(startsAt) : null}
+        placeName={place.placeName}
+      />
 
       <FormError errors={formState.errors} />
       <StickyActionBar>
@@ -551,7 +559,7 @@ function HowItWorks({ pricing, saved }: { pricing: EventPricing | null; saved: b
           {!pricing
             ? 'Only you see a draft until it is paid for.'
             : open
-              ? `Incl. GST. Only you see the draft until it is paid for; then it can run for up to ${plural(pricing.maxDays, 'day')}.`
+              ? `Incl. GST. Only you see the draft until it is paid for; then it shows for the days you choose, up to ${pricing.maxDays}.`
               : 'Posting events opens soon. Save a draft now and pay once it opens.'}
         </p>
       </div>
@@ -559,23 +567,16 @@ function HowItWorks({ pricing, saved }: { pricing: EventPricing | null; saved: b
   );
 }
 
-/** "Sat, 21 Nov – Sun, 22 Nov", or one date: like the "Events near you" list. */
-function eventDays(startsAt: string, endsAt: string): string {
-  const start = weekdayDate(startsAt);
-  const end = weekdayDate(endsAt);
-  return start === end ? start : `${start} – ${end}`;
-}
-
 /** The event as it will show in "Events near you", filled in as the form is. */
 function Preview({
   cover,
   title,
-  runs,
+  startsAt,
   placeName,
 }: {
   cover: UploadedImage | null;
   title: string;
-  runs: { startsAt: string; endsAt: string } | null;
+  startsAt: string | null;
   placeName: string;
 }) {
   const missing = 'text-muted font-normal italic';
@@ -606,8 +607,8 @@ function Preview({
           </span>
           <span className="text-muted flex items-center gap-1.5 text-xs">
             <CalendarDays className="size-3.5 shrink-0" aria-hidden />
-            <span className={cn(!runs && missing)}>
-              {runs ? eventDays(runs.startsAt, runs.endsAt) : 'Date'}
+            <span className={cn(!startsAt && missing)}>
+              {startsAt ? weekdayDate(startsAt) : 'Date'}
             </span>
           </span>
           <span className="text-muted flex items-center gap-1.5 text-xs">

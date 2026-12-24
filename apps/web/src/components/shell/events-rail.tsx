@@ -10,13 +10,6 @@ import { useEventFeed } from '@/queries/community';
 
 const SHOWN = 4;
 
-/** "Sat, 21 Nov – Sun, 22 Nov", or one date for a one-day event. */
-function eventDays(startsAt: string, endsAt: string): string {
-  const start = weekdayDate(startsAt);
-  const end = weekdayDate(endsAt);
-  return start === end ? start : `${start} – ${end}`;
-}
-
 /** Right column on laptops: the nearest live events (GET /browse/events, sort=distance). */
 export function EventsRail() {
   const { location, radiusKm } = useBrowseLocation();
@@ -51,7 +44,7 @@ export function EventsRail() {
                   </span>
                   <span className="text-muted flex items-center gap-1.5 text-xs">
                     <CalendarDays className="size-3.5 shrink-0" aria-hidden />
-                    <When>{eventDays(event.startsAt, event.endsAt)}</When>
+                    <When>{weekdayDate(event.startsAt)}</When>
                   </span>
                   <span className="text-muted flex items-center gap-1.5 text-xs">
                     <MapPin className="size-3.5 shrink-0" aria-hidden />

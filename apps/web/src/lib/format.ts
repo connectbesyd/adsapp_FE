@@ -86,12 +86,14 @@ const istDay = (ms: number) => Math.floor((ms + 330 * 60_000) / 86_400_000);
  * calendar days, not 24-hour blocks (an offer ending tomorrow at 9 AM, seen
  * tonight, ends tomorrow). An end at exactly midnight belongs to the day before.
  */
-/** "In 3 days", "Tomorrow", "Today", "Happening now", "Ended": in India calendar days. */
-export function startsIn(startsAt: string, endsAt: string, now = Date.now()): string {
-  const start = new Date(startsAt).getTime();
-  if (start <= now) return new Date(endsAt).getTime() > now ? 'Happening now' : 'Ended';
-  const days = istDay(start) - istDay(now);
-  if (days <= 0) return 'Today';
+/**
+ * "In 3 days", "Tomorrow", "Today", "Started 24 Dec": in India calendar days. An event has no end
+ * of its own, only the days its post shows, so a past day never says "Ended".
+ */
+export function startsIn(startsAt: string, now = Date.now()): string {
+  const days = istDay(new Date(startsAt).getTime()) - istDay(now);
+  if (days < 0) return `Started ${date(startsAt, false)}`;
+  if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
   return `In ${days} days`;
 }

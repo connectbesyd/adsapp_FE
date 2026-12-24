@@ -12,7 +12,7 @@ import { PhotoFrame } from '@/components/photo-frame';
 import { PostMenu } from '@/components/post-menu';
 import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
-import { date, distance, fullDate, haversine, monthDay, startsIn, time } from '@/lib/format';
+import { distance, fullDate, haversine, monthDay, startsIn, time } from '@/lib/format';
 import { env } from '@/lib/env';
 import { useBrowseLocation } from '@/lib/location';
 import { useGoing, useLike } from '@/queries/actions';
@@ -20,11 +20,12 @@ import { photosOf } from './event-views';
 
 /** Google Calendar's "add event" link: opens the app on Android, the site elsewhere. */
 function calendarLink(e: EventPage, url: string): string {
-  const utc = (iso: string) => new Date(iso).toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const utc = (at: string | number) => new Date(at).toISOString().replace(/[-:]|\.\d{3}/g, '');
   const q = new URLSearchParams({
     action: 'TEMPLATE',
     text: e.title,
-    dates: `${utc(e.startsAt)}/${utc(e.endsAt)}`,
+    // Events have no end time; an hour, as calendars do. The person can change it.
+    dates: `${utc(e.startsAt)}/${utc(new Date(e.startsAt).getTime() + 3_600_000)}`,
     details: `${e.description}\n\n${url}`,
     location: e.placeName,
   });
@@ -33,17 +34,6 @@ function calendarLink(e: EventPage, url: string): string {
 
 const directionsLink = (e: EventPage) =>
   `https://www.google.com/maps/dir/?api=1&destination=${e.location.lat},${e.location.lng}`;
-
-/** "Tue, 22 Dec 2026" + "9:00 AM – 2:00 PM"; over several days both dates on the first line. */
-function whenLines(startsAt: string, endsAt: string): [string, string] {
-  const oneDay = date(startsAt) === date(endsAt);
-  return oneDay
-    ? [fullDate(startsAt), `${time(startsAt)} – ${time(endsAt)}`]
-    : [
-        `${date(startsAt, false)} – ${date(endsAt)}`,
-        `Starts ${time(startsAt)} · ends ${time(endsAt)}`,
-      ];
-}
 
 /**
  * A shared event link (U-19, U-30; design of 19 Dec 2026). Phones: the photo
@@ -64,7 +54,6 @@ export function EventView({ event, onReport }: { event: EventPage; onReport: () 
     path,
   };
   const { month, day } = monthDay(event.startsAt);
-  const [whenDay, whenTime] = whenLines(event.startsAt, event.endsAt);
   const away = location ? haversine(location, event.location) : null;
   const by = event.postedBy;
   const posterName = by.shop?.name ?? by.name;
@@ -151,7 +140,7 @@ export function EventView({ event, onReport }: { event: EventPage; onReport: () 
                   </Badge>
                 )}
                 <span className="text-warning font-semibold">
-                  <When>{startsIn(event.startsAt, event.endsAt)}</When>
+                  <When>{startsIn(event.startsAt)}</When>
                 </span>
                 {/* No "N going" count for people viewing the event (22 Dec 2026); the poster sees it in
                     My events. */}
@@ -165,8 +154,8 @@ export function EventView({ event, onReport }: { event: EventPage; onReport: () 
           <div className="border-line divide-line rounded-card divide-y border px-4">
             <InfoRow
               icon={<CalendarDays className="size-5" aria-hidden />}
-              title={whenDay}
-              sub={whenTime}
+              title={fullDate(event.startsAt)}
+              sub={`Starts ${time(event.startsAt)}`}
               action={
                 <a
                   href={calendarLink(event, `${env.siteUrl}${path}`)}

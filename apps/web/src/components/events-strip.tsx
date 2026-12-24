@@ -41,8 +41,7 @@ export function EventsStrip() {
       <ul className="flex snap-x snap-mandatory scroll-px-4 scrollbar-none gap-3 overflow-x-auto px-4 sm:scroll-px-5 sm:px-5">
         {events.map((e) => {
           const cover = e.poster ?? e.images[0];
-          const isToday =
-            dayKey(new Date(e.startsAt)) <= today && today <= dayKey(new Date(e.endsAt));
+          const isToday = dayKey(new Date(e.startsAt)) === today;
           return (
             <li key={e.id} className="w-[216px] shrink-0 snap-start">
               <Link href={`/events/${e.id}`} className="group flex flex-col gap-1.5">

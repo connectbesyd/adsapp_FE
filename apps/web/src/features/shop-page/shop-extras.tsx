@@ -5,8 +5,8 @@ import { Card, CardHeader, cn } from '@adsapp/ui';
 import { ChevronRight } from 'lucide-react';
 import { CalendarClock, CalendarDays } from '@/components/solid-icons';
 import Link from 'next/link';
+import { dateTime } from '@/lib/format';
 import { When } from '@/components/when';
-import { eventWhen } from '@/features/events/event-views';
 import { ShortPlayer } from '@/features/videos/video-views';
 import { useShopVideos } from '@/queries/community';
 import { FULL_WIDTH_ON_PHONE } from '@/components/feed-post';
@@ -68,7 +68,7 @@ export function ShopExtras({ shop }: { shop: PublicShop }) {
                   </div>
                   <span className="line-clamp-2 font-semibold">{e.title}</span>
                   <span className="text-muted text-sm">
-                    <When>{eventWhen(e.startsAt, e.endsAt)}</When>
+                    <When>{dateTime(e.startsAt)}</When>
                   </span>
                 </Link>
               </li>

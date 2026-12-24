@@ -384,7 +384,7 @@ const SETTING_GROUPS: { title: string; fields: SettingField[] }[] = [
         label: 'Price per event (₹, excl. GST; 0 = not on sale)',
         kind: 'rupees',
       },
-      { key: 'eventMaxDays', label: 'An event ends within (days)', kind: 'number' },
+      { key: 'eventMaxDays', label: 'Longest an event post can show (days)', kind: 'number' },
     ],
   },
   {

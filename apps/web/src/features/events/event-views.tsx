@@ -13,7 +13,7 @@ import {
   SearchInput,
   Skeleton,
 } from '@adsapp/ui';
-import { Pencil, Trash2 } from 'lucide-react';
+import { ChartNoAxesColumn, Pencil, Trash2 } from 'lucide-react';
 import { CalendarDays, CalendarPlus, MapPin } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -31,18 +31,11 @@ import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { HEADER_ADD, PageHeader } from '@/components/page-header';
-import { date, dateTime, distance, haversine, plural, rupees, time } from '@/lib/format';
+import { dateTime, distance, haversine, plural, rupees } from '@/lib/format';
 import { type ListSort } from '@/queries/community';
 import { useLike } from '@/queries/actions';
 import { EventFilterBar } from './event-filter-bar';
 import { PostMenu } from '@/components/post-menu';
-
-/** "14 Dec at 6:00 PM – 9:00 PM", or both dates when it runs over days (India time). */
-export function eventWhen(startsAt: string, endsAt: string): string {
-  return date(startsAt, false) === date(endsAt, false)
-    ? `${dateTime(startsAt)} – ${time(endsAt)}`
-    : `${dateTime(startsAt)} – ${dateTime(endsAt)}`;
-}
 
 export function photosOf(e: { images: EventCardData['images']; poster: EventCardData['poster'] }) {
   return e.images.length ? e.images : e.poster ? [e.poster] : [];
@@ -89,7 +82,7 @@ export function EventCard({
           <h2 className="text-base leading-snug font-semibold break-words">{event.title}</h2>
           <p className="text-muted flex items-center gap-1.5 text-sm">
             <CalendarDays className="size-4 shrink-0" aria-hidden />
-            <When>{eventWhen(event.startsAt, event.endsAt)}</When>
+            <When>{dateTime(event.startsAt)}</When>
           </p>
           <p className="text-muted flex items-center gap-1.5 text-sm">
             <MapPin className="size-4 shrink-0" aria-hidden />
@@ -317,7 +310,16 @@ export function MyEventsView({
                     </div>
                     <p className="font-semibold">{e.title}</p>
                     <p className="text-muted text-sm">
-                      <When>{eventWhen(e.startsAt, e.endsAt)}</When> · {e.placeName}
+                      <When>{dateTime(e.startsAt)}</When> · {e.placeName}
+                    </p>
+                    <p className="text-muted text-sm">
+                      {e.state === 'draft' ? (
+                        `Shows for ${plural(e.showDays, 'day')} once paid`
+                      ) : e.state === 'removed' ? null : (
+                        <When>
+                          {`${e.state === 'ended' ? 'Showed' : 'Shows'} until ${dateTime(e.endsAt)}`}
+                        </When>
+                      )}
                     </p>
                     {e.statusReason && (
                       <p className="text-danger text-sm">Reason: {e.statusReason}</p>
@@ -358,6 +360,14 @@ export function MyEventsView({
                           className="hover:bg-subtle inline-flex h-9 items-center rounded-[10px] px-3 text-sm font-semibold pointer-coarse:h-11"
                         >
                           View
+                        </Link>
+                      )}
+                      {e.wentLiveAt && (
+                        <Link
+                          href={`/events/mine/${e.id}/insights`}
+                          className="border-line hover:bg-subtle inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-sm font-semibold pointer-coarse:h-11"
+                        >
+                          <ChartNoAxesColumn className="size-4" aria-hidden /> Insights
                         </Link>
                       )}
                       {(e.state === 'draft' || e.state === 'live') && (

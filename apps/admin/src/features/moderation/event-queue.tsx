@@ -105,7 +105,7 @@ export function EventQueue({ role }: { role: AdminRole }) {
                   )}
                 </div>
                 <p className="text-muted text-sm">
-                  {g.event.placeName} · {dateTime(g.event.startsAt)} – {dateTime(g.event.endsAt)} · {plural(g.event.likeCount, 'like')}
+                  {g.event.placeName} · {dateTime(g.event.startsAt)} · post shows until {dateTime(g.event.endsAt)} · {plural(g.event.likeCount, 'like')}
                 </p>
                 <p className="text-muted text-sm">
                   Posted by {g.event.poster.name ?? 'a user'}
