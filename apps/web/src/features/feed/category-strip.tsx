@@ -8,11 +8,13 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 /**
  * Round category pictures in a row, like a food app's category tabs (owner's screenshot, back on
  * 25 Dec 2026 after two days of solid blue tiles): "All" first, a one-line name under each
- * picture. The chosen one has a bold name and a pink bar under it. Tapping the chosen one again
- * goes back to All. On laptops, arrows scroll the row: mouse users can't swipe it (UX P2-3).
+ * picture. The chosen one has a pink ring round its circle and a bold name. Tapping the chosen one
+ * again goes back to All. On laptops, arrows scroll the row: mouse users can't swipe it (UX P2-3).
  */
 const ITEM =
-  'relative flex w-[76px] shrink-0 flex-col items-center gap-2 px-0.5 pt-1 pb-3 sm:w-[84px]';
+  'relative flex w-[78px] shrink-0 flex-col items-center gap-1.5 px-0.5 pt-1 pb-2 sm:w-[86px]';
+/** Room for the chosen one's ring (2 px, 3 px gap), kept on every tab so nothing moves. */
+const RING = 'block rounded-full border-2 p-[3px]';
 const CIRCLE = 'size-16 sm:size-[72px]';
 
 /** The strip's shape while categories load, so nothing moves. */
@@ -21,7 +23,9 @@ export function CategoryStripSkeleton() {
     <div className="flex gap-1 overflow-hidden px-2.5" aria-hidden>
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className={ITEM}>
-          <span className={cn('bg-skeleton animate-pulse rounded-full', CIRCLE)} />
+          <span className={cn(RING, 'border-transparent')}>
+            <span className={cn('bg-skeleton block animate-pulse rounded-full', CIRCLE)} />
+          </span>
           <span className="flex h-4 w-full items-center justify-center">
             <span className="bg-skeleton h-2.5 w-3/5 animate-pulse rounded" />
           </span>
@@ -51,7 +55,13 @@ function Tab({
       onClick={onClick}
       className={cn(ITEM, 'group focus-visible:-outline-offset-2')}
     >
-      <span className="transition-transform group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none">
+      <span
+        className={cn(
+          RING,
+          'transition-[border-color,transform] duration-150 group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none',
+          active ? 'border-accent' : 'border-transparent',
+        )}
+      >
         {picture}
       </span>
       <span
@@ -62,13 +72,6 @@ function Tab({
       >
         {name}
       </span>
-      <span
-        aria-hidden
-        className={cn(
-          'bg-accent absolute inset-x-3 bottom-0 h-[3px] rounded-t-full transition-opacity duration-150',
-          active ? 'opacity-100' : 'opacity-0',
-        )}
-      />
     </button>
   );
 }
@@ -145,7 +148,7 @@ export function CategoryStrip({
           label="Previous categories"
           size="sm"
           onClick={() => scroll(-1)}
-          className="shadow-pop absolute top-10 left-2 hidden -translate-y-1/2 md:flex"
+          className="shadow-pop absolute top-[45px] left-2 hidden -translate-y-1/2 md:flex"
         >
           <ChevronLeft className="size-5" />
         </IconButton>
@@ -155,7 +158,7 @@ export function CategoryStrip({
           label="More categories"
           size="sm"
           onClick={() => scroll(1)}
-          className="shadow-pop absolute top-10 right-2 hidden -translate-y-1/2 md:flex"
+          className="shadow-pop absolute top-[45px] right-2 hidden -translate-y-1/2 md:flex"
         >
           <ChevronRight className="size-5" />
         </IconButton>
