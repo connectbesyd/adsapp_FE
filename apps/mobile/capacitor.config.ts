@@ -1,0 +1,55 @@
+import { type CapacitorConfig } from '@capacitor/cli';
+
+/**
+ * The Android app is a native shell around the hosted web app (apps/web).
+ * The WebView loads CAP_SERVER_URL, so most changes ship with a web deploy;
+ * only native changes (plugins, permissions, icons) need a store release.
+ *
+ * CAP_SERVER_URL per build:
+ *   development  http://<laptop LAN IP>:3100  (or http://10.0.2.2:3100 in the emulator)
+ *   staging      https://staging.<domain>
+ *   release      https://app.<domain>
+ *
+ * The API must be on the same site as the web app (api.<domain>), or the
+ * refresh cookie is a third-party cookie and login breaks.
+ */
+const serverUrl = process.env.CAP_SERVER_URL ?? 'http://10.0.2.2:3100';
+const { hostname, protocol } = new URL(serverUrl);
+const isHttp = protocol === 'http:';
+
+const config: CapacitorConfig = {
+  appId: 'in.adsapp.app',
+  appName: 'Adsapp',
+  // Only the offline page lives in the app; everything else comes from serverUrl.
+  webDir: 'www',
+  server: {
+    url: serverUrl,
+    // Development servers are plain http; release builds must be https.
+    cleartext: isHttp,
+    errorPath: 'offline.html',
+    // Hosts that stay inside the app. Any other link (wa.me, maps, tel:)
+    // opens in the system browser or the app that handles it.
+    allowNavigation: [hostname, '*.razorpay.com'],
+  },
+  // Lets the web app and the API tell app traffic from browser traffic.
+  appendUserAgent: 'AdsappApp/0.1.0',
+  android: {
+    allowMixedContent: isHttp,
+    webContentsDebuggingEnabled: isHttp,
+  },
+  plugins: {
+    SplashScreen: {
+      launchShowDuration: 1500,
+      launchAutoHide: true,
+      backgroundColor: '#3862FD',
+      showSpinner: false,
+    },
+    StatusBar: {
+      backgroundColor: '#3862FD',
+      style: 'DARK',
+      overlaysWebView: false,
+    },
+  },
+};
+
+export default config;

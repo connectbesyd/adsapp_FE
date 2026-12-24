@@ -121,7 +121,7 @@ export function MobileTopBar({
         data-app-bar
         inert={mode === 'hidden'}
         className={cn(
-          'bg-surface sticky top-0 z-30 flex h-16 items-center gap-2 px-4 pt-[env(safe-area-inset-top)] transition-[translate,box-shadow] duration-200 ease-out motion-reduce:transition-none md:hidden',
+          'bg-surface sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-2 px-4 pt-[env(safe-area-inset-top)] transition-[translate,box-shadow] duration-200 ease-out motion-reduce:transition-none md:hidden',
           mode === 'hidden' && '-translate-y-full',
           // Above the home page's pinned chips (z-30) so the drop-down isn't covered.
           // Same for the notifications drop-down (a role=dialog panel inside the header).

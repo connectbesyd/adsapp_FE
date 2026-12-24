@@ -1,0 +1,33 @@
+{
+  "name": "mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/prepare.mjs && cap sync android",
+    "sync:ios": "node scripts/prepare.mjs && cap sync ios",
+    "open": "cap open android",
+    "open:ios": "cap open ios",
+    "run:android": "pnpm sync && cap run android",
+    "build:debug": "pnpm sync && node scripts/gradle.mjs assembleDebug",
+    "build:apk": "pnpm sync && node scripts/gradle.mjs assembleRelease",
+    "build:release": "pnpm sync && node scripts/gradle.mjs bundleRelease",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@capacitor-mlkit/barcode-scanning": "8.2.2",
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/geolocation": "9.0.0",
+    "@capacitor/ios": "9.2.0",
+    "@capacitor/share": "9.0.2",
+    "@capacitor/splash-screen": "9.0.2",
+    "@capacitor/status-bar": "9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0",
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
+}

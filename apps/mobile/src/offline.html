@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Adsapp</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 16px; padding: 24px;
+        box-sizing: border-box; text-align: center;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: #f1f1f1; color: #16171a;
+      }
+      @media (prefers-color-scheme: dark) { body { background: #0f1013; color: #f1f1f1; } }
+      h1 { font-size: 20px; margin: 0; }
+      p { margin: 0; max-width: 320px; opacity: 0.75; line-height: 1.5; }
+      button {
+        margin-top: 8px; height: 44px; padding: 0 24px; border: 0; border-radius: 12px;
+        background: #3862fd; color: #fff; font: inherit; font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>You're offline</h1>
+    <p>Adsapp needs the internet to show offers and shops near you. Check your connection and try again.</p>
+    <button type="button" id="retry">Try again</button>
+    <script>
+      var url = '__SERVER_URL__';
+      function retry() { window.location.replace(url); }
+      document.getElementById('retry').addEventListener('click', retry);
+      window.addEventListener('online', retry);
+    </script>
+  </body>
+</html>

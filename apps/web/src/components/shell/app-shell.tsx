@@ -59,6 +59,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Suspense>
         <Header unread={counts.unread} />
       </Suspense>
+      {/* Keeps scrolled content from showing behind the phone's status bar while the top bar is away. */}
+      {!videoPlayer && (
+        <div
+          aria-hidden
+          className="bg-surface pointer-events-none fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] md:hidden"
+        />
+      )}
       {/* The video player fills the phone screen, with no top bar (23 Dec 2026). */}
       {!videoPlayer && <MobileTopBar counts={counts} onMenuOpen={() => setMenuOpened(true)} />}
       <div

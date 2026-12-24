@@ -28,6 +28,7 @@ import { toast } from 'sonner';
 import { FormError } from '@/components/form-error';
 import { applyServerError } from '@/lib/forms';
 import { date } from '@/lib/format';
+import { nativeShare, useIsNativeApp } from '@/lib/native';
 import { CategoryPicker } from './creator-apply-form';
 import { CreatorEarnings } from './creator-earnings';
 import { SERIES, SHOPS_SERIES } from './series-colors';
@@ -54,6 +55,7 @@ export function CreatorDashboardView({
   onSaveProfile: (body: UpdateCreatorProfileInput) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
+  const native = useIsNativeApp();
   const { profile, code } = data;
   return (
     <div className="flex flex-col gap-4">
@@ -111,20 +113,21 @@ export function CreatorDashboardView({
                 >
                   Copy link
                 </Button>
-                {typeof navigator !== 'undefined' && 'share' in navigator && (
+                {(native || (typeof navigator !== 'undefined' && 'share' in navigator)) && (
                   <Button
                     variant="outline"
                     size="sm"
                     leftIcon={<Share2 className="size-4" />}
-                    onClick={() =>
-                      void navigator
-                        .share({
-                          title: 'Join Adsapp',
-                          text: `Join Adsapp with my code ${code.code}`,
-                          url: code.link,
-                        })
-                        .catch(() => undefined)
-                    }
+                    onClick={() => {
+                      const invite = {
+                        title: 'Join Adsapp',
+                        text: `Join Adsapp with my code ${code.code}`,
+                        url: code.link,
+                      };
+                      void (native ? nativeShare(invite) : navigator.share(invite)).catch(
+                        () => undefined,
+                      );
+                    }}
                   >
                     Share
                   </Button>

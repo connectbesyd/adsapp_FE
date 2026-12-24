@@ -17,6 +17,7 @@ There are no fake logins, OTPs or payments, in development included.
 ```
 apps/web      Next.js: customer app (/) and shop dashboard (/shop/*)     :3100
 apps/admin    Next.js: admin panel                                       :3101
+apps/mobile   Capacitor Android app: a native shell that loads apps/web (see apps/mobile/README.md)
 packages/ui   design tokens (Tailwind v4) and shared components
 packages/api  typed fetch client, sessions and refresh, ApiError, error messages, uploads
 docs/PRD.md   frontend spec: screens, API calls, server errors, build plan

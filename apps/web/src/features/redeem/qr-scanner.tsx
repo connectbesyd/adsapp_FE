@@ -3,24 +3,81 @@
 import { Button } from '@adsapp/ui';
 import { Camera, CameraOff, ScanLine } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { nativeScanQr, useIsNativeApp } from '@/lib/native';
 
 type CameraError = 'blocked' | 'failed';
+
+interface ScannerProps {
+  onScan: (text: string) => void;
+  /** Switches the page to the "Type code" tab. */
+  onTypeCode: () => void;
+  paused: boolean;
+}
+
+const PANEL =
+  'rounded-card relative flex min-h-80 w-full flex-col overflow-hidden bg-[#111827] text-white sm:min-h-[22rem]';
 
 /**
  * Camera QR scanner (S-13), in a dark panel (owner's design, 21 Dec 2026). Reads the
  * coupon's QR token and hands it to the caller once; the server decides whether it's valid.
  * Camera blocked or broken: a centred message with "Try again" and "Type code instead".
+ * In the app it opens the phone's own scanner; in a browser it streams the camera into a video.
  */
-export function QrScanner({
-  onScan,
-  onTypeCode,
-  paused,
-}: {
-  onScan: (text: string) => void;
-  /** Switches the page to the "Type code" tab. */
-  onTypeCode: () => void;
-  paused: boolean;
-}) {
+export function QrScanner(props: ScannerProps) {
+  return useIsNativeApp() ? <NativeQrScanner {...props} /> : <WebQrScanner {...props} />;
+}
+
+function NativeQrScanner({ onScan, onTypeCode, paused }: ScannerProps) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function scan() {
+    setError(null);
+    setBusy(true);
+    try {
+      const text = await nativeScanQr();
+      if (text) onScan(text);
+    } catch (e) {
+      setError((e as Error).message || 'Try again, or type the code.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={PANEL}>
+      {error ? (
+        <Message
+          icon={<CameraOff className="size-6" aria-hidden />}
+          title="The scanner couldn't start"
+          body={error}
+        >
+          <Button loading={busy} disabled={paused} onClick={() => void scan()}>
+            Try again
+          </Button>
+          <TypeCodeButton onClick={onTypeCode} />
+        </Message>
+      ) : (
+        <Message
+          icon={<ScanLine className="size-6" aria-hidden />}
+          title="Scan the customer's QR"
+          body="Point the camera at the coupon QR on the customer's phone."
+        >
+          <Button
+            leftIcon={<Camera className="size-4" />}
+            loading={busy}
+            disabled={paused}
+            onClick={() => void scan()}
+          >
+            Start camera
+          </Button>
+        </Message>
+      )}
+    </div>
+  );
+}
+
+function WebQrScanner({ onScan, onTypeCode, paused }: ScannerProps) {
   const video = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(false);
   const [error, setError] = useState<CameraError | null>(null);
@@ -67,7 +124,7 @@ export function QrScanner({
   }
 
   return (
-    <div className="rounded-card relative flex min-h-80 w-full flex-col overflow-hidden bg-[#111827] text-white sm:min-h-[22rem]">
+    <div className={PANEL}>
       <video
         ref={video}
         className={on ? 'absolute inset-0 size-full object-cover' : 'hidden'}
@@ -102,13 +159,7 @@ export function QrScanner({
           }
         >
           <Button onClick={start}>Try again</Button>
-          <Button
-            variant="outline"
-            onClick={onTypeCode}
-            className="border-white/40 bg-transparent text-white hover:bg-white/10"
-          >
-            Type code instead
-          </Button>
+          <TypeCodeButton onClick={onTypeCode} />
         </Message>
       ) : (
         <Message
@@ -122,6 +173,18 @@ export function QrScanner({
         </Message>
       )}
     </div>
+  );
+}
+
+function TypeCodeButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      variant="outline"
+      onClick={onClick}
+      className="border-white/40 bg-transparent text-white hover:bg-white/10"
+    >
+      Type code instead
+    </Button>
   );
 }
 
