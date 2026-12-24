@@ -384,6 +384,7 @@ function buildOptions(p: {
           lead={
             <CategoryIcon
               icon={c.icon}
+              slug={c.slug}
               className="size-9 shrink-0"
               iconClassName="size-5"
             />

@@ -1,30 +1,29 @@
 'use client';
 
 import { type Category } from '@adsapp/shared';
-import { CategoryGlyph, cn, IconButton } from '@adsapp/ui';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { shortCategoryName } from '@/lib/format';
+import { CategoryIcon, cn, IconButton } from '@adsapp/ui';
+import { ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 /**
- * Category tabs in the white home header (23 Dec 2026): "All" first, a solid brand-blue icon on
- * a light blue tile with a short name under it. The chosen one is a filled blue tile with a
- * white icon. Tapping the chosen one again goes back to All. On laptops, arrows scroll the row:
- * mouse users can't swipe it (UX P2-3).
+ * Round category pictures in a row, like a food app's category tabs (owner's screenshot, back on
+ * 25 Dec 2026 after two days of solid blue tiles): "All" first, a one-line name under each
+ * picture. The chosen one has a bold name and a pink bar under it. Tapping the chosen one again
+ * goes back to All. On laptops, arrows scroll the row: mouse users can't swipe it (UX P2-3).
  */
-// One width for all, so the icons are evenly spaced whatever the names' lengths ("Restaurants" just fits).
-const ITEM = 'relative flex w-17 shrink-0 flex-col items-center gap-1.5 pt-2 pb-3';
-const TILE = 'flex size-14 items-center justify-center rounded-2xl';
+const ITEM =
+  'relative flex w-[76px] shrink-0 flex-col items-center gap-2 px-0.5 pt-1 pb-3 sm:w-[84px]';
+const CIRCLE = 'size-16 sm:size-[72px]';
 
 /** The strip's shape while categories load, so nothing moves. */
 export function CategoryStripSkeleton() {
   return (
-    <div className="flex overflow-hidden px-2.5" aria-hidden>
+    <div className="flex gap-1 overflow-hidden px-2.5" aria-hidden>
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className={ITEM}>
-          <span className={cn(TILE, 'bg-skeleton animate-pulse')} />
-          <span className="flex h-4 items-center">
-            <span className="bg-skeleton h-2.5 w-12 animate-pulse rounded" />
+          <span className={cn('bg-skeleton animate-pulse rounded-full', CIRCLE)} />
+          <span className="flex h-4 w-full items-center justify-center">
+            <span className="bg-skeleton h-2.5 w-3/5 animate-pulse rounded" />
           </span>
         </div>
       ))}
@@ -35,43 +34,41 @@ export function CategoryStripSkeleton() {
 function Tab({
   active,
   name,
-  icon,
+  picture,
   onClick,
 }: {
   active: boolean;
   name: string;
-  icon: string | null;
+  picture: ReactNode;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       aria-pressed={active}
-      // The full name for screen readers and on hover; the tab shows its first word or two.
-      aria-label={name}
+      // Long names are cut off under the picture; the full one shows on hover.
       title={name}
       onClick={onClick}
       className={cn(ITEM, 'group focus-visible:-outline-offset-2')}
     >
-      <span
-        className={cn(
-          TILE,
-          'transition-colors',
-          active
-            ? 'bg-primary text-white'
-            : 'bg-primary-soft text-primary-ink group-hover:bg-primary-soft-hover',
-        )}
-      >
-        <CategoryGlyph icon={icon} />
+      <span className="transition-transform group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none">
+        {picture}
       </span>
       <span
         className={cn(
-          'max-w-full truncate text-xs leading-4',
-          active ? 'text-primary-ink font-bold' : 'text-ink font-medium',
+          'w-full truncate text-center text-[13px] leading-4',
+          active ? 'text-ink font-bold' : 'text-muted group-hover:text-ink font-medium',
         )}
       >
-        {shortCategoryName(name)}
+        {name}
       </span>
+      <span
+        aria-hidden
+        className={cn(
+          'bg-accent absolute inset-x-3 bottom-0 h-[3px] rounded-t-full transition-opacity duration-150',
+          active ? 'opacity-100' : 'opacity-0',
+        )}
+      />
     </button>
   );
 }
@@ -113,11 +110,23 @@ export function CategoryStrip({
       <div
         ref={row}
         onScroll={measure}
-        className={cn('flex scrollbar-none overflow-x-auto px-2.5', !edges.end && 'scroll-fade')}
+        className={cn(
+          'flex scrollbar-none gap-1 overflow-x-auto px-2.5',
+          !edges.end && 'scroll-fade',
+        )}
         role="group"
         aria-label="Categories"
       >
-        <Tab active={!selected} name="All" icon="all" onClick={() => onSelect(null)} />
+        <Tab
+          active={!selected}
+          name="All"
+          onClick={() => onSelect(null)}
+          picture={
+            <span className={cn('bg-canvas flex items-center justify-center rounded-full', CIRCLE)}>
+              <LayoutGrid className="text-ink size-7" aria-hidden />
+            </span>
+          }
+        />
         {categories.map((c) => {
           const active = c.slug === selected;
           return (
@@ -125,7 +134,7 @@ export function CategoryStrip({
               key={c.id}
               active={active}
               name={c.name}
-              icon={c.icon}
+              picture={<CategoryIcon icon={c.icon} slug={c.slug} className={CIRCLE} />}
               onClick={() => onSelect(active ? null : c.slug)}
             />
           );
@@ -136,7 +145,7 @@ export function CategoryStrip({
           label="Previous categories"
           size="sm"
           onClick={() => scroll(-1)}
-          className="shadow-pop absolute top-9 left-2 hidden -translate-y-1/2 md:flex"
+          className="shadow-pop absolute top-10 left-2 hidden -translate-y-1/2 md:flex"
         >
           <ChevronLeft className="size-5" />
         </IconButton>
@@ -146,7 +155,7 @@ export function CategoryStrip({
           label="More categories"
           size="sm"
           onClick={() => scroll(1)}
-          className="shadow-pop absolute top-9 right-2 hidden -translate-y-1/2 md:flex"
+          className="shadow-pop absolute top-10 right-2 hidden -translate-y-1/2 md:flex"
         >
           <ChevronRight className="size-5" />
         </IconButton>
