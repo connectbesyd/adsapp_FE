@@ -3,7 +3,7 @@
 The web apps for Adsapp: the end-user PWA with the shop dashboard (`apps/web`) and the admin panel (`apps/admin`). The spec is [docs/PRD.md](docs/PRD.md). The product rules live in the backend PRD (`../addsapp_BE/docs/PRD.md`).
 
 ## The one rule
-
+ 
 **The server decides.** Forms check input with the same zod schemas the API uses (`@adsapp/shared`), but only for fast feedback. Every form still submits, and the API checks everything again. Server answers are shown on the screen:
 
 - `VALIDATION_FAILED` issues go on their fields (`applyServerError` in `src/lib/forms.ts`).
