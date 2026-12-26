@@ -55,11 +55,4 @@ describe('PlaceSearch', () => {
     type('edapaly');
     expect(await screen.findByText('“edapally”')).toBeTruthy();
   });
-
-  it('still finds pincodes in shop setup', async () => {
-    render(<PlaceSearch byPincode near={null} onPick={vi.fn()} />);
-    type('682024');
-    expect(await screen.findByText(/682024 ·/)).toBeTruthy();
-    expect(usePlaces).toHaveBeenLastCalledWith(null, '682024');
-  });
 });

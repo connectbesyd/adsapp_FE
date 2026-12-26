@@ -82,5 +82,4 @@ The e2e tests use the real API; nothing is mocked. `e2e/coupon.spec.ts` skips it
 | `API_INTERNAL_URL` | web | The API as the Next.js server reaches it (server-rendered shop and offer pages) |
 | `NEXT_PUBLIC_SITE_URL` | web | Share links and link previews |
 | `NEXT_PUBLIC_WEB_URL` | admin | "Open shop page" links |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | both | Place search and the map. Empty: GPS and saved locations only |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | web | "Continue with Google". Empty: the button is hidden |

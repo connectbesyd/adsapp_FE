@@ -5,7 +5,6 @@ import { Button, Field, FieldError, Input, Notice } from '@adsapp/ui';
 import { Crosshair, Navigation } from 'lucide-react';
 import { MapPin as MapPinIcon } from '@/components/solid-icons';
 import { useState } from 'react';
-import { MapPin, mapsAvailable } from '@/components/map-pin';
 import { PlaceSearch } from '@/components/place-search';
 import { currentPosition, useBrowseLocation } from '@/lib/location';
 
@@ -16,7 +15,7 @@ export interface PlacedAt {
 
 /**
  * Where something happens or was filmed (events U-31, videos U-25): GPS, the
- * browsing location, or a place found by name. No maps key needed.
+ * browsing location, or a place found by name.
  * The server checks the point (OUTSIDE_SERVICE_AREA outside India).
  */
 export function LocationField({
@@ -47,7 +46,7 @@ export function LocationField({
     try {
       const p = await currentPosition();
       onChange({ location: { lat: p.lat, lng: p.lng }, placeName: value.placeName });
-      if (p.accuracy > 500) setGpsError(`Location is approximate (about ${Math.round(p.accuracy / 100) / 10} km). Search the area or drag the pin if it is off.`);
+      if (p.accuracy > 500) setGpsError(`Location is approximate (about ${Math.round(p.accuracy / 100) / 10} km). Search the area if it is off.`);
     } catch (e) {
       setGpsError((e as Error).message);
     } finally {
@@ -98,9 +97,6 @@ export function LocationField({
         </div>
       )}
       {gpsError && <Notice tone="warning">{gpsError}</Notice>}
-      {!disabled && mapsAvailable() && (
-        <MapPin value={value.location} fallbackCenter={browse.location} onChange={(p) => onChange({ ...value, location: p })} className="rounded-card bg-subtle h-56 w-full overflow-hidden" />
-      )}
       {searching && !disabled && (
         <PlaceSearch
           near={browse.location}

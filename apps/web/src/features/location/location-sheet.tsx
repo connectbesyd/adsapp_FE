@@ -6,7 +6,6 @@ import { Crosshair } from 'lucide-react';
 import { Home, MapPin } from '@/components/solid-icons';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { MapPin as MapPinPicker, mapsAvailable } from '@/components/map-pin';
 import { PlaceSearch } from '@/components/place-search';
 import { RadiusSlider } from '@/components/radius-slider';
 import { env } from '@/lib/env';
@@ -37,7 +36,6 @@ export function LocationSheet({
   /** Opens this sheet again (from the "approximate location" toast). */
   onReopen?: () => void;
 }) {
-  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const { location, radiusKm } = useBrowseLocation();
   const [locating, setLocating] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
@@ -88,16 +86,6 @@ export function LocationSheet({
             choose({ lat: place.lat, lng: place.lng, label: placeLabel(place), source: 'search' });
           }}
         />
-
-        {mapsAvailable() && (
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-semibold text-ink">Or drop a pin</p>
-            <MapPinPicker value={pin} fallbackCenter={location} onChange={setPin} className="h-52 w-full overflow-hidden rounded-card bg-subtle" />
-            <Button variant="outline" disabled={!pin} onClick={() => pin && choose({ ...pin, label: 'Pinned place', source: 'pin' })}>
-              Use this pin
-            </Button>
-          </div>
-        )}
 
         {savedLocations.length > 0 && (
           <div className="flex flex-col gap-2">

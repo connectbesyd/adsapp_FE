@@ -24,12 +24,15 @@ import {
   type AdminTicketPage,
   adminTicketPageSchema,
   adminTicketSchema,
+  type AdminTrends,
+  adminTrendsSchema,
   type AdminUserDetail,
   adminUserDetailSchema,
   type AdminUserPage,
   adminUserPageSchema,
   type ApprovalList,
   approvalListSchema,
+  type InsightRange,
   type LookupResult,
   lookupResultSchema,
   type ModerationQueue,
@@ -55,12 +58,19 @@ function useOn() {
 
 const clean = (q: Record<string, unknown>): Query => Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '' && v !== undefined && v !== null)) as Query;
 
-// Both poll only while someone is using the panel (useIdle): a poll refreshes
+// All three poll only while someone is using the panel (useIdle): a poll refreshes
 // the session, so polling forever defeated the API's 1-hour idle logout.
 export function useOverview() {
   const on = useOn();
   const idle = useIdle(POLL_IDLE_MS);
   return useQuery({ queryKey: ['overview'], enabled: on, queryFn: () => adminApi.get<AdminOverview>('/admin/overview', { schema: adminOverviewSchema }), refetchInterval: idle ? false : 60_000 });
+}
+
+/** The overview graphs; heavier than the tiles, so they refresh every 5 minutes. */
+export function useTrends(range: InsightRange) {
+  const on = useOn();
+  const idle = useIdle(POLL_IDLE_MS);
+  return useQuery({ queryKey: ['overview-trends', range], enabled: on, queryFn: () => adminApi.get<AdminTrends>('/admin/overview/trends', { query: { range }, schema: adminTrendsSchema }), placeholderData: keepPreviousData, staleTime: 300_000, refetchInterval: idle ? false : 300_000 });
 }
 
 /** One of the two new-shop lists (A-04), 50 a page; polls while someone is using the panel. */

@@ -36,7 +36,6 @@ export const env = {
   /** Where photos are served from (the CDN), to connect to it early; null = don't. */
   mediaOrigin: process.env.NEXT_PUBLIC_MEDIA_ORIGIN || null,
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3100',
-  googleMapsKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || null,
   googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || null,
   isDev,
   /** Development: photo and upload URLs of the local S3 become paths on this app (next.config rewrites them). */

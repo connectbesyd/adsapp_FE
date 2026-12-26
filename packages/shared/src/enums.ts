@@ -18,7 +18,7 @@ export const QueueName = {
   BILLING: 'billing',
   /** Housekeeping: activity log kept 1 year, expired sessions. */
   MAINTENANCE: 'maintenance',
-  /** Appointments: expire unanswered bookings, the 7 AM day alert. */
+  /** Appointments: expire unanswered bookings, remind customers of their time. */
   APPOINTMENTS: 'appointments',
   /** Creator points and spike alerts, screenshot clean-up, the daily video re-check. */
   CREATORS: 'creators',

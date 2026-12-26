@@ -65,7 +65,7 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
 
   SHOP_NOT_SET_UP: () => 'Finish setting up your shop first.',
   SHOP_ALREADY_EXISTS: () => 'You already have a shop on Adsapp.',
-  OUTSIDE_SERVICE_AREA: () => 'This place is outside India. Move the pin.',
+  OUTSIDE_SERVICE_AREA: () => 'This place is outside India. Choose a place in India.',
   PIN_FAR_FROM_PINCODE: () =>
     "Your shop's pin is far from its PIN code. Check both.",
   SHOP_INCOMPLETE: () => 'A few details are still missing before you can publish.',

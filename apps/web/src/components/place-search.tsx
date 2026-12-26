@@ -20,25 +20,23 @@ export function useDebounced<T>(value: T, ms = 300): T {
 /**
  * Places by pincode (U-38): pincodes with live shops, named from India Post.
  * Near a point they show as chips; typing a locality searches all of India.
- * Works without GPS or a maps key. Customers search by name only (owner,
- * 25 Dec 2026); `byPincode` (shop setup) also finds and shows pincodes.
+ * Works without GPS. Searched by name only, never by number (owner,
+ * 25 Dec 2026).
  */
 export function PlaceSearch({
   near,
   onPick,
   label = 'Search by area',
-  byPincode = false,
 }: {
   near: { lat: number; lng: number } | null;
   onPick: (place: Place) => void;
   label?: string;
-  byPincode?: boolean;
 }) {
   const [q, setQ] = useState('');
   const debounced = useDebounced(q);
-  /** Only a number typed where pincodes aren't searched. */
-  const digits = !byPincode && /^[\d\s]+$/.test(q) && q.trim() !== '';
-  const term = !byPincode && /^[\d\s]+$/.test(debounced) ? '' : debounced;
+  /** Only a number typed: pincodes aren't searched. */
+  const digits = /^[\d\s]+$/.test(q) && q.trim() !== '';
+  const term = /^[\d\s]+$/.test(debounced) ? '' : debounced;
   const searching = term.trim().length >= 2;
   const places = usePlaces(near, term);
   const items = places.data?.items ?? [];
@@ -51,7 +49,7 @@ export function PlaceSearch({
           digits
             ? 'Type the name of the area, like Edappally.'
             : q.trim().length === 1
-              ? `Type at least 2 letters${byPincode ? ' or digits' : ''}.`
+              ? 'Type at least 2 letters.'
               : undefined
         }
       >
@@ -61,7 +59,7 @@ export function PlaceSearch({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onClear={() => setQ('')}
-            placeholder={byPincode ? 'Edappally, 682024…' : 'Edappally, Kochi…'}
+            placeholder="Edappally, Kochi…"
             maxLength={60}
             autoComplete="off"
             enterKeyHint="search"
@@ -95,7 +93,6 @@ export function PlaceSearch({
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-semibold">{placeLabel(p)}</span>
                       <span className="text-muted text-sm">
-                        {byPincode && `${p.pincode} · `}
                         {p.state} · {p.shopCount.toLocaleString('en-IN')}{' '}
                         {p.shopCount === 1 ? 'shop' : 'shops'}
                       </span>

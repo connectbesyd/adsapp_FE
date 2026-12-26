@@ -63,7 +63,7 @@ pnpm workspaces + Turborepo, the same tooling as the backend. **`@adsapp/shared`
 | Icons | lucide-react |
 | Charts | Recharts (S-14 insights, A-08 revenue) |
 | QR | `qrcode.react` (wallet), `@zxing/browser` (Redeem space camera scanner) |
-| Maps | Google Maps JavaScript API + Places through `@vis.gl/react-google-maps` (backend stack). Without a browser key, location falls back to GPS plus a typed address |
+| Location | Browser GPS, place search (our own API) and saved locations. No maps library or key (Google Maps removed, 26 Dec 2026); Directions are plain links to google.com/maps |
 | Toasts | sonner |
 | Tests | Vitest + Testing Library (units), Playwright (e2e against the local API) |
 
@@ -118,7 +118,7 @@ Taken from the prototype. All of these are tokens in `packages/ui` (Tailwind `@t
 
 **Components:** Button (primary, soft, ghost, danger; sm, md, lg; loading), IconButton (round 44 px grey, like the heart and share buttons), Input, Textarea, Select, Checkbox, Switch, OTP input (6 boxes, paste aware), Field (label, hint, error), Card, Badge and StatusChip, Avatar (logo with initials fallback), Tabs, SegmentedControl (radius, ranges), Sheet (bottom on phone, dialog on laptop), Dialog, Toast, Skeleton, EmptyState, ErrorState (with retry), Pagination and InfiniteList, ImageUpload (pick, preview, upload progress, remove, reorder), Stat tile, Chart card, DataTable (admin), Timeline (orders), Countdown (going live), Money.
 
-**Shared building blocks:** OfferCard (photo card in a 4:5 frame, carousel-ready for 1–3 photos), CouponCard, ShopCard, ShopRow (right rail), CategoryStrip (round icons as in the prototype), BannerCarousel, LocationPicker (GPS, place search, map pin, saved locations), RadiusPicker, LoginSheet, ReportSheet, ShareButton (`navigator.share`, falling back to WhatsApp and Copy link).
+**Shared building blocks:** OfferCard (photo card in a 4:5 frame, carousel-ready for 1–3 photos), CouponCard, ShopCard, ShopRow (right rail), CategoryStrip (round icons as in the prototype), BannerCarousel, LocationPicker (GPS, place search, saved locations), RadiusPicker, LoginSheet, ReportSheet, ShareButton (`navigator.share`, falling back to WhatsApp and Copy link).
 
 ## 5. Screens
 
@@ -129,11 +129,11 @@ Each screen is built as a pure **view** (props in, UI out) plus a **page** that 
 | Route | Screen | IDs | API | Notes |
 | --- | --- | --- | --- | --- |
 | `/` | Home: banners, category strip, feed (All / Offers / Coupons), filters (open now, sort), infinite scroll | U-01, U-03–U-05, U-07, U-10 | `GET /browse/banners`, `GET /categories`, `GET /browse/feed` | Needs a location: first visit shows the location prompt. Radius outside the list → 400 (shouldn't happen from the UI). Distance is worked out on the device from `shop.location` |
-| `/shops` | Shops list ↔ map, same filters | U-06 | `GET /browse/shops` | Map pins → shop card. Premium is ordered by the server |
+| `/shops` | Shops list with filters | U-06 | `GET /browse/shops` | Premium is ordered by the server |
 | `/search?q=` | Search results: offers and shops | U-07 | `GET /browse/feed?q=`, `GET /browse/shops?q=` | `q` is 2–60 characters (schema) |
-| `/s/[slug]` | Shop page (SSR): banner, logo, follow, open now, timings, map, call/WhatsApp, share, offers, coupons, items (offer items first, filter and sort), report | U-08, U-09, U-12, U-19, U-20a | `GET /browse/shops/:slug`, `POST/DELETE /shops/:id/follow`, `POST /track` | `NOT_FOUND` → "This shop isn't on Adsapp right now". `delivery` block only when delivering. Add to cart only when `delivery` is not null |
+| `/s/[slug]` | Shop page (SSR): banner, logo, follow, open now, timings, Directions link, call/WhatsApp, share, offers, coupons, items (offer items first, filter and sort), report | U-08, U-09, U-12, U-19, U-20a | `GET /browse/shops/:slug`, `POST/DELETE /shops/:id/follow`, `POST /track` | `NOT_FOUND` → "This shop isn't on Adsapp right now". `delivery` block only when delivering. Add to cart only when `delivery` is not null |
 | `/s/[slug]/offers/[id]` | Offer page (SSR, shared link): poster, discount, terms, validity, items, Get coupon, shop card | U-05, U-14, U-19 | `GET /browse/offers/:id`, `POST /coupons/:couponId/claim` | Claim errors: `ALREADY_CLAIMED` (open wallet), `COUPON_SOLD_OUT`, `COUPON_UNAVAILABLE`, `OWN_SHOP_COUPON` |
-| sheet | Location picker: GPS, place search, map pin, saved locations; radius | U-02, U-03 | `GET /me/locations` (logged in) | GPS denied → place search or pin |
+| sheet | Location picker: GPS, place search, saved locations; radius | U-02, U-03 | `GET /me/locations` (logged in) | GPS denied → place search |
 | sheet | Login: phone OTP, email OTP, Continue with Google, consent | U-11, U-20 | `POST /auth/otp/send`, `/auth/otp/verify`, `/auth/google` | `resendIn` countdown; `OTP_INVALID {attemptsLeft}`; `OTP_EXPIRED`; `OTP_TOO_MANY_ATTEMPTS`; `OTP_LOCKED {retryAfter}` (suggest the other channel); `SMS_UNAVAILABLE` (switch to email); `ADMIN_LOGIN_REQUIRED`; `ACCOUNT_BLOCKED`; Google hidden when `GOOGLE_UNAVAILABLE` |
 | `/wallet` | Coupon wallet: Active, Redeemed, Expired; code + QR, shop distance and timings | U-15 | `GET /me/coupons?status=` | QR = `qrToken`, code shown in large type for reading aloud |
 | `/cart` | Cart (one shop), quantities, address, note, the verified phone the shop calls, totals, place order (cash on delivery) | U-16 | `GET /me/locations`, `POST /orders` | Cart is kept on the device. Errors: `ORDERS_UNAVAILABLE`, `NOT_DELIVERING_NOW`, `OUTSIDE_DELIVERY_AREA {distanceM, radiusM}`, `BELOW_MIN_ORDER`, `ITEM_UNAVAILABLE {itemIds}`, `PRICE_CHANGED {…}`, `ADDRESS_INCOMPLETE {missing}`, `PHONE_NOT_VERIFIED` (verify-phone sheet, then retry once), `OWN_SHOP_ORDER`, `RATE_LIMITED` |
@@ -177,7 +177,7 @@ What staff see is decided by `STAFF_PERMISSIONS` (items, offers and coupons, ord
 | --- | --- | --- | --- | --- |
 | `/login` | Email + password → email OTP | A-01 | `POST /auth/admin/login`, `/login/verify` | `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED {retryAfter}`, OTP errors. Idle logout after 1 hour (16 Dec 2026; was 30 min) is enforced by the server; the UI handles `SESSION_EXPIRED` |
 | `/setup-password` | Set a password from the invite link (`#token=`) | A-02 | `POST /auth/admin/setup-password` | `SETUP_LINK_INVALID`; minimum length `ADMIN_PASSWORD_MIN_LENGTH` |
-| `/` | Overview tiles | A-03 | `GET /admin/overview` | |
+| `/` | Overview tiles, graphs per day | A-03 | `GET /admin/overview`, `GET /admin/overview/trends` | |
 | `/shops/new` | New shops: waiting to go live first, then live in the last 7 days; photo, pin; pause, suspend or restore with a reason | A-04 | `GET /admin/shops/new`, `POST /admin/shops/:id/pause`, `/suspend`, `/restore` | Support can't act (the API refuses; the buttons are hidden by role) |
 | `/shops`, `/shops/[id]` | Directory with filters (q, status, plan, area, category); detail: profile, offers, items, orders, stats; edit on request | A-05 | `GET /admin/shops`, `GET/PATCH /admin/shops/:id` | |
 | `/moderation` | Reports grouped by shop, most reported first; dismiss, warn, remove content, pause, suspend, restore | A-11 | `GET /admin/moderation?view=`, `POST /admin/moderation/shops/:shopId/resolve` | Support gets `status: requested` for remove content |
@@ -260,7 +260,6 @@ Steps 1–3 of §8 are done for every P0 screen in §5 that has an API. Both app
 ## 10. Open items
 
 - **`@adsapp/shared` for CI and deploy:** done 22 Dec 2026: copied into `packages/shared`, refreshed with `pnpm sync:shared`.
-- **Google Maps browser key** (`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`), restricted to the Adsapp domains, Maps JavaScript + Places only. Until it exists, location works with GPS and a typed address.
 - **Google client ID** for Continue with Google (also `GOOGLE_CLIENT_IDS` on the API). Until then the button is hidden.
 - **Firebase web config and VAPID key** for push. Until then the bell polls the unread count.
 - **Logo, brand name ("Adsapp" vs "AdsApp" in the prototype) and final colours** from the company.

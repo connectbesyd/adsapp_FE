@@ -20,7 +20,7 @@ export const NotificationType = {
   EVENT_UPDATE: 'event_update',
   /** To the shop's owner and staff: someone booked a token. */
   NEW_APPOINTMENT: 'new_appointment',
-  /** To the customer: approved, rejected, cancelled, the day alert. */
+  /** To the customer: approved, rejected, cancelled, the reminder. */
   APPOINTMENT_UPDATE: 'appointment_update',
   /** Your video was hidden, restored or removed (A-11a). */
   VIDEO_UPDATE: 'video_update',

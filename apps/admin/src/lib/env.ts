@@ -32,7 +32,6 @@ export const env = {
   apiUrl: browserUrl(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4001'),
   /** The customer web app, for "open shop page" links. */
   webUrl: process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3100',
-  googleMapsKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || null,
   isDev,
   /** Development: photo and upload URLs of the local S3 become paths on this app (next.config rewrites them). */
   rewriteUrl: isDev ? { from: `${devMediaUrl.replace(/\/$/, '')}/`, to: `${DEV_MEDIA_PATH}/` } : null,

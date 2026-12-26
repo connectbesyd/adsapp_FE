@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { subscriptionSummarySchema } from './billing.js';
 import { ShopStatus } from './enums.js';
+import { insightMetricSchema } from './insights.js';
 import { orderEventSchema, orderLineSchema, OrderStatus } from './orders.js';
 import { pincodeSchema, placeRefSchema } from './places.js';
 import { mediaSchema } from './shops.js';
@@ -57,6 +58,25 @@ export const adminOverviewSchema = z.object({
   pendingApprovals: z.number().int(),
 });
 export type AdminOverview = z.infer<typeof adminOverviewSchema>;
+
+/**
+ * GET /admin/overview/trends?range=7|30|90: the overview graphs. Daily values
+ * (India days, today included so far), counted the same way as the tiles.
+ */
+export const adminTrendsSchema = z.object({
+  range: z.number().int(),
+  from: z.iso.date(),
+  to: z.iso.date(),
+  metrics: z.object({
+    /** Paise by the day paid, incl. GST, minus refunds. */
+    revenue: insightMetricSchema,
+    newShops: insightMetricSchema,
+    orders: insightMetricSchema,
+    couponsClaimed: insightMetricSchema,
+    couponsRedeemed: insightMetricSchema,
+  }),
+});
+export type AdminTrends = z.infer<typeof adminTrendsSchema>;
 
 // ─── Shops (A-04, A-05) ─────────────────────────────────────────────
 

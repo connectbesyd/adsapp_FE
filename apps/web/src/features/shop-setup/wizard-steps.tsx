@@ -26,8 +26,6 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { CategorySelect } from '@/components/category-select';
 import { FormError } from '@/components/form-error';
 import { ImageField, PhotoGrid, type UploadedImage } from '@/components/image-field';
-import { MapPin as MapPinPicker, mapsAvailable } from '@/components/map-pin';
-import { PlaceSearch } from '@/components/place-search';
 import { applyServerError } from '@/lib/forms';
 import { currentPosition } from '@/lib/location';
 import { asMedia, type ShopDraft } from './shop-preview';
@@ -167,13 +165,11 @@ export function BasicsStep({
   );
 }
 
-/** Step 2 — the pin (GPS or map) and the address; the area comes from the pin, on the server. */
+/** Step 2 — the pin (GPS) and the address; the area comes from the pin, on the server. */
 export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: { shop: OwnerShop; onSubmit: (v: ShopLocationInput) => Promise<void>; onBack?: () => void; submitLabel?: string; onDraft?: (d: ShopDraft) => void }) {
   const [locating, setLocating] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
-  /** The pin was put at the middle of a searched area: it still needs a drag. */
-  const [rough, setRough] = useState(false);
   /** The server says the pin is far from the PIN code; gone once either changes. */
   const [far, setFar] = useState<PinFarDetails | null>(null);
   const pinCard = useRef<HTMLDivElement>(null);
@@ -207,21 +203,12 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: {
       setValue('lat', p.lat, { shouldValidate: true });
       setValue('lng', p.lng, { shouldValidate: true });
       setAccuracy(p.accuracy);
-      setRough(false);
       setFar(null);
     } catch (e) {
       setGpsError((e as Error).message);
     } finally {
       setLocating(false);
     }
-  }
-
-  function pinAt(p: { lat: number; lng: number }) {
-    setValue('lat', p.lat, { shouldValidate: true });
-    setValue('lng', p.lng, { shouldValidate: true });
-    setAccuracy(null);
-    setRough(false);
-    setFar(null);
   }
 
   const save = (confirmPinFar: boolean) =>
@@ -236,10 +223,10 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: {
       }
     });
 
-  /** Back to the pin; without a map the only way to set it is GPS, so ask for it at once. */
+  /** Back to the pin; the only way to set it is GPS, so ask for it at once. */
   function fixPin() {
     pinCard.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (!mapsAvailable()) void gps();
+    void gps();
   }
 
   return (
@@ -247,22 +234,12 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: {
       <div ref={pinCard}>
       <FormSection
         title="Where is your shop?"
-        subtitle={mapsAvailable() ? 'Stand at your shop and tap the button, or find your area and drag the pin onto your shop.' : 'Stand at your shop and tap the button. Customers find you by this pin.'}
+        subtitle="Stand at your shop and tap the button. Customers find you by this pin."
       >
       <div className="flex flex-col gap-3">
         <Button variant="soft" loading={locating} leftIcon={<Crosshair className="size-4" />} onClick={() => void gps()} className="self-start">
           {pinned ? 'Use my location again' : 'Use my location'}
         </Button>
-        {mapsAvailable() && (
-          <>
-            <PlaceSearch byPincode near={pinned ? { lat, lng } : null} label="Find your area to move the map" onPick={(p) => {
-                pinAt(p);
-                setRough(true);
-              }} />
-            <MapPinPicker value={pinned ? { lat, lng } : null} onChange={pinAt} />
-            {rough && <Notice tone="warning">The pin is in the middle of that area. Drag it onto your shop.</Notice>}
-          </>
-        )}
         {pinned && (
           <p className="flex items-center gap-2 text-sm text-success">
             <MapPin className="size-4" aria-hidden /> Pin set at {lat.toFixed(5)}, {lng.toFixed(5)}
@@ -270,10 +247,10 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: {
         )}
         {accuracy != null && accuracy > 100 && (
           <Notice tone="warning">
-            Your pin may be off by about {Math.round(accuracy)} m. {mapsAvailable() ? 'Drag it onto your shop.' : 'Try again outside, near the shop front.'}
+            Your pin may be off by about {Math.round(accuracy)} m. Try again outside, near the shop front.
           </Notice>
         )}
-        {(gpsError || formState.errors.lat) && <FieldError>{gpsError ?? 'Set your shop’s location: use your location or search for the area.'}</FieldError>}
+        {(gpsError || formState.errors.lat) && <FieldError>{gpsError ?? 'Set your shop’s location: stand at your shop and tap the button.'}</FieldError>}
       </div>
       </FormSection>
       </div>
