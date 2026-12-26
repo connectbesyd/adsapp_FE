@@ -1,7 +1,7 @@
 'use client';
 
 import { type AdminTrends, type InsightMetric, type InsightRange } from '@adsapp/shared';
-import { Card, cn, ErrorState, Segmented, shortDate, Skeleton } from '@adsapp/ui';
+import { Card, cn, ErrorState, Segmented, shortDate, Skeleton, Switch } from '@adsapp/ui';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { type ReactNode, useState } from 'react';
@@ -24,11 +24,16 @@ const count = (n: number) => n.toLocaleString('en-IN');
 function Change({ metric, range }: { metric: InsightMetric; range: number }) {
   const pct = metric.changePercent;
   if (pct === null) {
-    return <span className="text-sm text-muted">{metric.total > 0 ? `None in the ${range} days before` : `Same as the ${range} days before`}</span>;
+    return <span className="text-xs font-semibold text-muted">{metric.total > 0 ? `None in the ${range} days before` : `Same as the ${range} days before`}</span>;
   }
   const Icon = pct > 0 ? ArrowUpRight : pct < 0 ? ArrowDownRight : Minus;
   return (
-    <span className={cn('inline-flex items-center gap-1 text-sm', pct > 0 ? 'text-success' : pct < 0 ? 'text-danger' : 'text-muted')}>
+    <span
+      className={cn(
+        'inline-flex w-fit items-center gap-1 rounded-full py-0.5 pr-2.5 pl-1.5 text-xs font-semibold',
+        pct > 0 ? 'bg-success-soft text-success' : pct < 0 ? 'bg-danger-soft text-danger' : 'bg-canvas text-muted',
+      )}
+    >
       <Icon className="size-4 shrink-0" aria-hidden />
       {pct === 0 ? 'Same as' : `${pct > 0 ? 'Up' : 'Down'} ${count(Math.abs(pct))}% vs`} the {range} days before
     </span>
@@ -39,9 +44,9 @@ function ChartCard({ title, sub, head, label, empty, children }: { title: string
   return (
     <Card className="flex min-w-0 flex-col gap-3 p-4 sm:p-5">
       <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm text-muted">
+        <h3 className="text-[15px] font-bold">
           {title}
-          {sub && ` · ${sub}`}
+          {sub && <span className="font-normal text-muted"> · {sub}</span>}
         </h3>
         {head}
       </div>
@@ -68,7 +73,7 @@ function MetricCard({ title, sub, metric, trends, money }: { title: string; sub?
       empty={metric.series.some((p) => p.value !== 0) ? null : `Nothing in the last ${trends.range} days`}
       head={
         <>
-          <p className="text-[28px] leading-tight font-semibold">{total}</p>
+          <p className="text-[26px] leading-tight font-extrabold tabular-nums">{total}</p>
           <Change metric={metric} range={trends.range} />
         </>
       }
@@ -95,7 +100,7 @@ function CouponsCard({ trends }: { trends: AdminTrends }) {
           {parts.map((p) => (
             <div key={p.name} className="flex flex-col gap-0.5">
               <p className="flex items-baseline gap-2">
-                <span className="text-[28px] leading-tight font-semibold">{count(p.metric.total)}</span>
+                <span className="text-[26px] leading-tight font-extrabold tabular-nums">{count(p.metric.total)}</span>
                 <span className="inline-flex items-center gap-1.5 text-sm">
                   <span className="inline-block h-0.5 w-4 rounded-full" style={{ background: p.color }} aria-hidden />
                   {p.name}
@@ -127,20 +132,20 @@ function TrendsTable({ trends }: { trends: AdminTrends }) {
     <Card className="max-h-[480px] overflow-auto">
       <table className="w-full text-sm whitespace-nowrap">
         <caption className="sr-only">Daily numbers, last {trends.range} days</caption>
-        <thead className="sticky top-0 bg-subtle text-left">
+        <thead className="sticky top-0 bg-subtle text-left text-xs tracking-wide text-muted uppercase">
           <tr>
-            <th scope="col" className="px-4 py-2 font-semibold">Day</th>
+            <th scope="col" className="px-5 py-3 font-bold">Day</th>
             {columns.map((c) => (
-              <th key={c.title} scope="col" className="px-4 py-2 text-right font-semibold">{c.title}</th>
+              <th key={c.title} scope="col" className="px-5 py-3 text-right font-bold">{c.title}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {days.map(({ date, i }) => (
             <tr key={date} className="border-t border-line">
-              <th scope="row" className="px-4 py-2 text-left font-normal">{date === trends.to ? 'Today so far' : shortDate(date)}</th>
+              <th scope="row" className="px-5 py-2.5 text-left font-medium">{date === trends.to ? 'Today so far' : shortDate(date)}</th>
               {columns.map((c) => (
-                <td key={c.title} className="px-4 py-2 text-right tabular-nums">{c.format(c.metric.series[i]?.value ?? 0)}</td>
+                <td key={c.title} className="px-5 py-2.5 text-right tabular-nums">{c.format(c.metric.series[i]?.value ?? 0)}</td>
               ))}
             </tr>
           ))}
@@ -171,15 +176,12 @@ export function TrendsView({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="flex-1 text-sm font-semibold tracking-wide text-muted uppercase">Trends</h2>
-        <label className="flex h-10 items-center gap-2 text-sm font-medium">
-          <input type="checkbox" className="size-5 accent-primary" checked={table} onChange={(e) => setTable(e.target.checked)} />
-          Show as table
-        </label>
+        <h2 className="flex-1 text-[17px] font-extrabold">Trends</h2>
+        <Switch label="Show as table" checked={table} onChange={setTable} />
         <Segmented<InsightRange> label="Date range" tone="dark" value={range} onChange={onRangeChange} options={RANGES} />
       </div>
       {state === 'loading' ? (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {['revenue', 'shops', 'orders', 'coupons'].map((k) => (
             <Skeleton key={k} className="h-80" />
           ))}
@@ -193,7 +195,7 @@ export function TrendsView({
           {table ? (
             <TrendsTable trends={trends} />
           ) : (
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               <MetricCard title="Revenue" sub="incl. GST, after refunds" metric={trends.metrics.revenue} trends={trends} money />
               <MetricCard title="New shops" metric={trends.metrics.newShops} trends={trends} />
               <MetricCard title="Orders" metric={trends.metrics.orders} trends={trends} />

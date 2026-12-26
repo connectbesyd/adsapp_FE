@@ -1,7 +1,6 @@
 'use client';
 
 import { type ModerationResult } from '@adsapp/shared';
-import { Spinner } from '@adsapp/ui';
 import { useState } from 'react';
 import { ModerationView } from '@/features/moderation/moderation-view';
 import { adminApi } from '@/lib/api';
@@ -14,12 +13,13 @@ export default function ModerationPage() {
   const q = useModeration(view);
   const role = useAdminRole()!;
   const act = useAct();
-  if (q.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
   return (
     <ModerationView
       view={view}
       onViewChange={setView}
       groups={q.data?.pages.flatMap((p) => p.groups) ?? []}
+      state={q.isPending ? 'loading' : q.isError ? 'error' : 'ready'}
+      onRetry={() => void q.refetch()}
       hasMore={!!q.hasNextPage}
       loadingMore={q.isFetchingNextPage}
       onLoadMore={() => void q.fetchNextPage()}

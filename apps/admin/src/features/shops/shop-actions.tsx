@@ -16,13 +16,11 @@ export function ShopActions({
   status,
   shopName,
   onMove,
-  size = 'sm',
 }: {
   role: AdminRole;
   status: ShopStatus;
   shopName: string;
   onMove: (move: ShopMove, reason: string) => Promise<void>;
-  size?: 'sm' | 'md';
 }) {
   const [move, setMove] = useState<ShopMove | null>(null);
   if (!canModerate(role)) return null;
@@ -33,16 +31,16 @@ export function ShopActions({
       <div className="flex flex-wrap gap-2">
         {!blocked && (
           <>
-            <Button size={size} variant="outline" onClick={() => setMove('pause')}>
+            <Button size="sm" variant="outline" onClick={() => setMove('pause')}>
               Pause
             </Button>
-            <Button size={size} variant="danger-soft" onClick={() => setMove('suspend')}>
+            <Button size="sm" variant="danger-soft" onClick={() => setMove('suspend')}>
               Suspend
             </Button>
           </>
         )}
         {blocked && (
-          <Button size={size} onClick={() => setMove('restore')}>
+          <Button size="sm" onClick={() => setMove('restore')}>
             Restore
           </Button>
         )}

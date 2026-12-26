@@ -6,9 +6,11 @@ import {
   adminCreatorEarningsSchema,
   type CreatorEarningStatus,
 } from '@adsapp/shared';
-import { Badge, type BadgeTone, Button, EmptyState, ErrorState, Sheet, Spinner } from '@adsapp/ui';
+import { type BadgeTone, EmptyState, ErrorState, Sheet, Skeleton } from '@adsapp/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { IndianRupee } from 'lucide-react';
+import { Coins } from '@/components/icons';
+import { LoadMore } from '@/components/load-more';
+import { StatusBadge, words } from '@/components/status';
 import { adminApi } from '@/lib/api';
 import { date, rupees } from '@/lib/format';
 
@@ -51,12 +53,10 @@ export function CreatorEarningsSheet({
       onClose={onClose}
       title={`Shop shares · ${creator?.name ?? 'Creator'}`}
       description="Their % of each referred shop's first package payment, excl. GST. Pay creators outside Adsapp."
-      icon={<IndianRupee className="size-5" />}
+      icon={<Coins className="size-5" />}
     >
       {list.isPending ? (
-        <div className="flex justify-center py-10">
-          <Spinner />
-        </div>
+        <Skeleton className="h-64" />
       ) : list.isError ? (
         <ErrorState onRetry={() => void list.refetch()} />
       ) : (
@@ -70,7 +70,7 @@ export function CreatorEarningsSheet({
           )}
           {items.length === 0 ? (
             <EmptyState
-              icon={<IndianRupee className="size-6" />}
+              icon={<Coins className="size-6" />}
               title="No shop shares yet"
               body="A share comes when a shop that typed their code pays its first package."
             />
@@ -79,7 +79,7 @@ export function CreatorEarningsSheet({
               {items.map((e) => (
                 <li key={e.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{e.shopName}</p>
+                    <p className="truncate font-bold">{e.shopName}</p>
                     <p className="text-muted text-xs">
                       Paid {date(e.paidAt)} · {e.percent}% of {rupees(e.baseAmount)}
                       {e.pendingUntil && ` · pending until ${date(e.pendingUntil)}`}
@@ -87,22 +87,17 @@ export function CreatorEarningsSheet({
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <span className="font-semibold tabular-nums">{rupees(e.amount)}</span>
-                    <Badge tone={TONE[e.status]}>{e.status}</Badge>
+                    <StatusBadge tone={TONE[e.status]}>{words(e.status)}</StatusBadge>
                   </div>
                 </li>
               ))}
             </ul>
           )}
-          {list.hasNextPage && (
-            <Button
-              variant="outline"
-              className="self-center"
-              loading={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              Load more
-            </Button>
-          )}
+          <LoadMore
+            hasMore={list.hasNextPage}
+            loading={list.isFetchingNextPage}
+            onLoadMore={() => void list.fetchNextPage()}
+          />
         </div>
       )}
     </Sheet>
@@ -111,9 +106,9 @@ export function CreatorEarningsSheet({
 
 function Total({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-subtle rounded-control px-2 py-3">
+    <div className="bg-subtle rounded-[14px] px-2 py-3">
       <p className="text-muted text-xs font-semibold">{label}</p>
-      <p className="text-lg font-semibold tabular-nums">{value}</p>
+      <p className="text-lg font-extrabold break-words tabular-nums">{value}</p>
     </div>
   );
 }

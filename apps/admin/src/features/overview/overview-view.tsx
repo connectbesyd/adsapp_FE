@@ -1,57 +1,62 @@
 import { type AdminOverview } from '@adsapp/shared';
-import { Card, cn } from '@adsapp/ui';
-import Link from 'next/link';
 import { type ReactNode } from 'react';
+import { Alert, BadgeCheck, CalendarClock, CreditCard, Flag, LifeBuoy, NoEntry, PauseCircle, ShoppingBag, Sparkles, Store, Ticket, TicketPercent, Wallet } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
-import { rupees } from '@/lib/format';
-
-function Tile({ label, value, href, tone, sub }: { label: string; value: ReactNode; href?: string; tone?: 'danger' | 'warning'; sub?: ReactNode }) {
-  const body = (
-    <Card className={cn('flex h-full flex-col gap-1 p-4', href && 'hover:ring-1 hover:ring-line')}>
-      <span className="text-sm text-muted">{label}</span>
-      <span className={cn('text-[28px] leading-tight font-semibold tabular-nums', tone === 'danger' && 'text-danger', tone === 'warning' && 'text-warning')}>{value}</span>
-      {sub && <span className="text-sm text-muted">{sub}</span>}
-    </Card>
-  );
-  return href ? <Link href={href}>{body}</Link> : body;
-}
+import { Hero, HeroTile, StatTile } from '@/components/tiles';
+import { date, plural, rupees } from '@/lib/format';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-sm font-semibold tracking-wide text-muted uppercase">{title}</h2>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{children}</div>
+      <h2 className="text-[17px] font-extrabold">{title}</h2>
+      {children}
     </section>
   );
 }
 
-/** Overview (A-03): stat tiles; each opens the screen that acts on it. */
+/** "16 reports, 21 tickets and 1 approval are waiting": the first thing to read in the morning. */
+function waitingLine(data: AdminOverview): string {
+  const parts = [
+    data.openReports > 0 && plural(data.openReports, 'report'),
+    data.openTickets > 0 && plural(data.openTickets, 'ticket'),
+    data.pendingApprovals > 0 && plural(data.pendingApprovals, 'approval'),
+  ].filter((p): p is string => !!p);
+  if (parts.length === 0) return 'Nothing is waiting for you';
+  const total = data.openReports + data.openTickets + data.pendingApprovals;
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+  return `${list} ${total === 1 ? 'is' : 'are'} waiting`;
+}
+
+/** Overview (A-03): today in the blue card, then stat tiles; each opens the screen that acts on it. */
 export function OverviewView({ data }: { data: AdminOverview }) {
+  const { shops, subscriptions: subs } = data;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Overview" />
+      <Hero eyebrow={`Today · ${date(new Date().toISOString())}`} title={waitingLine(data)}>
+        <HeroTile label="Orders" value={data.ordersToday.toLocaleString('en-IN')} sub={`${data.ordersWaiting.toLocaleString('en-IN')} waiting for a shop`} icon={ShoppingBag} />
+        <HeroTile label="Coupons claimed" value={data.couponsClaimedToday.toLocaleString('en-IN')} icon={TicketPercent} />
+        <HeroTile label="Coupons redeemed" value={data.couponsRedeemedToday.toLocaleString('en-IN')} icon={Ticket} />
+        <HeroTile label="Revenue this month" value={rupees(data.revenueThisMonth)} sub="Incl. GST, after refunds" icon={Wallet} href="/revenue" />
+      </Hero>
       <Section title="Needs attention">
-        <Tile label="Open reports" value={data.openReports} href="/moderation" tone={data.openReports ? 'danger' : undefined} />
-        <Tile label="Approvals waiting" value={data.pendingApprovals} href="/approvals" tone={data.pendingApprovals ? 'warning' : undefined} />
-        <Tile label="Open tickets" value={data.openTickets} href="/tickets" sub={`${data.unassignedTickets} unassigned`} />
-        <Tile label="Payments failed" value={data.subscriptions.paymentFailed} href="/subscriptions?view=payment_failed" tone={data.subscriptions.paymentFailed ? 'danger' : undefined} />
-        <Tile label="Shops going live" value={data.shops.goingLive} href="/shops/new" />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-5 [&>*:first-child]:max-md:col-span-2">
+          <StatTile label="Open reports" value={data.openReports} icon={Flag} href="/moderation" tone={data.openReports ? 'danger' : undefined} />
+          <StatTile label="Approvals waiting" value={data.pendingApprovals} icon={BadgeCheck} href="/approvals" tone={data.pendingApprovals ? 'warning' : undefined} />
+          <StatTile label="Open tickets" value={data.openTickets} icon={LifeBuoy} href="/tickets" sub={`${data.unassignedTickets} unassigned`} />
+          <StatTile label="Payments failed" value={subs.paymentFailed} icon={Alert} href="/subscriptions?view=payment_failed" tone={subs.paymentFailed ? 'danger' : undefined} />
+          <StatTile label="Shops going live" value={shops.goingLive} icon={CalendarClock} href="/shops/new" />
+        </div>
       </Section>
-      <Section title="Shops">
-        <Tile label="New in 7 days" value={data.shops.newLast7Days} href="/shops/new" />
-        <Tile label="Live" value={data.shops.live} href="/shops?status=live" />
-        <Tile label="Paused" value={data.shops.paused} href="/shops?status=paused" />
-        <Tile label="Suspended" value={data.shops.suspended} href="/shops?status=suspended" />
-      </Section>
-      <Section title="Money">
-        <Tile label="Revenue this month" value={rupees(data.revenueThisMonth)} href="/revenue" sub="Incl. GST, after refunds" />
-        <Tile label="Active subscriptions" value={data.subscriptions.active} href="/subscriptions" />
-        <Tile label="Expiring in 7 days" value={data.subscriptions.expiringIn7Days} href="/subscriptions?view=expiring" />
-      </Section>
-      <Section title="Today">
-        <Tile label="Orders" value={data.ordersToday} sub={`${data.ordersWaiting} waiting for a shop`} />
-        <Tile label="Coupons claimed" value={data.couponsClaimedToday} />
-        <Tile label="Coupons redeemed" value={data.couponsRedeemedToday} />
+      <Section title="Shops and subscriptions">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <StatTile label="New in 7 days" value={shops.newLast7Days} icon={Sparkles} href="/shops/new" />
+          <StatTile label="Live" value={shops.live} icon={Store} href="/shops?status=live" />
+          <StatTile label="Paused" value={shops.paused} icon={PauseCircle} href="/shops?status=paused" />
+          <StatTile label="Suspended" value={shops.suspended} icon={NoEntry} href="/shops?status=suspended" />
+          <StatTile label="Active subscriptions" value={subs.active} icon={CreditCard} href="/subscriptions" />
+          <StatTile label="Expiring in 7 days" value={subs.expiringIn7Days} icon={CalendarClock} href="/subscriptions?view=expiring" />
+        </div>
       </Section>
     </div>
   );

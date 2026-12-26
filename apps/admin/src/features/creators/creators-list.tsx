@@ -1,21 +1,17 @@
 'use client';
 
 import { type AdminCreator, type AdminCreatorPage, adminCreatorPageSchema } from '@adsapp/shared';
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  SearchInput,
-  Spinner,
-  Tabs,
-  type BadgeTone,
-} from '@adsapp/ui';
+import { Avatar, Badge, type BadgeTone, Button, Card, EmptyState, ErrorState, SearchInput } from '@adsapp/ui';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { Clapperboard, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
+import { TabsBar } from '@/components/filters';
+import { Clapperboard } from '@/components/icons';
+import { LoadMore } from '@/components/load-more';
+import { HeaderMore } from '@/components/page-header';
+import { ContentLoading } from '@/components/page-state';
 import { ReasonDialog } from '@/components/reason-dialog';
+import { StatusBadge, words } from '@/components/status';
 import { adminApi } from '@/lib/api';
 import { date, rupees } from '@/lib/format';
 import { useAct } from '@/lib/queries';
@@ -102,26 +98,21 @@ export function CreatorsList() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="flex flex-wrap items-center gap-3 px-4 pt-1 pb-3 sm:pb-1">
-        <Tabs
-          label="Creator status"
-          className="border-none"
-          value={status}
-          onChange={setStatus}
-          items={TABS}
-        />
+      <HeaderMore className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="min-w-0 flex-1">
+          <TabsBar label="Creator status" value={status} onChange={setStatus} items={TABS} />
+        </div>
         <SearchInput
           aria-label="Search name, channel or code"
           placeholder="Search name, channel or code"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="sm:ml-auto sm:max-w-72"
+          onClear={() => setText('')}
+          className="lg:w-80"
         />
-      </Card>
+      </HeaderMore>
       {list.isPending ? (
-        <div className="flex justify-center py-16">
-          <Spinner />
-        </div>
+        <ContentLoading />
       ) : list.isError ? (
         <Card>
           <ErrorState onRetry={() => void list.refetch()} />
@@ -131,43 +122,48 @@ export function CreatorsList() {
           <EmptyState icon={<Clapperboard className="size-6" />} title="No creators here" />
         </Card>
       ) : (
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {items.map((c) => (
             <li key={c.id}>
-              <Card className="flex h-full flex-col gap-2 p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-semibold">{c.name ?? 'Deleted account'}</p>
-                  <Badge tone={TONE[c.status]}>{c.status}</Badge>
-                  {c.code && (
-                    <Badge tone={c.code.status === 'active' ? 'primary' : 'neutral'}>
-                      <span className="font-mono">{c.code.code}</span>
-                      {c.code.status !== 'active' && ` · ${c.code.status}`}
-                    </Badge>
-                  )}
+              <Card className="flex h-full flex-col gap-3 p-4 sm:p-5">
+                <div className="flex items-start gap-3">
+                  <Avatar name={c.name ?? 'Deleted account'} size="md" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <p className="text-[17px] leading-6 font-bold break-words">
+                      {c.name ?? 'Deleted account'}
+                    </p>
+                    {c.channelUrl && (
+                      <a
+                        href={c.channelUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary-ink inline-flex w-fit items-center gap-1 text-sm font-semibold hover:underline"
+                      >
+                        {c.channelHandle} <ExternalLink className="size-3.5" aria-hidden />
+                      </a>
+                    )}
+                    <p className="text-muted text-sm">
+                      {c.home ? `${c.home.name}, ${c.home.district}` : 'No home'} · approved{' '}
+                      {date(c.approvedAt)}
+                    </p>
+                  </div>
+                  <StatusBadge tone={TONE[c.status]}>{words(c.status)}</StatusBadge>
                 </div>
-                {c.channelUrl && (
-                  <a
-                    href={c.channelUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary-ink inline-flex w-fit items-center gap-1 text-sm font-semibold hover:underline"
-                  >
-                    {c.channelHandle} <ExternalLink className="size-3.5" aria-hidden />
-                  </a>
+                {c.code && (
+                  <Badge tone={c.code.status === 'active' ? 'primary' : 'neutral'} className="w-fit">
+                    <span className="font-mono">{c.code.code}</span>
+                    {c.code.status !== 'active' && ` · ${c.code.status}`}
+                  </Badge>
                 )}
-                <p className="text-muted text-sm">
-                  {c.home ? `${c.home.name}, ${c.home.district}` : 'No home'} · approved{' '}
-                  {date(c.approvedAt)}
-                </p>
-                <p className="text-sm tabular-nums">
-                  {c.points} points · {c.signups7Days} sign-ups in 7 days · {c.signups30Days} in 30
-                  · {c.liveReels} live reels
-                </p>
-                <p className="text-sm tabular-nums">
-                  Shop shares: {rupees(c.earnings.earned)} earned · {rupees(c.earnings.pending)}{' '}
-                  pending
-                </p>
-                <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                <dl className="bg-subtle grid grid-cols-2 gap-x-3 gap-y-3 rounded-[14px] p-4 sm:grid-cols-3">
+                  <Figure label="Points" value={c.points} />
+                  <Figure label="Sign-ups, 7 days" value={c.signups7Days} />
+                  <Figure label="Sign-ups, 30 days" value={c.signups30Days} />
+                  <Figure label="Live reels" value={c.liveReels} />
+                  <Figure label="Shares earned" value={rupees(c.earnings.earned)} />
+                  <Figure label="Shares pending" value={rupees(c.earnings.pending)} />
+                </dl>
+                <div className="mt-auto flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => setEarningsOf(c)}>
                     Shop shares
                   </Button>
@@ -193,16 +189,11 @@ export function CreatorsList() {
           ))}
         </ul>
       )}
-      {list.hasNextPage && (
-        <Button
-          variant="outline"
-          className="self-center"
-          loading={list.isFetchingNextPage}
-          onClick={() => void list.fetchNextPage()}
-        >
-          Load more
-        </Button>
-      )}
+      <LoadMore
+        hasMore={list.hasNextPage}
+        loading={list.isFetchingNextPage}
+        onLoadMore={() => void list.fetchNextPage()}
+      />
       <CreatorEarningsSheet creator={earningsOf} onClose={() => setEarningsOf(null)} />
       <ReasonDialog
         open={acting !== null}
@@ -232,6 +223,17 @@ export function CreatorsList() {
           setActing(null);
         }}
       />
+    </div>
+  );
+}
+
+function Figure({ label, value }: { label: string; value: number | string }) {
+  return (
+    <div className="flex min-w-0 flex-col">
+      <dt className="text-muted text-xs">{label}</dt>
+      <dd className="text-[15px] font-bold break-words tabular-nums">
+        {typeof value === 'number' ? value.toLocaleString('en-IN') : value}
+      </dd>
     </div>
   );
 }

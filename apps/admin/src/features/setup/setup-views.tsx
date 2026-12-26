@@ -13,28 +13,33 @@ import {
   type InviteAdminInput,
 } from '@adsapp/shared';
 import {
-  Badge,
   Button,
+  CategoryIcon,
   ConfirmDialog,
   DateField,
   Field,
   Input,
   Notice,
   SearchInput,
+  SearchSelect,
   Select,
   Sheet,
 } from '@adsapp/ui';
-import { ArrowUpDown, ImageIcon, LinkIcon, Mail, Tag, User, UserCog } from 'lucide-react';
+import { ArrowUpDown, LinkIcon, Mail, Plus, Tag as TagLine, User, UserCog } from 'lucide-react';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { ROLE_LABEL } from '@/components/admin-shell';
-import { type Column, DataTable, FilterBar } from '@/components/data-table';
+import { Controller, useForm } from 'react-hook-form';
+import { type Column, DataTable, RowActions } from '@/components/data-table';
+import { FilterBar } from '@/components/filters';
 import { FormError } from '@/components/form-error';
+import { Activity, IdCard, Tag } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
+import { StatusBadge, words } from '@/components/status';
+import { RowTitle } from '@/components/tiles';
 import { applyServerError } from '@/lib/forms';
 import { dateTime } from '@/lib/format';
+import { ROLE_LABEL } from '@/lib/roles';
 
 // ─── Categories (A-10) ─────────────────────────────────────────────
 
@@ -59,7 +64,6 @@ const CATEGORY_ICONS: { value: string; label: string }[] = [
 ];
 
 const blankToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
-const blankToNull = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v);
 
 /**
  * Shop categories. There are no cities or areas: shops can be anywhere in
@@ -85,53 +89,51 @@ export function CategoriesView({
   const editable = role !== 'support';
   const run = (p: Promise<void>) => p.catch((e: unknown) => setError(errorMessage(e)));
   const catCols: Column<AdminCategory>[] = [
-    { key: 'o', header: 'Order', align: 'right', cell: (c) => c.sortOrder },
     {
       key: 'n',
       header: 'Category',
       cell: (c) => (
-        <div className="flex flex-col">
-          <span className="font-semibold">{c.name}</span>
-          <span className="text-muted text-xs">
-            {c.slug} · icon {c.icon ?? '—'}
+        <span className="flex min-w-0 items-center gap-3">
+          <CategoryIcon icon={c.icon} slug={c.slug} className="size-11" />
+          <span className="flex min-w-0 flex-col">
+            <span className="text-[15px] leading-5 font-bold break-words">{c.name}</span>
+            <span className="text-muted text-xs break-all">{c.slug}</span>
           </span>
-        </div>
+        </span>
       ),
     },
-    { key: 's', header: 'Shops', align: 'right', cell: (c) => c.shopCount },
+    { key: 'o', header: 'Order', align: 'right', cell: (c) => c.sortOrder },
+    { key: 's', header: 'Shops', align: 'right', cell: (c) => c.shopCount.toLocaleString('en-IN') },
     {
       key: 'st',
       header: 'Status',
+      phone: 'aside',
       cell: (c) => (
-        <Badge tone={c.isActive ? 'success' : 'warning'}>
+        <StatusBadge tone={c.isActive ? 'success' : 'warning'}>
           {c.isActive ? 'Active' : 'Suspended'}
-        </Badge>
+        </StatusBadge>
       ),
     },
     {
       key: 'x',
       header: '',
+      phone: 'full',
       cell: (c) =>
         editable ? (
-          <div className="flex justify-end gap-1">
-            <Button size="sm" variant="ghost" onClick={() => setEditing(c)}>
+          <RowActions>
+            <Button size="sm" variant="outline" onClick={() => setEditing(c)}>
               Edit
             </Button>
             {c.isActive ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-danger"
-                onClick={() => setSuspending(c)}
-              >
+              <Button size="sm" variant="danger-soft" onClick={() => setSuspending(c)}>
                 Suspend
               </Button>
             ) : (
-              <Button size="sm" variant="ghost" onClick={() => void run(onSetActive(c, true))}>
+              <Button size="sm" variant="outline" onClick={() => void run(onSetActive(c, true))}>
                 Restore
               </Button>
             )}
-          </div>
+          </RowActions>
         ) : null,
     },
   ];
@@ -141,10 +143,23 @@ export function CategoriesView({
       <PageHeader
         title="Categories"
         subtitle="Shops can be anywhere in India. Places are pincodes with live shops; the server builds them every hour."
-        actions={editable && <Button onClick={() => setEditing('new')}>Add category</Button>}
+        actions={
+          editable && (
+            <Button leftIcon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
+              Add category
+            </Button>
+          )
+        }
       />
       {error && <Notice tone="danger">{error}</Notice>}
-      <DataTable columns={catCols} rows={categories} rowKey={(c) => c.id} caption="Categories" />
+      <DataTable
+        columns={catCols}
+        rows={categories}
+        rowKey={(c) => c.id}
+        empty="No categories yet."
+        emptyIcon={<Tag className="size-6" />}
+        caption="Categories"
+      />
       <Sheet
         open={editing !== null}
         onClose={() => setEditing(null)}
@@ -223,7 +238,7 @@ function CategoryForm({
       })}
     >
       <Field label="Name" required error={errors.name?.message}>
-        {(p) => <Input icon={<Tag />} {...p} maxLength={60} {...form.register('name')} />}
+        {(p) => <Input icon={<TagLine />} {...p} maxLength={60} {...form.register('name')} />}
       </Field>
       <Field
         label="Slug"
@@ -245,20 +260,27 @@ function CategoryForm({
           />
         )}
       </Field>
-      <Field label="Icon" optional error={errors.icon?.message}>
+      <Field label="Picture" optional error={errors.icon?.message}>
         {(p) => (
-          <Select
-            icon={<ImageIcon />}
-            {...p}
-            {...form.register('icon', { setValueAs: blankToNull })}
-          >
-            <option value="">Shop (default)</option>
-            {icons.map((i) => (
-              <option key={i.value} value={i.value}>
-                {i.label}
-              </option>
-            ))}
-          </Select>
+          <Controller
+            control={form.control}
+            name="icon"
+            render={({ field }) => (
+              <SearchSelect
+                {...p}
+                value={field.value ?? 'store'}
+                // The shop front is the default: kept as "no icon".
+                onChange={(v) => field.onChange(v === 'store' ? null : v)}
+                onBlur={field.onBlur}
+                searchPlaceholder="Find a picture"
+                options={icons.map((i) => ({
+                  value: i.value,
+                  label: i.label,
+                  icon: <CategoryIcon plain icon={i.value} slug={i.value} className="size-6" />,
+                }))}
+              />
+            )}
+          />
         )}
       </Field>
       <Field
@@ -317,23 +339,19 @@ export function AccountsView({
     {
       key: 'n',
       header: 'Name',
-      cell: (a) => (
-        <div className="flex flex-col">
-          <span className="font-semibold">{a.name ?? '—'}</span>
-          <span className="text-muted text-xs">{a.email}</span>
-        </div>
-      ),
+      cell: (a) => <RowTitle name={a.name ?? a.email ?? '—'} sub={a.name ? a.email : undefined} />,
     },
     { key: 'r', header: 'Role', cell: (a) => ROLE_LABEL[a.role] },
     {
       key: 's',
       header: 'Status',
+      phone: 'aside',
       cell: (a) => (
-        <Badge
+        <StatusBadge
           tone={a.status === 'active' ? 'success' : a.status === 'invited' ? 'warning' : 'neutral'}
         >
-          {a.status}
-        </Badge>
+          {words(a.status)}
+        </StatusBadge>
       ),
     },
     {
@@ -345,28 +363,24 @@ export function AccountsView({
     {
       key: 'x',
       header: '',
+      phone: 'full',
       cell: (a) => (
-        <div className="flex justify-end gap-1">
+        <RowActions>
           {a.status !== 'disabled' && (
-            <Button size="sm" variant="ghost" onClick={() => void run(onResend(a))}>
+            <Button size="sm" variant="outline" onClick={() => void run(onResend(a))}>
               {a.status === 'invited' ? 'Resend link' : 'Reset password'}
             </Button>
           )}
           {a.status === 'disabled' ? (
-            <Button size="sm" variant="ghost" onClick={() => void run(onEnable(a))}>
+            <Button size="sm" variant="outline" onClick={() => void run(onEnable(a))}>
               Enable
             </Button>
           ) : (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-danger"
-              onClick={() => setDisabling(a)}
-            >
+            <Button size="sm" variant="danger-soft" onClick={() => setDisabling(a)}>
               Disable
             </Button>
           )}
-        </div>
+        </RowActions>
       ),
     },
   ];
@@ -377,7 +391,9 @@ export function AccountsView({
         subtitle="You can manage only the roles below yours."
         actions={
           data.assignableRoles.length > 0 && (
-            <Button onClick={() => setInviting(true)}>Invite</Button>
+            <Button leftIcon={<Plus className="size-4" />} onClick={() => setInviting(true)}>
+              Invite
+            </Button>
           )
         }
       />
@@ -387,6 +403,7 @@ export function AccountsView({
         rows={data.accounts}
         rowKey={(a) => a.id}
         empty="No accounts you can manage."
+        emptyIcon={<IdCard className="size-6" />}
         caption="Admin accounts"
       />
       <Sheet
@@ -461,6 +478,7 @@ export function ActivityView({
   state,
   hasMore,
   onLoadMore,
+  onRetry,
 }: {
   entries: ActivityLogEntry[];
   filters: ActivityFilters;
@@ -468,33 +486,35 @@ export function ActivityView({
   state: 'loading' | 'error' | 'ready';
   hasMore: boolean;
   onLoadMore: () => void;
+  onRetry: () => void;
 }) {
   const cols: Column<ActivityLogEntry>[] = [
+    {
+      key: 'w',
+      header: 'Who',
+      cell: (e) =>
+        e.actor ? (
+          <RowTitle
+            name={e.actor.name ?? e.actor.email ?? '—'}
+            sub={`${words(e.actor.role)}${e.ip ? ` · ${e.ip}` : ''}`}
+          />
+        ) : (
+          <RowTitle name="System" sub="Automatic" />
+        ),
+    },
     {
       key: 't',
       header: 'When',
       cell: (e) => <span className="whitespace-nowrap">{dateTime(e.createdAt)}</span>,
     },
     {
-      key: 'w',
-      header: 'Who',
-      cell: (e) =>
-        e.actor ? (
-          <div className="flex flex-col">
-            <span className="font-semibold">{e.actor.name ?? e.actor.email}</span>
-            <span className="text-muted text-xs">
-              {e.actor.role.replace('_', ' ')}
-              {e.ip ? ` · ${e.ip}` : ''}
-            </span>
-          </div>
-        ) : (
-          <span className="text-muted">System</span>
-        ),
-    },
-    {
       key: 'a',
       header: 'Action',
-      cell: (e) => <code className="bg-subtle rounded px-1.5 py-0.5 text-xs">{e.action}</code>,
+      cell: (e) => (
+        <code className="bg-primary-soft text-primary-ink inline-block rounded-[10px] px-2.5 py-1 text-xs font-semibold break-all">
+          {e.action}
+        </code>
+      ),
     },
     {
       key: 'g',
@@ -508,8 +528,9 @@ export function ActivityView({
     {
       key: 'c',
       header: 'Before → after',
+      phone: 'full',
       cell: (e) => (
-        <span className="text-muted block max-w-80 font-mono text-xs break-words">
+        <span className="text-muted bg-subtle block rounded-[10px] px-3 py-2 font-mono text-xs break-all @4xl:max-w-80">
           {JSON.stringify(e.before) ?? '—'} →{' '}
           <span className="text-ink">{JSON.stringify(e.after) ?? '—'}</span>
         </span>
@@ -518,49 +539,53 @@ export function ActivityView({
   ];
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Activity log" subtitle="Every admin action, kept for a year." />
-      <FilterBar>
-        <SearchInput
-          aria-label="Action starts with"
-          placeholder="Action, e.g. shop. or admin.invite"
-          value={filters.action}
-          onChange={(e) => onFilters({ ...filters, action: e.target.value })}
-          className="h-10 w-64"
-        />
-        <SearchInput
-          aria-label="Target type"
-          placeholder="Target type, e.g. shop"
-          value={filters.targetType}
-          onChange={(e) => onFilters({ ...filters, targetType: e.target.value })}
-          className="h-10 w-48"
-        />
-        <div className="flex flex-col gap-1 text-sm font-medium">
-          <span aria-hidden>From</span>
-          <DateField
-            aria-label="From date"
-            compact
-            clearable
-            placeholder="Any day"
-            className="h-10 w-44"
-            max={filters.to || undefined}
-            value={filters.from}
-            onChange={(v) => onFilters({ ...filters, from: v })}
-          />
-        </div>
-        <div className="flex flex-col gap-1 text-sm font-medium">
-          <span aria-hidden>To</span>
-          <DateField
-            aria-label="To date"
-            compact
-            clearable
-            placeholder="Any day"
-            className="h-10 w-44"
-            min={filters.from || undefined}
-            value={filters.to}
-            onChange={(v) => onFilters({ ...filters, to: v })}
-          />
-        </div>
-      </FilterBar>
+      <PageHeader
+        title="Activity log"
+        subtitle="Every admin action, kept for a year."
+        below={
+          <FilterBar
+            search={
+              <>
+                <SearchInput
+                  aria-label="Action starts with"
+                  placeholder="Action, e.g. shop. or admin.invite"
+                  value={filters.action}
+                  onChange={(e) => onFilters({ ...filters, action: e.target.value })}
+                  onClear={() => onFilters({ ...filters, action: '' })}
+                />
+                <SearchInput
+                  aria-label="Target type"
+                  placeholder="Target type, e.g. shop"
+                  value={filters.targetType}
+                  onChange={(e) => onFilters({ ...filters, targetType: e.target.value })}
+                  onClear={() => onFilters({ ...filters, targetType: '' })}
+                />
+              </>
+            }
+          >
+            <DateField
+              aria-label="From date"
+              compact
+              clearable
+              placeholder="From any day"
+              className="h-10 w-44 shrink-0"
+              max={filters.to || undefined}
+              value={filters.from}
+              onChange={(v) => onFilters({ ...filters, from: v })}
+            />
+            <DateField
+              aria-label="To date"
+              compact
+              clearable
+              placeholder="To any day"
+              className="h-10 w-44 shrink-0"
+              min={filters.from || undefined}
+              value={filters.to}
+              onChange={(v) => onFilters({ ...filters, to: v })}
+            />
+          </FilterBar>
+        }
+      />
       <DataTable
         columns={cols}
         rows={entries}
@@ -568,7 +593,9 @@ export function ActivityView({
         state={state}
         hasMore={hasMore}
         onLoadMore={onLoadMore}
+        onRetry={onRetry}
         empty="No entries."
+        emptyIcon={<Activity className="size-6" />}
         caption="Activity log"
       />
     </div>

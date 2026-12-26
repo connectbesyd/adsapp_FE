@@ -13,8 +13,7 @@ import { useUserSession } from '@/lib/session';
 import { ActionRow, useActionLinks } from './action-links';
 import { Brand } from './brand';
 import { MENU_BUTTON, MenuIcon } from './menu-icon';
-import { SIDE_NAV } from './nav-items';
-import { type ShellCounts, SideNavLink } from './side-nav';
+import { type ShellCounts, SideNavLinks } from './side-nav';
 
 /** How long closing takes: the slide out (220 ms) and the arrow folding back into three lines. */
 const CLOSE_MS = 260;
@@ -180,9 +179,7 @@ export function MobileMenu({
             {business && <ActionRow link={business} featured onClick={onClose} />}
 
             <nav aria-label="Menu" className="flex flex-col gap-0.5">
-              {SIDE_NAV.map((item) => (
-                <SideNavLink key={item.href} item={item} counts={counts} onNavigate={onClose} />
-              ))}
+              <SideNavLinks counts={counts} onNavigate={onClose} />
               <ShowMeAround onPick={onClose} />
             </nav>
 

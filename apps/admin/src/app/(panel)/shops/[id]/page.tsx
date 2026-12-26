@@ -1,7 +1,7 @@
 'use client';
 
-import { Card, ErrorState, Spinner } from '@adsapp/ui';
 import { useParams } from 'next/navigation';
+import { PageFailed, PageLoading } from '@/components/page-state';
 import { ShopDetailView } from '@/features/shops/shops-views';
 import { useAct, useShop } from '@/lib/queries';
 import { useAdminRole } from '@/lib/session';
@@ -13,7 +13,7 @@ export default function ShopDetailPage() {
   const q = useShop(id);
   const role = useAdminRole()!;
   const act = useAct();
-  if (q.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
-  if (q.isError) return <Card><ErrorState onRetry={() => void q.refetch()} /></Card>;
+  if (q.isPending) return <PageLoading title="Shop" back={{ href: '/shops', label: 'Back to shops' }} kind="detail" />;
+  if (q.isError) return <PageFailed title="Shop" back={{ href: '/shops', label: 'Back to shops' }} onRetry={() => void q.refetch()} />;
   return <ShopDetailView shop={q.data} role={role} onMove={async (m, r) => void (await act(() => moveShop(id, m, r), ['shop', 'shops', 'new-shops', 'overview'], 'Done'))} />;
 }

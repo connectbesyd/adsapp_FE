@@ -9,22 +9,17 @@ import {
   type LookupResult,
   type TicketStatus,
 } from '@adsapp/shared';
-import {
-  Badge,
-  Button,
-  Card,
-  CardHeader,
-  EmptyState,
-  KeyValue,
-  SearchInput,
-  Select,
-  type BadgeTone,
-} from '@adsapp/ui';
+import { Avatar, Badge, type BadgeTone, Button, Card, CardHeader, EmptyState, SearchInput } from '@adsapp/ui';
 import { Search } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
-import { type Column, DataTable, FilterBar } from '@/components/data-table';
+import Link from 'next/link';
+import { type FormEvent, type ReactNode, useState } from 'react';
+import { type Column, DataTable } from '@/components/data-table';
+import { FilterBar, FilterSelect } from '@/components/filters';
+import { Flag, Heart, LifeBuoy, Magnifier, ShoppingBag, TicketPercent, Users } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
+import { StatusBadge, words } from '@/components/status';
+import { IconTile, RowTitle, StatTile } from '@/components/tiles';
 import { TICKET_TONE } from './ticket-view';
 import { When } from '@/components/when';
 import { ago, date, dateTime, phone, rupees } from '@/lib/format';
@@ -64,15 +59,16 @@ export function UsersView({
     {
       key: 'name',
       header: 'Name',
-      cell: (u) => <span className="font-semibold">{u.name ?? '—'}</span>,
+      cell: (u) => <RowTitle name={u.name ?? 'No name'} sub={`Joined ${date(u.createdAt)}`} />,
     },
     {
       key: 'contact',
       header: 'Contact',
+      className: '@4xl:whitespace-nowrap',
       cell: (u) => (
         <div className="flex flex-col">
-          <span>{phone(u.phone) || '—'}</span>
-          <span className="text-muted text-xs">{u.email ?? ''}</span>
+          <span>{phone(u.phone) || u.email || '—'}</span>
+          {u.phone && u.email && <span className="text-muted text-xs">{u.email}</span>}
         </div>
       ),
     },
@@ -89,9 +85,10 @@ export function UsersView({
     {
       key: 'status',
       header: 'Status',
+      phone: 'aside',
       cell: (u) => (
-        <div className="flex gap-1">
-          <Badge tone={USER_STATUS[u.status]}>{u.status}</Badge>
+        <div className="flex gap-1 @max-4xl:flex-col @max-4xl:items-end">
+          <StatusBadge tone={USER_STATUS[u.status]}>{words(u.status)}</StatusBadge>
           {!u.canReport && <Badge tone="warning">No reports</Badge>}
         </div>
       ),
@@ -99,45 +96,52 @@ export function UsersView({
     {
       key: 'last',
       header: 'Last login',
+      className: '@4xl:whitespace-nowrap',
       cell: (u) => (u.lastLoginAt ? <When>{ago(u.lastLoginAt)}</When> : '—'),
     },
   ];
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Users" subtitle="Customers, shop owners and staff logins." />
-      <FilterBar>
-        <SearchInput
-          aria-label="Search users"
-          placeholder="Name, phone or email"
-          value={filters.q}
-          onChange={(e) => onFilters({ ...filters, q: e.target.value })}
-          className="h-10 w-72"
-        />
-        <Select
-          aria-label="Role"
-          className="h-10 w-36"
-          value={filters.role}
-          onChange={(e) => onFilters({ ...filters, role: e.target.value as UserFilters['role'] })}
-        >
-          <option value="">Any role</option>
-          <option value="user">Customers</option>
-          <option value="owner">Owners</option>
-          <option value="staff">Staff</option>
-        </Select>
-        <Select
-          aria-label="Status"
-          className="h-10 w-36"
-          value={filters.status}
-          onChange={(e) =>
-            onFilters({ ...filters, status: e.target.value as UserFilters['status'] })
-          }
-        >
-          <option value="">Any status</option>
-          <option value="active">Active</option>
-          <option value="blocked">Blocked</option>
-          <option value="deleted">Deleted</option>
-        </Select>
-      </FilterBar>
+      <PageHeader
+        title="Users"
+        subtitle="Customers, shop owners and staff logins."
+        below={
+          <FilterBar
+            search={
+              <SearchInput
+                aria-label="Search users"
+                placeholder="Name, phone or email"
+                value={filters.q}
+                onChange={(e) => onFilters({ ...filters, q: e.target.value })}
+                onClear={() => onFilters({ ...filters, q: '' })}
+              />
+            }
+          >
+            <FilterSelect
+              label="Role"
+              any="Any role"
+              value={filters.role}
+              onChange={(role) => onFilters({ ...filters, role })}
+              options={[
+                { value: 'user', label: 'Customers' },
+                { value: 'owner', label: 'Owners' },
+                { value: 'staff', label: 'Staff' },
+              ]}
+            />
+            <FilterSelect
+              label="Status"
+              any="Any status"
+              value={filters.status}
+              onChange={(status) => onFilters({ ...filters, status })}
+              options={[
+                { value: 'active', label: 'Active' },
+                { value: 'blocked', label: 'Blocked' },
+                { value: 'deleted', label: 'Deleted' },
+              ]}
+            />
+          </FilterBar>
+        }
+      />
       <DataTable
         columns={columns}
         rows={users}
@@ -148,6 +152,7 @@ export function UsersView({
         hasMore={hasMore}
         onLoadMore={onLoadMore}
         empty="No users match."
+        emptyIcon={<Users className="size-6" />}
         caption="Users"
       />
     </div>
@@ -177,82 +182,103 @@ export function UserDetailView({
     <div className="flex flex-col gap-4">
       <PageHeader
         title={user.name ?? 'User'}
-        subtitle={`${user.role}${user.shop ? ` · ${user.shop.name}` : ''} · joined ${date(user.createdAt)}`}
+        subtitle={`Joined ${date(user.createdAt)}`}
         back={{ href: '/users', label: 'Back to users' }}
-        actions={<Badge tone={USER_STATUS[user.status]}>{user.status}</Badge>}
       />
-      {canAct(role) && user.status !== 'deleted' && (
-        <Card className="flex flex-wrap gap-2 p-4">
-          {user.status === 'active' ? (
-            <Button size="sm" variant="danger-soft" onClick={() => setActing('block')}>
-              Block
+      <Card className="flex flex-col gap-4 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar name={user.name ?? 'User'} size="md" className="size-16 text-xl" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="text-[17px] font-bold break-words">{user.name ?? 'No name'}</span>
+              <StatusBadge tone={USER_STATUS[user.status]}>{words(user.status)}</StatusBadge>
+              <Badge tone="primary">{words(user.role)}</Badge>
+              {!user.canReport && <Badge tone="warning">No reports</Badge>}
+            </p>
+            <p className="text-muted text-sm break-words">
+              {[phone(user.phone), user.email].filter(Boolean).join(' · ') || 'No phone or email'}
+            </p>
+            {user.shop && (
+              <Link href={`/shops/${user.shop.id}`} className="text-primary-ink w-fit text-sm font-semibold hover:underline">
+                {user.shop.name}
+              </Link>
+            )}
+          </div>
+        </div>
+        {canAct(role) && user.status !== 'deleted' && (
+          <div className="border-line flex flex-wrap gap-2 border-t pt-4">
+            {user.status === 'active' ? (
+              <Button size="sm" variant="danger-soft" onClick={() => setActing('block')}>
+                Block
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => setActing('unblock')}>
+                Unblock
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setActing(user.canReport ? 'stop-reports' : 'allow-reports')}
+            >
+              {user.canReport ? 'Take away report option' : 'Give back report option'}
             </Button>
-          ) : (
-            <Button size="sm" onClick={() => setActing('unblock')}>
-              Unblock
+            <Button size="sm" variant="danger-soft" onClick={() => setActing('delete')}>
+              Delete on request
             </Button>
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setActing(user.canReport ? 'stop-reports' : 'allow-reports')}
-          >
-            {user.canReport ? 'Take away report option' : 'Give back report option'}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-danger"
-            onClick={() => setActing('delete')}
-          >
-            Delete on request
-          </Button>
+          </div>
+        )}
+      </Card>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatTile label="Orders" value={user.counts.orders} icon={ShoppingBag} />
+        <StatTile label="Coupons" value={user.counts.coupons} icon={TicketPercent} />
+        <StatTile label="Follows" value={user.counts.follows} icon={Heart} />
+        <StatTile label="Reports filed" value={user.counts.reports} icon={Flag} />
+      </div>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <RecentCard title="Recent orders" empty="No orders yet.">
+          {user.recentOrders.map((o) => (
+            <RecentRow
+              key={o.id}
+              icon={<IconTile icon={ShoppingBag} />}
+              title={`#${o.number} · ${o.shopName}`}
+              sub={words(o.status)}
+              end={<span className="font-semibold tabular-nums">{rupees(o.total)}</span>}
+            />
+          ))}
+        </RecentCard>
+        <RecentCard title="Recent coupons" empty="No coupons yet.">
+          {user.recentCoupons.map((c) => (
+            <RecentRow
+              key={c.claimId}
+              icon={<IconTile icon={TicketPercent} className="bg-accent-soft text-accent-ink" />}
+              title={c.offerTitle}
+              sub={
+                <>
+                  <span className="font-mono">{c.code}</span> · {c.shopName}
+                </>
+              }
+              end={<Badge tone={COUPON_TONE[c.status] ?? 'primary'}>{words(c.status)}</Badge>}
+            />
+          ))}
+        </RecentCard>
+      </div>
+      {user.follows.length > 0 && (
+        <Card className="flex flex-col gap-3 p-4 sm:p-5">
+          <CardHeader title="Follows" />
+          <div className="flex flex-wrap gap-2">
+            {user.follows.map((f) => (
+              <Link
+                key={f.shopId}
+                href={`/shops/${f.shopId}`}
+                className="bg-canvas hover:bg-canvas-hover rounded-full px-3 py-1.5 text-sm font-medium transition-colors"
+              >
+                {f.name}
+              </Link>
+            ))}
+          </div>
         </Card>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="flex flex-col gap-4 p-5">
-          <CardHeader title="Account" />
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <KeyValue label="Phone">{phone(user.phone) || '—'}</KeyValue>
-            <KeyValue label="Email">{user.email ?? '—'}</KeyValue>
-            <KeyValue label="Orders">{user.counts.orders}</KeyValue>
-            <KeyValue label="Coupons">{user.counts.coupons}</KeyValue>
-            <KeyValue label="Follows">{user.counts.follows}</KeyValue>
-            <KeyValue label="Reports filed">{user.counts.reports}</KeyValue>
-          </dl>
-          {user.follows.length > 0 && (
-            <p className="text-muted text-sm">
-              Follows: {user.follows.map((f) => f.name).join(', ')}
-            </p>
-          )}
-        </Card>
-        <Card className="flex flex-col gap-3 p-5">
-          <CardHeader title="Recent orders" />
-          {user.recentOrders.length === 0 ? (
-            <p className="text-muted text-sm">None.</p>
-          ) : (
-            user.recentOrders.map((o) => (
-              <p key={o.id} className="flex justify-between gap-2 text-sm">
-                <span>
-                  #{o.number} · {o.shopName} · {o.status.replace(/_/g, ' ')}
-                </span>
-                <span className="tabular-nums">{rupees(o.total)}</span>
-              </p>
-            ))
-          )}
-          <CardHeader title="Recent coupons" className="mt-2" />
-          {user.recentCoupons.length === 0 ? (
-            <p className="text-muted text-sm">None.</p>
-          ) : (
-            user.recentCoupons.map((c) => (
-              <p key={c.claimId} className="text-sm">
-                <span className="font-mono">{c.code}</span> · {c.offerTitle} · {c.shopName} ·{' '}
-                {c.status}
-              </p>
-            ))
-          )}
-        </Card>
-      </div>
       <ReasonDialog
         open={acting !== null}
         onClose={() => setActing(null)}
@@ -270,6 +296,34 @@ export function UserDetailView({
   );
 }
 
+const COUPON_TONE: Record<string, BadgeTone> = { redeemed: 'success', expired: 'neutral' };
+
+function RecentCard({ title, empty, children }: { title: string; empty: string; children: ReactNode[] }) {
+  return (
+    <Card className="flex flex-col gap-4 p-4 sm:p-5">
+      <CardHeader title={title} />
+      {children.length === 0 ? (
+        <p className="text-muted text-sm">{empty}</p>
+      ) : (
+        <ul className="flex flex-col gap-3.5">{children}</ul>
+      )}
+    </Card>
+  );
+}
+
+function RecentRow({ icon, title, sub, end }: { icon: ReactNode; title: ReactNode; sub: ReactNode; end: ReactNode }) {
+  return (
+    <li className="flex items-center gap-3 text-sm">
+      {icon}
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold break-words">{title}</p>
+        <p className="text-muted text-xs break-words">{sub}</p>
+      </div>
+      <div className="shrink-0">{end}</div>
+    </li>
+  );
+}
+
 /** Look-up (A-13): an order number (#10234), a coupon code, a phone, an email or an id. */
 export function LookupView({
   q,
@@ -283,59 +337,97 @@ export function LookupView({
   state: 'idle' | 'loading' | 'error' | 'ready';
 }) {
   const [value, setValue] = useState(q);
+  // A new search from the header's box shows in this one too.
+  const [shownFor, setShownFor] = useState(q);
+  if (q !== shownFor) {
+    setShownFor(q);
+    setValue(q);
+  }
   const empty = result && result.orders.length + result.coupons.length + result.users.length === 0;
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Look-up" subtitle="Order number, coupon code, phone, email or id." />
-      <form
-        className="flex gap-2"
-        onSubmit={(e: FormEvent) => {
-          e.preventDefault();
-          if (value.trim()) onSearch(value.trim());
-        }}
-      >
-        <SearchInput
-          aria-label="Search"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="#10234, K7MX4PQR, 98765 43210…"
-          className="max-w-md"
-          maxLength={64}
-        />
-        <Button
-          type="submit"
-          leftIcon={<Search className="size-4" />}
-          loading={state === 'loading'}
-        >
-          Find
-        </Button>
-      </form>
-      {state === 'error' && <Card className="text-danger p-4">The search failed. Try again.</Card>}
+      <PageHeader
+        title="Look-up"
+        subtitle="Order number, coupon code, phone, email or id."
+        below={
+          <form
+            role="search"
+            className="flex max-w-xl gap-2"
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault();
+              if (value.trim()) onSearch(value.trim());
+            }}
+          >
+            <SearchInput
+              aria-label="Search"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onClear={() => setValue('')}
+              placeholder="e.g. #10234 or K7MX4PQR"
+              className="min-w-0 flex-1"
+              maxLength={64}
+            />
+            <Button type="submit" leftIcon={<Search className="size-4" />} loading={state === 'loading'}>
+              Find
+            </Button>
+          </form>
+        }
+      />
+      {state === 'idle' && (
+        <Card>
+          <EmptyState
+            icon={<Magnifier className="size-6" />}
+            title="Find an order, coupon or person"
+            body="Type what the customer or shop gave you. One search checks all of them."
+          />
+        </Card>
+      )}
+      {state === 'error' && (
+        <Card>
+          <EmptyState icon={<Magnifier className="size-6" />} title="The search failed" body="Try again." />
+        </Card>
+      )}
       {empty && (
         <Card>
-          <EmptyState title="Nothing found" body="Check the number or code and try again." />
+          <EmptyState
+            icon={<Magnifier className="size-6" />}
+            title="Nothing found"
+            body="Check the number or code and try again."
+          />
         </Card>
       )}
       {result?.orders.map((o) => (
-        <Card key={o.id} className="flex flex-col gap-3 p-5">
-          <CardHeader
+        <Card key={o.id} className="flex flex-col gap-4 p-4 sm:p-5">
+          <ResultHead
+            icon={<IconTile icon={ShoppingBag} />}
             title={`Order #${o.number}`}
-            action={<Badge tone="primary">{o.status.replace(/_/g, ' ')}</Badge>}
+            sub={dateTime(o.createdAt)}
+            end={<Badge tone="primary">{words(o.status)}</Badge>}
           />
-          <p className="text-muted text-sm">
-            {o.shop.name} · {o.customer.name ?? '—'} {phone(o.customer.phone)} · {o.area ?? ''} ·{' '}
-            {dateTime(o.createdAt)}
-          </p>
-          <p className="text-sm">
-            {o.items
-              .map((i) => `${i.quantity} × ${i.name}${i.variantLabel ? ` ${i.variantLabel}` : ''}`)
-              .join(', ')}{' '}
-            · total {rupees(o.total)}
-          </p>
-          <ol className="flex flex-wrap gap-2 text-xs">
+          <div className="flex flex-col gap-1 text-sm">
+            <p>
+              <Link href={`/shops/${o.shop.id}`} className="font-semibold hover:underline">
+                {o.shop.name}
+              </Link>
+              <span className="text-muted">
+                {' '}
+                · {o.customer.name ?? '—'} {phone(o.customer.phone)}
+                {o.area ? ` · ${o.area}` : ''}
+              </span>
+            </p>
+            <p>
+              {o.items
+                .map(
+                  (i) => `${i.quantity} × ${i.name}${i.variantLabel ? ` ${i.variantLabel}` : ''}`,
+                )
+                .join(', ')}{' '}
+              · total <strong className="tabular-nums">{rupees(o.total)}</strong>
+            </p>
+          </div>
+          <ol className="flex flex-wrap gap-2 text-xs font-medium">
             {o.timeline.map((t) => (
-              <li key={t.status + t.at} className="bg-subtle rounded-full px-2.5 py-1">
-                {t.status.replace(/_/g, ' ')} · {dateTime(t.at)}
+              <li key={t.status + t.at} className="bg-canvas rounded-full px-3 py-1.5">
+                {words(t.status)} · {dateTime(t.at)}
                 {t.reason ? ` · “${t.reason}”` : ''}
               </li>
             ))}
@@ -343,18 +435,13 @@ export function LookupView({
         </Card>
       ))}
       {result?.coupons.map((c) => (
-        <Card key={c.claimId} className="flex flex-col gap-1 p-5 text-sm">
-          <p className="font-mono text-lg font-semibold">{c.code}</p>
-          <p>
-            {c.offer.title} · {c.shop.name} ·{' '}
-            <Badge
-              tone={
-                c.status === 'redeemed' ? 'success' : c.status === 'expired' ? 'neutral' : 'primary'
-              }
-            >
-              {c.status}
-            </Badge>
-          </p>
+        <Card key={c.claimId} className="flex flex-col gap-3 p-4 text-sm sm:p-5">
+          <ResultHead
+            icon={<IconTile icon={TicketPercent} className="bg-accent-soft text-accent-ink" />}
+            title={<span className="font-mono">{c.code}</span>}
+            sub={`${c.offer.title} · ${c.shop.name}`}
+            end={<Badge tone={COUPON_TONE[c.status] ?? 'primary'}>{words(c.status)}</Badge>}
+          />
           <p className="text-muted">
             Claimed {dateTime(c.claimedAt)} by {c.customer.name ?? '—'} · expires{' '}
             {date(c.expiresAt)}
@@ -363,13 +450,32 @@ export function LookupView({
         </Card>
       ))}
       {result?.users.map((u) => (
-        <Card key={u.id} className="p-5 text-sm">
-          <a href={`/users/${u.id}`} className="font-semibold hover:underline">
-            {u.name ?? 'User'}
-          </a>{' '}
-          · {u.role} · {phone(u.phone) || u.email}
+        <Card key={u.id} className="hover:bg-subtle relative p-4 transition-colors sm:p-5">
+          <ResultHead
+            icon={<Avatar name={u.name ?? 'User'} size="sm" />}
+            title={
+              <Link href={`/users/${u.id}`} className="after:rounded-card after:absolute after:inset-0">
+                {u.name ?? 'User'}
+              </Link>
+            }
+            sub={phone(u.phone) || u.email}
+            end={<Badge tone="neutral">{words(u.role)}</Badge>}
+          />
         </Card>
       ))}
+    </div>
+  );
+}
+
+function ResultHead({ icon, title, sub, end }: { icon: ReactNode; title: ReactNode; sub: ReactNode; end: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      {icon}
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[17px] leading-6 font-bold break-words">{title}</h2>
+        <p className="text-muted text-sm break-words">{sub}</p>
+      </div>
+      {end}
     </div>
   );
 }
@@ -400,6 +506,17 @@ export function AdminTicketsView({
 }) {
   const columns: Column<AdminTicketSummary>[] = [
     {
+      key: 's',
+      header: 'Subject',
+      cell: (t) => (
+        <RowTitle
+          name={t.subject}
+          initials={t.createdBy.name ?? '?'}
+          sub={`${t.createdBy.name ?? '—'} (${t.createdBy.role})${t.shop ? ` · ${t.shop.name}` : ''}`}
+        />
+      ),
+    },
+    {
       key: 'n',
       header: 'Ticket ID',
       cell: (t) => (
@@ -409,55 +526,48 @@ export function AdminTicketsView({
       ),
     },
     {
-      key: 's',
-      header: 'Subject',
-      cell: (t) => (
-        <div className="flex flex-col">
-          <span className="font-semibold">{t.subject}</span>
-          <span className="text-muted text-xs">
-            {t.createdBy.name ?? '—'} ({t.createdBy.role}){t.shop ? ` · ${t.shop.name}` : ''}
-          </span>
-        </div>
-      ),
-    },
-    {
       key: 'st',
       header: 'Status',
-      cell: (t) => <Badge tone={TICKET_TONE[t.status]}>{t.status.replace('_', ' ')}</Badge>,
+      phone: 'aside',
+      cell: (t) => <StatusBadge tone={TICKET_TONE[t.status]}>{words(t.status)}</StatusBadge>,
     },
     {
       key: 'a',
       header: 'Assigned',
       cell: (t) => t.assignedTo?.name ?? <span className="text-muted">Nobody</span>,
     },
-    { key: 'u', header: 'Updated', cell: (t) => <When>{ago(t.updatedAt)}</When> },
+    { key: 'u', header: 'Updated', className: '@4xl:whitespace-nowrap', cell: (t) => <When>{ago(t.updatedAt)}</When> },
   ];
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Support tickets" />
-      <FilterBar>
-        <Select
-          aria-label="Status"
-          className="h-10 w-40"
-          value={status}
-          onChange={(e) => onStatus(e.target.value as '' | TicketStatus)}
-        >
-          <option value="">Any status</option>
-          <option value="open">Open</option>
-          <option value="in_progress">In progress</option>
-          <option value="resolved">Resolved</option>
-        </Select>
-        <Select
-          aria-label="Assigned"
-          className="h-10 w-44"
-          value={assigned}
-          onChange={(e) => onAssigned(e.target.value as '' | 'me' | 'unassigned')}
-        >
-          <option value="">Anyone</option>
-          <option value="me">Assigned to me</option>
-          <option value="unassigned">Unassigned</option>
-        </Select>
-      </FilterBar>
+      <PageHeader
+        title="Support tickets"
+        below={
+          <FilterBar>
+            <FilterSelect
+              label="Status"
+              any="Any status"
+              value={status}
+              onChange={onStatus}
+              options={[
+                { value: 'open', label: 'Open' },
+                { value: 'in_progress', label: 'In progress' },
+                { value: 'resolved', label: 'Resolved' },
+              ]}
+            />
+            <FilterSelect
+              label="Assigned"
+              any="Anyone"
+              value={assigned}
+              onChange={onAssigned}
+              options={[
+                { value: 'me', label: 'Assigned to me' },
+                { value: 'unassigned', label: 'Unassigned' },
+              ]}
+            />
+          </FilterBar>
+        }
+      />
       <DataTable
         columns={columns}
         rows={tickets}
@@ -469,6 +579,7 @@ export function AdminTicketsView({
         loadingMore={loadingMore}
         onLoadMore={onLoadMore}
         empty="No tickets."
+        emptyIcon={<LifeBuoy className="size-6" />}
         caption="Tickets"
       />
     </div>

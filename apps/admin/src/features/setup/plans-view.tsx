@@ -9,13 +9,17 @@ import {
   type UpdatePackageInput,
   type UpdatePlanInput,
 } from '@adsapp/shared';
-import { Badge, Button, Card, CardHeader, Checkbox, Field, Input } from '@adsapp/ui';
-import { useForm } from 'react-hook-form';
+import { Badge, Button, Card, CardHeader, cn, Field, Input, OptionList, Sheet, StickyActionBar, Switch } from '@adsapp/ui';
+import { Check, Hash, IndianRupee, Layers, Package, Pencil, X } from 'lucide-react';
+import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
+import { type AppIcon, CalendarClock, CalendarHeart, Clapperboard, Compass, CreditCard } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
+import { words } from '@/components/status';
+import { IconTile } from '@/components/tiles';
 import { applyServerError } from '@/lib/forms';
 import { date, rupees } from '@/lib/format';
-import { Hash, IndianRupee, Layers, Package } from 'lucide-react';
 
 /**
  * Packages and settings (A-09). A shop buys one package; every limit, flag and
@@ -36,6 +40,7 @@ export function PlansView({
   onSaveSettings: (s: Partial<PlatformSettings>) => Promise<void>;
 }) {
   const editable = role === 'super_admin';
+  const [editing, setEditing] = useState<AdminPackage | null>(null);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -52,21 +57,34 @@ export function PlansView({
         if (packages.length === 0) return null;
         return (
           <section key={level.code} className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">{level.name}</h2>
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3 [&>*]:min-w-0">
+            <h2 className="text-[17px] font-extrabold">{level.name}</h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
               {packages.map((p) => (
-                <PackageEditor
-                  key={p.id}
-                  pkg={p}
-                  editable={editable}
-                  onSave={(patch) => onSavePackage(p.code, patch)}
-                />
+                <PackageCard key={p.id} pkg={p} onEdit={editable ? () => setEditing(p) : undefined} />
               ))}
             </div>
           </section>
         );
       })}
       <SettingsEditor settings={data.settings} editable={editable} onSave={onSaveSettings} />
+      <Sheet
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+        title={editing ? `Edit ${editing.name}` : ''}
+        description="Lowering a limit never deletes anything. A new price applies to new subscriptions only."
+        size="lg"
+      >
+        {editing && (
+          <PackageEditor
+            key={editing.id}
+            pkg={editing}
+            onSave={async (patch) => {
+              await onSavePackage(editing.code, patch);
+              setEditing(null);
+            }}
+          />
+        )}
+      </Sheet>
     </div>
   );
 }
@@ -86,10 +104,10 @@ function LevelNames({
     defaultValues: Object.fromEntries(plans.map((p) => [p.code, p.name])),
   });
   return (
-    <Card className="p-5">
+    <Card className="p-4 sm:p-5">
       <form
         noValidate
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         onSubmit={form.handleSubmit(async (v) => {
           try {
             for (const p of plans)
@@ -105,9 +123,9 @@ function LevelNames({
           title="Plan levels"
           action={<span className="text-muted text-sm">Names only: they group the packages</span>}
         />
-        <fieldset disabled={!editable} className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <fieldset disabled={!editable} className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((p) => (
-            <Field key={p.code} label={p.code} required>
+            <Field key={p.code} label={words(p.code)} required>
               {(f) => <Input icon={<Layers />} {...f} maxLength={40} {...form.register(p.code)} />}
             </Field>
           ))}
@@ -116,6 +134,7 @@ function LevelNames({
         {editable && (
           <Button
             type="submit"
+            variant="soft"
             className="self-start"
             loading={form.formState.isSubmitting}
             disabled={!form.formState.isDirty}
@@ -179,15 +198,72 @@ function lockedField(pkg: AdminPackage, key: NumberKey | 'price'): string | null
   return null;
 }
 
-function PackageEditor({
-  pkg,
-  editable,
-  onSave,
-}: {
-  pkg: AdminPackage;
-  editable: boolean;
-  onSave: (p: UpdatePackageInput) => Promise<void>;
-}) {
+const includesText = (pkg: AdminPackage) =>
+  [pkg.includesAppointments && 'Appointments', pkg.includesDelivery && 'Delivery'].filter(Boolean).join(' + ');
+
+/** One package as shop owners see it on the billing page, with every limit and switch. */
+function PackageCard({ pkg, onEdit }: { pkg: AdminPackage; onEdit?: () => void }) {
+  const includes = includesText(pkg);
+  const free = pkg.code === 'free';
+  return (
+    <Card className="flex flex-col gap-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-[17px] leading-6 font-bold break-words">{pkg.name}</h3>
+          <p className="text-muted text-xs">{includes ? `Includes ${includes}` : words(pkg.planCode)}</p>
+        </div>
+        {!pkg.isActive ? (
+          <Badge tone="neutral">Off sale</Badge>
+        ) : !free && !pkg.buyable ? (
+          <Badge tone="warning">No price</Badge>
+        ) : (
+          <Badge tone="success">On sale</Badge>
+        )}
+      </div>
+      <div>
+        <p>
+          <span className="text-3xl font-semibold tabular-nums">{rupees(pkg.priceMonthly)}</span>
+          <span className="text-muted"> / month{pkg.priceMonthly ? ' + GST' : ''}</span>
+        </p>
+        <p className="text-muted text-sm tabular-nums">{rupees(pkg.priceWithGst)} incl. GST</p>
+      </div>
+      <dl className="border-line flex flex-col gap-2 border-t pt-4 text-sm">
+        {NUMBERS.map((n) => (
+          <div key={n.key} className="flex items-baseline justify-between gap-3">
+            <dt className="text-muted">{n.label}</dt>
+            <dd className={cn('font-bold tabular-nums', lockedField(pkg, n.key) && 'text-muted font-medium')}>
+              {lockedField(pkg, n.key) ? '—' : pkg[n.key].toLocaleString('en-IN')}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <ul className="flex flex-col gap-2 text-sm">
+        {FLAGS.filter((f) => f.key !== 'isActive').map((f) => (
+          <li key={f.key} className={cn('flex items-center gap-2', !pkg[f.key] && 'text-muted')}>
+            {pkg[f.key] ? <Check className="text-success size-4 shrink-0" aria-hidden /> : <X className="size-4 shrink-0" aria-hidden />}
+            <span>
+              {f.label}
+              {!pkg[f.key] && <span className="sr-only">: no</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto flex flex-col gap-3 pt-1">
+        {onEdit && (
+          <Button variant="outline" block leftIcon={<Pencil className="size-4" />} onClick={onEdit} aria-label={`Edit ${pkg.name}`}>
+            Edit
+          </Button>
+        )}
+        <p className="text-muted text-xs break-words">
+          <code className="break-all">{pkg.code}</code> · updated {date(pkg.updatedAt)}
+          {pkg.razorpayPlanId ? ` · Razorpay ${pkg.razorpayPlanId}` : ''}
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+function PackageEditor({ pkg, onSave }: { pkg: AdminPackage; onSave: (p: UpdatePackageInput) => Promise<void> }) {
   const defaults = {
     name: pkg.name,
     price: String(pkg.priceMonthly / 100),
@@ -199,11 +275,7 @@ function PackageEditor({
     reValidateMode: 'onBlur',
     defaultValues: defaults,
   });
-  const includes = [pkg.includesAppointments && 'Appointments', pkg.includesDelivery && 'Delivery']
-    .filter(Boolean)
-    .join(' + ');
   return (
-    <Card className="p-5">
       <form
         noValidate
         className="flex flex-col gap-3"
@@ -232,24 +304,8 @@ function PackageEditor({
           }
         })}
       >
-        <CardHeader
-          title={pkg.name}
-          action={
-            <span className="flex items-center gap-2">
-              {!pkg.isActive && <Badge tone="neutral">Off sale</Badge>}
-              {pkg.code !== 'free' && !pkg.buyable && pkg.isActive && (
-                <Badge tone="warning">No price</Badge>
-              )}
-              <span className="text-muted text-sm">{rupees(pkg.priceWithGst)} incl. GST</span>
-            </span>
-          }
-        />
-        <p className="text-muted -mt-2 text-xs">
-          <code className="break-all">{pkg.code}</code>
-          {includes ? ` · includes ${includes}` : ''}
-        </p>
-        <fieldset disabled={!editable} className="flex min-w-0 flex-col gap-3">
-          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 [&>*]:min-w-0">
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 [&>*]:min-w-0">
             <Field
               label="Name"
               required
@@ -270,7 +326,7 @@ function PackageEditor({
                   type="number"
                   min={0}
                   step="0.01"
-                  disabled={!editable || !!lockedField(pkg, 'price')}
+                  disabled={!!lockedField(pkg, 'price')}
                   {...form.register('price')}
                 />
               )}
@@ -291,7 +347,7 @@ function PackageEditor({
                       {...p}
                       type="number"
                       min={0}
-                      disabled={!editable || !!locked}
+                      disabled={!!locked}
                       {...form.register(n.key)}
                     />
                   )}
@@ -299,33 +355,29 @@ function PackageEditor({
               );
             })}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2">
+          <OptionList>
             {FLAGS.map((f) => (
-              <Checkbox
+              <Controller
                 key={f.key}
-                label={f.label}
-                disabled={!editable || (pkg.code === 'free' && f.key === 'isActive')}
-                {...form.register(f.key)}
+                control={form.control}
+                name={f.key}
+                render={({ field }) => (
+                  <Switch
+                    label={f.label}
+                    disabled={pkg.code === 'free' && f.key === 'isActive'}
+                    checked={!!field.value}
+                    onChange={field.onChange}
+                  />
+                )}
               />
             ))}
-          </div>
-        </fieldset>
+          </OptionList>
+        </div>
         <FormError errors={form.formState.errors} />
-        {editable && (
-          <Button
-            type="submit"
-            loading={form.formState.isSubmitting}
-            disabled={!form.formState.isDirty}
-          >
-            Save {pkg.name}
-          </Button>
-        )}
-        <p className="text-muted text-xs">
-          Updated {date(pkg.updatedAt)}
-          {pkg.razorpayPlanId ? ` · Razorpay ${pkg.razorpayPlanId}` : ''}
-        </p>
+        <Button type="submit" size="lg" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty}>
+          Save {pkg.name}
+        </Button>
       </form>
-    </Card>
   );
 }
 
@@ -340,9 +392,10 @@ interface SettingField {
   step?: number;
 }
 
-const SETTING_GROUPS: { title: string; fields: SettingField[] }[] = [
+const SETTING_GROUPS: { title: string; icon: AppIcon; fields: SettingField[] }[] = [
   {
     title: 'Billing and shops',
+    icon: CreditCard,
     fields: [
       { key: 'graceDays', label: 'Grace days after a failed renewal', kind: 'number' },
       { key: 'followerNotifyDailyCap', label: 'Follower alerts per shop per day', kind: 'number' },
@@ -363,6 +416,7 @@ const SETTING_GROUPS: { title: string; fields: SettingField[] }[] = [
   },
   {
     title: 'Feed ranking',
+    icon: Compass,
     fields: [
       {
         key: 'feedDistanceKm',
@@ -376,6 +430,7 @@ const SETTING_GROUPS: { title: string; fields: SettingField[] }[] = [
   },
   {
     title: 'Paid events',
+    icon: CalendarHeart,
     fields: [
       {
         key: 'eventPrice',
@@ -387,6 +442,7 @@ const SETTING_GROUPS: { title: string; fields: SettingField[] }[] = [
   },
   {
     title: 'Extra appointment queues',
+    icon: CalendarClock,
     fields: [
       {
         key: 'queuePackPriceMonthly',
@@ -397,6 +453,7 @@ const SETTING_GROUPS: { title: string; fields: SettingField[] }[] = [
   },
   {
     title: 'Creator programme',
+    icon: Clapperboard,
     fields: [
       { key: 'creatorsEnabled', label: 'Stage 1: applications and creator reels', kind: 'switch' },
       { key: 'creatorCodesEnabled', label: 'Stage 2: sign-up codes and coins', kind: 'switch' },
@@ -462,10 +519,11 @@ function SettingsEditor({
     defaultValues: Object.fromEntries(FIELDS.map((f) => [f.key, toForm(f, settings[f.key])])),
   });
   return (
-    <Card className="p-5">
+    <section className="flex flex-col gap-3">
+      <h2 className="text-[17px] font-extrabold">Platform settings</h2>
       <form
         noValidate
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-4"
         onSubmit={form.handleSubmit(async (v) => {
           const patch: Record<string, unknown> = {};
           for (const f of FIELDS) {
@@ -482,51 +540,68 @@ function SettingsEditor({
           }
         })}
       >
-        <CardHeader title="Platform settings" />
-        <fieldset disabled={!editable} className="flex min-w-0 flex-col gap-5">
-          {SETTING_GROUPS.map((g) => (
-            <div key={g.title} className="flex flex-col gap-3">
-              <h3 className="text-muted text-sm font-semibold">{g.title}</h3>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {g.fields.map((f) =>
-                  f.kind === 'switch' ? (
-                    <Checkbox key={f.key} label={f.label} {...form.register(f.key)} />
-                  ) : (
-                    <Field
-                      key={f.key}
-                      label={f.label}
-                      required
-                      error={form.formState.errors[f.key]?.message as string | undefined}
-                    >
-                      {(p) => (
-                        <Input
-                          icon={f.kind === 'rupees' ? <IndianRupee /> : <Hash />}
-                          {...p}
-                          type="number"
-                          min={0}
-                          step={f.step ?? (f.kind === 'rupees' ? 0.01 : 1)}
-                          {...form.register(f.key)}
-                        />
-                      )}
-                    </Field>
-                  ),
+        <fieldset disabled={!editable} className="flex min-w-0 flex-col gap-4">
+          {SETTING_GROUPS.map((g) => {
+            const switches = g.fields.filter((f) => f.kind === 'switch');
+            return (
+              <Card key={g.title} className="flex flex-col gap-4 p-4 sm:p-5">
+                <div className="flex items-center gap-3">
+                  <IconTile icon={g.icon} />
+                  <h3 className="text-[17px] font-bold">{g.title}</h3>
+                </div>
+                {switches.length > 0 && (
+                  <OptionList>
+                    {switches.map((f) => (
+                      <Controller
+                        key={f.key}
+                        control={form.control}
+                        name={f.key}
+                        render={({ field }) => (
+                          <Switch label={f.label} disabled={!editable} checked={!!field.value} onChange={field.onChange} />
+                        )}
+                      />
+                    ))}
+                  </OptionList>
                 )}
-              </div>
-            </div>
-          ))}
+                <div className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+                  {g.fields
+                    .filter((f) => f.kind !== 'switch')
+                    .map((f) => (
+                      <Field
+                        key={f.key}
+                        label={f.label}
+                        required
+                        error={form.formState.errors[f.key]?.message as string | undefined}
+                      >
+                        {(p) => (
+                          <Input
+                            icon={f.kind === 'rupees' ? <IndianRupee /> : <Hash />}
+                            {...p}
+                            type="number"
+                            min={0}
+                            step={f.step ?? (f.kind === 'rupees' ? 0.01 : 1)}
+                            {...form.register(f.key)}
+                          />
+                        )}
+                      </Field>
+                    ))}
+                </div>
+              </Card>
+            );
+          })}
         </fieldset>
         <FormError errors={form.formState.errors} />
         {editable && (
-          <Button
-            type="submit"
-            className="self-start"
-            loading={form.formState.isSubmitting}
-            disabled={!form.formState.isDirty}
-          >
-            Save settings
-          </Button>
+          <StickyActionBar className="items-center">
+            <p className="text-muted flex-1 text-sm max-sm:hidden">
+              {form.formState.isDirty ? 'You have changes that are not saved.' : 'Everything is saved.'}
+            </p>
+            <Button type="submit" className="max-sm:flex-1" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty}>
+              Save settings
+            </Button>
+          </StickyActionBar>
         )}
       </form>
-    </Card>
+    </section>
   );
 }

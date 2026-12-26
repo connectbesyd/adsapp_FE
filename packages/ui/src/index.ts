@@ -80,3 +80,4 @@ export { ThemeScript } from './theme-script';
 export { SearchSelect, type SearchSelectOption, type SearchSelectProps } from './search-select';
 export { CategoryGlyph } from './category-glyph';
 export { CategoryIcon } from './category-icon';
+export { MENU_BUTTON, MenuIcon } from './menu-icon';

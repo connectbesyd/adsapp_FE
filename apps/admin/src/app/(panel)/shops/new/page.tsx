@@ -1,6 +1,6 @@
 'use client';
 
-import { Card, ErrorState, Spinner } from '@adsapp/ui';
+import { PageFailed, PageLoading } from '@/components/page-state';
 import { type NewShopList, NewShopsView } from '@/features/shops/shops-views';
 import { useAct, useNewShops } from '@/lib/queries';
 import { useAdminRole } from '@/lib/session';
@@ -23,9 +23,9 @@ export default function NewShopsPage() {
   const recent = useNewShops('recent');
   const role = useAdminRole()!;
   const act = useAct();
-  if (waiting.isPending || recent.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
+  if (waiting.isPending || recent.isPending) return <PageLoading title="New shops" />;
   if (waiting.isError || recent.isError) {
-    return <Card><ErrorState onRetry={() => { void waiting.refetch(); void recent.refetch(); }} /></Card>;
+    return <PageFailed title="New shops" onRetry={() => { void waiting.refetch(); void recent.refetch(); }} />;
   }
   return (
     <NewShopsView

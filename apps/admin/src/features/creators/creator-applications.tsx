@@ -9,26 +9,19 @@ import {
   creatorNamePartSchema,
 } from '@adsapp/shared';
 import { errorMessage } from '@adsapp/api';
-import {
-  Badge,
-  type BadgeTone,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  Field,
-  Input,
-  KeyValue,
-  Notice,
-  Sheet,
-  Spinner,
-  Tabs,
-} from '@adsapp/ui';
+import { Avatar, type BadgeTone, Button, Card, EmptyState, ErrorState, Field, Input, Notice, Sheet, Skeleton } from '@adsapp/ui';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ExternalLink, Tag, UserCheck } from 'lucide-react';
+import { ExternalLink, Tag as TagLine } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { TabsBar } from '@/components/filters';
+import { Clapperboard, FileText, IdCard, MapPin, Phone, Tag, UserRound, Users } from '@/components/icons';
+import { LoadMore } from '@/components/load-more';
+import { HeaderMore } from '@/components/page-header';
+import { ContentLoading } from '@/components/page-state';
 import { ReasonDialog } from '@/components/reason-dialog';
+import { StatusBadge, words } from '@/components/status';
+import { InfoRow } from '@/components/tiles';
 import { When } from '@/components/when';
 import { adminApi } from '@/lib/api';
 import { ago, dateTime } from '@/lib/format';
@@ -74,19 +67,11 @@ export function CreatorApplications() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="overflow-x-auto px-4 pt-1">
-        <Tabs
-          label="Application status"
-          className="border-none"
-          value={status}
-          onChange={setStatus}
-          items={TABS}
-        />
-      </Card>
+      <HeaderMore>
+        <TabsBar label="Application status" value={status} onChange={setStatus} items={TABS} />
+      </HeaderMore>
       {q.isPending ? (
-        <div className="flex justify-center py-16">
-          <Spinner />
-        </div>
+        <ContentLoading />
       ) : q.isError ? (
         <Card>
           <ErrorState onRetry={() => void q.refetch()} />
@@ -94,32 +79,37 @@ export function CreatorApplications() {
       ) : items.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<UserCheck className="size-6" />}
+            icon={<IdCard className="size-6" />}
             title={status === 'pending' ? 'No applications waiting' : 'No applications here'}
           />
         </Card>
       ) : (
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {items.map((a) => (
             <li key={a.id}>
-              <Card className="flex h-full flex-col gap-2 p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-semibold">{a.user.name ?? 'No name'}</p>
-                  <Badge tone={TONE[a.status]}>{a.status}</Badge>
+              <Card className="flex h-full flex-col gap-2.5 p-4 sm:p-5">
+                <div className="flex items-start gap-3">
+                  <Avatar name={a.user.name ?? 'Creator'} size="md" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <p className="text-[17px] leading-6 font-bold break-words">
+                      {a.user.name ?? 'No name'}
+                    </p>
+                    <p className="text-sm">
+                      <a
+                        href={a.channelUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary-ink inline-flex items-center gap-1 font-semibold hover:underline"
+                      >
+                        {a.channelHandle} <ExternalLink className="size-3.5" aria-hidden />
+                      </a>{' '}
+                      <span className="text-muted">
+                        · {a.subscribers.toLocaleString('en-IN')} subscribers
+                      </span>
+                    </p>
+                  </div>
+                  <StatusBadge tone={TONE[a.status]}>{words(a.status)}</StatusBadge>
                 </div>
-                <p className="text-sm">
-                  <a
-                    href={a.channelUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary-ink inline-flex items-center gap-1 font-semibold hover:underline"
-                  >
-                    {a.channelHandle} <ExternalLink className="size-3.5" aria-hidden />
-                  </a>{' '}
-                  <span className="text-muted">
-                    · {a.subscribers.toLocaleString('en-IN')} subscribers
-                  </span>
-                </p>
                 <p className="text-muted text-sm">
                   {a.home ? `${a.home.name}, ${a.home.district}` : 'No home'} ·{' '}
                   {a.categories.map((c) => c.name).join(', ')}
@@ -129,7 +119,7 @@ export function CreatorApplications() {
                   {a.reviewedAt && ` · decided ${dateTime(a.reviewedAt)}`}
                 </p>
                 {a.rejectReason && <p className="text-danger text-sm">Reason: {a.rejectReason}</p>}
-                <div className="mt-auto pt-1">
+                <div className="mt-auto pt-2">
                   <Button
                     size="sm"
                     variant={a.status === 'pending' ? 'primary' : 'outline'}
@@ -143,16 +133,11 @@ export function CreatorApplications() {
           ))}
         </ul>
       )}
-      {q.hasNextPage && (
-        <Button
-          variant="outline"
-          className="self-center"
-          loading={q.isFetchingNextPage}
-          onClick={() => void q.fetchNextPage()}
-        >
-          Load more
-        </Button>
-      )}
+      <LoadMore
+        hasMore={q.hasNextPage}
+        loading={q.isFetchingNextPage}
+        onLoadMore={() => void q.fetchNextPage()}
+      />
       <Sheet
         open={open !== null}
         onClose={() => setOpen(null)}
@@ -182,12 +167,7 @@ function ApplicationDetail({ id, onDone }: { id: string; onDone: () => void }) {
   const [approving, setApproving] = useState(false);
   const [rejecting, setRejecting] = useState(false);
 
-  if (q.isPending)
-    return (
-      <div className="flex justify-center py-16">
-        <Spinner />
-      </div>
-    );
+  if (q.isPending) return <Skeleton className="h-80" />;
   if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
   const a = q.data;
   const part = namePart ?? a.proposedNamePart;
@@ -217,10 +197,14 @@ function ApplicationDetail({ id, onDone }: { id: string; onDone: () => void }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <KeyValue label="Name">{a.user.name ?? '—'}</KeyValue>
-        <KeyValue label="Phone">{a.user.phone ?? '—'}</KeyValue>
-        <KeyValue label="Channel">
+      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <InfoRow icon={UserRound} label="Name">
+          {a.user.name ?? '—'}
+        </InfoRow>
+        <InfoRow icon={Phone} label="Phone">
+          {a.user.phone ?? '—'}
+        </InfoRow>
+        <InfoRow icon={Clapperboard} label="Channel">
           <a
             href={a.channelUrl}
             target="_blank"
@@ -229,24 +213,26 @@ function ApplicationDetail({ id, onDone }: { id: string; onDone: () => void }) {
           >
             {a.channelHandle} <ExternalLink className="size-3.5" aria-hidden />
           </a>
-        </KeyValue>
-        <KeyValue label="Subscribers (they say)">
+        </InfoRow>
+        <InfoRow icon={Users} label="Subscribers (they say)">
           {a.subscribers.toLocaleString('en-IN')}{' '}
-          <span className="text-muted text-sm">
+          <span className="text-muted font-normal">
             · minimum {a.minSubscribers.toLocaleString('en-IN')}
           </span>
-        </KeyValue>
-        <KeyValue label="Home">
+        </InfoRow>
+        <InfoRow icon={MapPin} label="Home">
           {a.home ? `${a.home.name}, ${a.home.district}, ${a.home.state} (${a.home.pincode})` : '—'}
-        </KeyValue>
-        <KeyValue label="Categories">{a.categories.map((c) => c.name).join(', ')}</KeyValue>
-        <KeyValue label="Bio" className="sm:col-span-2">
+        </InfoRow>
+        <InfoRow icon={Tag} label="Categories">
+          {a.categories.map((c) => c.name).join(', ')}
+        </InfoRow>
+        <InfoRow icon={FileText} label="Bio" className="sm:col-span-2">
           {a.bio}
-        </KeyValue>
+        </InfoRow>
       </dl>
 
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium">YouTube Studio screenshots</p>
+        <p className="text-sm font-bold">YouTube Studio screenshots</p>
         {a.screenshots.length === 0 ? (
           <p className="text-muted text-sm">Deleted after the decision.</p>
         ) : (
@@ -257,7 +243,7 @@ function ApplicationDetail({ id, onDone }: { id: string; onDone: () => void }) {
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="border-line block overflow-hidden rounded-[10px] border"
+                className="border-line block overflow-hidden rounded-[12px] border"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- a private 5-minute signed link, not a CDN image */}
                 <img
@@ -287,7 +273,7 @@ function ApplicationDetail({ id, onDone }: { id: string; onDone: () => void }) {
           >
             {(p) => (
               <Input
-                icon={<Tag />}
+                icon={<TagLine />}
                 {...p}
                 value={part}
                 maxLength={8}
@@ -306,7 +292,7 @@ function ApplicationDetail({ id, onDone }: { id: string; onDone: () => void }) {
         </>
       ) : (
         <p className="text-muted text-sm">
-          {a.status} {a.reviewedAt && `on ${dateTime(a.reviewedAt)}`}
+          {words(a.status)} {a.reviewedAt && `on ${dateTime(a.reviewedAt)}`}
           {a.rejectReason && ` · ${a.rejectReason}`}
         </p>
       )}

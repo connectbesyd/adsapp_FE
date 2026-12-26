@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { AdminShell } from '@/components/admin-shell';
 import { adminApi } from '@/lib/api';
+import { lookupStore } from '@/lib/lookup-store';
 import { useOverview } from '@/lib/queries';
 import { useAdminRole, useAdminSession } from '@/lib/session';
 
@@ -26,6 +27,8 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
     if (session.status === 'authenticated') wasIn.current = true;
     if (session.status === 'anonymous') {
       qc.clear();
+      // The next person on this computer must not see what was looked up.
+      lookupStore.set('');
       router.replace(`/login?${wasIn.current ? 'expired=1&' : ''}next=${encodeURIComponent(pathname)}`);
     }
   }, [session.status, router, pathname, qc]);

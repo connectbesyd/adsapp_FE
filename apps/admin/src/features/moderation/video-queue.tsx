@@ -9,19 +9,24 @@ import {
   adminVideoPageSchema,
   type VideoActionInput,
 } from '@adsapp/shared';
-import { Badge, type BadgeTone, Button, Card, EmptyState, ErrorState, Sheet, Spinner, Tabs } from '@adsapp/ui';
+import { Badge, type BadgeTone, Button, Card, EmptyState, ErrorState, Sheet, Skeleton } from '@adsapp/ui';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Clapperboard, ExternalLink } from 'lucide-react';
+import { ChevronRight, ExternalLink } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { RowsSkeleton } from '@/components/data-table';
+import { TabsBar } from '@/components/filters';
+import { Clapperboard } from '@/components/icons';
+import { LoadMore } from '@/components/load-more';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
+import { StatusBadge } from '@/components/status';
 import { When } from '@/components/when';
 import { adminApi } from '@/lib/api';
-import { ago, dateTime } from '@/lib/format';
+import { ago } from '@/lib/format';
 import { useAct } from '@/lib/queries';
 import { useAdminSession } from '@/lib/session';
-import { REASON_TEXT } from './moderation-view';
+import { ManyReporters, ReasonChips, ReportList } from './report-parts';
 import { ReportTabs } from './report-tabs';
 
 type Action = VideoActionInput['action'];
@@ -52,8 +57,6 @@ function actionsFor(v: AdminVideo): Action[] {
   return out;
 }
 
-const reasonText = (r: string) => REASON_TEXT[r as keyof typeof REASON_TEXT] ?? r;
-
 /**
  * Video reports (A-11a): reported videos, most reporters first; "All" lists
  * every video. Everyone sees it; managers and above act, each with a reason.
@@ -77,15 +80,18 @@ export function VideoQueue({ role }: { role: AdminRole }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Reports" subtitle="A report never hides a video by itself. Check, then decide." />
-      <ReportTabs />
-      <Card className="px-4 pt-1">
-        <Tabs label="Videos" className="border-none" value={view} onChange={setView} items={[{ value: 'open', label: 'Reported' }, { value: 'all', label: 'All videos' }]} />
-      </Card>
+      <PageHeader
+        title="Reports"
+        subtitle="A report never hides a video by itself. Check, then decide."
+        below={
+          <>
+            <ReportTabs />
+            <TabsBar label="Videos" value={view} onChange={setView} items={[{ value: 'open', label: 'Reported' }, { value: 'all', label: 'All videos' }]} />
+          </>
+        }
+      />
       {q.isPending ? (
-        <div className="flex justify-center py-16">
-          <Spinner />
-        </div>
+        <RowsSkeleton />
       ) : q.isError ? (
         <Card>
           <ErrorState onRetry={() => void q.refetch()} />
@@ -95,48 +101,33 @@ export function VideoQueue({ role }: { role: AdminRole }) {
           <EmptyState icon={<Clapperboard className="size-6" />} title={view === 'open' ? 'No reported videos' : 'No videos yet'} />
         </Card>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {videos.map((v) => (
-            <li key={v.id}>
-              <button type="button" onClick={() => setOpen(v.id)} className="rounded-card w-full text-left focus-visible:outline-2">
-                <Card className="hover:bg-subtle flex gap-3 p-3 sm:p-4">
+        <Card className="overflow-hidden">
+          <ul className="divide-line flex flex-col divide-y">
+            {videos.map((v) => (
+              <li key={v.id}>
+                <button type="button" onClick={() => setOpen(v.id)} className="hover:bg-subtle flex w-full items-center gap-3 p-4 text-left transition-colors focus-visible:-outline-offset-2 sm:gap-4 sm:px-5">
                   <Thumb v={v} />
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={STATUS[v.status].tone}>{STATUS[v.status].label}</Badge>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <StatusBadge tone={STATUS[v.status].tone}>{STATUS[v.status].label}</StatusBadge>
                       {v.byShop && <Badge tone="primary">Shop video</Badge>}
                       {v.creator && <Badge tone="accent">Creator</Badge>}
-                      {v.reporters >= 3 && (
-                        <Badge tone="danger">
-                          <AlertTriangle className="size-3" aria-hidden /> {v.reporters} reporters
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="line-clamp-2 font-semibold">{v.caption || v.title}</p>
-                    <p className="text-muted text-sm">
+                      <ManyReporters count={v.reporters} />
+                    </span>
+                    <span className="line-clamp-2 text-[15px] font-bold break-words">{v.caption || v.title}</span>
+                    <span className="text-muted text-sm">
                       {v.poster.name ?? 'A user'} · {v.channelName} · {v.placeName} · <When>{ago(v.postedAt)}</When>
-                    </p>
-                    {v.openReports > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {Object.entries(v.reasons).map(([r, n]) => (
-                          <Badge key={r} tone="neutral">
-                            {reasonText(r)} × {n}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </Card>
-              </button>
-            </li>
-          ))}
-        </ul>
+                    </span>
+                    {v.openReports > 0 && <ReasonChips reasons={Object.entries(v.reasons).map(([reason, count]) => ({ reason, count }))} />}
+                  </span>
+                  <ChevronRight className="text-muted size-5 shrink-0" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
-      {q.hasNextPage && (
-        <Button variant="outline" className="self-center" loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
-          Load more
-        </Button>
-      )}
+      <LoadMore hasMore={q.hasNextPage} loading={q.isFetchingNextPage} onLoadMore={() => void q.fetchNextPage()} />
       <Sheet open={open !== null} onClose={() => setOpen(null)} title="Video" size="lg">
         {open && <VideoDetail id={open} canAct={role !== 'support'} />}
       </Sheet>
@@ -146,7 +137,7 @@ export function VideoQueue({ role }: { role: AdminRole }) {
 
 function Thumb({ v }: { v: AdminVideo }) {
   return (
-    <div className="aspect-[9/16] w-16 shrink-0 overflow-hidden rounded-[8px] bg-black sm:w-20">
+    <div className="aspect-[9/16] w-16 shrink-0 overflow-hidden rounded-[12px] bg-black sm:w-20">
       {v.thumbnailUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- YouTube thumbnail
         <img src={v.thumbnailUrl} alt="" className="size-full object-cover" />
@@ -161,18 +152,16 @@ function VideoDetail({ id, canAct }: { id: string; canAct: boolean }) {
   const act = useAct();
   const [acting, setActing] = useState<Action | null>(null);
 
-  if (q.isPending) return <div className="flex justify-center py-10"><Spinner /></div>;
+  if (q.isPending) return <Skeleton className="h-64" />;
   if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
   const v = q.data;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex gap-3">
         <Thumb v={v} />
-        <div className="flex min-w-0 flex-col gap-1">
-          <Badge tone={STATUS[v.status].tone} className="self-start">
-            {STATUS[v.status].label}
-          </Badge>
-          <p className="font-semibold">{v.title}</p>
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          <StatusBadge tone={STATUS[v.status].tone}>{STATUS[v.status].label}</StatusBadge>
+          <p className="text-[17px] leading-6 font-bold break-words">{v.title}</p>
           {v.caption && <p className="text-sm">“{v.caption}”</p>}
           <p className="text-muted text-sm">
             {v.channelName}
@@ -199,24 +188,8 @@ function VideoDetail({ id, canAct }: { id: string; canAct: boolean }) {
           ))}
         </div>
       )}
-      <h3 className="font-semibold">Reports ({v.reports.length})</h3>
-      {v.reports.length === 0 ? (
-        <p className="text-muted text-sm">No reports.</p>
-      ) : (
-        <ul className="divide-line rounded-card border-line flex flex-col divide-y border">
-          {v.reports.map((r) => (
-            <li key={r.id} className="p-3 text-sm">
-              <p className="font-semibold">
-                {reasonText(r.reason)} <span className="text-muted font-normal">· {r.status}</span>
-              </p>
-              {r.note && <p>“{r.note}”</p>}
-              <p className="text-muted">
-                {r.reporter.name ?? 'A user'} · {dateTime(r.createdAt)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
+      <h3 className="text-[17px] font-extrabold">Reports ({v.reports.length})</h3>
+      {v.reports.length === 0 ? <p className="text-muted text-sm">No reports.</p> : <ReportList reports={v.reports.map((r) => ({ ...r, about: r.status }))} />}
       <ReasonDialog
         open={acting !== null}
         onClose={() => setActing(null)}

@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./logo": "./src/logo.tsx",
+    "./solid-icons": "./src/solid-icons.tsx",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

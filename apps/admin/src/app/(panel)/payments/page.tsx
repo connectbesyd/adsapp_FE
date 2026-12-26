@@ -22,6 +22,7 @@ export default function PaymentsPage() {
       state={q.isPending ? 'loading' : q.isError ? 'error' : 'ready'}
       hasMore={!!q.hasNextPage}
       onLoadMore={() => void q.fetchNextPage()}
+      onRetry={() => void q.refetch()}
       onRefund={async (p, amount, reason) => void (await act(() => adminApi.post(`/admin/payments/${p.id}/refund`, { amount, reason }), ['payments', 'approvals'], 'Refund sent to Razorpay'))}
     />
   );

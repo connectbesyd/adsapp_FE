@@ -10,25 +10,35 @@ import {
   type PlanCode,
   type ShopStatus,
 } from '@adsapp/shared';
-import {
-  Badge,
-  Card,
-  CardHeader,
-  CategoryIcon,
-  Checkbox,
-  EmptyState,
-  Img,
-  KeyValue,
-  SearchInput,
-  SearchSelect,
-  Select,
-} from '@adsapp/ui';
-import { LayoutGrid, MapPin } from 'lucide-react';
+import { Badge, Card, CardHeader, CategoryIcon, cn, EmptyState, Img, Notice, SearchInput } from '@adsapp/ui';
+import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
-import { type Column, DataTable, FilterBar } from '@/components/data-table';
+import { type ReactNode } from 'react';
+import { type Column, DataTable } from '@/components/data-table';
+import { FilterBar, FilterChip, FilterSelect } from '@/components/filters';
+import {
+  type AppIcon,
+  BadgeCheck,
+  Bike,
+  CalendarCheck,
+  CreditCard,
+  Flag,
+  Gift,
+  Images,
+  MapPin,
+  MessageCircle,
+  Package,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  TicketPercent,
+  UserRound,
+  Users,
+} from '@/components/icons';
 import { LoadMore } from '@/components/load-more';
-import { PageHeader } from '@/components/page-header';
-import { PlanBadge, ShopStatusBadge, SubscriptionBadge } from '@/components/status';
+import { PageHeader, SectionBand } from '@/components/page-header';
+import { PlanBadge, SHOP_STATUS_OPTIONS, ShopStatusBadge, SubscriptionBadge } from '@/components/status';
+import { IconTile, InfoRow, RowTitle, StatTile } from '@/components/tiles';
 import { When } from '@/components/when';
 import { env } from '@/lib/env';
 import { ago, date, dateTime, phone, rupees, time } from '@/lib/format';
@@ -64,54 +74,75 @@ function NewShopCard({
         <Img
           src={shop.signboardPhoto.url}
           alt={`Cover photo of ${shop.name}`}
-          className="aspect-[4/3] w-full object-cover sm:w-56"
+          className="aspect-[4/3] w-full shrink-0 object-cover sm:w-60"
         />
       ) : (
-        <div className="bg-subtle text-muted flex aspect-[4/3] w-full items-center justify-center text-sm sm:w-56">
+        <div className="bg-subtle text-muted flex aspect-[4/3] w-full shrink-0 flex-col items-center justify-center gap-1.5 text-sm font-medium max-sm:aspect-[3/1] sm:w-60">
+          <Images className="size-7" aria-hidden />
           No photo
         </div>
       )}
-      <div className="flex flex-1 flex-col gap-2 p-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={`/shops/${shop.id}`} className="text-lg font-semibold hover:underline">
+          <Link href={`/shops/${shop.id}`} className="text-[17px] leading-6 font-bold break-words hover:underline">
             {shop.name}
           </Link>
           <ShopStatusBadge status={shop.status} />
           <PlanBadge plan={shop.planCode} />
         </div>
-        <p className="text-muted text-sm">
-          {shop.category?.name ?? 'No category'} · {placeLine(shop)} · owner{' '}
-          {shop.owner.name ?? '—'} ({contact(shop)})
-        </p>
-        <p className="text-sm">
-          {shop.status === 'going_live' && shop.goLiveAt ? (
-            <strong className="text-warning">Goes live at {time(shop.goLiveAt)}</strong>
-          ) : shop.wentLiveAt ? (
-            <>
-              Live since <When>{ago(shop.wentLiveAt)}</When>
-            </>
-          ) : null}
-        </p>
-        <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
-          {map && (
-            <a
-              href={map}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary-ink inline-flex items-center gap-1 text-sm font-semibold hover:underline"
-            >
-              <MapPin className="size-4" aria-hidden /> Check the pin
-            </a>
-          )}
-          <ShopActions
-            role={role}
-            status={shop.status}
-            shopName={shop.name}
-            onMove={(m, r) => onMove(shop, m, r)}
-          />
+        <div className="text-muted flex flex-col gap-1.5 text-sm">
+          <MetaLine icon={Store}>{shop.category?.name ?? 'No category'}</MetaLine>
+          <MetaLine icon={MapPin} warn={shop.pincodeSuspect}>
+            {placeLine(shop)}
+          </MetaLine>
+          <MetaLine icon={UserRound}>
+            {shop.owner.name ?? '—'} · {contact(shop)}
+          </MetaLine>
+        </div>
+        {shop.status === 'going_live' && shop.goLiveAt ? (
+          <p className="text-warning text-sm font-bold">Goes live at {time(shop.goLiveAt)}</p>
+        ) : shop.wentLiveAt ? (
+          <p className="text-success text-sm font-semibold">
+            Live since <When>{ago(shop.wentLiveAt)}</When>
+          </p>
+        ) : null}
+        <div className="border-line mt-auto flex flex-wrap items-center gap-2 border-t pt-3">
+          {map && <OutLink href={map}>Check the pin</OutLink>}
+          <div className="ml-auto">
+            <ShopActions
+              role={role}
+              status={shop.status}
+              shopName={shop.name}
+              onMove={(m, r) => onMove(shop, m, r)}
+            />
+          </div>
         </div>
       </div>
     </Card>
+  );
+}
+
+function MetaLine({ icon: Icon, warn, children }: { icon: AppIcon; warn?: boolean; children: ReactNode }) {
+  return (
+    <p className={cn('flex min-w-0 items-start gap-2', warn && 'text-danger')}>
+      <Icon className="mt-0.5 size-4" aria-hidden />
+      <span className="min-w-0 break-words">{children}</span>
+    </p>
+  );
+}
+
+/** A small grey button that opens another site in a new tab. */
+function OutLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="bg-canvas hover:bg-canvas-hover inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-sm font-semibold transition-colors pointer-coarse:h-11"
+    >
+      {children}
+      <ExternalLink className="size-3.5" aria-hidden />
+    </a>
   );
 }
 
@@ -144,10 +175,10 @@ export function NewShopsView({
         subtitle="Spot-check shops before and after they go live. Shops go live 1 hour after publishing."
       />
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">Waiting to go live ({count(waiting)})</h2>
+        <SectionBand>Waiting to go live ({count(waiting)})</SectionBand>
         {waiting.shops.length === 0 ? (
           <Card>
-            <EmptyState title="No shops waiting" />
+            <EmptyState icon={<Sparkles className="size-6" />} title="No shops waiting" body="A new shop shows here for an hour before it goes live." />
           </Card>
         ) : (
           waiting.shops.map((s) => <NewShopCard key={s.id} shop={s} role={role} onMove={onMove} />)
@@ -159,10 +190,10 @@ export function NewShopsView({
         />
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">Live in the last 7 days ({count(recent)})</h2>
+        <SectionBand>Live in the last 7 days ({count(recent)})</SectionBand>
         {recent.shops.length === 0 ? (
           <Card>
-            <EmptyState title="No new shops this week" />
+            <EmptyState icon={<Store className="size-6" />} title="No new shops this week" />
           </Card>
         ) : (
           recent.shops.map((s) => <NewShopCard key={s.id} shop={s} role={role} onMove={onMove} />)
@@ -213,29 +244,34 @@ export function ShopsView({
       key: 'name',
       header: 'Shop',
       cell: (s) => (
-        <div className="flex flex-col">
-          <span className="font-semibold">{s.name}</span>
-          <span className="text-muted text-xs">
-            {s.category?.name ?? '—'} · {placeLine(s)}
-          </span>
-        </div>
+        <RowTitle
+          square
+          name={s.name}
+          src={s.signboardPhoto?.sizes.sm}
+          sub={`${s.category?.name ?? '—'} · ${placeLine(s)}`}
+        />
       ),
     },
     {
       key: 'owner',
       header: 'Owner',
-      cell: (s) => (
-        <div className="flex flex-col">
-          <span>{s.owner.name ?? '—'}</span>
-          <span className="text-muted text-xs">{contact(s)}</span>
-        </div>
-      ),
+      className: '@4xl:whitespace-nowrap',
+      cell: (s) =>
+        s.owner.name ? (
+          <div className="flex flex-col">
+            <span className="font-medium">{s.owner.name}</span>
+            <span className="text-muted text-xs">{contact(s)}</span>
+          </div>
+        ) : (
+          (contact(s) ?? '—')
+        ),
     },
     {
       key: 'status',
       header: 'Status',
+      phone: 'aside',
       cell: (s) => (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col items-start gap-1 @max-4xl:max-w-32 @max-4xl:items-end @max-4xl:text-right">
           <ShopStatusBadge status={s.status} />
           {s.statusReason && <span className="text-muted max-w-48 text-xs">{s.statusReason}</span>}
         </div>
@@ -254,78 +290,68 @@ export function ShopsView({
       align: 'right',
       cell: (s) => s.followerCount.toLocaleString('en-IN'),
     },
-    { key: 'created', header: 'Joined', cell: (s) => date(s.createdAt) },
+    { key: 'created', header: 'Joined', className: '@4xl:whitespace-nowrap', cell: (s) => date(s.createdAt) },
   ];
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Shops" />
-      <FilterBar>
-        <SearchInput
-          aria-label="Search shops"
-          placeholder="Name, slug, owner phone or email, referral code"
-          value={filters.q}
-          onChange={(e) => onFilters({ ...filters, q: e.target.value })}
-          className="h-10 w-80"
-        />
-        <Select
-          aria-label="Status"
-          className="h-10 w-40"
-          value={filters.status}
-          onChange={(e) =>
-            onFilters({ ...filters, status: e.target.value as ShopFilters['status'] })
-          }
-        >
-          <option value="">Any status</option>
-          {['setting_up', 'going_live', 'live', 'paused', 'suspended'].map((s) => (
-            <option key={s} value={s}>
-              {s.replace('_', ' ')}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Plan"
-          className="h-10 w-36"
-          value={filters.plan}
-          onChange={(e) => onFilters({ ...filters, plan: e.target.value as ShopFilters['plan'] })}
-        >
-          <option value="">Any plan</option>
-          {PLAN_CODES.map((p) => (
-            <option key={p} value={p}>
-              {PLAN_LEVEL_NAMES[p]}
-            </option>
-          ))}
-        </Select>
-        <SearchInput
-          aria-label="Pincode or district"
-          placeholder="Pincode or district (full name)"
-          value={filters.place}
-          onChange={(e) => onFilters({ ...filters, place: e.target.value })}
-          className="h-10 w-56"
-        />
-        <Checkbox
-          label="Pin looks wrong"
-          checked={filters.pincodeSuspect === 'true'}
-          onChange={(e) =>
-            onFilters({ ...filters, pincodeSuspect: e.target.checked ? 'true' : '' })
-          }
-        />
-        <SearchSelect
-          aria-label="Category"
-          variant="chip"
-          className="h-10"
-          value={filters.categoryId}
-          onChange={(categoryId) => onFilters({ ...filters, categoryId })}
-          searchPlaceholder="Find a category"
-          options={[
-            { value: '', label: 'Any category', icon: <LayoutGrid className="text-ink size-5" aria-hidden /> },
-            ...categories.map((c) => ({
-              value: c.id,
-              label: c.name,
-              icon: <CategoryIcon plain icon={c.icon} slug={c.slug} className="size-6" />,
-            })),
-          ]}
-        />
-      </FilterBar>
+      <PageHeader
+        title="Shops"
+        below={
+          <FilterBar
+            search={
+              <>
+                <SearchInput
+                  aria-label="Search shops"
+                  placeholder="Shop, owner phone, email or code"
+                  value={filters.q}
+                  onChange={(e) => onFilters({ ...filters, q: e.target.value })}
+                  onClear={() => onFilters({ ...filters, q: '' })}
+                />
+                <SearchInput
+                  aria-label="Pincode or district"
+                  placeholder="Pincode or district (full name)"
+                  value={filters.place}
+                  onChange={(e) => onFilters({ ...filters, place: e.target.value })}
+                  onClear={() => onFilters({ ...filters, place: '' })}
+                />
+              </>
+            }
+          >
+            <FilterSelect
+              label="Status"
+              any="Any status"
+              value={filters.status}
+              onChange={(status) => onFilters({ ...filters, status })}
+              options={SHOP_STATUS_OPTIONS}
+            />
+            <FilterSelect
+              label="Plan"
+              any="Any plan"
+              value={filters.plan}
+              onChange={(plan) => onFilters({ ...filters, plan })}
+              options={PLAN_CODES.map((value) => ({ value, label: PLAN_LEVEL_NAMES[value] }))}
+            />
+            <FilterSelect
+              label="Category"
+              any="Any category"
+              value={filters.categoryId}
+              onChange={(categoryId) => onFilters({ ...filters, categoryId })}
+              searchPlaceholder="Find a category"
+              options={categories.map((c) => ({
+                value: c.id,
+                label: c.name,
+                icon: <CategoryIcon plain icon={c.icon} slug={c.slug} className="size-6" />,
+              }))}
+            />
+            <FilterChip
+              selected={filters.pincodeSuspect === 'true'}
+              onChange={(on) => onFilters({ ...filters, pincodeSuspect: on ? 'true' : '' })}
+            >
+              Pin looks wrong
+            </FilterChip>
+          </FilterBar>
+        }
+      />
       <DataTable
         columns={columns}
         rows={shops}
@@ -336,6 +362,7 @@ export function ShopsView({
         hasMore={hasMore}
         onLoadMore={onLoadMore}
         empty="No shops match these filters."
+        emptyIcon={<Store className="size-6" />}
         caption="Shops"
       />
     </div>
@@ -366,110 +393,98 @@ export function ShopDetailView({
           </>
         }
       />
-      {shop.statusReason && (
-        <Card className="bg-danger-soft text-danger p-4">Reason: {shop.statusReason}</Card>
-      )}
-      <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="flex flex-wrap gap-3 text-sm">
-          <a
-            href={`${env.webUrl}/s/${shop.slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary-ink font-semibold hover:underline"
-          >
-            Open shop page
-          </a>
-          {map && (
-            <a
-              href={map}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary-ink font-semibold hover:underline"
-            >
-              Map pin
-            </a>
+      {shop.statusReason && <Notice tone="danger" title="Reason">{shop.statusReason}</Notice>}
+      <Card className="flex flex-wrap items-center gap-2 p-4">
+        <OutLink href={`${env.webUrl}/s/${shop.slug}`}>Open shop page</OutLink>
+        {map && <OutLink href={map}>Map pin</OutLink>}
+        <div className="ml-auto">
+          <ShopActions role={role} status={shop.status} shopName={shop.name} onMove={onMove} />
+        </div>
+      </Card>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <StatTile label="Live offers" value={shop.counts.liveOffers} icon={TicketPercent} />
+        <StatTile label="Items" value={shop.counts.items} icon={Package} />
+        <StatTile label="Staff" value={shop.counts.staff} icon={Users} />
+        <StatTile label="Orders (30 d)" value={shop.counts.ordersLast30Days} icon={ShoppingBag} />
+        <StatTile label="Redeemed (30 d)" value={shop.counts.redemptionsLast30Days} icon={BadgeCheck} />
+        <StatTile
+          label="Reports"
+          value={shop.counts.reportsTotal}
+          icon={Flag}
+          tone={shop.openReports ? 'danger' : undefined}
+          sub={shop.openReports ? `${shop.openReports} open` : undefined}
+        />
+      </div>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card className="flex flex-col gap-5 p-4 sm:p-5">
+            <CardHeader title="Profile" />
+            {shop.description && <p className="text-[15px]">{shop.description}</p>}
+            <dl className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
+              <InfoRow icon={UserRound} label="Owner">
+                <Link href={`/users/${shop.owner.id}`} className="text-primary-ink hover:underline">
+                  {shop.owner.name ?? 'No name'}
+                </Link>
+                <span className="text-muted block font-normal">{contact(shop)}</span>
+              </InfoRow>
+              <InfoRow icon={MessageCircle} label="WhatsApp">
+                {phone(shop.whatsapp) || '—'}
+              </InfoRow>
+              <InfoRow icon={MapPin} label="Address">
+                {[shop.addressLine, shop.landmark, shop.pincode].filter(Boolean).join(', ') || '—'}
+              </InfoRow>
+              <InfoRow icon={CalendarCheck} label="Published">
+                {shop.publishedAt ? dateTime(shop.publishedAt) : 'Not yet'}
+              </InfoRow>
+              <InfoRow icon={Bike} label="Delivery">
+                {shop.deliveryAddonUntil
+                  ? `Add-on until ${date(shop.deliveryAddonUntil)} · ${shop.deliveryEnabled ? 'on' : 'off'}`
+                  : 'No add-on'}
+              </InfoRow>
+              <InfoRow icon={Users} label="Followers">
+                {shop.followerCount.toLocaleString('en-IN')}
+              </InfoRow>
+              <InfoRow icon={Gift} label="Referral code">
+                {shop.referralCode ? <span className="font-mono">{shop.referralCode}</span> : 'None'}
+              </InfoRow>
+            </dl>
+          </Card>
+          {shop.photos.length > 0 && (
+            <Card className="flex flex-col gap-4 p-4 sm:p-5">
+              <CardHeader title="Photos" />
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {shop.photos.map((p) => (
+                  <a key={p.key} href={p.url} target="_blank" rel="noopener noreferrer" aria-label="Open the photo">
+                    <Img src={p.sizes.sm} alt="" className="aspect-[4/3] w-full rounded-[12px] object-cover" />
+                  </a>
+                ))}
+              </div>
+            </Card>
           )}
         </div>
-        <ShopActions
-          role={role}
-          status={shop.status}
-          shopName={shop.name}
-          onMove={onMove}
-          size="md"
-        />
-      </Card>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <Card className="flex flex-col gap-4 p-5">
-          <CardHeader title="Profile" />
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <KeyValue label="Owner">
-              {shop.owner.name ?? '—'} · {contact(shop)}
-            </KeyValue>
-            <KeyValue label="WhatsApp">{phone(shop.whatsapp) || '—'}</KeyValue>
-            <KeyValue label="Address">
-              {[shop.addressLine, shop.landmark, shop.pincode].filter(Boolean).join(', ') || '—'}
-            </KeyValue>
-            <KeyValue label="Published">
-              {shop.publishedAt ? dateTime(shop.publishedAt) : 'Not yet'}
-            </KeyValue>
-            <KeyValue label="Delivery">
-              {shop.deliveryAddonUntil
-                ? `Add-on until ${date(shop.deliveryAddonUntil)} · ${shop.deliveryEnabled ? 'on' : 'off'}`
-                : 'No add-on'}
-            </KeyValue>
-            <KeyValue label="Followers">{shop.followerCount.toLocaleString('en-IN')}</KeyValue>
-            <KeyValue label="Referral code">
-              {shop.referralCode ? <span className="font-mono">{shop.referralCode}</span> : 'None'}
-            </KeyValue>
-          </dl>
-          {shop.description && <p className="text-[15px]">{shop.description}</p>}
-          {shop.photos.length > 0 && (
-            <div className="grid grid-cols-3 gap-2">
-              {shop.photos.map((p) => (
-                <Img
-                  key={p.key}
-                  src={p.url}
-                  alt=""
-                  className="aspect-[4/3] w-full rounded-[8px] object-cover"
-                />
+        <Card className="flex flex-col gap-4 p-4 sm:p-5">
+          <CardHeader title="Subscriptions" />
+          {shop.subscriptions.length === 0 ? (
+            <p className="text-muted text-sm">None.</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {shop.subscriptions.map((s) => (
+                <li key={s.id} className="flex items-center gap-3">
+                  <IconTile icon={CreditCard} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold break-words">
+                      {s.packageName ??
+                        (s.planCode ? `${PLAN_LEVEL_NAMES[s.planCode]} plan` : 'Package')}
+                      {s.manual ? ' (given)' : ''}
+                    </p>
+                    <p className="text-muted text-xs tabular-nums">{rupees(s.amount)}</p>
+                  </div>
+                  <SubscriptionBadge status={s.status} />
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </Card>
-        <div className="flex flex-col gap-4">
-          <Card className="grid grid-cols-2 gap-3 p-5">
-            {[
-              ['Live offers', shop.counts.liveOffers],
-              ['Items', shop.counts.items],
-              ['Staff', shop.counts.staff],
-              ['Orders (30 d)', shop.counts.ordersLast30Days],
-              ['Redeemed (30 d)', shop.counts.redemptionsLast30Days],
-              ['Reports', shop.counts.reportsTotal],
-            ].map(([l, v]) => (
-              <div key={l as string}>
-                <p className="text-muted text-sm">{l}</p>
-                <p className="text-xl font-semibold tabular-nums">{v}</p>
-              </div>
-            ))}
-          </Card>
-          <Card className="flex flex-col gap-3 p-5">
-            <CardHeader title="Subscriptions" />
-            {shop.subscriptions.length === 0 ? (
-              <p className="text-muted text-sm">None.</p>
-            ) : (
-              shop.subscriptions.map((s) => (
-                <div key={s.id} className="flex items-center justify-between gap-2 text-sm">
-                  <span>
-                    {s.packageName ??
-                      (s.planCode ? `${PLAN_LEVEL_NAMES[s.planCode]} plan` : 'Package')}
-                    {s.manual ? ' (given)' : ''} · {rupees(s.amount)}
-                  </span>
-                  <SubscriptionBadge status={s.status} />
-                </div>
-              ))
-            )}
-          </Card>
-        </div>
       </div>
     </div>
   );

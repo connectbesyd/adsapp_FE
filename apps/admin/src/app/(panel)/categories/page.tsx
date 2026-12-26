@@ -1,6 +1,6 @@
 'use client';
 
-import { Card, ErrorState, Spinner } from '@adsapp/ui';
+import { PageFailed, PageLoading } from '@/components/page-state';
 import { CategoriesView } from '@/features/setup/setup-views';
 import { adminApi } from '@/lib/api';
 import { useAct, useCategories } from '@/lib/queries';
@@ -11,8 +11,8 @@ export default function CategoriesPage() {
   const categories = useCategories();
   const role = useAdminRole()!;
   const act = useAct();
-  if (categories.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
-  if (categories.isError) return <Card><ErrorState onRetry={() => void categories.refetch()} /></Card>;
+  if (categories.isPending) return <PageLoading title="Categories" kind="rows" />;
+  if (categories.isError) return <PageFailed title="Categories" onRetry={() => void categories.refetch()} />;
   return (
     <CategoriesView
       categories={categories.data}

@@ -1,9 +1,5 @@
-import { Spinner } from '@adsapp/ui';
+import { ContentLoading } from '@/components/page-state';
 
 export default function Loading() {
-  return (
-    <div className="flex justify-center py-24">
-      <Spinner />
-    </div>
-  );
+  return <ContentLoading />;
 }

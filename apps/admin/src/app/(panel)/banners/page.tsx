@@ -1,7 +1,7 @@
 'use client';
 
-import { Spinner } from '@adsapp/ui';
 import { Suspense } from 'react';
+import { PageLoading } from '@/components/page-state';
 import { BannerQueue } from '@/features/moderation/banner-queue';
 import { useAdminRole } from '@/lib/session';
 
@@ -10,7 +10,7 @@ export default function Page() {
   const role = useAdminRole();
   if (!role) return null;
   return (
-    <Suspense fallback={<div className="flex justify-center py-24"><Spinner /></div>}>
+    <Suspense fallback={<PageLoading title="Area banners" />}>
       <BannerQueue role={role} />
     </Suspense>
   );

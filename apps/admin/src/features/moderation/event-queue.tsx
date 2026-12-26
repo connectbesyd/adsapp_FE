@@ -8,20 +8,23 @@ import {
   type EventModerationResult,
   eventModerationQueueSchema,
 } from '@adsapp/shared';
-import { Badge, type BadgeTone, Button, Card, Checkbox, EmptyState, ErrorState, Img, Spinner, Tabs } from '@adsapp/ui';
+import { type BadgeTone, Button, Card, Checkbox, cn, EmptyState, ErrorState, Img } from '@adsapp/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { AlertTriangle, CalendarDays } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { TabsBar } from '@/components/filters';
+import { CalendarDays } from '@/components/icons';
 import { LoadMore } from '@/components/load-more';
 import { PageHeader } from '@/components/page-header';
+import { ContentLoading } from '@/components/page-state';
 import { ReasonDialog } from '@/components/reason-dialog';
+import { StatusBadge } from '@/components/status';
 import { When } from '@/components/when';
 import { adminApi } from '@/lib/api';
 import { ago, dateTime, plural } from '@/lib/format';
 import { useAct } from '@/lib/queries';
 import { useAdminSession } from '@/lib/session';
-import { REASON_TEXT } from './moderation-view';
+import { ManyReporters, ReasonChips, ReportList } from './report-parts';
 import { ReportTabs } from './report-tabs';
 
 const STATE: Record<EventModerationGroup['event']['state'], { label: string; tone: BadgeTone }> = {
@@ -72,15 +75,18 @@ export function EventQueue({ role }: { role: AdminRole }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Reports" subtitle="A report never takes an event down by itself. Check, then decide. Paid events are never refunded." />
-      <ReportTabs />
-      <Card className="px-4 pt-1">
-        <Tabs label="Event reports" className="border-none" value={view} onChange={setView} items={[{ value: 'open', label: 'Open' }, { value: 'handled', label: 'Handled' }]} />
-      </Card>
+      <PageHeader
+        title="Reports"
+        subtitle="A report never takes an event down by itself. Check, then decide. Paid events are never refunded."
+        below={
+          <>
+            <ReportTabs />
+            <TabsBar label="Event reports" value={view} onChange={setView} items={[{ value: 'open', label: 'Open' }, { value: 'handled', label: 'Handled' }]} />
+          </>
+        }
+      />
       {q.isPending ? (
-        <div className="flex justify-center py-16">
-          <Spinner />
-        </div>
+        <ContentLoading />
       ) : q.isError ? (
         <Card>
           <ErrorState onRetry={() => void q.refetch()} />
@@ -91,18 +97,14 @@ export function EventQueue({ role }: { role: AdminRole }) {
         </Card>
       ) : (
         groups.map((g) => (
-          <Card key={g.event.id} className={`flex flex-col gap-4 p-5 ${g.event.id === focus ? 'ring-primary ring-2' : ''}`}>
-            <div className="flex flex-col gap-4 sm:flex-row">
-              {g.event.images[0] && <Img src={g.event.images[0].sizes.sm} alt="" className="aspect-[4/5] w-24 shrink-0 rounded-[8px] object-cover" />}
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <Card key={g.event.id} className={cn('flex flex-col gap-4 p-4 sm:p-5', g.event.id === focus && 'ring-primary ring-2')}>
+            <div className="flex items-start gap-3 sm:gap-4">
+              {g.event.images[0] && <Img src={g.event.images[0].sizes.sm} alt="" className="aspect-[4/5] w-20 shrink-0 rounded-[12px] object-cover sm:w-24" />}
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-lg font-semibold">{g.event.title}</p>
-                  <Badge tone={STATE[g.event.state].tone}>{STATE[g.event.state].label}</Badge>
-                  {g.reporters >= 3 && (
-                    <Badge tone="danger">
-                      <AlertTriangle className="size-3" aria-hidden /> {g.reporters} people reported
-                    </Badge>
-                  )}
+                  <h2 className="text-[17px] leading-6 font-bold break-words">{g.event.title}</h2>
+                  <StatusBadge tone={STATE[g.event.state].tone}>{STATE[g.event.state].label}</StatusBadge>
+                  <ManyReporters count={g.reporters} />
                 </div>
                 <p className="text-muted text-sm">
                   {g.event.placeName} · {dateTime(g.event.startsAt)} · post shows until {dateTime(g.event.endsAt)} · {plural(g.event.likeCount, 'like')}
@@ -112,42 +114,17 @@ export function EventQueue({ role }: { role: AdminRole }) {
                   {!g.event.poster.canPostEvents && ' (stopped from posting events)'} · {g.openReports} open · last <When>{ago(g.lastReportAt)}</When>
                 </p>
                 {g.event.statusReason && <p className="text-danger text-sm">{g.event.statusReason}</p>}
-                <div className="flex flex-wrap gap-1.5">
-                  {g.reasons.map((r) => (
-                    <Badge key={r.reason} tone="neutral">
-                      {REASON_TEXT[r.reason]} × {r.count}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-              <div className="flex flex-wrap items-start gap-2 sm:flex-col sm:items-stretch">
-                {ACTIONS.filter((a) => allowed(a.action, g.event.state, role)).map((a) => (
-                  <Button key={a.action} size="sm" variant={a.tone === 'danger' ? 'danger-soft' : 'outline'} onClick={() => setActing({ group: g, action: a.action })}>
-                    {label(a)}
-                  </Button>
-                ))}
+                <ReasonChips reasons={g.reasons} />
               </div>
             </div>
-            <ul className="divide-line rounded-card border-line flex flex-col divide-y border">
-              {g.reports.map((r) => (
-                <li key={r.id} className="flex gap-3 p-3 text-sm">
-                  {r.photo && (
-                    <a href={r.photo.url} target="_blank" rel="noopener noreferrer" className="shrink-0">
-                      <Img src={r.photo.url} alt="Photo with the report" className="size-16 rounded-[8px] object-cover" />
-                    </a>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{REASON_TEXT[r.reason]}</p>
-                    {r.note && <p>“{r.note}”</p>}
-                    <p className="text-muted">
-                      {r.reporter.name ?? 'A user'}
-                      {!r.reporter.canReport && ' (lost report option)'} · {dateTime(r.createdAt)}
-                    </p>
-                    {r.resolutionNote && <p className="text-muted">Outcome: {r.resolutionNote}</p>}
-                  </div>
-                </li>
+            <ReportList reports={g.reports} />
+            <div className="flex flex-wrap gap-2 empty:hidden">
+              {ACTIONS.filter((a) => allowed(a.action, g.event.state, role)).map((a) => (
+                <Button key={a.action} size="sm" variant={a.tone === 'danger' ? 'danger-soft' : 'outline'} onClick={() => setActing({ group: g, action: a.action })}>
+                  {label(a)}
+                </Button>
               ))}
-            </ul>
+            </div>
           </Card>
         ))
       )}

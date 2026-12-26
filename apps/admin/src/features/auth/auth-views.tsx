@@ -8,17 +8,22 @@ import { CheckCircle2, Lock, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { AdminBrand } from '@/components/admin-shell';
+import { AdminBrand } from '@/components/shell/brand';
 import { FormError, formatCountdown } from '@/components/form-error';
 import { applyServerError } from '@/lib/forms';
 import { useCountdown } from '@/lib/use-countdown';
 import { Turnstile } from './turnstile';
 
+/** Login and set password: the white bar and the centred card of the user app's shop login. */
 export function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-10">
-      <AdminBrand />
-      <Card className="w-full max-w-md p-6 sm:p-8">{children}</Card>
+    <div className="flex min-h-dvh flex-col">
+      <header className="bg-surface flex h-[calc(5rem+env(safe-area-inset-top))] items-center px-4 pt-[env(safe-area-inset-top)] sm:px-8">
+        <AdminBrand />
+      </header>
+      <main id="main" className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-3 py-6 sm:px-0 sm:py-12">
+        <Card className="p-5 sm:p-8">{children}</Card>
+      </main>
     </div>
   );
 }
@@ -69,7 +74,7 @@ export function AdminLoginView({
             }
           })}
         >
-          <h1 className="text-[26px] leading-8 font-extrabold">Check your email</h1>
+          <h1 className="text-[22px] leading-7 font-extrabold">Check your email</h1>
           <p className="text-muted">
             We sent a 6-digit code to <strong className="text-ink">{challenge.email}</strong>.
           </p>
@@ -112,7 +117,7 @@ export function AdminLoginView({
           }
         })}
       >
-        <h1 className="text-[26px] leading-8 font-extrabold">Admin login</h1>
+        <h1 className="text-[22px] leading-7 font-extrabold">Admin login</h1>
         {expired && <Notice tone="warning">You were logged out after 30 minutes without activity.</Notice>}
         <Field label="Email" required error={form.formState.errors.email?.message}>
           {(p) => <Input {...p} icon={<Mail />} type="email" autoComplete="username" {...form.register('email')} />}
@@ -150,7 +155,7 @@ export function SetupPasswordView({ hasToken, onSubmit }: { hasToken: boolean; o
       <AuthFrame>
         <div className="flex flex-col items-center gap-3 text-center">
           <CheckCircle2 className="size-12 text-success" aria-hidden />
-          <h1 className="text-xl font-semibold">Password set</h1>
+          <h1 className="text-[22px] leading-7 font-extrabold">Password set</h1>
           <a href="/login" className="font-semibold text-primary-ink hover:underline">
             Log in
           </a>
@@ -172,7 +177,7 @@ export function SetupPasswordView({ hasToken, onSubmit }: { hasToken: boolean; o
           }
         })}
       >
-        <h1 className="text-[26px] leading-8 font-extrabold">Set your password</h1>
+        <h1 className="text-[22px] leading-7 font-extrabold">Set your password</h1>
         <p className="text-muted">At least {ADMIN_PASSWORD_MIN_LENGTH} characters. You'll also get an email code each time you log in.</p>
         <Field label="New password" required error={form.formState.errors.password?.message}>
           {(p) => <PasswordInput {...p} icon={<Lock />} autoComplete="new-password" {...form.register('password')} />}

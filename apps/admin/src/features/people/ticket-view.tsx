@@ -1,7 +1,7 @@
 'use client';
 
 import { adminTicketReplySchema, ticketRef, type AdminTicket, type TicketMessage, type TicketStatus } from '@adsapp/shared';
-import { Avatar, Badge, type BadgeTone, Button, Card, cn, FieldError, KeyValue, Segmented, Select, Textarea } from '@adsapp/ui';
+import { Avatar, type BadgeTone, Button, Card, CardHeader, cn, FieldError, Segmented, Select, Textarea } from '@adsapp/ui';
 import { errorMessage } from '@adsapp/api';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { ListFilter, Lock, UserCheck } from 'lucide-react';
@@ -9,7 +9,10 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
+import { CalendarDays, Clock, Store, Ticket, UserRound } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
+import { StatusBadge } from '@/components/status';
+import { InfoRow } from '@/components/tiles';
 import { applyServerError } from '@/lib/forms';
 import { date, dateTime, time } from '@/lib/format';
 
@@ -135,10 +138,10 @@ export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket:
         title={ticket.subject}
         subtitle={`${ticketRef(ticket.number)} · from ${ticket.createdBy.name ?? '—'}${ticket.shop ? ` · ${ticket.shop.name}` : ''}`}
         back={{ href: '/tickets', label: 'Back to tickets' }}
-        actions={<Badge tone={TICKET_TONE[ticket.status]}>{STATUS_TEXT[ticket.status]}</Badge>}
+        actions={<StatusBadge tone={TICKET_TONE[ticket.status]}>{STATUS_TEXT[ticket.status]}</StatusBadge>}
       />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <Card className="flex h-[calc(100dvh-13rem)] min-h-[28rem] flex-col overflow-hidden">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Card className="flex h-[calc(100dvh-13rem)] min-h-[28rem] flex-col overflow-hidden lg:sticky lg:top-[100px] lg:h-[calc(100dvh-11.5rem)]">
           <div ref={thread} className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 sm:px-6" aria-label="Conversation">
             {groups.length === 0 && <p className="m-auto text-sm text-muted">No messages yet.</p>}
             {groups.map((g, i) => (
@@ -194,7 +197,8 @@ export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket:
             </div>
           </form>
         </Card>
-        <Card className="flex flex-col gap-4 p-4">
+        <Card className="flex flex-col gap-4 p-4 sm:p-5">
+          <CardHeader title="Details" />
           <label className="flex flex-col gap-1 text-sm font-medium">
             Status
             <Select icon={<ListFilter />} value={ticket.status} disabled={updating} onChange={(e) => void update({ status: e.target.value as TicketStatus })}>
@@ -215,24 +219,30 @@ export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket:
             </Select>
           </label>
           {updateError && <FieldError>{updateError}</FieldError>}
-          <div className="flex flex-col gap-3 border-t border-line pt-4 text-sm">
-            <KeyValue label="Ticket">{ticketRef(ticket.number)}</KeyValue>
-            <KeyValue label="From">
-              <Link href={`/users/${ticket.createdBy.id}`} className="font-semibold text-primary-ink hover:underline">
+          <dl className="flex flex-col gap-4 border-t border-line pt-4">
+            <InfoRow icon={Ticket} label="Ticket">
+              {ticketRef(ticket.number)}
+            </InfoRow>
+            <InfoRow icon={UserRound} label="From">
+              <Link href={`/users/${ticket.createdBy.id}`} className="text-primary-ink hover:underline">
                 {ticket.createdBy.name ?? '—'}
               </Link>{' '}
-              <span className="text-muted">({ticket.createdBy.role})</span>
-            </KeyValue>
+              <span className="font-normal text-muted">({ticket.createdBy.role})</span>
+            </InfoRow>
             {ticket.shop && (
-              <KeyValue label="Shop">
-                <Link href={`/shops/${ticket.shop.id}`} className="font-semibold text-primary-ink hover:underline">
+              <InfoRow icon={Store} label="Shop">
+                <Link href={`/shops/${ticket.shop.id}`} className="text-primary-ink hover:underline">
                   {ticket.shop.name}
                 </Link>
-              </KeyValue>
+              </InfoRow>
             )}
-            <KeyValue label="Opened">{dateTime(ticket.createdAt)}</KeyValue>
-            <KeyValue label="Last update">{dateTime(ticket.updatedAt)}</KeyValue>
-          </div>
+            <InfoRow icon={CalendarDays} label="Opened">
+              {dateTime(ticket.createdAt)}
+            </InfoRow>
+            <InfoRow icon={Clock} label="Last update">
+              {dateTime(ticket.updatedAt)}
+            </InfoRow>
+          </dl>
         </Card>
       </div>
     </div>

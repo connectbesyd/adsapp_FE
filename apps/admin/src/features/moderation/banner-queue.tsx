@@ -1,15 +1,19 @@
 'use client';
 
 import { type AdminBanner, type AdminBannerPage, adminBannerPageSchema, type AdminRole, BANNER_ACTIONS, type BannerAction, type BannerStatus } from '@adsapp/shared';
-import { Badge, type BadgeTone, Button, Card, EmptyState, ErrorState, Img, Spinner, Tabs } from '@adsapp/ui';
+import { Badge, type BadgeTone, Button, Card, EmptyState, ErrorState, Img } from '@adsapp/ui';
 import { errorMessage } from '@adsapp/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { GalleryHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { TabsBar } from '@/components/filters';
+import { GalleryHorizontal } from '@/components/icons';
+import { LoadMore } from '@/components/load-more';
 import { PageHeader } from '@/components/page-header';
+import { ContentLoading } from '@/components/page-state';
 import { ReasonDialog } from '@/components/reason-dialog';
+import { StatusBadge, words } from '@/components/status';
 import { When } from '@/components/when';
 import { adminApi } from '@/lib/api';
 import { ago, date, dateTime } from '@/lib/format';
@@ -66,14 +70,13 @@ export function BannerQueue({ role }: { role: AdminRole }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Area banners" subtitle="Banners go live as soon as a Premium shop saves them. Check the picture, the shop and the dates, and pause or remove any that break the rules." />
-      <Card className="overflow-x-auto px-4 pt-1">
-        <Tabs label="Banner status" className="border-none" value={status} onChange={setStatus} items={TABS} />
-      </Card>
+      <PageHeader
+        title="Area banners"
+        subtitle="Banners go live as soon as a Premium shop saves them. Check the picture, the shop and the dates, and pause or remove any that break the rules."
+        below={<TabsBar label="Banner status" value={status} onChange={setStatus} items={TABS} />}
+      />
       {q.isPending ? (
-        <div className="flex justify-center py-16">
-          <Spinner />
-        </div>
+        <ContentLoading />
       ) : q.isError ? (
         <Card>
           <ErrorState onRetry={() => void q.refetch()} />
@@ -83,25 +86,23 @@ export function BannerQueue({ role }: { role: AdminRole }) {
           <EmptyState icon={<GalleryHorizontal className="size-6" />} title={status === 'pending_review' ? 'Nothing waiting for review' : 'No banners here'} />
         </Card>
       ) : (
-        <ul className="grid gap-4 xl:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {banners.map((b) => (
             <li key={b.id}>
               <Card className="flex h-full flex-col overflow-hidden">
                 <a href={b.image.sizes.lg} target="_blank" rel="noopener noreferrer" aria-label="Open the banner picture">
                   <Img src={b.image.sizes.md} alt="" className="aspect-[8/3] w-full object-cover" />
                 </a>
-                <div className="flex flex-1 flex-col gap-2 p-4">
+                <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={STATE[b.state].tone}>{STATE[b.state].label}</Badge>
+                    <Link href={`/shops/${b.shop.id}`} className="text-[17px] leading-6 font-bold break-words hover:underline">
+                      {b.shop.name}
+                    </Link>
+                    <StatusBadge tone={STATE[b.state].tone}>{STATE[b.state].label}</StatusBadge>
                     {!b.shop.premium && <Badge tone="danger">Not on Premium now</Badge>}
                   </div>
-                  <p className="text-sm">
-                    <Link href={`/shops/${b.shop.id}`} className="font-semibold hover:underline">
-                      {b.shop.name}
-                    </Link>{' '}
-                    <span className="text-muted">
-                      · {b.shop.packageName} · {b.shop.status}
-                    </span>
+                  <p className="text-muted text-sm">
+                    {b.shop.packageName} · {words(b.shop.status)}
                   </p>
                   <p className="text-muted text-sm">
                     Runs {date(b.startsAt, false)} – {date(b.endsAt)} · {b.offer ? `opens “${b.offer.title}”` : 'opens the shop page'}
@@ -112,7 +113,7 @@ export function BannerQueue({ role }: { role: AdminRole }) {
                   </p>
                   {b.statusReason && <p className="text-danger text-sm">Reason: {b.statusReason}</p>}
                   {canAct && (
-                    <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                    <div className="mt-auto flex flex-wrap gap-2 pt-2">
                       {(Object.keys(BANNER_ACTIONS) as BannerAction[])
                         .filter((a) => (BANNER_ACTIONS[a].from as readonly string[]).includes(b.status))
                         .map((a) => (
@@ -133,11 +134,7 @@ export function BannerQueue({ role }: { role: AdminRole }) {
           ))}
         </ul>
       )}
-      {q.hasNextPage && (
-        <Button variant="outline" className="self-center" loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
-          Load more
-        </Button>
-      )}
+      <LoadMore hasMore={q.hasNextPage} loading={q.isFetchingNextPage} onLoadMore={() => void q.fetchNextPage()} />
       <ReasonDialog
         open={acting !== null}
         onClose={() => setActing(null)}

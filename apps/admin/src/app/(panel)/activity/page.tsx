@@ -19,5 +19,5 @@ export default function ActivityPage() {
     from: f.from ? istStart(f.from) : '',
     to: f.to ? istEnd(f.to) : '',
   });
-  return <ActivityView entries={q.data?.pages.flatMap((p) => p.entries) ?? []} filters={filters} onFilters={setFilters} state={q.isPending ? 'loading' : q.isError ? 'error' : 'ready'} hasMore={!!q.hasNextPage} onLoadMore={() => void q.fetchNextPage()} />;
+  return <ActivityView entries={q.data?.pages.flatMap((p) => p.entries) ?? []} filters={filters} onFilters={setFilters} state={q.isPending ? 'loading' : q.isError ? 'error' : 'ready'} hasMore={!!q.hasNextPage} onLoadMore={() => void q.fetchNextPage()} onRetry={() => void q.refetch()} />;
 }

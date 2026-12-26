@@ -179,6 +179,8 @@ export const shopCardSchema = shopSummarySchema.extend({
       discountLabel: z.string(),
       poster: mediaSchema.nullable(),
       likeCount: z.number().int(),
+      /** When it ends ("Ends 31 Dec"; 27 Dec 2026). Optional: older cached lists don't carry it. */
+      validTo: z.string().optional(),
       /** Whether the caller liked it (the tile's heart); null for guests. */
       liked: z.boolean().nullable(),
     })

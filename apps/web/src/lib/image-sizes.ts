@@ -59,9 +59,6 @@ export function columnImageSizes(
   }).join(', ');
 }
 
-/** A picture that is always this many CSS px wide (thumbnails). */
-export const fixedImageSizes = (px: number) => `${px}px`;
-
 /** One picture across a card (the shop page's cover). */
 export const FEED_SINGLE = columnImageSizes();
 /**

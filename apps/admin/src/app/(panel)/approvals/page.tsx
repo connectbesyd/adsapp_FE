@@ -16,6 +16,8 @@ export default function ApprovalsPage() {
   return (
     <ApprovalsView
       approvals={q.data?.pages.flatMap((p) => p.approvals) ?? []}
+      state={q.isPending ? 'loading' : q.isError ? 'error' : 'ready'}
+      onRetry={() => void q.refetch()}
       hasMore={!!q.hasNextPage}
       loadingMore={q.isFetchingNextPage}
       onLoadMore={() => void q.fetchNextPage()}

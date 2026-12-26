@@ -1,6 +1,6 @@
 'use client';
 
-import { Card, ErrorState, Spinner } from '@adsapp/ui';
+import { PageFailed, PageLoading } from '@/components/page-state';
 import { PlansView } from '@/features/setup/plans-view';
 import { adminApi } from '@/lib/api';
 import { useAct, usePlans } from '@/lib/queries';
@@ -11,8 +11,8 @@ export default function PlansPage() {
   const q = usePlans();
   const role = useAdminRole()!;
   const act = useAct();
-  if (q.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
-  if (q.isError) return <Card><ErrorState onRetry={() => void q.refetch()} /></Card>;
+  if (q.isPending) return <PageLoading title="Packages & settings" />;
+  if (q.isError) return <PageFailed title="Packages & settings" onRetry={() => void q.refetch()} />;
   return (
     <PlansView
       data={q.data}

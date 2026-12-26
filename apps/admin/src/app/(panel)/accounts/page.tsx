@@ -1,8 +1,8 @@
 'use client';
 
 import { type AdminInviteResult, type SetupLinkSent } from '@adsapp/shared';
-import { Card, ErrorState, Spinner } from '@adsapp/ui';
 import { toast } from 'sonner';
+import { PageFailed, PageLoading } from '@/components/page-state';
 import { AccountsView } from '@/features/setup/setup-views';
 import { adminApi } from '@/lib/api';
 import { useAccounts, useAct } from '@/lib/queries';
@@ -11,8 +11,8 @@ import { useAccounts, useAct } from '@/lib/queries';
 export default function AccountsPage() {
   const q = useAccounts();
   const act = useAct();
-  if (q.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
-  if (q.isError) return <Card><ErrorState onRetry={() => void q.refetch()} /></Card>;
+  if (q.isPending) return <PageLoading title="Admin accounts" kind="rows" />;
+  if (q.isError) return <PageFailed title="Admin accounts" onRetry={() => void q.refetch()} />;
   return (
     <AccountsView
       data={q.data}

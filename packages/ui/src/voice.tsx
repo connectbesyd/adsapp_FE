@@ -32,11 +32,25 @@ function speechCtor(): SpeechRecognitionCtor | undefined {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 }
 
-/** `supported` is false on the server, in browsers without speech recognition and when not `enabled`. */
+/**
+ * False where the site's own Permissions-Policy header blocks the microphone (the admin app):
+ * a mic there would do nothing. Browsers that can't tell (no `featurePolicy`) count as allowed.
+ */
+function micAllowed(): boolean {
+  const d = document as unknown as {
+    featurePolicy?: { allowsFeature?: (name: string) => boolean };
+  };
+  return d.featurePolicy?.allowsFeature?.('microphone') ?? true;
+}
+
+/**
+ * `supported` is false on the server, in browsers without speech recognition, on sites that
+ * block the microphone and when not `enabled`.
+ */
 export function useVoiceSearch(enabled: boolean, onText: (text: string) => void) {
   const available = useSyncExternalStore(
     noSubscribe,
-    () => !!speechCtor(),
+    () => !!speechCtor() && micAllowed(),
     () => false,
   );
   const supported = enabled && available;

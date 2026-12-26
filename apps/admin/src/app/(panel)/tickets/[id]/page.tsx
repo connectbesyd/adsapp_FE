@@ -1,8 +1,8 @@
 'use client';
 
 import { adminTicketSchema } from '@adsapp/shared';
-import { Card, ErrorState, Spinner } from '@adsapp/ui';
 import { useParams } from 'next/navigation';
+import { PageFailed, PageLoading } from '@/components/page-state';
 import { AdminTicketView } from '@/features/people/ticket-view';
 import { adminApi } from '@/lib/api';
 import { useAccounts, useAct, useTicket } from '@/lib/queries';
@@ -15,8 +15,8 @@ export default function TicketPage() {
   const me = useAdminSession().user;
   const accounts = useAccounts();
   const act = useAct();
-  if (q.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
-  if (q.isError) return <Card><ErrorState onRetry={() => void q.refetch()} /></Card>;
+  if (q.isPending) return <PageLoading title="Ticket" back={{ href: '/tickets', label: 'Back to tickets' }} kind="detail" />;
+  if (q.isError) return <PageFailed title="Ticket" back={{ href: '/tickets', label: 'Back to tickets' }} onRetry={() => void q.refetch()} />;
   // Assignable people: me plus the accounts I can see.
   const admins = [...(me ? [{ id: me.id, name: `${me.name ?? me.email} (me)` }] : []), ...(accounts.data?.accounts.filter((a) => a.status === 'active' && a.id !== me?.id).map((a) => ({ id: a.id, name: a.name })) ?? [])];
   return (

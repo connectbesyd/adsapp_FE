@@ -1,8 +1,8 @@
 'use client';
 
 import { Card, EmptyState, Segmented } from '@adsapp/ui';
-import { Lock } from 'lucide-react';
 import { useState } from 'react';
+import { Lock } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { CreatorApplications } from '@/features/creators/creator-applications';
 import { CreatorsList } from '@/features/creators/creators-list';
@@ -18,6 +18,21 @@ export default function Page() {
       <PageHeader
         title="Creators"
         subtitle="Review YouTube creators who applied, and manage approved ones. The programme switches are in Packages & settings."
+        below={
+          role !== 'support' && (
+            <Segmented
+              label="Show"
+              tone="dark"
+              className="sm:self-start"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'applications', label: 'Applications' },
+                { value: 'creators', label: 'Creators' },
+              ]}
+            />
+          )
+        }
       />
       {role === 'support' ? (
         <Card>
@@ -27,18 +42,7 @@ export default function Page() {
           />
         </Card>
       ) : (
-        <>
-          <Segmented
-            label="Show"
-            value={view}
-            onChange={setView}
-            options={[
-              { value: 'applications', label: 'Applications' },
-              { value: 'creators', label: 'Creators' },
-            ]}
-          />
-          {view === 'applications' ? <CreatorApplications /> : <CreatorsList />}
-        </>
+        <>{view === 'applications' ? <CreatorApplications /> : <CreatorsList />}</>
       )}
     </div>
   );

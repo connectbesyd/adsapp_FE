@@ -2,12 +2,13 @@
 
 import { Card, cn, CountBadge } from '@adsapp/ui';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import { useLoginGate } from '@/features/auth/login-gate';
 import { ShowMeAround } from '@/features/guide/show-me-around';
 import { useUserSession } from '@/lib/session';
 import { ActionRow, useActionLinks } from './action-links';
-import { isActive, type NavItem, SIDE_NAV } from './nav-items';
+import { isActiveWithType, type NavItem, SIDE_NAV } from './nav-items';
 import { scrollTopIfHere } from './scroll-top';
 
 export interface ShellCounts {
@@ -22,9 +23,7 @@ export function SideNav({ counts, compact }: { counts: ShellCounts; compact?: bo
       {!compact && <ActionCard />}
       <Card className={cn('flex flex-col gap-1', compact ? 'p-2' : 'p-[18px]')}>
         <nav aria-label="Main" className="flex flex-col gap-1">
-          {SIDE_NAV.map((item) => (
-            <SideNavLink key={item.href} item={item} counts={counts} compact={compact} />
-          ))}
+          <SideNavLinks counts={counts} compact={compact} />
           <ShowMeAround compact={compact} />
         </nav>
       </Card>
@@ -32,24 +31,48 @@ export function SideNav({ counts, compact }: { counts: ShellCounts; compact?: bo
   );
 }
 
-/** One row of the main navigation: the laptop column, the tablet rail and the phone menu. */
-export function SideNavLink({
-  item,
-  counts,
-  compact,
-  onNavigate,
-}: {
-  item: NavItem;
+interface LinksProps {
   counts: ShellCounts;
   compact?: boolean;
   /** Called on every tap, before the login check (the phone menu closes itself). */
   onNavigate?: () => void;
-}) {
+}
+
+/**
+ * The rows of the main navigation: the laptop column, the tablet rail and the phone menu.
+ * Scratch cards and Special offers are Home with a filter, told apart by ?type= in the address.
+ * Prerendered pages don't know it yet, so there the rows show as if there were none.
+ */
+export function SideNavLinks(props: LinksProps) {
+  return (
+    <Suspense fallback={<Links {...props} type={null} />}>
+      <LinksByType {...props} />
+    </Suspense>
+  );
+}
+
+function LinksByType(props: LinksProps) {
+  return <Links {...props} type={useSearchParams().get('type')} />;
+}
+
+function Links({ type, ...props }: LinksProps & { type: string | null }) {
+  return SIDE_NAV.map((item) => (
+    <SideNavLink key={item.href} item={item} type={type} {...props} />
+  ));
+}
+
+function SideNavLink({
+  item,
+  type,
+  counts,
+  compact,
+  onNavigate,
+}: LinksProps & { item: NavItem; type: string | null }) {
   const pathname = usePathname();
   const router = useRouter();
   const session = useUserSession();
   const { requireLogin } = useLoginGate();
-  const active = isActive(pathname, item.href) && !item.href.includes('?');
+  const active = isActiveWithType(pathname, type, item.href);
   const Icon = item.icon;
   const count = item.badge ? counts[item.badge] : 0;
 

@@ -157,7 +157,9 @@ export function HomeView(p: HomeViewProps) {
                     onGetCoupon={p.onGetCoupon}
                     claiming={p.claimingId === item.coupon?.id}
                   />
-                  {row && <PremiumShopsRow shops={row} origin={p.origin!} />}
+                  {row && (
+                    <PremiumShopsRow shops={row} origin={p.origin!} categories={p.categories} />
+                  )}
                 </Fragment>
               );
             })}
