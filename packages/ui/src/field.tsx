@@ -390,7 +390,7 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
  * (unless the Field was given its own `counter`). Read from the element itself, so it works with
  * register() as well as value/onChange, and catches reset() on the next render.
  */
-function useLengthCount(maxLength: number | undefined) {
+function useLengthCount(maxLength: number | undefined, onInput: TextareaProps['onInput']) {
   const report = useContext(CountContext);
   const el = useRef<HTMLTextAreaElement | null>(null);
   const update = useCallback(() => {
@@ -398,22 +398,24 @@ function useLengthCount(maxLength: number | undefined) {
   }, [report, maxLength]);
   useLayoutEffect(update);
   useEffect(() => {
-    const node = el.current;
-    if (!report || !maxLength || !node) return;
-    node.addEventListener('input', update);
-    return () => {
-      node.removeEventListener('input', update);
-      report(null);
-    };
-  }, [report, maxLength, update]);
-  return el;
+    if (report && maxLength) return () => report(null);
+  }, [report, maxLength]);
+  return {
+    el,
+    // React's own event, never addEventListener: that runs before React's onChange, so the count
+    // redrew a value/onChange box with its old text and threw away what was typed (27 Dec 2026).
+    onInput: ((e) => {
+      onInput?.(e);
+      update();
+    }) as NonNullable<TextareaProps['onInput']>,
+  };
 }
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
-  { className, rows = 4, icon = <AlignLeft />, ...rest },
+  { className, rows = 4, icon = <AlignLeft />, onInput: onInputProp, ...rest },
   ref,
 ) {
-  const counted = useLengthCount(rest.maxLength);
+  const { el: counted, onInput } = useLengthCount(rest.maxLength, onInputProp);
   const setRef = useCallback(
     (node: HTMLTextAreaElement | null) => {
       counted.current = node;
@@ -429,6 +431,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         rows={rows}
         className={cn(fieldControl, 'h-auto py-3.5 leading-6', className)}
         {...rest}
+        onInput={onInput}
       />
     );
   }
@@ -442,6 +445,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         rows={rows}
         className={cn(bare, 'self-stretch py-3.5 pr-4 pl-3 leading-6')}
         {...rest}
+        onInput={onInput}
       />
     </div>
   );
