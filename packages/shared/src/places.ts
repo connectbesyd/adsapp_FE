@@ -24,8 +24,14 @@ export const PLACES = {
   LIST_LIMIT: 12,
   /** Places near a point are looked for this far away at most. */
   NEAR_MAX_KM: 30,
-  /** A GPS point is named after the nearest pincode at most this far away. */
+  /** A GPS point is named after the nearest locality at most this far away … */
+  LOCALITY_MAX_KM: 5,
+  /** … else after the nearest pincode at most this far away. */
   NAME_MAX_KM: 10,
+  /** A town counts as this much nearer than a hamlet, so people see the name they know. */
+  TOWN_LEAD_KM: 0.75,
+  /** With a GPS accuracy worse than this only the district is shown. */
+  NAME_ACCURACY_M: 1000,
 } as const;
 
 /**
@@ -108,7 +114,11 @@ export const placeSchema = placeRefSchema.extend({
 });
 export type Place = z.infer<typeof placeSchema>;
 
-export const placeListSchema = z.object({ items: z.array(placeSchema) });
+export const placeListSchema = z.object({
+  items: z.array(placeSchema),
+  /** As in the feeds: nothing matched `q`, these are the places for this spelling. */
+  correctedTo: z.string().optional(),
+});
 export type PlaceList = z.infer<typeof placeListSchema>;
 
 /** GET /browse/place-name: what to call a GPS point. */
@@ -118,8 +128,10 @@ export const placeNameQuerySchema = z.object({
 });
 export type PlaceNameQuery = z.output<typeof placeNameQuerySchema>;
 
-/** The nearest pincode; null when none is known within PLACES.NAME_MAX_KM. */
-export const placeNameSchema = z.object({ place: placeRefSchema.nullable() });
+/** The nearest locality with its district; null when nothing is known near the point. */
+export const placeNameSchema = z.object({
+  place: placeRefSchema.pick({ name: true, district: true }).nullable(),
+});
 export type PlaceName = z.infer<typeof placeNameSchema>;
 
 /** "Edappally, Ernakulam" — the locality and its district, once when they match. */

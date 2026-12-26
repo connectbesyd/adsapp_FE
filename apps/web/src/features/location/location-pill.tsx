@@ -16,6 +16,7 @@ export function LocationPill({ className, compact }: { className?: string; compa
     <>
       <button
         type="button"
+        data-guide="location"
         onClick={() => setOpen(true)}
         className={cn('flex min-h-11 min-w-0 items-center gap-2.5 rounded-full pr-2 text-left', className)}
       >

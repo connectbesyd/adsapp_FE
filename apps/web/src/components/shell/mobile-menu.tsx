@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLoginGate } from '@/features/auth/login-gate';
+import { ShowMeAround } from '@/features/guide/show-me-around';
 import { phone as formatPhone } from '@/lib/format';
 import { useUserSession } from '@/lib/session';
 import { ActionRow, useActionLinks } from './action-links';
@@ -134,7 +135,7 @@ export function MobileMenu({
             >
               <MenuIcon arrow={arrow && open} />
             </button>
-            <Brand className="[&>span:last-child]:text-[22px]" />
+            <Brand small />
           </header>
 
           {/* overscroll-contain: reaching the end of the menu doesn't scroll the page behind it. */}
@@ -182,6 +183,7 @@ export function MobileMenu({
               {SIDE_NAV.map((item) => (
                 <SideNavLink key={item.href} item={item} counts={counts} onNavigate={onClose} />
               ))}
+              <ShowMeAround onPick={onClose} />
             </nav>
 
             <nav

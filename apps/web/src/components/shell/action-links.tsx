@@ -65,6 +65,7 @@ export function ActionRow({
     <Link
       {...rest}
       href={link.href}
+      data-guide={`action:${link.href}`}
       className={cn(
         'rounded-control flex items-center gap-3 px-2.5 py-2 transition-colors',
         featured ? 'bg-primary hover:bg-primary-hover text-white' : 'text-ink hover:bg-subtle',

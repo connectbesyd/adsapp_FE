@@ -29,7 +29,6 @@ export * from './likes.js';
 export * from './saves.js';
 export * from './events.js';
 export * from './banners.js';
-export * from './whatsapp.js';
 export * from './media.js';
 export * from './places.js';
 export * from './crm.js';

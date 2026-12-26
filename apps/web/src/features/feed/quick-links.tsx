@@ -64,6 +64,7 @@ export function QuickLinks() {
         <Link
           key={href}
           href={href}
+          data-guide={`action:${href}`}
           className="bg-surface border-line hover:bg-subtle flex flex-col items-center gap-1.5 rounded-[14px] border p-3 text-center sm:flex-row sm:items-center sm:gap-3 sm:p-4 sm:text-left"
         >
           <span

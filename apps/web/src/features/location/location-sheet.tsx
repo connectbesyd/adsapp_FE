@@ -22,7 +22,7 @@ import { fetchPlaceName } from '@/queries/community';
 
 /**
  * Where to browse from (U-02) and how far (U-03). GPS, a place (a pincode
- * with live shops, U-38: nearby chips or a search by name or PIN code), or a
+ * with live shops, U-38: nearby chips or a search by name), or a
  * saved location for logged-in users. Stored on this device only.
  */
 export function LocationSheet({

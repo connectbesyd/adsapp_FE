@@ -92,7 +92,7 @@ export function StatusCard({ card, shopSlug, shopName }: { card: ShopStatusCard;
     case 'suspended':
       return (
         <Notice tone="danger" icon={<ShieldAlert className="size-6" />} title="Your shop is suspended" action={<Link href="/shop/help" className="font-semibold underline">Appeal</Link>}>
-          {card.statusReason ?? 'Adsapp suspended your shop.'} Contact support if you think this is a mistake.
+          {card.statusReason ?? 'Adsapp suspended your shop.'} Customers can't see it. You can still finish the orders you have and see your billing. Contact support if you think this is a mistake.
         </Notice>
       );
   }

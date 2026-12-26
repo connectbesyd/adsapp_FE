@@ -52,6 +52,7 @@ function Shops() {
       onFiltersChange={setFilters}
       q={q}
       onQ={setQ}
+      correctedTo={shops.data?.pages[0]?.correctedTo}
       state={stateOf(shops)}
       hasMore={!!shops.hasNextPage}
       loadingMore={shops.isFetchingNextPage}

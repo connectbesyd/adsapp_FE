@@ -239,7 +239,8 @@ export function PhotoGrid({
             labelHidden
             aspect={aspect}
             camera={camera}
-            placeholder={cover && photos.length === 0 ? 'Add cover' : 'Add photo'}
+            // Four across is too narrow on a phone for more than one word.
+            placeholder={max > 3 ? 'Add' : cover && photos.length === 0 ? 'Add cover' : 'Add photo'}
             value={null}
             onChange={(v) => v && onChange((all) => (all.length < max ? [...all, v] : all))}
             upload={upload}

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type Media } from '@adsapp/shared';
+import { LOGO } from '@adsapp/ui/logo';
 import { ImageResponse } from 'next/og';
 import sharp from 'sharp';
 import { env } from '@/lib/env';
@@ -18,6 +19,9 @@ export const generateStaticParams = () => [];
 export const alt = 'Shop on Adsapp';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
+
+/** Our logo in the corner. */
+const LOGO_WIDTH = 150;
 
 const C = {
   primary: '#3862fd',
@@ -71,7 +75,7 @@ function initials(name: string) {
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const shop = await getShop((await params).slug);
   const [banner, logo, r400, r500, r700, ml400, ml700] = await Promise.all([
-    photo(shop.bannerImage ?? shop.signboardPhoto, 'lg', 1200),
+    photo(shop.photos[0], 'lg', 1200),
     photo(shop.logo, 'md', 340),
     font('roboto-latin-400-normal.woff'),
     font('roboto-latin-500-normal.woff'),
@@ -180,12 +184,12 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           right: 52,
           bottom: 44,
           display: 'flex',
-          fontSize: 26,
-          fontWeight: 700,
-          color: C.primary,
         }}
       >
-        Adsapp
+        <svg width={LOGO_WIDTH} height={(LOGO_WIDTH * LOGO.height) / LOGO.width} viewBox={`0 0 ${LOGO.width} ${LOGO.height}`}>
+          <path fill="#3862fd" d={LOGO.ads} />
+          <path fill="#ff00b3" d={LOGO.app} />
+        </svg>
       </div>
     </div>,
     {

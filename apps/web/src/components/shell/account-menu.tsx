@@ -3,10 +3,11 @@
 import { Avatar, cn, useTheme } from '@adsapp/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Crown, LogOut, Moon } from 'lucide-react';
-import { Bookmark, LifeBuoy, Package, Settings, Store, TicketPercent, UserRound } from '@/components/solid-icons';
+import { Bookmark, Compass, LifeBuoy, Package, Settings, Store, TicketPercent, UserRound } from '@/components/solid-icons';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { guideStore } from '@/features/guide/guide-store';
 import { userApi } from '@/lib/api';
 import { cartStore } from '@/lib/cart';
 import { phone as formatPhone } from '@/lib/format';
@@ -75,6 +76,7 @@ export function AccountMenu() {
       <button
         ref={button}
         type="button"
+        data-guide="account"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -155,6 +157,16 @@ export function AccountMenu() {
             </Item>
             <Item href="/help" icon={<LifeBuoy />} onPick={() => setOpen(false)}>
               Help center
+            </Item>
+            <Item
+              href="/"
+              icon={<Compass />}
+              onPick={() => {
+                setOpen(false);
+                guideStore.start();
+              }}
+            >
+              Show me around
             </Item>
           </Group>
 

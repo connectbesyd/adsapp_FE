@@ -33,8 +33,10 @@ export function ShopHomeView({
 }) {
   // Shops without Delivery (and nothing left to finish) see no order tiles or order list (UX P1-4).
   const takesOrders = shop.deliveryLive || newOrders > 0 || (activeOrders?.length ?? 0) > 0;
-  const canPost = shopRoleCan(role, ShopPermission.MANAGE_CATALOG);
-  const canRedeem = shopRoleCan(role, ShopPermission.REDEEM_COUPONS);
+  // A suspended shop only finishes its open orders, sees its billing and contacts support.
+  const suspended = shop.statusCard.status === 'suspended';
+  const canPost = !suspended && shopRoleCan(role, ShopPermission.MANAGE_CATALOG);
+  const canRedeem = !suspended && shopRoleCan(role, ShopPermission.REDEEM_COUPONS);
   const [qrOpen, setQrOpen] = useState(false);
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
 
@@ -63,7 +65,7 @@ export function ShopHomeView({
         </div>
       )}
 
-      {!takesOrders && role === 'owner' && (
+      {!takesOrders && !suspended && role === 'owner' && (
         <Notice
           tone="info"
           action={
@@ -83,7 +85,7 @@ export function ShopHomeView({
             <Stat icon={<Package className="size-5" />} label="Orders in progress" value={inProgress} href="/shop/orders" />
           </>
         )}
-        <Stat icon={<QrCode className="size-5" />} label="Coupons redeemed today" value={redemptionsToday} href={canRedeem ? '/shop/redeem' : undefined} />
+        {!suspended && <Stat icon={<QrCode className="size-5" />} label="Coupons redeemed today" value={redemptionsToday} href={canRedeem ? '/shop/redeem' : undefined} />}
         <Stat icon={<Users className="size-5" />} label="Followers" value={shop.followerCount} />
       </div>
 
@@ -129,12 +131,14 @@ export function ShopHomeView({
               </Link>
             </Card>
           )}
-          <Card className="flex flex-col gap-1 p-2">
-            {canPost && <QuickLink href="/shop/offers" icon={<TicketPercent className="size-5" />}>Offers & coupons</QuickLink>}
-            {shopRoleCan(role, ShopPermission.VIEW_INSIGHTS) && <QuickLink href="/shop/insights" icon={<BarChart3 className="size-5" />}>Insights</QuickLink>}
-            <QuickLink href={`/s/${shop.slug}`} icon={<Store className="size-5" />}>See your shop page</QuickLink>
-            <QuickLink onClick={() => setQrOpen(true)} icon={<ScanQrCode className="size-5" />}>Shop QR code</QuickLink>
-          </Card>
+          {!suspended && (
+            <Card className="flex flex-col gap-1 p-2">
+              {canPost && <QuickLink href="/shop/offers" icon={<TicketPercent className="size-5" />}>Offers & coupons</QuickLink>}
+              {shopRoleCan(role, ShopPermission.VIEW_INSIGHTS) && <QuickLink href="/shop/insights" icon={<BarChart3 className="size-5" />}>Insights</QuickLink>}
+              <QuickLink href={`/s/${shop.slug}`} icon={<Store className="size-5" />}>See your shop page</QuickLink>
+              <QuickLink onClick={() => setQrOpen(true)} icon={<ScanQrCode className="size-5" />}>Shop QR code</QuickLink>
+            </Card>
+          )}
         </div>
       </div>
 

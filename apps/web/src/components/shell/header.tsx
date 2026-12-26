@@ -35,12 +35,13 @@ export function Header({ unread }: { unread: number }) {
             <Link
               href="/wallet"
               aria-label="Coupon wallet"
+              data-guide="wallet"
               className="bg-canvas hover:bg-canvas-hover flex size-11 items-center justify-center rounded-full"
             >
               <TicketPercent className="size-5" />
             </Link>
           ) : (
-            <IconButton label="Coupon wallet" onClick={() => openLogin()}>
+            <IconButton label="Coupon wallet" data-guide="wallet" onClick={() => openLogin()}>
               <TicketPercent className="size-5" />
             </IconButton>
           )}
@@ -57,7 +58,9 @@ export function Header({ unread }: { unread: number }) {
           ) : user ? (
             <AccountMenu />
           ) : (
-            <Button onClick={() => openLogin()}>Log in</Button>
+            <Button data-guide="account" onClick={() => openLogin()}>
+              Log in
+            </Button>
           )}
         </div>
       </div>

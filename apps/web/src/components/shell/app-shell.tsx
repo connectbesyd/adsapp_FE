@@ -4,6 +4,7 @@ import { cn } from '@adsapp/ui';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, Suspense, useState } from 'react';
 import { PageBarContext } from '@/components/page-header';
+import { GuideHost } from '@/features/guide/guide-host';
 import { ShopRail } from '@/features/shop-page/shop-rail';
 import { useBrowseLocation } from '@/lib/location';
 import { LG, useMediaQuery, XL } from '@/lib/media-query';
@@ -119,6 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Suspense>
         <BottomNav />
       </Suspense>
+      <GuideHost />
     </div>
   );
 }

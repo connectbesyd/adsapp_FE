@@ -15,8 +15,6 @@ export type ShopDraft = Partial<
     | 'description'
     | 'category'
     | 'logo'
-    | 'signboardPhoto'
-    | 'bannerImage'
     | 'photos'
     | 'location'
     | 'addressLine'
@@ -47,8 +45,6 @@ export function toPreview(shop: OwnerShop | null, draft: ShopDraft = {}): Public
     category: shop?.category ? { slug: shop.category.slug, name: shop.category.name } : null,
     place: shop?.place ?? null,
     logo: shop?.logo ?? null,
-    signboardPhoto: shop?.signboardPhoto ?? null,
-    bannerImage: shop?.bannerImage ?? null,
     photos: shop?.photos ?? [],
     location: shop?.location ?? null,
     addressLine: shop?.addressLine ?? null,

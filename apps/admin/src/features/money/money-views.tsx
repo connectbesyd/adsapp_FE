@@ -91,6 +91,12 @@ export function SubscriptionsView({
 
 const PAY_TONE: Record<PaymentStatus, 'success' | 'danger' | 'neutral' | 'warning'> = { created: 'neutral', paid: 'success', failed: 'danger', refunded: 'warning', partially_refunded: 'warning' };
 
+/** What a refund does besides sending the money back. */
+const REFUND_EFFECT: Partial<Record<AdminPayment['purpose'], string>> = {
+  subscription: 'The package keeps running: cancel the subscription too if it should end.',
+  event: 'The event post stays up: remove it under Reports if it should go.',
+};
+
 /** Payments (A-07). */
 export function PaymentsView({
   payments,
@@ -139,7 +145,7 @@ export function PaymentsView({
           setAmount('');
         }}
         title={refunding ? `${moneyVerb(role, 'Refund')}: ${payerName(refunding)}` : ''}
-        body={refunding ? `Paid ${rupees(refunding.amount)}, already refunded ${rupees(refunding.refundedAmount)}.${role === 'super_admin' ? '' : ' This goes to the super admin for approval.'}` : undefined}
+        body={refunding ? `Paid ${rupees(refunding.amount)}, already refunded ${rupees(refunding.refundedAmount)}. ${REFUND_EFFECT[refunding.purpose] ?? ''}${role === 'super_admin' ? '' : ' This goes to the super admin for approval.'}` : undefined}
         confirmLabel={role === 'super_admin' ? 'Refund' : 'Send request'}
         onConfirm={(reason) => onRefund(refunding!, amount ? Math.round(Number(amount) * 100) : undefined, reason)}
       >
@@ -222,6 +228,14 @@ export function RevenueView({
 
 const APPROVAL_TEXT: Record<Approval['type'], string> = { refund: 'Refund', remove_content: 'Remove content', extend_subscription: 'Extend subscription', cancel_subscription: 'Cancel subscription' };
 
+/** An owner's own refund request comes from cancel-and-refund, which already ended the package. */
+function decisionEffect(a: Approval, approve: boolean): string | undefined {
+  if (approve) return 'It happens now (a refund goes to Razorpay).';
+  return a.type === 'refund' && a.requestedBy.role === 'owner'
+    ? 'The owner cancelled within 48 hours and was promised this refund. Rejecting gives the package back until the end of the paid month and tells the owner.'
+    : undefined;
+}
+
 /** Approvals (A-15): the super admin decides; others see their own requests. */
 export function ApprovalsView({ approvals, hasMore, loadingMore, onLoadMore, status, onStatus, role, onDecide }: { approvals: Approval[]; hasMore?: boolean; loadingMore?: boolean; onLoadMore?: () => void; status: Approval['status']; onStatus: (s: Approval['status']) => void; role: AdminRole; onDecide: (a: Approval, approve: boolean, note: string) => Promise<void> }) {
   const [deciding, setDeciding] = useState<{ a: Approval; approve: boolean } | null>(null);
@@ -256,7 +270,7 @@ export function ApprovalsView({ approvals, hasMore, loadingMore, onLoadMore, sta
         ))
       )}
       <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={onLoadMore} />
-      <ReasonDialog open={deciding !== null} onClose={() => setDeciding(null)} title={deciding?.approve ? 'Approve this request?' : 'Reject this request?'} body={deciding?.approve ? 'It happens now (a refund goes to Razorpay).' : undefined} confirmLabel={deciding?.approve ? 'Approve' : 'Reject'} tone={deciding?.approve ? 'primary' : 'danger'} required={false} onConfirm={(note) => onDecide(deciding!.a, deciding!.approve, note)} />
+      <ReasonDialog open={deciding !== null} onClose={() => setDeciding(null)} title={deciding?.approve ? 'Approve this request?' : 'Reject this request?'} body={deciding ? decisionEffect(deciding.a, deciding.approve) : undefined} confirmLabel={deciding?.approve ? 'Approve' : 'Reject'} tone={deciding?.approve ? 'primary' : 'danger'} required={false} onConfirm={(note) => onDecide(deciding!.a, deciding!.approve, note)} />
     </div>
   );
 }

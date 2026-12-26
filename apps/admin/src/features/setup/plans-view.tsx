@@ -137,7 +137,6 @@ type NumberKey =
   | 'maxAppointmentQueues'
   | 'maxItems'
   | 'maxOrdersMonthly'
-  | 'whatsappCreditsMonthly'
   | 'sortOrder';
 type FlagKey = 'priorityRanking' | 'premiumBadge' | 'notifyFollowers' | 'allInsights' | 'isActive';
 
@@ -150,7 +149,6 @@ const NUMBERS: { key: NumberKey; label: string }[] = [
   { key: 'maxAppointmentQueues', label: 'Appointment queues (doctors, chairs)' },
   { key: 'maxItems', label: 'Store items (with photos)' },
   { key: 'maxOrdersMonthly', label: 'Orders / month' },
-  { key: 'whatsappCreditsMonthly', label: 'WhatsApp alerts / month' },
   { key: 'sortOrder', label: 'Order on screen' },
 ];
 const FLAGS: { key: FlagKey; label: string }[] = [
@@ -172,7 +170,7 @@ function lockedField(pkg: AdminPackage, key: NumberKey | 'price'): string | null
   if (key === 'maxBanners' && pkg.planCode !== 'premium')
     return 'Banners are for Premium packages only';
   if (
-    (key === 'whatsappCreditsMonthly' || key === 'maxItems' || key === 'maxOrdersMonthly') &&
+    (key === 'maxItems' || key === 'maxOrdersMonthly') &&
     !pkg.includesDelivery
   )
     return 'Only for packages with Delivery';

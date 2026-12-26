@@ -233,6 +233,11 @@ export const ErrorCode = {
    * POST /me/contact/otp + /me/contact/verify (channel `whatsapp`), then retry.
    */
   PHONE_NOT_VERIFIED: 'PHONE_NOT_VERIFIED',
+  /**
+   * Registering a shop from a logged-in account needs an email verified with
+   * a code too: /me/contact/otp + /me/contact/verify (channel `email`), then retry.
+   */
+  EMAIL_NOT_VERIFIED: 'EMAIL_NOT_VERIFIED',
   /** Owners and staff can't order from their own shop. */
   OWN_SHOP_ORDER: 'OWN_SHOP_ORDER',
   /** That status change isn't allowed. details: { status, allowed } */
@@ -319,18 +324,12 @@ export const ErrorCode = {
    */
   SUBSCRIPTION_CHANGED: 'SUBSCRIPTION_CHANGED',
 
-  // WhatsApp order alerts (S-25)
+  // WhatsApp codes
   /**
    * WhatsApp can't send right now: not set up yet, Meta is down, or today's
    * code ceiling was reached. For phone login codes, offer email instead.
    */
   WHATSAPP_UNAVAILABLE: 'WHATSAPP_UNAVAILABLE',
-  /** Alerts can't be switched on before the alert number is verified with its WhatsApp code. */
-  WHATSAPP_NUMBER_NOT_VERIFIED: 'WHATSAPP_NUMBER_NOT_VERIFIED',
-  /** That credit pack isn't on sale (no price yet, or switched off). */
-  WHATSAPP_PACK_UNAVAILABLE: 'WHATSAPP_PACK_UNAVAILABLE',
-  /** A pack with that code already exists. */
-  WHATSAPP_PACK_EXISTS: 'WHATSAPP_PACK_EXISTS',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

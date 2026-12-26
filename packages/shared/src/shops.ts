@@ -11,8 +11,8 @@ import { shopSocialLinksSchema } from './shop-social.js';
  */
 
 export const SHOP_LIMITS = {
-  /** Extra photos besides the shop-front photo and banner (PRD "[N]": confirm with the company). */
-  MAX_PHOTOS: 8,
+  /** Photos of a shop besides its logo; the first is the cover (decided 25 Dec 2026). */
+  MAX_PHOTOS: 4,
   MAX_UPLOAD_BYTES: 10 * 1024 * 1024,
   /** Delivery radius cap, same as the search radius cap. */
   MAX_DELIVERY_RADIUS_M: 30_000,
@@ -95,9 +95,11 @@ export const DEFAULT_SHOP_TIMINGS: ShopTimings = {
 
 export const ShopMediaKind = {
   LOGO: 'logo',
+  /** Shop photos (up to MAX_PHOTOS, the first is the cover). */
+  PHOTO: 'photo',
+  /** Shop-front photo and page banner from before 25 Dec 2026: now among the shop's photos, still saved under these keys. */
   SIGNBOARD: 'signboard',
   BANNER: 'banner',
-  PHOTO: 'photo',
   /** Item photo (S-06). */
   ITEM: 'item',
   /** Offer poster (S-08). */
@@ -193,13 +195,11 @@ export const shopLocationSchema = z.object({
 export type ShopLocationInput = z.input<typeof shopLocationSchema>;
 
 /**
- * Step 3 — all optional (the owner can skip it and add photos later): the
- * shop-front photo, the banner and up to MAX_PHOTOS more. Without photos the
- * web app shows the category's placeholder image.
+ * Step 3 — optional (the owner can skip it and add photos later): up to
+ * MAX_PHOTOS photos, the first one is the cover at the top of the shop page
+ * (decided 25 Dec 2026; before, a shop-front photo, a banner and 8 more).
  */
 export const shopPhotosSchema = z.object({
-  signboardPhoto: mediaKey.nullish(),
-  bannerImage: mediaKey.nullish(),
   photos: z.array(mediaKey).max(SHOP_LIMITS.MAX_PHOTOS).default([]),
 });
 export type ShopPhotosInput = z.input<typeof shopPhotosSchema>;
@@ -276,8 +276,7 @@ export const ownerShopSchema = z.object({
   /** The shop's pincode with its names; null until the location is saved. */
   place: placeRefSchema.nullable(),
   logo: mediaSchema.nullable(),
-  signboardPhoto: mediaSchema.nullable(),
-  bannerImage: mediaSchema.nullable(),
+  /** Up to MAX_PHOTOS; the first is the cover. */
   photos: z.array(mediaSchema),
   location: z.object({ lat: z.number(), lng: z.number() }).nullable(),
   addressLine: z.string().nullable(),

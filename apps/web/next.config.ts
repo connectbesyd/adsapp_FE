@@ -1,6 +1,8 @@
 import os from 'node:os';
 import path from 'node:path';
 import { type NextConfig } from 'next';
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
+import { assertBuildEnv, imageHosts, LOCAL_S3, originOf } from '../../scripts/build-env';
 
 /** This repo's root (the pnpm workspace), for Turbopack and file tracing. */
 const workspaceRoot = path.resolve(process.cwd(), '../..');
@@ -16,13 +18,6 @@ const networkAddresses = Object.values(os.networkInterfaces())
   .map((a) => a.address);
 
 const isDev = process.env.NODE_ENV !== 'production';
-const origin = (url: string | undefined) => {
-  try {
-    return url ? new URL(url).origin : '';
-  } catch {
-    return '';
-  }
-};
 
 /**
  * Content Security Policy (audit SEC-7). Static, so Next's inline scripts
@@ -30,18 +25,20 @@ const origin = (url: string | undefined) => {
  * (frame-ancestors, clickjacking) and a short list of hosts scripts, frames
  * and requests may reach. Hosts: Razorpay Checkout, Google sign-in,
  * Cloudflare Turnstile, YouTube (nocookie embeds and thumbnails),
- * Firebase web push, the API, and DigitalOcean Spaces for pre-signed uploads
- * (NEXT_PUBLIC_UPLOAD_ORIGIN overrides). Development adds http:/ws: for HMR,
- * the local API, the local S3 and phones on the same Wi-Fi.
+ * Firebase web push, the API, our one photo host (NEXT_PUBLIC_MEDIA_ORIGIN)
+ * and our one upload bucket (NEXT_PUBLIC_UPLOAD_ORIGIN) — never a wildcard,
+ * so an injected script has nowhere to send data (red team RT5-1).
+ * Development adds http:/ws: for HMR, the local API, the local S3 and phones
+ * on the same Wi-Fi.
  */
-const api = origin(process.env.NEXT_PUBLIC_API_URL) || 'http://localhost:4001';
-const uploads = process.env.NEXT_PUBLIC_UPLOAD_ORIGIN || 'https://*.digitaloceanspaces.com';
+const api = originOf(process.env.NEXT_PUBLIC_API_URL, 'http://localhost:4001');
+const uploads = originOf(process.env.NEXT_PUBLIC_UPLOAD_ORIGIN, LOCAL_S3);
 const csp = [
   "default-src 'self'",
   // No Google Maps (not used, 16 Dec 2026): Google scripts only for sign-in.
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://checkout.razorpay.com https://*.razorpay.com https://accounts.google.com/gsi/client https://challenges.cloudflare.com`,
   "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com",
-  `img-src 'self' data: blob: https:${isDev ? ' http:' : ''}`,
+  `img-src 'self' data: blob: ${imageHosts()} https://*.razorpay.com${isDev ? ' https: http:' : ''}`,
   "font-src 'self' data: https://fonts.gstatic.com",
   `connect-src 'self' ${api} ${uploads} https://*.razorpay.com https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com https://fcm.googleapis.com${isDev ? ' http: ws:' : ''}`,
   'frame-src https://*.razorpay.com https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://www.youtube-nocookie.com',
@@ -88,4 +85,9 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  if (phase === PHASE_PRODUCTION_BUILD) {
+    assertBuildEnv('web', ['NEXT_PUBLIC_API_URL', 'NEXT_PUBLIC_SITE_URL', 'NEXT_PUBLIC_MEDIA_ORIGIN', 'NEXT_PUBLIC_UPLOAD_ORIGIN']);
+  }
+  return nextConfig;
+}

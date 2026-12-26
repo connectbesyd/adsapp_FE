@@ -9,9 +9,8 @@ import {
   pinFarDetailsSchema,
   placeLabel,
   SHOP_LIMITS,
-  createShopSchema,
-  type CreateShopInput,
-  REFERRAL_CODE_MAX,
+  shopBasicsSchema,
+  type ShopBasicsInput,
   shopContactSchema,
   type ShopContactInput,
   shopLocationSchema,
@@ -20,7 +19,7 @@ import {
 } from '@adsapp/shared';
 import { Button, Card, Field, FieldError, FieldLabel, Input, Notice, PrefixInput, StickyActionBar, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { AlignLeft, Crosshair, Landmark, UserPlus } from 'lucide-react';
+import { AlignLeft, Crosshair, Landmark } from 'lucide-react';
 import { MapPin, Phone, Store } from '@/components/solid-icons';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -34,7 +33,7 @@ import { currentPosition } from '@/lib/location';
 import { asMedia, type ShopDraft } from './shop-preview';
 import { TimingsEditor } from './timings-editor';
 
-export type Upload = (kind: 'logo' | 'signboard' | 'banner' | 'photo', file: File, onProgress: (f: number) => void) => Promise<string>;
+export type Upload = (kind: 'logo' | 'photo', file: File, onProgress: (f: number) => void) => Promise<string>;
 
 /** The line beside the Save button: the wizard says it saves step by step; Shop profile overrides it. */
 export const StepNoteContext = createContext('Saved after every step. You can change it all later.');
@@ -58,7 +57,7 @@ export function StepActions({ busy, onBack, submitLabel = 'Save and continue', e
   return (
     <StickyActionBar className="flex-wrap items-center">
       <p className="text-muted hidden flex-1 text-sm md:block">{note}</p>
-      <div className="flex flex-1 items-center gap-3 md:flex-none">
+      <div className="flex flex-1 items-center gap-3 max-sm:gap-1.5 md:flex-none">
         {onBack && (
           <Button variant="outline" onClick={onBack} disabled={busy}>
             Back
@@ -73,7 +72,11 @@ export function StepActions({ busy, onBack, submitLabel = 'Save and continue', e
   );
 }
 
-/** Step 1 — name, category (picker with pictures), description; logo once the shop exists. */
+/**
+ * Step 1 — name, category (picker with pictures), description, logo. Uploads need the shop's id,
+ * so a new shop's logo waits here and is handed over as a file: the page uploads it right after
+ * it creates the shop (25 Dec 2026).
+ */
 export function BasicsStep({
   shop,
   categories,
@@ -81,21 +84,24 @@ export function BasicsStep({
   onSubmit,
   submitLabel,
   onDraft,
+  logoError,
 }: {
   shop: OwnerShop | null;
   categories: Category[];
   upload: Upload;
   /** Gets the unsaved values as they are typed, for the live preview. Keep it stable (useCallback). */
   onDraft?: (d: ShopDraft) => void;
-  /** When creating, the optional referral code is sent too; it can't be changed later. */
-  onSubmit: (v: CreateShopInput) => Promise<void>;
+  /** `logoFile`: the logo picked for a shop that doesn't exist yet (`logo` is then null). */
+  onSubmit: (v: ShopBasicsInput, logoFile: File | null) => Promise<void>;
   submitLabel?: string;
+  /** The shop was created but its logo didn't upload: shown under the logo until another is picked. */
+  logoError?: string | null;
 }) {
   const [logo, setLogo] = useState<UploadedImage | null>(shop?.logo ?? null);
-  // One form for create and edit; the referral code is asked only when creating (never changed later).
-  const form = useForm<CreateShopInput>({ mode: 'onBlur', reValidateMode: 'onBlur',
-    resolver: standardSchemaResolver(createShopSchema),
-    defaultValues: { name: shop?.name ?? '', categoryId: shop?.category?.id ?? '', description: shop?.description ?? '', logo: shop?.logo?.key ?? null, referralCode: '' },
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const form = useForm<ShopBasicsInput>({ mode: 'onBlur', reValidateMode: 'onBlur',
+    resolver: standardSchemaResolver(shopBasicsSchema),
+    defaultValues: { name: shop?.name ?? '', categoryId: shop?.category?.id ?? '', description: shop?.description ?? '', logo: shop?.logo?.key ?? null },
   });
   const { register, handleSubmit, formState, control } = form;
   const [name, categoryId, description] = useWatch({ control, name: ['name', 'categoryId', 'description'] });
@@ -108,17 +114,17 @@ export function BasicsStep({
       name: name ?? '',
       description: description?.trim() || null,
       category: catSlug && catName ? { slug: catSlug, name: catName } : null,
-      ...(shop ? { logo: asMedia(logo) } : {}),
+      logo: asMedia(logo),
     });
-  }, [onDraft, name, description, catSlug, catName, logo, shop]);
+  }, [onDraft, name, description, catSlug, catName, logo]);
   return (
     <form
       noValidate
       className="flex flex-col gap-4 sm:gap-5"
       onSubmit={handleSubmit(async (v) => {
         try {
-          const { referralCode, ...basics } = v;
-          await onSubmit(shop ? { ...basics, logo: logo?.key ?? null } : { ...basics, logo: null, referralCode });
+          if (shop) await onSubmit({ ...v, logo: logo?.key ?? null }, null);
+          else await onSubmit({ ...v, logo: null }, logo && logoFile);
         } catch (e) {
           applyServerError(form, e, { SHOP_ALREADY_EXISTS: 'You already have a shop. Open your dashboard instead.' });
         }
@@ -140,19 +146,21 @@ export function BasicsStep({
       <Field label="Short description" optional hint="Say what you sell. Shows under your name everywhere." counter={`${(description ?? '').length} / 500`} error={formState.errors.description?.message}>
         {(p) => <Textarea {...p} icon={<AlignLeft />} rows={3} maxLength={500} placeholder="Fresh cakes, puffs and snacks baked every morning." {...register('description')} />}
       </Field>
-      {shop ? (
-        <ImageField label="Logo" optional hint="Makes your posts easy to spot. A square picture works best." value={logo} onChange={setLogo} upload={(f, p) => upload('logo', f, p)} className="max-w-40" />
-      ) : (
-        <p className="text-sm text-muted">You can add a logo after this step.</p>
-      )}
+      <ImageField
+        label="Logo"
+        optional
+        hint="Makes your posts easy to spot. A square picture works best."
+        error={logo ? undefined : (logoError ?? undefined)}
+        value={logo}
+        onChange={setLogo}
+        upload={async (f, p) => {
+          if (shop) return upload('logo', f, p);
+          setLogoFile(f);
+          return 'new-logo'; // not a storage key: the file goes up once the shop exists
+        }}
+        className="max-w-40"
+      />
       </FormSection>
-      {!shop && (
-        <FormSection title="Referred by someone?" subtitle="Only if someone told you about Adsapp.">
-          <Field label="Referral code" optional hint="Type their code. You can't change it later." error={formState.errors.referralCode?.message}>
-            {(p) => <Input icon={<UserPlus />} {...p} maxLength={REFERRAL_CODE_MAX} autoComplete="off" autoCapitalize="characters" spellCheck={false} className="uppercase" {...register('referralCode')} />}
-          </Field>
-        </FormSection>
-      )}
       <FormError errors={formState.errors} />
       <StepActions busy={formState.isSubmitting} submitLabel={submitLabel} />
     </form>
@@ -247,7 +255,7 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: {
         </Button>
         {mapsAvailable() && (
           <>
-            <PlaceSearch near={pinned ? { lat, lng } : null} label="Find your area to move the map" onPick={(p) => {
+            <PlaceSearch byPincode near={pinned ? { lat, lng } : null} label="Find your area to move the map" onPick={(p) => {
                 pinAt(p);
                 setRough(true);
               }} />
@@ -306,16 +314,14 @@ export function LocationStep({ shop, onSubmit, onBack, submitLabel, onDraft }: {
   );
 }
 
-/** Step 3 — all optional: shop-front photo, banner, up to 8 more (the step can be skipped). */
+/** Step 3 — optional: up to 4 photos, the first is the cover (25 Dec 2026). The step can be skipped. */
 export function PhotosStep({ shop, upload, onSubmit, onBack, onSkip, submitLabel, onDraft }: { shop: OwnerShop; upload: Upload; onSubmit: (v: ShopPhotosInput) => Promise<void>; onBack?: () => void; onSkip?: () => void; submitLabel?: string; onDraft?: (d: ShopDraft) => void }) {
-  const [front, setFront] = useState<UploadedImage | null>(shop.signboardPhoto);
-  const [banner, setBanner] = useState<UploadedImage | null>(shop.bannerImage);
   const [photos, setPhotos] = useState<UploadedImage[]>(shop.photos);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    onDraft?.({ signboardPhoto: asMedia(front), bannerImage: asMedia(banner), photos: photos.flatMap((p) => asMedia(p) ?? []) });
-  }, [onDraft, front, banner, photos]);
+    onDraft?.({ photos: photos.flatMap((p) => asMedia(p) ?? []) });
+  }, [onDraft, photos]);
 
   return (
     <form
@@ -324,21 +330,17 @@ export function PhotosStep({ shop, upload, onSubmit, onBack, onSkip, submitLabel
         e.preventDefault();
         setBusy(true);
         setError(null);
-        onSubmit({ signboardPhoto: front?.key ?? null, bannerImage: banner?.key ?? null, photos: photos.map((p) => p.key) })
+        onSubmit({ photos: photos.map((p) => p.key) })
           // The shared text for the code (MEDIA_NOT_READY, PHOTO_LIMIT…), not the server's raw message.
           .catch((err: unknown) => setError(errorMessage(err)))
           .finally(() => setBusy(false));
       }}
     >
-      <FormSection title="Your shop front" subtitle="Optional, but shops with a clear shop-front photo get more visits. You can add them later too.">
-      <ImageField label="Shop-front photo" optional hint="Take it with the name board visible." camera aspect="wide" value={front} onChange={setFront} upload={(f, p) => upload('signboard', f, p)} />
-      <ImageField label="Banner for the top of your shop page" optional hint="Without a banner, the shop-front photo goes at the top." aspect="wide" value={banner} onChange={setBanner} upload={(f, p) => upload('banner', f, p)} />
-      </FormSection>
-      <FormSection title="More photos" subtitle="Inside the shop, your counter, things you sell.">
-      <PhotoGrid label="Photos" optional cover={false} max={SHOP_LIMITS.MAX_PHOTOS} photos={photos} onChange={setPhotos} upload={(f, p) => upload('photo', f, p)} hint="JPG, PNG or WebP." />
+      <FormSection title="Photos of your shop" subtitle={`Up to ${SHOP_LIMITS.MAX_PHOTOS}: your shop front with the name board, inside, things you sell. You can add them later too.`}>
+      <PhotoGrid label="Photos" optional max={SHOP_LIMITS.MAX_PHOTOS} photos={photos} onChange={setPhotos} upload={(f, p) => upload('photo', f, p)} hint="The first photo goes across the top of your shop page. JPG, PNG or WebP." />
       </FormSection>
       {error && <Notice tone="danger">{error}</Notice>}
-      <StepActions busy={busy} onBack={onBack} submitLabel={submitLabel} extra={onSkip && <Button variant="ghost" onClick={onSkip} disabled={busy}>Skip for now</Button>} />
+      <StepActions busy={busy} onBack={onBack} submitLabel={submitLabel} extra={onSkip && <Button variant="ghost" className="max-sm:px-2" onClick={onSkip} disabled={busy}>Skip<span className="max-sm:hidden"> for now</span></Button>} />
     </form>
   );
 }

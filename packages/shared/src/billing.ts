@@ -334,12 +334,12 @@ export const PaymentStatus = {
 } as const;
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
 
-/** `event`: a paid event post (U-31), paid by its poster, not a shop. `whatsapp_recharge`: credits (S-25). */
+/** `event`: a paid event post (U-31), paid by its poster, not a shop. */
 const paymentPurpose = z.enum([
   'subscription',
   'banner',
   'event',
-  /** A pack of WhatsApp alert credits (S-25). */
+  /** Old payments only: WhatsApp alert credits, not sold since 25 Dec 2026. */
   'whatsapp_recharge',
 ]);
 

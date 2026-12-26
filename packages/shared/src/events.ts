@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { addDaysToDate, indiaDate, indiaDayStart } from './time.js';
-import { RADII_KM, DEFAULT_RADIUS_KM, FEED_SORTS, BROWSE_MAX_PAGES } from './browse.js';
+import {
+  RADII_KM,
+  DEFAULT_RADIUS_KM,
+  FEED_SORTS,
+  BROWSE_MAX_PAGES,
+  correctedToSchema,
+} from './browse.js';
 import { insightPointSchema } from './insights.js';
 import { postPhotosSchema } from './catalog.js';
 import { IMAGE_CONTENT_TYPES, mediaSchema, SHOP_LIMITS } from './shops.js';
@@ -168,6 +174,7 @@ export const eventFeedPageSchema = z.object({
   items: z.array(eventCardSchema),
   page: z.number().int(),
   hasMore: z.boolean(),
+  correctedTo: correctedToSchema,
 });
 export type EventFeedPage = z.infer<typeof eventFeedPageSchema>;
 

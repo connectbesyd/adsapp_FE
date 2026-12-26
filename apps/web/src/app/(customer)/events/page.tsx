@@ -26,6 +26,7 @@ export default function EventsPage() {
       onSort={setSort}
       q={q}
       onQ={setQ}
+      correctedTo={feed.data?.pages[0]?.correctedTo}
     />
   );
 }

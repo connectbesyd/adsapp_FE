@@ -48,6 +48,13 @@ export const browseQuerySchema = z.object({
 export type BrowseQuery = z.output<typeof browseQuerySchema>;
 
 /**
+ * Lists searched by `q`: present only when nothing matched what was typed and
+ * these are the results for this spelling instead ("biriyani" → "biryani",
+ * 25 Dec 2026). Show it: "Showing results for biryani".
+ */
+export const correctedToSchema = z.string().optional();
+
+/**
  * Feed order (U-07, U-34): `popular` = highest score first (likes, nearness,
  * freshness and the Premium boost; PRD §10 "Feed ranking"), `distance` =
  * nearest first, `newest` = most recently published first.
@@ -143,11 +150,13 @@ export const feedPageSchema = z.object({
   items: z.array(feedItemSchema),
   page: z.number().int(),
   hasMore: z.boolean(),
+  correctedTo: correctedToSchema,
 });
 export type FeedPage = z.infer<typeof feedPageSchema>;
 
 /** Shops list and map pins (U-06). */
 export const shopCardSchema = shopSummarySchema.extend({
+  /** The shop's cover: the first of its photos. */
   signboardPhoto: mediaSchema.nullable(),
   liveOffers: z.number().int(),
   liveCoupons: z.number().int(),
@@ -182,6 +191,7 @@ export const shopPageSchema = z.object({
   items: z.array(shopCardSchema),
   page: z.number().int(),
   hasMore: z.boolean(),
+  correctedTo: correctedToSchema,
 });
 export type ShopPage = z.infer<typeof shopPageSchema>;
 
@@ -265,8 +275,7 @@ export const publicShopSchema = z.object({
   /** The shop's pincode with its locality, district and state. */
   place: placeRefSchema.nullable(),
   logo: mediaSchema.nullable(),
-  signboardPhoto: mediaSchema.nullable(),
-  bannerImage: mediaSchema.nullable(),
+  /** Up to SHOP_LIMITS.MAX_PHOTOS; the first is the cover at the top of the page. */
   photos: z.array(mediaSchema),
   location: latLng.nullable(),
   addressLine: z.string().nullable(),

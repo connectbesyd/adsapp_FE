@@ -11,8 +11,9 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
  * picture. The chosen one has a pink ring round its circle and a bold name. Tapping the chosen one
  * again goes back to All. On laptops, arrows scroll the row: mouse users can't swipe it (UX P2-3).
  */
+/** From `md` the strip is a card: 12 px on all four sides (sideways: the row's 10 px + 2 px here). */
 const ITEM =
-  'relative flex w-[78px] shrink-0 flex-col items-center gap-1.5 px-0.5 pt-1 pb-2 sm:w-[86px]';
+  'relative flex w-[78px] shrink-0 flex-col items-center gap-1.5 px-0.5 pt-1 pb-2 sm:w-[86px] md:py-3';
 /** Room for the chosen one's ring (2 px, 3 px gap), kept on every tab so nothing moves. */
 const RING = 'block rounded-full border-2 p-[3px]';
 const CIRCLE = 'size-16 sm:size-[72px]';
@@ -148,7 +149,7 @@ export function CategoryStrip({
           label="Previous categories"
           size="sm"
           onClick={() => scroll(-1)}
-          className="shadow-pop absolute top-[45px] left-2 hidden -translate-y-1/2 md:flex"
+          className="shadow-pop absolute top-[53px] left-2 hidden -translate-y-1/2 md:flex"
         >
           <ChevronLeft className="size-5" />
         </IconButton>
@@ -158,7 +159,7 @@ export function CategoryStrip({
           label="More categories"
           size="sm"
           onClick={() => scroll(1)}
-          className="shadow-pop absolute top-[45px] right-2 hidden -translate-y-1/2 md:flex"
+          className="shadow-pop absolute top-[53px] right-2 hidden -translate-y-1/2 md:flex"
         >
           <ChevronRight className="size-5" />
         </IconButton>

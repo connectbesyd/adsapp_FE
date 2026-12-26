@@ -77,7 +77,7 @@ export function failedAttempts(reject: (e: Error) => void) {
   };
 }
 
-/** A one-time Razorpay order the server created (event post, WhatsApp credits). */
+/** A one-time Razorpay order the server created (event post). */
 export interface OrderCheckout {
   razorpayOrderId: string;
   keyId: string;

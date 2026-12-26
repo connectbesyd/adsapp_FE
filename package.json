@@ -10,6 +10,7 @@
     "dev:web": "pnpm --filter web dev",
     "dev:admin": "pnpm --filter admin dev",
     "build": "turbo run build",
+    "build:check": "ALLOW_LOCALHOST_BUILD=1 turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",

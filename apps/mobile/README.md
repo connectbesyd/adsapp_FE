@@ -112,7 +112,7 @@ The web side is ready (`NativeAppBridge`). The native plugin is left out until F
 
 ## Icons and splash
 
-Made from the brand mark (`apps/web/public/icon.svg`): white mark on `#3862FD`, in `android/app/src/main/res` and `ios/App/App/Assets.xcassets`.
+The official app icon (`apps/web/public/icon.svg`, from the brand guidelines): white lettering on `#3862FD`, never recoloured. The splash is the white logo (`packages/ui/src/logo.tsx`) on the same blue. In `android/app/src/main/res` and `ios/App/App/Assets.xcassets`.
 
 ## iPhone
 
@@ -122,7 +122,7 @@ Made from the brand mark (`apps/web/public/icon.svg`): white mark on `#3862FD`, 
 
 - [ ] `CAP_SERVER_URL` in `.github/workflows/android.yml` switched to https://adsapp.in
 - [ ] Store listing (screenshots, description, category)
-- [ ] Payments decision (docs/MOBILE-APP-PLAN.md, phase 3): Play Billing rules for shop plans, WhatsApp credits and paid events
+- [ ] Payments decision (docs/MOBILE-APP-PLAN.md, phase 3): Play Billing rules for shop plans and paid events
 - [ ] Razorpay UPI: test that UPI apps open from Checkout inside the WebView
 - [ ] Push enabled (above), and App Links verified
 - [ ] Privacy policy URL, the Data Safety form, and a login for Play reviewers (a test phone with a fixed OTP in production, that number only)

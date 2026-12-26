@@ -84,14 +84,9 @@ export interface PackageDefault extends PackageLimits {
   includesAppointments: boolean;
   includesDelivery: boolean;
   sortOrder: number;
-  /** WhatsApp order alerts included each India month (S-25). */
-  whatsappCreditsMonthly: number;
   /** On sale (shown on the upgrade screen); the super admin can switch it. */
   isActive: boolean;
 }
-
-/** Default WhatsApp alerts a month in packages with Delivery (super admin changes it). */
-export const DEFAULT_WHATSAPP_CREDITS_MONTHLY = 100;
 
 /** Shared by every level's limits: set per package below. */
 const NOT_SET = {
@@ -137,10 +132,7 @@ const PREMIUM: PackageLimits = {
   ...NOT_SET,
 };
 
-type Row = Omit<
-  PackageDefault,
-  'whatsappCreditsMonthly' | 'maxAppointmentQueues' | 'maxItems' | 'maxOrdersMonthly'
->;
+type Row = Omit<PackageDefault, 'maxAppointmentQueues' | 'maxItems' | 'maxOrdersMonthly'>;
 
 function row(
   planCode: Exclude<PlanCode, 'free'>,
@@ -237,7 +229,6 @@ export const DEFAULT_DELIVERY_LIMITS: Readonly<
 
 export const PACKAGE_DEFAULTS: readonly PackageDefault[] = PACKAGE_ROWS.map((p) => ({
   ...p,
-  whatsappCreditsMonthly: p.includesDelivery ? DEFAULT_WHATSAPP_CREDITS_MONTHLY : 0,
   maxAppointmentQueues: p.includesAppointments ? DEFAULT_APPOINTMENT_QUEUES[p.planCode] : 0,
   ...(p.includesDelivery
     ? DEFAULT_DELIVERY_LIMITS[p.planCode]
@@ -299,8 +290,6 @@ export const publicPackageSchema = packageLimitsSchema.extend({
   priceWithGst: z.number().int(),
   /** False for Free and for packages without a price yet. */
   buyable: z.boolean(),
-  /** WhatsApp order alerts included each month (S-25). */
-  whatsappCreditsMonthly: z.number().int(),
 });
 export type PublicPackage = z.infer<typeof publicPackageSchema>;
 
@@ -336,8 +325,6 @@ export const updatePackageSchema = z
     maxShopVideos: limit,
     /** Appointment queues (doctors, chairs, bays); only for packages with Appointments. */
     maxAppointmentQueues: z.number().int().min(0).max(APPOINTMENT_QUEUE_HARD_MAX),
-    /** WhatsApp order alerts a month (S-25); only for packages with Delivery. */
-    whatsappCreditsMonthly: z.number().int().min(0).max(100_000),
     /** Store items (S-06); only for packages with Delivery, at most the platform ceiling. */
     maxItems: z.number().int().min(0).max(ITEMS_HARD_MAX),
     /** Orders a month; only for packages with Delivery. */

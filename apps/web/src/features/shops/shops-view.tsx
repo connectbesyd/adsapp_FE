@@ -1,6 +1,6 @@
 'use client';
 
-import { type Category, RADII_KM, type ShopCard } from '@adsapp/shared';
+import { type Category, type ShopCard } from '@adsapp/shared';
 import {
   Button,
   Card,
@@ -12,15 +12,16 @@ import {
   SearchSelect,
   Skeleton,
 } from '@adsapp/ui';
-import { Search } from 'lucide-react';
 import { Bike, CalendarClock, Clock3, Store } from '@/components/solid-icons';
 import { categoryOptions } from '@/components/category-select';
+import { CorrectedSearch } from '@/components/corrected-search';
 import { EventsStrip } from '@/components/events-strip';
 import { PageHeader, SectionBand } from '@/components/page-header';
 import { ShopListCard } from '@/components/shop-list-card';
+import { nextRadius, WidenRadius } from '@/components/widen-radius';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { haversine, plural } from '@/lib/format';
-import { locationStore, type Radius } from '@/lib/location';
+import { type Radius } from '@/lib/location';
 import { type FeedFilters } from '@/features/feed/feed-filters';
 import { shopSort } from '@/queries/browse';
 
@@ -73,6 +74,7 @@ export function ShopsView({
   onFiltersChange,
   q,
   onQ,
+  correctedTo,
   state,
   hasMore,
   loadingMore,
@@ -87,6 +89,8 @@ export function ShopsView({
   onFiltersChange: (patch: Partial<FeedFilters>) => void;
   q: string;
   onQ: (q: string) => void;
+  /** The spelling searched for, when nothing matched `q` itself. */
+  correctedTo?: string;
   state: 'loading' | 'error' | 'ready';
   hasMore: boolean;
   loadingMore: boolean;
@@ -98,32 +102,14 @@ export function ShopsView({
   const kind = filters.appointments ? 'book' : filters.delivery ? 'delivery' : 'all';
   const m = MODES[kind];
   const sort = shopSort(filters.sort);
-  const nextRadius = RADII_KM.find((r) => r > radiusKm) as Radius | undefined;
+  const further = nextRadius(radiusKm);
   const searching = q.trim().length >= 2;
   const filtered = !!filters.category || filters.openNow;
   const categoryName = categories.find((c) => c.slug === filters.category)?.name;
 
   const widen =
-    nextRadius && !hasMore && !searching && shops.length < FEW ? (
-      // A card around the button, so it runs edge to edge on phones like the other cards.
-      <div className="bg-surface rounded-card overflow-hidden">
-        <button
-          type="button"
-          onClick={() => locationStore.setRadius(nextRadius)}
-          className="hover:bg-subtle flex w-full items-center gap-3 px-4 py-3.5 text-left sm:px-5"
-        >
-          <span className="bg-primary-soft text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full">
-            <Search className="size-[18px]" aria-hidden />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-ink text-[15px] font-semibold">
-              {shops.length ? m.few(shops.length) : m.none}
-            </span>
-            <span className="text-muted text-[13px]">Search up to {nextRadius} km to see more</span>
-          </span>
-          <span className="text-primary-ink text-[15px] font-semibold">Show</span>
-        </button>
-      </div>
+    further && !hasMore && !searching && shops.length < FEW ? (
+      <WidenRadius title={shops.length ? m.few(shops.length) : m.none} to={further} />
     ) : null;
 
   return (
@@ -240,6 +226,7 @@ export function ShopsView({
         </>
       ) : (
         <>
+          {searching && <CorrectedSearch to={correctedTo} />}
           <SectionBand className="pt-1">
             {m.count(`${plural(shops.length, 'shop')}${hasMore ? '+' : ''}`)}
           </SectionBand>

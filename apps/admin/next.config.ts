@@ -1,6 +1,8 @@
 import os from 'node:os';
 import path from 'node:path';
 import { type NextConfig } from 'next';
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
+import { assertBuildEnv, imageHosts, LOCAL_S3, originOf } from '../../scripts/build-env';
 
 /** This repo's root (the pnpm workspace), for Turbopack and file tracing. */
 const workspaceRoot = path.resolve(process.cwd(), '../..');
@@ -16,27 +18,22 @@ const networkAddresses = Object.values(os.networkInterfaces())
   .map((a) => a.address);
 
 const isDev = process.env.NODE_ENV !== 'production';
-const origin = (url: string | undefined) => {
-  try {
-    return url ? new URL(url).origin : '';
-  } catch {
-    return '';
-  }
-};
 
 /**
  * Content Security Policy (audit SEC-7). Static, so Next's inline scripts
  * need 'unsafe-inline'; the panel is never framed (frame-ancestors) and only
- * talks to the API, Cloudflare Turnstile and DigitalOcean Spaces
- * (category icons). Development adds http:/ws: for HMR and local services.
+ * talks to the API, Cloudflare Turnstile, our one photo host
+ * (NEXT_PUBLIC_MEDIA_ORIGIN) and our one upload bucket
+ * (NEXT_PUBLIC_UPLOAD_ORIGIN), never a wildcard (red team RT5-1).
+ * Development adds http:/ws: for HMR and local services.
  */
-const api = origin(process.env.NEXT_PUBLIC_API_URL) || 'http://localhost:4001';
-const uploads = process.env.NEXT_PUBLIC_UPLOAD_ORIGIN || 'https://*.digitaloceanspaces.com';
+const api = originOf(process.env.NEXT_PUBLIC_API_URL, 'http://localhost:4001');
+const uploads = originOf(process.env.NEXT_PUBLIC_UPLOAD_ORIGIN, LOCAL_S3);
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://challenges.cloudflare.com`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  `img-src 'self' data: blob: https:${isDev ? ' http:' : ''}`,
+  `img-src 'self' data: blob: ${imageHosts()}${isDev ? ' https: http:' : ''}`,
   "font-src 'self' data: https://fonts.gstatic.com",
   `connect-src 'self' ${api} ${uploads} https://challenges.cloudflare.com${isDev ? ' http: ws:' : ''}`,
   'frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com',
@@ -78,4 +75,9 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  if (phase === PHASE_PRODUCTION_BUILD) {
+    assertBuildEnv('admin', ['NEXT_PUBLIC_API_URL', 'NEXT_PUBLIC_WEB_URL', 'NEXT_PUBLIC_MEDIA_ORIGIN', 'NEXT_PUBLIC_UPLOAD_ORIGIN']);
+  }
+  return nextConfig;
+}

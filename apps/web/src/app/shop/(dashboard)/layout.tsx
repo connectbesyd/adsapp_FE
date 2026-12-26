@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { Brand } from '@/components/shell/brand';
-import { canOpenShopPage, ShopShell } from '@/features/shop-dashboard/shop-shell';
+import { canOpenShopPage, openWhenSuspended, ShopShell } from '@/features/shop-dashboard/shop-shell';
 import { useOrderChime } from '@/lib/chime';
 import { useShopSession, useUserSession } from '@/lib/session';
 import { ownerShopQuery, ShopContext, useNewOrderCount } from '@/queries/shop';
@@ -27,7 +27,9 @@ export default function ShopDashboardLayout({ children }: { children: ReactNode 
     ...ownerShopQuery(session.client!, `${session.role}:${session.name ?? ''}`),
     enabled: session.status === 'authenticated',
   });
-  const counts = useNewOrderCount(!!shop.data?.deliveryLive);
+  const suspended = shop.data?.statusCard.status === 'suspended';
+  // A suspended shop can still have orders to finish, even with delivery off.
+  const counts = useNewOrderCount(!!shop.data?.deliveryLive || suspended);
   useOrderChime(counts.data?.placed);
 
   const notSetUp = isApiError(shop.error, 'SHOP_NOT_SET_UP');
@@ -89,7 +91,16 @@ export default function ShopDashboardLayout({ children }: { children: ReactNode 
           })
         }
       >
-        {canOpenShopPage(session.role!, pathname) ? (
+        {suspended && !openWhenSuspended(pathname) ? (
+          <Card>
+            <EmptyState
+              icon={<Store className="size-6" />}
+              title="Your shop is suspended"
+              body="This page opens again when your shop is restored. You can still finish the orders you have."
+              action={<Link href="/shop" className="font-semibold text-primary-ink hover:underline">Back to the dashboard</Link>}
+            />
+          </Card>
+        ) : canOpenShopPage(session.role!, pathname) ? (
           children
         ) : (
           <Card>

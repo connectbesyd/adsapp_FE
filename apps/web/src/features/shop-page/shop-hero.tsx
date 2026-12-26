@@ -39,7 +39,8 @@ export function ShopHero({
   /** Shown only for shops that take orders: opens the items to order. */
   onOrder?: () => void;
 }) {
-  const cover = shop.bannerImage ?? shop.signboardPhoto;
+  // The first photo is the cover (25 Dec 2026).
+  const cover = shop.photos[0];
   const save = useSave('shops', shop.id, shop.isSaved);
   const [qrOpen, setQrOpen] = useState(false);
   const mapsUrl = shop.location

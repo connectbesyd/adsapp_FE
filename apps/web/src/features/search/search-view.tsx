@@ -4,6 +4,7 @@ import { type FeedItem, type ShopCard } from '@adsapp/shared';
 import { Button, Card, EmptyState, ErrorState, Skeleton, Tabs } from '@adsapp/ui';
 import { SearchX } from 'lucide-react';
 import { useState } from 'react';
+import { CorrectedSearch } from '@/components/corrected-search';
 import { POST_LIST } from '@/components/feed-post';
 import { OfferCard } from '@/components/offer-card';
 import { PageHeader } from '@/components/page-header';
@@ -31,6 +32,7 @@ export function SearchView({
   onRetry,
   onGetCoupon,
   claimingId = null,
+  correctedTo,
   more = { offers: NO_MORE, shops: NO_MORE },
 }: {
   q: string;
@@ -42,6 +44,8 @@ export function SearchView({
   onGetCoupon: (item: FeedItem) => void;
   /** The coupon being claimed: its button shows a spinner and can't be tapped twice. */
   claimingId?: string | null;
+  /** The spelling each list was searched with, when nothing matched `q` itself. */
+  correctedTo?: { offers?: string; shops?: string };
   /** Later pages of each list (the results are paged, never assumed complete). */
   more?: { offers: SearchPaging; shops: SearchPaging };
 }) {
@@ -89,6 +93,7 @@ export function SearchView({
               ]}
             />
           </Card>
+          {state === 'ready' && <CorrectedSearch to={correctedTo?.[tab]} />}
           {state === 'loading' ? (
             <Skeleton className="h-40" />
           ) : state === 'error' ? (

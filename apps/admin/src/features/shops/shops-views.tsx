@@ -63,12 +63,12 @@ function NewShopCard({
       {shop.signboardPhoto ? (
         <Img
           src={shop.signboardPhoto.url}
-          alt={`Shop front of ${shop.name}`}
+          alt={`Cover photo of ${shop.name}`}
           className="aspect-[4/3] w-full object-cover sm:w-56"
         />
       ) : (
         <div className="bg-subtle text-muted flex aspect-[4/3] w-full items-center justify-center text-sm sm:w-56">
-          No shop-front photo
+          No photo
         </div>
       )}
       <div className="flex flex-1 flex-col gap-2 p-4">

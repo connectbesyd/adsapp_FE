@@ -14,7 +14,7 @@ type Section = 'basics' | 'location' | 'photos' | 'contact' | 'social';
 const TIPS: Record<Section, string> = {
   basics: 'Your description is cut to 2 lines on cards in the feed. Put the most important words first.',
   location: 'Directions on your page take customers to this pin.',
-  photos: 'The banner goes across the top of your page. Without one, the shop-front photo is used.',
+  photos: 'Your first photo goes across the top of your page.',
   contact: 'Your WhatsApp and landline become the buttons under your shop card.',
   social: 'Each link shows as an icon under your shop card.',
 };

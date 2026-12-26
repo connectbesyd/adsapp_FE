@@ -1,7 +1,7 @@
 'use client';
 
 import { type AdminRole } from '@adsapp/shared';
-import { Badge, cn, CountBadge, ThemeSetting } from '@adsapp/ui';
+import { Badge, cn, CountBadge, Logo, ThemeSetting } from '@adsapp/ui';
 import {
   Activity,
   BadgeCheck,
@@ -208,13 +208,8 @@ export function AdminShell({
 
 export function AdminBrand() {
   return (
-    <Link href="/" className="flex items-center gap-2" aria-label="Adsapp admin home">
-      <span className="flex size-8 items-center justify-center rounded-[8px] bg-primary">
-        <span className="size-3 rounded-[2px] bg-white/90" />
-      </span>
-      <span className="text-xl font-semibold tracking-tight">
-        Ads<span className="font-normal">app</span>
-      </span>
+    <Link href="/" className="flex items-center gap-3" aria-label="Adsapp admin home">
+      <Logo className="h-7" />
       <Badge tone="neutral">Admin</Badge>
     </Link>
   );

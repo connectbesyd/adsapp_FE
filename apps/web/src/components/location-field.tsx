@@ -16,7 +16,7 @@ export interface PlacedAt {
 
 /**
  * Where something happens or was filmed (events U-31, videos U-25): GPS, the
- * browsing location, or a place found by name or PIN code. No maps key needed.
+ * browsing location, or a place found by name. No maps key needed.
  * The server checks the point (OUTSIDE_SERVICE_AREA outside India).
  */
 export function LocationField({
@@ -93,7 +93,7 @@ export function LocationField({
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={() => setSearching((s) => !s)} aria-expanded={searching}>
-            {searching ? 'Hide search' : 'Search area or PIN code'}
+            {searching ? 'Hide search' : 'Search area'}
           </Button>
         </div>
       )}

@@ -3,7 +3,7 @@
 import { ShopPermission, shopRoleCan, type ShopRole, type ShopStatus } from '@adsapp/shared';
 import { Badge, type BadgeTone, cn, CountBadge, ThemeSetting } from '@adsapp/ui';
 import { Ellipsis, Menu, X } from 'lucide-react';
-import { BarChart3, Bike, CalendarClock, Clapperboard, CreditCard, GalleryHorizontal, House, LifeBuoy, Megaphone, MessageCircle, Package, QrCode, ShoppingBag, Store, TicketPercent, Users, type AppIcon } from '@/components/solid-icons';
+import { BarChart3, Bike, CalendarClock, Clapperboard, CreditCard, GalleryHorizontal, House, LifeBuoy, Megaphone, Package, QrCode, ShoppingBag, Store, TicketPercent, Users, type AppIcon } from '@/components/solid-icons';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -29,7 +29,6 @@ const NAV: ShopNavItem[] = [
   { href: '/shop/insights', label: 'Insights', icon: BarChart3, permission: ShopPermission.VIEW_INSIGHTS },
   { href: '/shop/profile', label: 'Shop profile', icon: Store, permission: ShopPermission.MANAGE_PROFILE },
   { href: '/shop/delivery', label: 'Delivery', icon: Bike, permission: ShopPermission.MANAGE_PROFILE },
-  { href: '/shop/whatsapp', label: 'WhatsApp alerts', icon: MessageCircle, permission: ShopPermission.MANAGE_PROFILE },
   { href: '/shop/banners', label: 'Area banners', icon: GalleryHorizontal, permission: ShopPermission.MANAGE_PROFILE },
   { href: '/shop/videos', label: 'Videos', icon: Clapperboard, permission: ShopPermission.MANAGE_PROFILE },
   { href: '/shop/reel-requests', label: 'Reel requests', icon: Megaphone, permission: ShopPermission.MANAGE_PROFILE },
@@ -63,6 +62,15 @@ export function canOpenShopPage(role: ShopRole, pathname: string): boolean {
   const item = NAV.filter((i) => i.href !== '/shop' && active(pathname, i.href)).sort((a, b) => b.href.length - a.href.length)[0];
   if (!item) return true;
   return item.ownerOnly ? role === 'owner' : shopRoleCan(role, item.permission);
+}
+
+/** What still works while Adsapp has the shop suspended: finish open orders, billing, support. */
+const WHEN_SUSPENDED = ['/shop', '/shop/orders', '/shop/billing', '/shop/help'];
+
+/** Whether a suspended shop may open this page. The API refuses the rest with SHOP_SUSPENDED. */
+export function openWhenSuspended(pathname: string): boolean {
+  const item = NAV.find((i) => i.href !== '/shop' && active(pathname, i.href));
+  return !item || WHEN_SUSPENDED.includes(item.href);
 }
 
 export function ShopShell({
@@ -125,7 +133,7 @@ export function ShopShell({
       opener?.focus();
     };
   }, [menuOpen]);
-  const items = NAV.filter((i) => (i.ownerOnly ? role === 'owner' : shopRoleCan(role, i.permission)));
+  const items = NAV.filter((i) => (i.ownerOnly ? role === 'owner' : shopRoleCan(role, i.permission)) && (status !== 'suspended' || WHEN_SUSPENDED.includes(i.href)));
   // Orders is a bottom tab only for shops that take orders (or still have new ones to handle).
   const phoneTabs = PHONE_TABS.filter((href) => href !== '/shop/orders' || hasDelivery || newOrders > 0);
   const s = SHOP_STATUS_TEXT[status];

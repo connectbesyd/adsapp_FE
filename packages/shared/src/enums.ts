@@ -22,8 +22,6 @@ export const QueueName = {
   APPOINTMENTS: 'appointments',
   /** Creator points and spike alerts, screenshot clean-up, the daily video re-check. */
   CREATORS: 'creators',
-  /** WhatsApp order alerts to shops (S-25): send with retries. */
-  WHATSAPP: 'whatsapp',
   /** Uploaded images: check, strip, WebP sizes (on confirm); the daily sweep of unused files. */
   MEDIA: 'media',
   /** Partner CRM webhooks: send with retries, and the 5-minute sweeper. */

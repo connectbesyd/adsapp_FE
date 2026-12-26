@@ -20,7 +20,7 @@ Everything the web app (end users + shop dashboard + staff) and the admin panel 
 10. [Payments (Razorpay)](#10-payments-razorpay)
 11. [Notifications and push](#11-notifications-and-push)
 12. [Rules the UI must follow, by feature](#12-rules-the-ui-must-follow-by-feature)
-13. [Endpoint index](#13-endpoint-index) (all 259 endpoints in one table)
+13. [Endpoint index](#13-endpoint-index) (all 246 endpoints in one table)
 14. [Endpoint reference](#14-endpoint-reference) (request and response for each)
 - [Appendix A. Common types](#appendix-a-common-types)
 - [Appendix B. Error codes](#appendix-b-error-codes)
@@ -225,9 +225,9 @@ Every `/shop/*` route works on the caller's own shop. The API takes the shop fro
 | `shop.orders` | Orders | ✅ | ✅ |
 | `shop.redeem` | Redeem coupons | ✅ | ✅ |
 | `shop.appointments` | Token board, sessions, walk-ins | ✅ | ✅ |
-| `shop.profile` | Profile, photos, location, timings, delivery settings, publish, banners, videos, reel requests, WhatsApp alert settings, booking settings | ✅ | ❌ |
+| `shop.profile` | Profile, photos, location, timings, delivery settings, publish, banners, videos, reel requests, booking settings | ✅ | ❌ |
 | `shop.insights` | Charts | ✅ | ❌ |
-| `shop.billing` | Package, payments, invoices, WhatsApp credits | ✅ | ❌ |
+| `shop.billing` | Package, payments, invoices | ✅ | ❌ |
 | `shop.staff` | Staff logins | ✅ | ❌ |
 
 Use these to hide menu items for staff. The server still answers `403 FORBIDDEN` if one is called, `404 SHOP_NOT_SET_UP` for an owner without a shop, and `403 STAFF_DISABLED` for paused staff.
@@ -274,6 +274,7 @@ type ApiErrorBody = {
 
 ## 6. Rate limits and the "are you human" check
 
+- Query names with `[ ]` (`category[]=…`) are refused with `400 VALIDATION_FAILED`: send lists as the route describes.
 - Any route can answer `429 RATE_LIMITED { retryAfter }`. Limits are generous (Indian carriers put many people on one IP) but don't loop retries. Wait `retryAfter`.
 - Browsing has its own per-IP limit, lower for text searches (`q`). **Debounce search boxes** (about 300 ms) and don't search under 2 characters (the API needs `q` to be 2–60 characters).
 - Likes: 60 a minute per user. Videos: 20 an hour. Appointments: 10 bookings an hour.
@@ -286,7 +287,7 @@ type ApiErrorBody = {
 Two styles, depending on the endpoint (the response shape tells you which):
 
 - **Page numbers:** query `page` (from 1) → `{ items, page, hasMore }`. Browse lists give **20 a page**, shop items and offers **50**. Load the next page while `hasMore` is true (infinite scroll). Browse pages come from a 60-second server cache, so posts don't jump or repeat while scrolling.
-- **Cursors:** some lists (notifications, activity log, admin payments and subscriptions, banners review, coins, code sign-ups, WhatsApp history) return the array under their own name plus `nextCursor`, e.g. `{ notifications: [...], unreadCount, nextCursor }`. Pass `cursor=<nextCursor>` (and optionally `limit`) for the next page; `nextCursor: null` means the end.
+- **Cursors:** some lists (notifications, activity log, admin payments and subscriptions, banners review, coins, code sign-ups) return the array under their own name plus `nextCursor`, e.g. `{ notifications: [...], unreadCount, nextCursor }`. Pass `cursor=<nextCursor>` (and optionally `limit`) for the next page; `nextCursor: null` means the end.
 
 Some short lists return everything at once (e.g. `{ banners: [...] }`, `{ coupons: [...] }`).
 
@@ -350,11 +351,11 @@ Errors: `422 MEDIA_INVALID { field, reason }` with `reason` = `not_image` | `too
 - The browser sends **`lat`, `lng`** (current GPS, a typed place, a dropped pin or a saved location) on every browse call. The server **never stores a guest's location**, so keep the chosen location on the client (and in `/me/locations` for logged-in users).
 - **`radiusKm` must be one of `1, 3, 5, 10, 20, 30, 50`** (default 5). Anything else is `400`. Use `RADII_KM` from `@adsapp/shared`.
 - Places (towns and areas): `GET /browse/places?lat&lng` (nearby places with live shops) or `GET /browse/places?q=` (search by name, district or pincode). Opening a place = using its `lat`, `lng` and `radiusKm` in the normal feeds.
-- After GPS, `GET /browse/place-name?lat&lng` gives a name to show ("Near Edapally, Ernakulam"). Don't wait for it: browse with the GPS point first, and keep "Current location" when it fails or `place` is null.
+- After GPS, `GET /browse/place-name?lat&lng` gives a name to show ("Near Edappally, Ernakulam"). Don't wait for it: browse with the GPS point first, and keep "Current location" when it fails or `place` is null.
 - Categories for filters and the shop wizard: `GET /categories` (filter by `category=<slug>`).
-- Feeds: `GET /browse/feed` (offers and coupons: `type=all|offers|coupons`, `sort=popular|distance|newest`), `/browse/shops` (list and map), `/browse/banners` (area banners to show first), `/browse/events`, `/browse/videos`. Shared links open `/browse/shops/{slug}`, `/browse/offers/{id}`, `/browse/events/{id}`.
+- Feeds: `GET /browse/feed` (offers and coupons: `type=all|offers|coupons`, `sort=popular|distance|newest`), `/browse/shops` (list and map), `/browse/banners` (area banners to show first), `/browse/events`, `/browse/videos`. **Misspelled searches:** when nothing matches `q`, the feed, shops, events and places lists search once more with the corrected spelling; the answer then carries `correctedTo` ("biriyani" → `"biryani"`), so show "Showing results for “biryani”". It is absent otherwise. Keep sending the `q` that was typed for the next pages. Shared links open `/browse/shops/{slug}`, `/browse/offers/{id}`, `/browse/events/{id}`.
 - **Personal fields** (`liked`, `saved`, `isFollowing`, `isSaved`, `coupon.claimed`) are `null` for guests. Send the token to get them.
-- `distanceM` is rounded to about 1 km for caching. Recompute on the device for exact distance if needed.
+- `distanceM` is measured from a rounded point (up to 80 m off for radii to 5 km, 400 m above) for caching. Recompute on the device for exact distance if needed.
 - **Analytics:** after a shop page, offer card or item is actually shown (in the browser, not in server rendering), send `POST /track { type, shopId, refId?, deviceId? }` with `type` = `visit` | `offer_view` | `coupon_click` | `item_click`. Guests send a random `deviceId` (8–64 characters of `A–Z a–z 0–9 _ -`) kept in localStorage. It always answers `204`. **Shares are not tracked**: the Share button only opens the share sheet, WhatsApp or Copy link.
 
 ---
@@ -388,14 +389,13 @@ Load Razorpay Checkout (`https://checkout.razorpay.com/v1/checkout.js`). The API
 
 If the user closes the page after paying, Razorpay's webhook still completes it on the server. Re-fetch `GET /shop/billing` when the billing screen opens.
 
-### 10.2 One-time payments (paid events, WhatsApp credit packs)
+### 10.2 One-time payments (paid events)
 
 | Product | Start | Verify |
 |---|---|---|
 | Event post | `POST /events/{id}/checkout` (draft event) | `POST /events/{id}/checkout/verify` → the event goes live |
-| WhatsApp credits | `POST /shop/whatsapp/recharge { pack }` | `POST /shop/whatsapp/recharge/verify` → credits added |
 
-Start returns `{ paymentId, razorpayOrderId, keyId, amount, currency: 'INR', description }`. Open Checkout with `key: keyId, order_id: razorpayOrderId, amount, currency`, and in `handler` send `{ razorpayOrderId: r.razorpay_order_id, razorpayPaymentId: r.razorpay_payment_id, razorpaySignature: r.razorpay_signature }` to the verify route. The event verify answers the live event; the WhatsApp verify answers the new credit state. Event price: `GET /events/pricing`; pack prices: `GET /shop/whatsapp/packs`.
+Start returns `{ paymentId, razorpayOrderId, keyId, amount, currency: 'INR', description }`. Open Checkout with `key: keyId, order_id: razorpayOrderId, amount, currency`, and in `handler` send `{ razorpayOrderId: r.razorpay_order_id, razorpayPaymentId: r.razorpay_payment_id, razorpaySignature: r.razorpay_signature }` to the verify route. The event verify answers the live event; the WhatsApp verify answers the new credit state. Event price: `GET /events/pricing`.
 
 ### 10.3 Invoices
 
@@ -471,9 +471,6 @@ The server enforces all of these. Reflecting them in the UI avoids dead ends.
 ### 12.10 Area banners (U-04, S-24)
 - Premium packages only. 1600×600 image (`area_banner` upload), optional linked offer, at most 30 days. Each add or edit goes to admin review (`pending_review`). Show the status; editing a paused, removed or ended banner gives `BANNER_STATE_INVALID`.
 
-### 12.11 WhatsApp order alerts (S-25)
-- `GET /shop/whatsapp` shows the alert number, on/off, credits and why alerts are paused. Verify the number (`POST /shop/whatsapp/number` → `/number/verify`) before switching on (`WHATSAPP_NUMBER_NOT_VERIFIED`). Credits come monthly with Delivery packages, or from packs (section 10.2).
-
 ### 12.12 Reports, support, profile, account deletion
 - Report a shop, offer, coupon, item, event, video or reel request: `POST /reports { targetType, targetId, reason, note?, photo? }` (the reason must fit the target). `ALREADY_REPORTED { retryAfter }`, `REPORTING_DISABLED`.
 - Support tickets: `/tickets`. Profile: `/me/profile`; changing phone or email takes a code (`/me/contact/otp` → `/me/contact/verify`; `PHONE_IN_USE`, `EMAIL_IN_USE`). Saved locations: `/me/locations` (max 10, `LOCATION_LIMIT_REACHED`).
@@ -488,7 +485,7 @@ The server enforces all of these. Reflecting them in the UI avoids dead ends.
 
 ## 13. Endpoint index
 
-All 258 endpoints, grouped the way the apps use them. Click a path for its full request and response.
+All 246 endpoints, grouped the way the apps use them. Click a path for its full request and response.
 
 Legend: 🌐 public · 🔒 logged-in customer/owner · 🏪 shop dashboard · 🛡️ admin panel
 
@@ -540,7 +537,7 @@ Legend: 🌐 public · 🔒 logged-in customer/owner · 🏪 shop dashboard · �
 | GET | [`/browse/shops/{slug}/videos`](#get-browse-shops-slug-videos) | 🌐 | Videos tagged to a shop, newest first |
 | GET | [`/categories`](#get-categories) | 🌐 | Active shop categories, in display order |
 | GET | [`/browse/places`](#get-browse-places) | 🌐 | Places to browse: pincodes with live shops, near a location or by name / pincode |
-| GET | [`/browse/place-name`](#get-browse-place-name) | 🌐 | The name of a GPS point: its nearest pincode |
+| GET | [`/browse/place-name`](#get-browse-place-name) | 🌐 | The name of a GPS point: its nearest locality and district |
 | GET | [`/plans`](#get-plans) | 🌐 | Plan levels with their limits, and the packages on sale with prices |
 
 ### End-user features
@@ -684,14 +681,6 @@ Legend: 🌐 public · 🔒 logged-in customer/owner · 🏪 shop dashboard · �
 | POST | [`/shop/billing/cancel`](#post-shop-billing-cancel) | 🏪 shop.billing (owner) | Stop renewing the package; it runs to the end of the paid month |
 | GET | [`/shop/billing/payments`](#get-shop-billing-payments) | 🏪 shop.billing (owner) | Payments with their GST invoice numbers, newest first |
 | GET | [`/shop/billing/payments/{id}/invoice`](#get-shop-billing-payments-id-invoice) | 🏪 shop.billing (owner) | The GST invoice as a printable HTML page |
-| GET | [`/shop/whatsapp`](#get-shop-whatsapp) | 🏪 shop.profile (owner) | Alert number, on/off, credits left and why alerts are paused |
-| PUT | [`/shop/whatsapp`](#put-shop-whatsapp) | 🏪 shop.profile (owner) | Switch order alerts on or off |
-| POST | [`/shop/whatsapp/number`](#post-shop-whatsapp-number) | 🏪 shop.profile (owner) | Send a code to the alert number on WhatsApp |
-| POST | [`/shop/whatsapp/number/verify`](#post-shop-whatsapp-number-verify) | 🏪 shop.profile (owner) | Check the code: the number gets order alerts and alerts switch on |
-| GET | [`/shop/whatsapp/history`](#get-shop-whatsapp-history) | 🏪 shop.billing (owner) | Credit history, newest first (30 a page) |
-| GET | [`/shop/whatsapp/packs`](#get-shop-whatsapp-packs) | 🏪 shop.billing (owner) | Credit packs on sale, with prices incl. GST |
-| POST | [`/shop/whatsapp/recharge`](#post-shop-whatsapp-recharge) | 🏪 shop.billing (owner) | Buy a credit pack: returns what Razorpay Checkout needs |
-| POST | [`/shop/whatsapp/recharge/verify`](#post-shop-whatsapp-recharge-verify) | 🏪 shop.billing (owner) | Confirm the payment: the credits are added |
 | GET | [`/shop/videos`](#get-shop-videos) | 🏪 shop.profile (owner) |  |
 | POST | [`/shop/videos`](#post-shop-videos) | 🏪 shop.profile (owner) | Add a YouTube Shorts link; placed at the shop’s pin |
 | PATCH | [`/shop/videos/{id}`](#patch-shop-videos-id) | 🏪 shop.profile (owner) | Edit the caption, or hide / show it (showing takes a plan slot) |
@@ -760,11 +749,6 @@ Legend: 🌐 public · 🔒 logged-in customer/owner · 🏪 shop dashboard · �
 | GET | [`/admin/payments`](#get-admin-payments) | 🛡️ super_admin,admin,manager,support | Every payment (A-07): shop, purpose, amount, GST, method, status |
 | POST | [`/admin/payments/{id}/refund`](#post-admin-payments-id-refund) | 🛡️ super_admin,admin,manager | Refund all or part (super admin; admin/manager: approval request) |
 | GET | [`/admin/revenue`](#get-admin-revenue) | 🛡️ super_admin,admin,manager,support | Revenue by day, month, plan, district or state (A-08); format=csv to export |
-| GET | [`/admin/whatsapp/packs`](#get-admin-whatsapp-packs) | 🛡️ super_admin,admin | Credit packs, on sale or not |
-| POST | [`/admin/whatsapp/packs`](#post-admin-whatsapp-packs) | 🛡️ super_admin | Add a credit pack (super admin). Price 0 = not on sale |
-| PATCH | [`/admin/whatsapp/packs/{code}`](#patch-admin-whatsapp-packs-code) | 🛡️ super_admin | Change a credit pack (super admin) |
-| GET | [`/admin/shops/{id}/whatsapp`](#get-admin-shops-id-whatsapp) | 🛡️ super_admin,admin,manager,support | A shop's WhatsApp alerts, credits and the last 50 changes |
-| POST | [`/admin/shops/{id}/whatsapp/adjust`](#post-admin-shops-id-whatsapp-adjust) | 🛡️ super_admin | Add (+) or take (−) bought credits with a reason (super admin) |
 | GET | [`/admin/creator-codes/{id}/signups`](#get-admin-creator-codes-id-signups) | 🛡️ super_admin,admin,manager | Sign-ups with a code: time, account, how it signed up, network |
 | POST | [`/admin/creator-codes/{id}/signups/void`](#post-admin-creator-codes-id-signups-void) | 🛡️ super_admin,admin,manager | Void chosen sign-ups or a period: coins taken back, accounts told |
 | GET | [`/admin/coins`](#get-admin-coins) | 🛡️ super_admin,admin,manager | Coins users hold and what they are worth |
@@ -799,6 +783,8 @@ Types are written in TypeScript notation. `?` = optional field. `// …` comment
 **Documented errors**
 
 - **503** — A dependency is down
+
+The body is only `{ status: 'ok' | 'error' }`; it doesn't say which part is down.
 
 ---
 
@@ -2087,11 +2073,11 @@ With lat/lng: places with at least `placeMinShops` live shops within 30 km, near
 <a id="get-browse-place-name"></a>
 ##### `GET /browse/place-name`
 
-**The name of a GPS point: its nearest pincode**
+**The name of a GPS point: its nearest locality and district**
 
 🌐 **Public** — no login needed.
 
-The nearest pincode within 10 km, with or without live shops; `place` is null when there is none. Approximate, so show it as "Near …". The point is not stored.
+The nearest locality (GeoNames) within 5 km, else the nearest pincode within 10 km, with the district; `place` is null when nothing is near. Approximate, so show it as "Near …". The point is not stored.
 
 **Query parameters**
 
@@ -2105,10 +2091,8 @@ The nearest pincode within 10 km, with or without live shops; `place` is null wh
 ```ts
 {
   place: {
-    pincode: string;
     name: string;
     district: string;
-    state: string;
   } | null;
 }
 ```
@@ -2150,7 +2134,6 @@ The nearest pincode within 10 km, with or without live shops; `place` is null wh
     priceMonthly: number;
     priceWithGst: number;
     buyable: boolean;
-    whatsappCreditsMonthly: number;
   }[];
   gstPercent: number;
   paymentsEnabled: boolean;
@@ -7737,7 +7720,6 @@ range = 7, 30 or 90 days (India time). Each metric has the daily series, the tot
     priceMonthly: number;
     priceWithGst: number;
     buyable: boolean;
-    whatsappCreditsMonthly: number;
   };
   subscription: {
     id: string;
@@ -7869,7 +7851,6 @@ One package per shop, e.g. `basic_appointments`. Open Checkout with `razorpaySub
     priceMonthly: number;
     priceWithGst: number;
     buyable: boolean;
-    whatsappCreditsMonthly: number;
   };
   subscription: {
     id: string;
@@ -7960,7 +7941,6 @@ One package per shop, e.g. `basic_appointments`. Open Checkout with `razorpaySub
     priceMonthly: number;
     priceWithGst: number;
     buyable: boolean;
-    whatsappCreditsMonthly: number;
   };
   subscription: {
     id: string;
@@ -8062,301 +8042,6 @@ One package per shop, e.g. `basic_appointments`. Open Checkout with `razorpaySub
 | `id` | `string` | yes |  |
 
 **Response `200`** — see description.
-
----
-
-#### Tag: shop dashboard / whatsapp
-
-<a id="get-shop-whatsapp"></a>
-##### `GET /shop/whatsapp`
-
-**Alert number, on/off, credits left and why alerts are paused**
-
-🏪 **Shop dashboard** — permission `shop.profile` (MANAGE_PROFILE): **owner only** (staff get `FORBIDDEN`).
-
-**Response `200`**
-
-```ts
-{
-  available: boolean;
-  enabled: boolean;
-  alertNumber: string | null;
-  verifiedAt: string | null;  // ISO date-time
-  suggestedNumber: string | null;
-  deliveryActive: boolean;
-  credits: {
-    planAllowance: number;
-    planUsed: number;
-    planLeft: number;
-    paid: number;
-    total: number;
-    month: string;
-  };
-  pausedReason: "unavailable" | "off" | "no_number" | "no_credits" | null;
-}
-```
-
----
-
-<a id="put-shop-whatsapp"></a>
-##### `PUT /shop/whatsapp`
-
-**Switch order alerts on or off**
-
-🏪 **Shop dashboard** — permission `shop.profile` (MANAGE_PROFILE): **owner only** (staff get `FORBIDDEN`).
-
-**Request body**
-
-```ts
-{
-  enabled: boolean;
-}
-```
-
-**Response `200`**
-
-```ts
-{
-  available: boolean;
-  enabled: boolean;
-  alertNumber: string | null;
-  verifiedAt: string | null;  // ISO date-time
-  suggestedNumber: string | null;
-  deliveryActive: boolean;
-  credits: {
-    planAllowance: number;
-    planUsed: number;
-    planLeft: number;
-    paid: number;
-    total: number;
-    month: string;
-  };
-  pausedReason: "unavailable" | "off" | "no_number" | "no_credits" | null;
-}
-```
-
-**Documented errors**
-
-- **409** — WHATSAPP_NUMBER_NOT_VERIFIED
-- **503** — WHATSAPP_UNAVAILABLE
-
----
-
-<a id="post-shop-whatsapp-number"></a>
-##### `POST /shop/whatsapp/number`
-
-**Send a code to the alert number on WhatsApp**
-
-🏪 **Shop dashboard** — permission `shop.profile` (MANAGE_PROFILE): **owner only** (staff get `FORBIDDEN`).
-
-Then POST /shop/whatsapp/number/verify with the code. OTP limits apply, and at most 5 codes a day per shop.
-
-**Request body**
-
-```ts
-{
-  phone: string;
-}
-```
-
-**Response `200`**
-
-```ts
-{
-  expiresIn: number;
-  resendIn: number;
-}
-```
-
-**Documented errors**
-
-- **503** — WHATSAPP_UNAVAILABLE
-
----
-
-<a id="post-shop-whatsapp-number-verify"></a>
-##### `POST /shop/whatsapp/number/verify`
-
-**Check the code: the number gets order alerts and alerts switch on**
-
-🏪 **Shop dashboard** — permission `shop.profile` (MANAGE_PROFILE): **owner only** (staff get `FORBIDDEN`).
-
-**Request body**
-
-```ts
-{
-  phone: string;
-  code: string;  // pattern `^\d{6}$`
-}
-```
-
-**Response `200`**
-
-```ts
-{
-  available: boolean;
-  enabled: boolean;
-  alertNumber: string | null;
-  verifiedAt: string | null;  // ISO date-time
-  suggestedNumber: string | null;
-  deliveryActive: boolean;
-  credits: {
-    planAllowance: number;
-    planUsed: number;
-    planLeft: number;
-    paid: number;
-    total: number;
-    month: string;
-  };
-  pausedReason: "unavailable" | "off" | "no_number" | "no_credits" | null;
-}
-```
-
-**Documented errors**
-
-- **400** — OTP_INVALID, OTP_EXPIRED, OTP_TOO_MANY_ATTEMPTS
-
----
-
-<a id="get-shop-whatsapp-history"></a>
-##### `GET /shop/whatsapp/history`
-
-**Credit history, newest first (30 a page)**
-
-🏪 **Shop dashboard** — permission `shop.billing` (MANAGE_BILLING): **owner only** (staff get `FORBIDDEN`).
-
-**Query parameters**
-
-| Name | Type | Required | Notes |
-|---|---|---|---|
-| `cursor` | `string` | no | uuid |
-
-**Response `200`**
-
-```ts
-{
-  items: {
-    id: string;
-    kind: "recharge" | "message" | "refund" | "adjustment";
-    source: "plan" | "paid";
-    credits: number;
-    paidBalanceAfter: number;
-    orderId: string | null;
-    orderNumber: string | null;
-    paymentId: string | null;
-    note: string | null;
-    createdAt: string;  // ISO date-time
-  }[];
-  nextCursor: string | null;
-}
-```
-
----
-
-<a id="get-shop-whatsapp-packs"></a>
-##### `GET /shop/whatsapp/packs`
-
-**Credit packs on sale, with prices incl. GST**
-
-🏪 **Shop dashboard** — permission `shop.billing` (MANAGE_BILLING): **owner only** (staff get `FORBIDDEN`).
-
-**Response `200`**
-
-```ts
-{
-  packs: {
-    code: string;
-    name: string;
-    credits: number;
-    price: number;
-    priceWithGst: number;
-    buyable: boolean;
-  }[];
-}
-```
-
----
-
-<a id="post-shop-whatsapp-recharge"></a>
-##### `POST /shop/whatsapp/recharge`
-
-**Buy a credit pack: returns what Razorpay Checkout needs**
-
-🏪 **Shop dashboard** — permission `shop.billing` (MANAGE_BILLING): **owner only** (staff get `FORBIDDEN`).
-
-Open Checkout with `order_id = razorpayOrderId`, then send its result to POST /shop/whatsapp/recharge/verify. The GST invoice is at GET /shop/billing/payments/:paymentId/invoice.
-
-**Request body**
-
-```ts
-{
-  pack: string;  // pattern `^[a-z][a-z0-9_]{1,39}$`
-}
-```
-
-**Response `200`**
-
-```ts
-{
-  paymentId: string;
-  razorpayOrderId: string;
-  keyId: string;
-  amount: number;
-  currency: "INR";
-  description: string;
-  credits: number;
-}
-```
-
-**Documented errors**
-
-- **409** — WHATSAPP_PACK_UNAVAILABLE
-- **503** — PAYMENTS_UNAVAILABLE
-
----
-
-<a id="post-shop-whatsapp-recharge-verify"></a>
-##### `POST /shop/whatsapp/recharge/verify`
-
-**Confirm the payment: the credits are added**
-
-🏪 **Shop dashboard** — permission `shop.billing` (MANAGE_BILLING): **owner only** (staff get `FORBIDDEN`).
-
-**Request body**
-
-```ts
-{
-  razorpayOrderId: string;  // 1–64 chars
-  razorpayPaymentId: string;  // 1–64 chars
-  razorpaySignature: string;  // 1–256 chars
-}
-```
-
-**Response `200`**
-
-```ts
-{
-  available: boolean;
-  enabled: boolean;
-  alertNumber: string | null;
-  verifiedAt: string | null;  // ISO date-time
-  suggestedNumber: string | null;
-  deliveryActive: boolean;
-  credits: {
-    planAllowance: number;
-    planUsed: number;
-    planLeft: number;
-    paid: number;
-    total: number;
-    month: string;
-  };
-  pausedReason: "unavailable" | "off" | "no_number" | "no_credits" | null;
-}
-```
-
-**Documented errors**
-
-- **400** — PAYMENT_INVALID
 
 ---
 
@@ -11025,7 +10710,6 @@ Settles the event’s open reports (or `reportIds`); works without reports too. 
     priceMonthly: number;
     priceWithGst: number;
     buyable: boolean;
-    whatsappCreditsMonthly: number;
     id: string;
     isActive: boolean;
     sortOrder: number;
@@ -11128,7 +10812,6 @@ A new price applies to new subscriptions (a new Razorpay plan is made). Free sta
   maxStaff?: number;  // int; 0–20
   maxShopVideos?: number;  // int; 0–10000
   maxAppointmentQueues?: number;  // int; 0–20
-  whatsappCreditsMonthly?: number;  // int; 0–100000
   priorityRanking?: boolean;
   notifyFollowers?: boolean;
   allInsights?: boolean;
@@ -11158,7 +10841,6 @@ A new price applies to new subscriptions (a new Razorpay plan is made). Free sta
   priceMonthly: number;
   priceWithGst: number;
   buyable: boolean;
-  whatsappCreditsMonthly: number;
   id: string;
   isActive: boolean;
   sortOrder: number;
@@ -11588,224 +11270,6 @@ Support can view but not export (PRD §3).
     refunded: number;
     net: number;
   };
-}
-```
-
----
-
-#### Tag: admin / whatsapp
-
-<a id="get-admin-whatsapp-packs"></a>
-##### `GET /admin/whatsapp/packs`
-
-**Credit packs, on sale or not**
-
-🛡️ **Admin panel** — roles: `super_admin`, `admin`.
-
-**Response `200`**
-
-```ts
-{
-  packs: {
-    code: string;
-    name: string;
-    credits: number;
-    price: number;
-    priceWithGst: number;
-    buyable: boolean;
-    id: string;
-    isActive: boolean;
-    sortOrder: number;
-    updatedAt: string;  // ISO date-time
-  }[];
-}
-```
-
----
-
-<a id="post-admin-whatsapp-packs"></a>
-##### `POST /admin/whatsapp/packs`
-
-**Add a credit pack (super admin). Price 0 = not on sale**
-
-🛡️ **Admin panel** — roles: `super_admin`.
-
-**Request body**
-
-```ts
-{
-  code: string;  // pattern `^[a-z][a-z0-9_]{1,39}$`
-  name: string;  // 1–60 chars
-  credits: number;  // int; 1–1000000
-  price: number;  // int; 0–100000000
-  isActive?: boolean;  // default true
-  sortOrder?: number;  // int; 0–100; default 0
-}
-```
-
-**Response `201`**
-
-```ts
-{
-  code: string;
-  name: string;
-  credits: number;
-  price: number;
-  priceWithGst: number;
-  buyable: boolean;
-  id: string;
-  isActive: boolean;
-  sortOrder: number;
-  updatedAt: string;  // ISO date-time
-}
-```
-
-**Documented errors**
-
-- **409** — WHATSAPP_PACK_EXISTS
-
----
-
-<a id="patch-admin-whatsapp-packs-code"></a>
-##### `PATCH /admin/whatsapp/packs/{code}`
-
-**Change a credit pack (super admin)**
-
-🛡️ **Admin panel** — roles: `super_admin`.
-
-Applies to new checkouts; credits already bought never change.
-
-**Path parameters**
-
-| Name | Type | Required | Notes |
-|---|---|---|---|
-| `code` | `string` | yes |  |
-
-**Request body**
-
-```ts
-{
-  name?: string;  // 1–60 chars
-  credits?: number;  // int; 1–1000000
-  price?: number;  // int; 0–100000000
-  isActive?: boolean;
-  sortOrder?: number;  // int; 0–100
-}
-```
-
-**Response `200`**
-
-```ts
-{
-  code: string;
-  name: string;
-  credits: number;
-  price: number;
-  priceWithGst: number;
-  buyable: boolean;
-  id: string;
-  isActive: boolean;
-  sortOrder: number;
-  updatedAt: string;  // ISO date-time
-}
-```
-
----
-
-<a id="get-admin-shops-id-whatsapp"></a>
-##### `GET /admin/shops/{id}/whatsapp`
-
-**A shop's WhatsApp alerts, credits and the last 50 changes**
-
-🛡️ **Admin panel** — roles: `super_admin`, `admin`, `manager`, `support`.
-
-**Path parameters**
-
-| Name | Type | Required | Notes |
-|---|---|---|---|
-| `id` | `string` | yes |  |
-
-**Response `200`**
-
-```ts
-{
-  enabled: boolean;
-  alertNumber: string | null;
-  verifiedAt: string | null;  // ISO date-time
-  credits: {
-    planAllowance: number;
-    planUsed: number;
-    planLeft: number;
-    paid: number;
-    total: number;
-    month: string;
-  };
-  history: {
-    id: string;
-    kind: "recharge" | "message" | "refund" | "adjustment";
-    source: "plan" | "paid";
-    credits: number;
-    paidBalanceAfter: number;
-    orderId: string | null;
-    orderNumber: string | null;
-    paymentId: string | null;
-    note: string | null;
-    createdAt: string;  // ISO date-time
-  }[];
-}
-```
-
----
-
-<a id="post-admin-shops-id-whatsapp-adjust"></a>
-##### `POST /admin/shops/{id}/whatsapp/adjust`
-
-**Add (+) or take (−) bought credits with a reason (super admin)**
-
-🛡️ **Admin panel** — roles: `super_admin`.
-
-**Path parameters**
-
-| Name | Type | Required | Notes |
-|---|---|---|---|
-| `id` | `string` | yes |  |
-
-**Request body**
-
-```ts
-{
-  credits: number;  // int; -100000–100000
-  reason: string;  // 3–300 chars
-}
-```
-
-**Response `200`**
-
-```ts
-{
-  enabled: boolean;
-  alertNumber: string | null;
-  verifiedAt: string | null;  // ISO date-time
-  credits: {
-    planAllowance: number;
-    planUsed: number;
-    planLeft: number;
-    paid: number;
-    total: number;
-    month: string;
-  };
-  history: {
-    id: string;
-    kind: "recharge" | "message" | "refund" | "adjustment";
-    source: "plan" | "paid";
-    credits: number;
-    paidBalanceAfter: number;
-    orderId: string | null;
-    orderNumber: string | null;
-    paymentId: string | null;
-    note: string | null;
-    createdAt: string;  // ISO date-time
-  }[];
 }
 ```
 
@@ -12665,7 +12129,7 @@ Every error body is `{ code, message, details? }`. Switch on `code`, never on `m
 | `PIN_FAR_FROM_PINCODE` | 422 | The shop's pin is far from its pincode. details: `{ pincodePlace, pinPlace, distanceKm }`. Send `confirmPinFar: true` to save anyway. |
 | `SHOP_INCOMPLETE` | 422 | details: { missing: string[] } — wizard fields still needed before publishing. |
 | `SHOP_ALREADY_PUBLISHED` | 409 | Publish was called on a shop that is not in `setting_up`. details: { status } |
-| `SHOP_SUSPENDED` | 403 | The shop is suspended: only support can restore it. |
+| `SHOP_SUSPENDED` | 403 | The shop is suspended: only support can restore it. Every `/shop/*` route answers this (owner and staff), except the shop and its status, billing (see, verify, cancel, invoices), and open orders, which can be finished, rejected or cancelled but not accepted. |
 | `CATEGORY_INVALID` | 422 | The category does not exist or is inactive. |
 | `MEDIA_INVALID` | 422 | An uploaded file key does not belong to this shop or this field, the file is missing, or it is not a usable image. details: { field?, reason? } with reason missing \| not_image \| too_small \| too_large. |
 | `MEDIA_NOT_READY` | 503 | The photo couldn't be prepared in time (the image worker is busy or down): try again. |
@@ -12809,11 +12273,8 @@ Every error body is `{ code, message, details? }`. Switch on `code`, never on `m
 | `APPROVAL_DECIDED` | 409 | The approval request was already approved or rejected. details: { status } |
 | `SUBSCRIPTION_CHANGED` | 409 | An extend or cancel request no longer fits: its subscription ended or the shop got a newer one after the request. The request was closed (rejected with this reason); nothing was changed. details: { reason } |
 
-**WhatsApp order alerts (S-25)**
+**WhatsApp codes**
 
 | Code | Status | Meaning / `details` |
 |---|---|---|
 | `WHATSAPP_UNAVAILABLE` | 503 | WhatsApp can't send right now: not set up yet, Meta is down, or today's code ceiling was reached. For phone login codes, offer email instead. |
-| `WHATSAPP_NUMBER_NOT_VERIFIED` | 409 | Alerts can't be switched on before the alert number is verified with its WhatsApp code. |
-| `WHATSAPP_PACK_UNAVAILABLE` | 409 | That credit pack isn't on sale (no price yet, or switched off). |
-| `WHATSAPP_PACK_EXISTS` | 409 | A pack with that code already exists. |

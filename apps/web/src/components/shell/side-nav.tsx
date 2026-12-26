@@ -4,6 +4,7 @@ import { Card, cn, CountBadge } from '@adsapp/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLoginGate } from '@/features/auth/login-gate';
+import { ShowMeAround } from '@/features/guide/show-me-around';
 import { useUserSession } from '@/lib/session';
 import { ActionRow, useActionLinks } from './action-links';
 import { isActive, type NavItem, SIDE_NAV } from './nav-items';
@@ -24,6 +25,7 @@ export function SideNav({ counts, compact }: { counts: ShellCounts; compact?: bo
           {SIDE_NAV.map((item) => (
             <SideNavLink key={item.href} item={item} counts={counts} compact={compact} />
           ))}
+          <ShowMeAround compact={compact} />
         </nav>
       </Card>
     </div>
@@ -54,6 +56,7 @@ export function SideNavLink({
   return (
     <Link
       href={item.href}
+      data-guide={`nav:${item.href}`}
       aria-current={active ? 'page' : undefined}
       title={compact ? item.label : undefined}
       onClick={(e) => {

@@ -92,7 +92,7 @@ Add `@capacitor/core` and the plugin packages to `apps/web`. Add a small file, `
 
 Decide this early: it is the biggest review risk.
 
-- **Apple and Google may require their own billing for some purchases.** Shop plan subscriptions, WhatsApp credit packs and paid event promotion could count as *digital goods sold inside the app* (Apple 3.1.1, Google Play Payments policy), which would mean using Apple/Google billing instead of Razorpay.
+- **Apple and Google may require their own billing for some purchases.** Shop plan subscriptions and paid event promotion could count as *digital goods sold inside the app* (Apple 3.1.1, Google Play Payments policy), which would mean using Apple/Google billing instead of Razorpay.
   - **Safest first release:** in the native apps, hide those purchase screens and show "Manage your plan at yourdomain.com". The server flags (`paymentsEnabled`) make this easy to switch off per platform.
   - Physical goods and services (customer orders and appointments) can use Razorpay.
 - **Razorpay inside the WebView:** UPI app links (`upi://`, `intent://`) must be passed to the operating system, or switch to the Razorpay Capacitor/native SDK.

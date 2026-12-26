@@ -1,6 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalEnv": ["NEXT_PUBLIC_*", "API_INTERNAL_URL", "SSR_BROWSE_KEY"],
+  "globalEnv": ["NEXT_PUBLIC_*", "API_INTERNAL_URL", "SSR_BROWSE_KEY", "ALLOW_LOCALHOST_BUILD"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

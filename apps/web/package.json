@@ -7,7 +7,7 @@
     "dev": "next dev --port 3100",
     "build": "next build",
     "start": "next start --port 3100",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "ALLOW_LOCALHOST_BUILD=1 next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
     "e2e": "playwright test"

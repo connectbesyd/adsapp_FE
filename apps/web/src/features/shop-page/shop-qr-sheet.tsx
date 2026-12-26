@@ -15,7 +15,7 @@ export function shopQrValue(id: string): string {
 
 /**
  * The shop's QR code: its id as a link to scan, share or download (print it for
- * the counter). Owners get it as soon as the shop is created (wizard step 1).
+ * the counter). Owners open it from a small button in the wizard or the dashboard.
  */
 export function ShopQrSheet({
   open,
@@ -23,18 +23,14 @@ export function ShopQrSheet({
   id,
   name,
   slug,
-  title = 'Shop QR code',
   description = `Scan to open ${name} on Adsapp.`,
-  footer,
 }: {
   open: boolean;
   onClose: () => void;
   id: string;
   name: string;
   slug: string;
-  title?: ReactNode;
   description?: ReactNode;
-  footer?: ReactNode;
 }) {
   const stamp = useRef<SVGSVGElement>(null);
 
@@ -46,10 +42,9 @@ export function ShopQrSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title={title}
+      title="Shop QR code"
       description={description}
       size="sm"
-      footer={footer}
     >
       <div className="flex flex-col items-center gap-5">
         <StampQr ref={stamp} value={shopQrValue(id)} label={`QR code for ${name}`} />

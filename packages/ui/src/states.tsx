@@ -5,12 +5,15 @@ import { cn } from './cn';
 
 export function EmptyState({
   icon,
+  art,
   title,
   body,
   action,
   className,
 }: {
   icon?: ReactNode;
+  /** A picture in place of the round icon, e.g. the mascot. */
+  art?: ReactNode;
   title: string;
   body?: ReactNode;
   action?: ReactNode;
@@ -18,9 +21,11 @@ export function EmptyState({
 }) {
   return (
     <div className={cn('flex flex-col items-center gap-3 px-6 py-12 text-center', className)}>
-      <div className="flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
-        {icon ?? <Inbox className="size-6" aria-hidden />}
-      </div>
+      {art ?? (
+        <div className="flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
+          {icon ?? <Inbox className="size-6" aria-hidden />}
+        </div>
+      )}
       <h3 className="text-base font-semibold text-ink">{title}</h3>
       {body && <p className="max-w-sm text-sm text-muted">{body}</p>}
       {action && <div className="mt-2">{action}</div>}

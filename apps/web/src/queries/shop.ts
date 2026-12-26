@@ -66,7 +66,7 @@ export function useRefreshShop() {
 }
 
 /** Shop photos: pre-signed PUT, confirm (checked and resized on the server), then the key is saved on the shop. */
-export async function uploadShopMedia(client: ApiClient, kind: 'logo' | 'signboard' | 'banner' | 'photo', file: File, onProgress: (f: number) => void) {
+export async function uploadShopMedia(client: ApiClient, kind: 'logo' | 'photo', file: File, onProgress: (f: number) => void) {
   const t = await client.post<UploadTicket>('/shop/uploads', { kind, contentType: file.type, size: file.size }, { schema: 'uploadTicketSchema' });
   return uploadImage(t, file, (key) => client.post<Media>('/shop/uploads/confirm', { key }, { schema: 'mediaSchema' }), onProgress);
 }
@@ -168,10 +168,11 @@ export function useShopOrder(id: string) {
 }
 
 export function useMoveOrder() {
-  const { client } = useShopCtx();
+  const { client, shop } = useShopCtx();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, status, reason }: { id: string; status: string; reason: string | null }) => client.post<ShopOrder>(`/shop/orders/${id}/status`, { status, reason }, { schema: 'shopOrderSchema' }),
+    onSuccess: (order) => qc.setQueryData(['shop-order', shop.id, order.id], order),
     // Returned, so mutateAsync waits for the fresh lists: the buttons stay busy
     // until the new `nextStatuses` arrive and a second tap can't send a stale move.
     onSettled: () =>
@@ -185,9 +186,9 @@ export function useMoveOrder() {
 
 // ─── Redeem (S-13) ────────────────────────────────────────────────
 
-export function useRecentRedemptions() {
+export function useRecentRedemptions(enabled = true) {
   const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['redemptions', shop.id], queryFn: () => client.get<RecentRedemptions>('/shop/redeem/recent', { schema: 'recentRedemptionsSchema' }) });
+  return useQuery({ queryKey: ['redemptions', shop.id], queryFn: () => client.get<RecentRedemptions>('/shop/redeem/recent', { schema: 'recentRedemptionsSchema' }), enabled });
 }
 
 export function useRedeem() {

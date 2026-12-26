@@ -66,7 +66,7 @@ A free ngrok account has one domain, so the admin panel uses `cloudflared` (no a
 
 ```bash
 pnpm typecheck && pnpm lint && pnpm test      # before calling anything done
-pnpm build                                    # also catches page and Suspense rules
+pnpm build:check                              # a build with local addresses; also catches page and Suspense rules
 pnpm e2e                                      # Playwright against the running local stack
 PW_CHROMIUM_PATH=/usr/bin/chromium pnpm e2e   # with a system Chromium
 ```
@@ -78,7 +78,7 @@ The e2e tests use the real API; nothing is mocked. `e2e/coupon.spec.ts` skips it
 | Variable | App | What it does |
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | both | The API. Its `CORS_ORIGINS` must list this app's origin |
-| `NEXT_PUBLIC_MEDIA_ORIGIN` | web | Optional: where photos are served from, so the page connects to it early |
+| `NEXT_PUBLIC_MEDIA_ORIGIN` | both | Where photos are served from (the origin of the API's `MEDIA_CDN_URL`). Pictures may only come from there and YouTube |
 | `API_INTERNAL_URL` | web | The API as the Next.js server reaches it (server-rendered shop and offer pages) |
 | `NEXT_PUBLIC_SITE_URL` | web | Share links and link previews |
 | `NEXT_PUBLIC_WEB_URL` | admin | "Open shop page" links |

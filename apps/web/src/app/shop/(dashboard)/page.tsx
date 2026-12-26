@@ -8,8 +8,9 @@ import { useOpenOrders, useRecentRedemptions, useShopCtx } from '@/queries/shop'
 /** Dashboard home (S-03): GET /shop (status card), active orders, today's redemptions. */
 export default function ShopHomePage() {
   const { role, shop } = useShopCtx();
-  const active = useOpenOrders(shop.deliveryLive);
-  const redemptions = useRecentRedemptions();
+  const suspended = shop.statusCard.status === 'suspended';
+  const active = useOpenOrders(shop.deliveryLive || suspended);
+  const redemptions = useRecentRedemptions(!suspended);
   // "Goes live at …": the worker flips the shop at goLiveAt. Read it again then
   // (and every 30 s after, in case the worker is late) so the card doesn't stay on "Any moment now".
   const qc = useQueryClient();

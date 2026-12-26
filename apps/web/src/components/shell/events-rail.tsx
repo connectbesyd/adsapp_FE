@@ -19,7 +19,7 @@ export function EventsRail() {
   // No location or no events nearby: no card.
   if (!location || events.length === 0) return null;
   return (
-    <Card className="p-[18px]">
+    <Card data-guide="events-near-you" className="p-[18px]">
       <h2 className="mb-3 text-base font-semibold">Events near you</h2>
       <ul className="flex flex-col gap-3">
         {events.map((event) => {

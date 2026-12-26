@@ -84,9 +84,6 @@ export function packageFeatures(pkg: PublicPackage, queuePacks = 0): string[] {
     pkg.includesDelivery && pkg.maxOrdersMonthly
       ? `Up to ${pkg.maxOrdersMonthly.toLocaleString('en-IN')} orders a month`
       : null,
-    pkg.includesDelivery && pkg.whatsappCreditsMonthly
-      ? `${pkg.whatsappCreditsMonthly} WhatsApp order alerts a month`
-      : null,
   ].filter((f): f is string => Boolean(f));
 }
 

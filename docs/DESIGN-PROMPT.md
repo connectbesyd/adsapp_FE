@@ -87,7 +87,7 @@ Category circle tints (soft pastel backgrounds with a darker icon): blue, lavend
 
 **Customer, phone:** top bar with the location pill (left) and the bell (right); search opens a full-screen search. Bottom tab bar: Home, Shops, Wallet, Orders, Profile. Events, videos and appointments are reached from the shortcut cards on Home and from Profile.
 
-**Shop dashboard:** phone top bar shows the shop name and a status chip; bottom tab bar: Home, Orders, Redeem (raised centre button with a QR icon), Offers, More. Tablet: icon rail. Laptop: left sidebar with labels (Home, Orders, Redeem, Offers & coupons, Items, Appointments, Videos, Banners, Insights, Delivery, WhatsApp alerts, Staff, Billing, Shop profile, Help), content up to 1100 px wide. Staff logins see only Orders, Redeem, Offers and Items.
+**Shop dashboard:** phone top bar shows the shop name and a status chip; bottom tab bar: Home, Orders, Redeem (raised centre button with a QR icon), Offers, More. Tablet: icon rail. Laptop: left sidebar with labels (Home, Orders, Redeem, Offers & coupons, Items, Appointments, Videos, Banners, Insights, Delivery, Staff, Billing, Shop profile, Help), content up to 1100 px wide. Staff logins see only Orders, Redeem, Offers and Items.
 
 **Admin panel:** desktop tool. Laptop: fixed dark-navy or white sidebar grouped as Overview; Shops (New shops, Directory, Moderation, Banners); People (Users, Creators, Accounts); Money (Subscriptions, Payments, Revenue, Plans); Setup (Places & categories); Support (Tickets, Lookup); Approvals; Activity log. Top bar with global lookup and the admin's role chip. Tablet: collapsible sidebar. Phone: drawer menu, tables become stacked cards (secondary, but must be usable).
 
@@ -150,7 +150,7 @@ Category circle tints (soft pastel backgrounds with a darker icon): blue, lavend
 42. **Videos** (`/shop/videos`). Shop's YouTube links: add, preview, remove.
 43. **Area banners** (`/shop/banners`). Premium only. Upload 1600×600, link an offer, dates (max 30 days), status chips (Pending review, Live, Paused, Removed, Ended).
 44. **Delivery** (`/shop/delivery`). On/off, delivery hours, prep time, radius (map circle), fee, minimum order, free above. Locked: "Needs a package with Delivery".
-45. **WhatsApp order alerts** (`/shop/whatsapp`). Alert number with verify-by-OTP, on/off, credits left, buy credit packs, "Alerts paused: no credits".
+45. *(Removed 25 Dec 2026: WhatsApp order alerts.)*
 46. **Staff** (`/shop/staff`). Staff list, add (name, optional username), temporary password shown once in a copy box, reset password, remove; plan limit.
 47. **Billing** (`/shop/billing`). Current package and renewal date, usage bars, package cards to choose with add-ons, Razorpay pay step, cancel, payment history with GST invoice download. State: online payment off ("Contact support to upgrade").
 48. **Shop profile** (`/shop/profile`). The wizard forms in edit mode, sectioned. Suspended: read-only.

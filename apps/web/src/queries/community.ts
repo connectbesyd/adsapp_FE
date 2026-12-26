@@ -27,6 +27,7 @@ import {
   type MyVideoList,
   type PlaceList,
   type PlaceName,
+  PLACES,
   placeLabel,
   type PublicCreator,
   type UpdateCreatorProfileInput,
@@ -78,17 +79,23 @@ export function usePlaces(near: { lat: number; lng: number } | null, q: string) 
 }
 
 /**
- * "Near Edapally, Ernakulam" for a GPS point, or null when no pincode is near.
+ * "Near Edappally, Ernakulam" for a GPS point, or null when nothing is near. A rough
+ * fix (laptops, precise location off) only gives the district.
  * The point is rounded to about 100 m: enough for a name.
  */
-export async function fetchPlaceName(at: { lat: number; lng: number }, signal?: AbortSignal): Promise<string | null> {
+export async function fetchPlaceName(
+  at: { lat: number; lng: number; accuracy?: number },
+  signal?: AbortSignal,
+): Promise<string | null> {
   const { place } = await userApi.get<PlaceName>('/browse/place-name', {
     auth: false,
     signal,
     query: { lat: Number(at.lat.toFixed(3)), lng: Number(at.lng.toFixed(3)) },
     schema: 'placeNameSchema',
   });
-  return place && `Near ${placeLabel(place)}`;
+  if (!place) return null;
+  const rough = (at.accuracy ?? 0) > PLACES.NAME_ACCURACY_M;
+  return rough ? `${place.district} district` : `Near ${placeLabel(place)}`;
 }
 
 /** The name of a pin in a form; undefined or null until (or unless) there is one. */

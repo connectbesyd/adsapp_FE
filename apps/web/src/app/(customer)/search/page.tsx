@@ -53,6 +53,10 @@ function SearchResults() {
       }}
       onGetCoupon={(item) => item.coupon && claim({ couponId: item.coupon.id, offerId: item.offer.id, shopId: item.shop.id })}
       claimingId={claimingId}
+      correctedTo={{
+        offers: offers.data?.pages[0]?.correctedTo,
+        shops: shops.data?.pages[0]?.correctedTo,
+      }}
       more={{
         offers: { hasMore: !!offers.hasNextPage, loading: offers.isFetchingNextPage, onLoad: () => void offers.fetchNextPage() },
         shops: { hasMore: !!shops.hasNextPage, loading: shops.isFetchingNextPage, onLoad: () => void shops.fetchNextPage() },

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useLoginGate } from '@/features/auth/login-gate';
+import { useGuide } from '@/features/guide/guide-store';
 import { NotificationsMenu } from '@/features/notifications/notifications-menu';
 import { LocationPill } from '@/features/location/location-pill';
 import { useUserSession } from '@/lib/session';
@@ -178,16 +179,22 @@ function FullBar({
         <LocationPill compact className="min-w-0 flex-1" />
       ) : (
         <div className="flex min-w-0 flex-1">
-          <Brand className="[&>span:last-child]:text-[22px]" />
+          <Brand small />
         </div>
       )}
       {/* The coupon wallet: the coupons this person has claimed (18 Dec 2026). Guests log in first. */}
       {signedIn ? (
-        <Link href="/wallet" aria-label="My coupons" className={ROUND}>
+        <Link href="/wallet" aria-label="My coupons" data-guide="wallet" className={ROUND}>
           <TicketPercent className="size-5" aria-hidden />
         </Link>
       ) : (
-        <button type="button" aria-label="My coupons" onClick={() => openLogin()} className={ROUND}>
+        <button
+          type="button"
+          aria-label="My coupons"
+          data-guide="wallet"
+          onClick={() => openLogin()}
+          className={ROUND}
+        >
           <TicketPercent className="size-5" aria-hidden />
         </button>
       )}
@@ -217,7 +224,9 @@ function FullBar({
 export function BottomNav() {
   const pathname = usePathname();
   const type = useSearchParams().get('type');
-  const [open, setOpen] = useState(false);
+  const [opened, setOpen] = useState(false);
+  // The mascot's guide opens the menu too, to point at what is in it.
+  const open = useGuide().menu || opened;
   const hidden = useBottomBarHidden() && !open;
   const tab = (item: NavItem) => (
     <Tab
@@ -246,6 +255,7 @@ export function BottomNav() {
             aria-label={open ? 'Close menu' : 'List a business or event, and shortcuts'}
             aria-expanded={open}
             aria-controls="plus-menu"
+            data-guide="plus"
             onClick={() => setOpen((o) => !o)}
             className={cn(
               'ring-surface flex size-14 -translate-y-3 items-center justify-center rounded-full text-white shadow-lg ring-4',
@@ -277,6 +287,7 @@ function Tab({ item, active }: { item: NavItem; active: boolean }) {
   return (
     <Link
       href={item.href}
+      data-guide={`tab:${item.href}`}
       aria-current={active ? 'page' : undefined}
       onClick={(e) => {
         if (item.auth && session.status !== 'authenticated') {

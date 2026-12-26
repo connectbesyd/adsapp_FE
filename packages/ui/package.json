@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./logo": "./src/logo.tsx",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

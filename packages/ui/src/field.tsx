@@ -550,7 +550,7 @@ export interface SwitchProps {
   label: ReactNode;
   description?: ReactNode;
   disabled?: boolean;
-  /** Icon in a tinted square on the left (Delivery, WhatsApp alerts…). */
+  /** Icon in a tinted square on the left (Delivery…). */
   icon?: ReactNode;
   /** `success`: solid green tile and a green track when on ("Taking delivery orders"). */
   tone?: 'primary' | 'success';
@@ -615,7 +615,7 @@ export function Switch({
   );
 }
 
-/** A card of toggle or checkbox rows split by lines (the kit's Delivery / WhatsApp alerts list). */
+/** A card of toggle or checkbox rows split by lines (the kit's Delivery list). */
 export function OptionList({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div

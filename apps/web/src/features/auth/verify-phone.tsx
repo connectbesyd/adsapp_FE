@@ -5,46 +5,53 @@ import { useState } from 'react';
 import { sendContactCode, verifyContact } from '@/queries/account';
 import { CodeStep, ContactStep } from './otp-steps';
 
-/**
- * Adds or replaces the account's mobile number, proved by a WhatsApp code
- * (POST /me/contact/otp + /me/contact/verify). Needed before ordering,
- * booking an appointment, posting an event or claiming a coupon (PHONE_NOT_VERIFIED).
- * PHONE_IN_USE and the code errors come from the server.
- */
-export function VerifyPhoneFlow({ onDone }: { onDone: () => void }) {
-  const qc = useQueryClient();
-  const [phone, setPhone] = useState<string | null>(null);
-  const [resendAt, setResendAt] = useState(0);
+type Channel = 'whatsapp' | 'email';
 
-  if (!phone) {
+/**
+ * Adds or replaces the account's mobile number (proved by a WhatsApp code) or email
+ * (POST /me/contact/otp + /me/contact/verify). The phone is needed before ordering,
+ * booking an appointment, posting an event or claiming a coupon (PHONE_NOT_VERIFIED);
+ * both before registering a shop. PHONE_IN_USE, EMAIL_IN_USE and the code errors
+ * come from the server.
+ */
+export function VerifyContactFlow({ channel, onDone }: { channel: Channel; onDone?: () => void }) {
+  const qc = useQueryClient();
+  const [target, setTarget] = useState<string | null>(null);
+  const [resendAt, setResendAt] = useState(0);
+  const send = async (to: string) =>
+    setResendAt(Date.now() + (await sendContactCode(channel, to)) * 1000);
+
+  if (!target) {
     return (
       <ContactStep
-        defaultChannel="whatsapp"
+        defaultChannel={channel}
         lockChannel
         requireConsent={false}
-        submitLabel="Send code on WhatsApp"
+        submitLabel={channel === 'whatsapp' ? 'Send code on WhatsApp' : 'Send code'}
         onSubmit={async (v) => {
-          setResendAt(Date.now() + (await sendContactCode('whatsapp', v.target)) * 1000);
-          setPhone(v.target);
+          await send(v.target);
+          setTarget(v.target);
         }}
       />
     );
   }
   return (
     <CodeStep
-      channel="whatsapp"
-      target={phone}
+      channel={channel}
+      target={target}
       resendAt={resendAt}
-      onChangeTarget={() => setPhone(null)}
-      onResend={async () =>
-        setResendAt(Date.now() + (await sendContactCode('whatsapp', phone)) * 1000)
-      }
+      onChangeTarget={() => setTarget(null)}
+      onResend={() => send(target)}
       submitLabel="Verify"
       onSubmit={async (code) => {
-        const p = await verifyContact('whatsapp', phone, code);
+        const p = await verifyContact(channel, target, code);
         qc.setQueryData(['profile', p.id], p);
-        onDone();
+        onDone?.();
       }}
     />
   );
+}
+
+export function VerifyPhoneFlow({ onDone }: { onDone: () => void }) {
+  return <VerifyContactFlow channel="whatsapp" onDone={onDone} />;
 }

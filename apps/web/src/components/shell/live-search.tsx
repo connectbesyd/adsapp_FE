@@ -3,6 +3,7 @@
 import { type Category, type FeedItem, type ShopCard, imageSrcSet } from '@adsapp/shared';
 import { Avatar, CategoryIcon, cn, Spinner, useVoiceSearch, VoiceButton } from '@adsapp/ui';
 import { Search, X } from 'lucide-react';
+import { CorrectedSearch } from '@/components/corrected-search';
 import { Clock3 } from '@/components/solid-icons';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -139,10 +140,17 @@ export function LiveSearch({
     router.push(href);
   }
 
+  // Nothing matched as typed: the lists are for this spelling (both use the same word list).
+  // Not while the previous word's results still show.
+  const correctedTo =
+    (searching && !shops.isPlaceholderData && shops.data?.pages[0]?.correctedTo) ||
+    (searching && !offers.isPlaceholderData && offers.data?.pages[0]?.correctedTo) ||
+    undefined;
   const seeAll = `/search?q=${encodeURIComponent(typed.slice(0, MAX))}`;
   const options = buildOptions({
     typed,
     term,
+    correctedTo,
     recent,
     origin: location,
     categories: categories.data ?? [],
@@ -254,6 +262,7 @@ export function LiveSearch({
 
       {open && (
         <div className="border-line bg-surface text-ink shadow-pop absolute inset-x-0 top-[calc(100%+6px)] z-50 max-h-[min(70dvh,480px)] overflow-y-auto overscroll-contain rounded-[14px] border p-1.5">
+          <CorrectedSearch to={correctedTo} className="px-2.5 pt-2" />
           <ul id={listId} role="listbox" aria-label="Search suggestions" className="flex flex-col">
             {groups.map(({ title, items }) => (
               <li key={title} role="presentation" className="flex flex-col">
@@ -309,10 +318,12 @@ function Hint({ children }: { children: ReactNode }) {
   return <p className="text-muted px-2.5 py-3 text-sm">{children}</p>;
 }
 
-/** Bold the part of `text` that matches the search. */
-function Mark({ text, term }: { text: string; term: string }) {
-  const i = term ? text.toLowerCase().indexOf(term.toLowerCase()) : -1;
-  if (i < 0) return <>{text}</>;
+/** Bold the part of `text` that matches the search, as typed or else as corrected. */
+function Mark({ text, terms }: { text: string; terms: string[] }) {
+  const lower = text.toLowerCase();
+  const term = terms.find((t) => lower.includes(t.toLowerCase()));
+  if (!term) return <>{text}</>;
+  const i = lower.indexOf(term.toLowerCase());
   return (
     <>
       {text.slice(0, i)}
@@ -357,6 +368,7 @@ function groupOf(options: Option[]) {
 function buildOptions(p: {
   typed: string;
   term: string;
+  correctedTo: string | undefined;
   recent: string[];
   origin: { lat: number; lng: number } | null;
   categories: Category[];
@@ -372,9 +384,10 @@ function buildOptions(p: {
       node: <Row lead={<Clock3 className="text-muted size-5 shrink-0" aria-hidden />} title={r} />,
     }));
   }
-  const t = p.term.toLowerCase();
+  const terms = [p.term, p.correctedTo ?? ''].filter(Boolean);
+  const matches = (text: string) => terms.some((t) => text.toLowerCase().includes(t.toLowerCase()));
   const out: Option[] = [];
-  for (const c of p.categories.filter((c) => c.name.toLowerCase().includes(t)).slice(0, 3)) {
+  for (const c of p.categories.filter((c) => matches(c.name)).slice(0, 3)) {
     out.push({
       kind: 'go',
       key: `category:${c.slug}`,
@@ -389,7 +402,7 @@ function buildOptions(p: {
               iconClassName="size-5"
             />
           }
-          title={<Mark text={c.name} term={p.term} />}
+          title={<Mark text={c.name} terms={terms} />}
           sub="Category"
         />
       ),
@@ -412,7 +425,7 @@ function buildOptions(p: {
               className="size-9"
             />
           }
-          title={<Mark text={s.name} term={p.term} />}
+          title={<Mark text={s.name} terms={terms} />}
           sub={[s.category?.name, away].filter(Boolean).join(' · ')}
         />
       ),
@@ -439,7 +452,7 @@ function buildOptions(p: {
               </span>
             )
           }
-          title={<Mark text={offer.title} term={p.term} />}
+          title={<Mark text={offer.title} terms={terms} />}
           sub={`${offer.discountLabel} · ${shop.name}`}
         />
       ),

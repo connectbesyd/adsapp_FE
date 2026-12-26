@@ -25,6 +25,7 @@ import {
   POST_PHOTO,
   POST_ROW,
 } from '@/components/feed-post';
+import { CorrectedSearch } from '@/components/corrected-search';
 import { LikeButton } from '@/components/like-button';
 import { PhotoFrame } from '@/components/photo-frame';
 import { ShareButton } from '@/components/share-button';
@@ -136,6 +137,7 @@ export function EventsFeedView({
   onSort,
   q,
   onQ,
+  correctedTo,
 }: {
   origin: { lat: number; lng: number } | null;
   items: EventCardData[];
@@ -148,6 +150,8 @@ export function EventsFeedView({
   onSort: (s: ListSort) => void;
   q: string;
   onQ: (q: string) => void;
+  /** The spelling searched for, when nothing matched `q` itself. */
+  correctedTo?: string;
 }) {
   if (!origin && status !== 'loading') return <LocationPrompt />;
   return (
@@ -211,16 +215,19 @@ export function EventsFeedView({
           />
         </Card>
       ) : (
-        <section aria-label="Events" className={POST_LIST}>
-          {items.map((e) => (
-            <EventCard key={e.id} event={e} origin={origin} />
-          ))}
-          {hasMore && (
-            <Button variant="outline" size="lg" loading={loadingMore} onClick={onLoadMore}>
-              Show more events
-            </Button>
-          )}
-        </section>
+        <>
+          {q.trim().length >= 2 && <CorrectedSearch to={correctedTo} />}
+          <section aria-label="Events" className={POST_LIST}>
+            {items.map((e) => (
+              <EventCard key={e.id} event={e} origin={origin} />
+            ))}
+            {hasMore && (
+              <Button variant="outline" size="lg" loading={loadingMore} onClick={onLoadMore}>
+                Show more events
+              </Button>
+            )}
+          </section>
+        </>
       )}
     </div>
   );

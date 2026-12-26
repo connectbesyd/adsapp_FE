@@ -47,7 +47,7 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   OTP_TOO_MANY_ATTEMPTS: () => 'Too many wrong codes. Ask for a new one.',
   OTP_LOCKED: (e) => `Too many wrong codes. Try again in ${wait(e)}, or use the other option.`,
   WHATSAPP_UNAVAILABLE: () =>
-    "We can't send WhatsApp messages right now. Try again in a few minutes.",
+    "We can't send WhatsApp codes right now. Try again in a few minutes.",
   GOOGLE_UNAVAILABLE: () => 'Google sign-in is not available right now.',
   GOOGLE_TOKEN_INVALID: () => 'Google sign-in failed. Please try again.',
   ALREADY_REGISTERED: () => 'This is already registered on Adsapp. Log in instead.',
@@ -57,6 +57,7 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   OTP_LOGIN_REQUIRED: () => 'Shop accounts log in with a phone or email code.',
   PHONE_NOT_VERIFIED: () =>
     'Verify your mobile number first. We send a code on WhatsApp.',
+  EMAIL_NOT_VERIFIED: () => 'Verify your email first. We send a code to it.',
   ADMIN_LOGIN_REQUIRED: () => 'Admin accounts log in through the admin panel.',
   INVALID_CREDENTIALS: () => 'Wrong login ID or password.',
   ACCOUNT_LOCKED: (e) => `Too many wrong passwords. Try again in ${wait(e)}.`,
@@ -257,10 +258,6 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
       ? `You can have up to ${limit} open reel requests.`
       : 'You have the most open reel requests allowed.';
   },
-
-  WHATSAPP_NUMBER_NOT_VERIFIED: () => 'Verify the alert number with its WhatsApp code first.',
-  WHATSAPP_PACK_UNAVAILABLE: () => "This credit pack isn't on sale right now.",
-  WHATSAPP_PACK_EXISTS: () => 'A pack with that code already exists.',
 };
 
 /** User-facing text for any error thrown by the API client (or anything else). */

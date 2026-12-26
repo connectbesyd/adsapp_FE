@@ -10,7 +10,6 @@ import {
   type CreateAppointmentQueueInput,
   type Media,
   type MyVideo,
-  type OtpSent,
   type OwnerBanner,
   type OwnerBannerList,
   type ReelRequestInput,
@@ -22,23 +21,17 @@ import {
   type ShopVideoInput,
   type ShopVideoList,
   type ShopVideoUpdateInput,
-  type ShopWhatsapp,
   type UpdateAppointmentQueueInput,
   type UpdateAppointmentSettingsInput,
   type UpdateAppointmentStatusInput,
   type UploadTicket,
-  type VerifyWhatsappRechargeInput,
-  type WhatsappCheckout,
-  type WhatsappHistory,
-  type WhatsappPackList,
 } from '@adsapp/shared';
-import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useShopCtx } from './shop';
 
 /**
  * Shop dashboard features added after the MVP screens: appointments (S-21 –
- * S-23), WhatsApp order alerts (S-25), area banners (S-05), shop videos
- * (S-20) and reel requests (CR-12). Every rule is the server's.
+ * S-23), area banners (S-05), shop videos (S-20) and reel requests (CR-12). Every rule is the server's.
  */
 
 // ─── Appointments ───────────────────────────────────────────────────
@@ -115,47 +108,6 @@ export function useAppointmentActions() {
       const d = await client.post<ShopAppointmentDay>('/shop/appointments/reopen', v, { schema: 'shopAppointmentDaySchema' });
       qc.setQueryData(['appt-day', shop.id, v.date], d);
       day();
-    },
-  };
-}
-
-// ─── WhatsApp order alerts ──────────────────────────────────────────
-
-export function useShopWhatsapp() {
-  const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['wa', shop.id], queryFn: () => client.get<ShopWhatsapp>('/shop/whatsapp', { schema: 'shopWhatsappSchema' }) });
-}
-
-export function useWhatsappPacks() {
-  const { client, shop } = useShopCtx();
-  return useQuery({ queryKey: ['wa-packs', shop.id], queryFn: () => client.get<WhatsappPackList>('/shop/whatsapp/packs', { schema: 'whatsappPackListSchema' }) });
-}
-
-export function useWhatsappHistory() {
-  const { client, shop } = useShopCtx();
-  return useInfiniteQuery({
-    queryKey: ['wa-history', shop.id],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => client.get<WhatsappHistory>('/shop/whatsapp/history', { query: { cursor: pageParam }, schema: 'whatsappHistorySchema' }),
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-  });
-}
-
-export function useWhatsappActions() {
-  const { client, shop } = useShopCtx();
-  const qc = useQueryClient();
-  const set = (w: ShopWhatsapp) => {
-    qc.setQueryData(['wa', shop.id], w);
-    void qc.invalidateQueries({ queryKey: ['wa-history', shop.id] });
-  };
-  return {
-    setEnabled: async (enabled: boolean) => set(await client.put<ShopWhatsapp>('/shop/whatsapp', { enabled }, { schema: 'shopWhatsappSchema' })),
-    sendCode: (phone: string) => client.post<OtpSent>('/shop/whatsapp/number', { phone }, { schema: 'otpSentSchema' }),
-    verify: async (phone: string, code: string) => set(await client.post<ShopWhatsapp>('/shop/whatsapp/number/verify', { phone, code }, { schema: 'shopWhatsappSchema' })),
-    recharge: (pack: string) => client.post<WhatsappCheckout>('/shop/whatsapp/recharge', { pack }, { schema: 'whatsappCheckoutSchema' }),
-    verifyRecharge: async (v: VerifyWhatsappRechargeInput) => {
-      set(await client.post<ShopWhatsapp>('/shop/whatsapp/recharge/verify', v, { schema: 'shopWhatsappSchema' }));
-      void qc.invalidateQueries({ queryKey: ['billing'] });
     },
   };
 }

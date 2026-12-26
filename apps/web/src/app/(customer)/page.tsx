@@ -6,8 +6,8 @@ import { OfferCardSkeleton } from '@/components/offer-card';
 import { EarlyFeed } from '@/features/feed/early-feed';
 import { useFeedFilters } from '@/features/feed/feed-filters';
 import { HomeHeaderSkeleton } from '@/features/feed/home-header';
-import { BannerSkeleton } from '@/features/feed/banner-carousel';
 import { HomeView } from '@/features/feed/home-view';
+import { NearbyShops } from '@/features/feed/nearby-shops';
 import { useBrowseLocation } from '@/lib/location';
 import { useClaimCoupon } from '@/queries/actions';
 import { useBanners, useCategories, useFeed, usePremiumShops } from '@/queries/browse';
@@ -16,7 +16,6 @@ function HomeSkeleton() {
   return (
     <div className="flex flex-col gap-3 sm:gap-4" aria-busy="true">
       <HomeHeaderSkeleton />
-      <BannerSkeleton />
       <OfferCardSkeleton />
     </div>
   );
@@ -49,6 +48,10 @@ function Home() {
 
   if (!ready) return <HomeSkeleton />;
 
+  const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
+  // Not while the last filter's or place's posts are still on screen, waiting for the new ones.
+  const feedEnded = feed.isSuccess && !feed.hasNextPage && !feed.isPlaceholderData;
+
   return (
     <HomeView
       places={<PlaceChips />}
@@ -58,12 +61,23 @@ function Home() {
       bannersLoading={banners.isPending}
       categories={categories.data ?? []}
       categoriesLoading={categories.isPending}
-      items={feed.data?.pages.flatMap((p) => p.items) ?? []}
+      items={items}
       status={!ready || feed.isPending ? 'loading' : feed.isError ? 'error' : 'ready'}
       hasMore={!!feed.hasNextPage}
       loadingMore={feed.isFetchingNextPage}
       onLoadMore={() => void feed.fetchNextPage()}
       onRetry={() => void feed.refetch()}
+      nearbyShops={
+        location &&
+        feedEnded && (
+          <NearbyShops
+            location={location}
+            radiusKm={radiusKm}
+            filters={filters}
+            afterPosts={items.length > 0}
+          />
+        )
+      }
       filters={filters}
       onFiltersChange={setFilters}
       onGetCoupon={(item) =>

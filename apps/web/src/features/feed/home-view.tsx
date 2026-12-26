@@ -6,6 +6,7 @@ import { SearchX } from 'lucide-react';
 import { Fragment, type ReactNode, useEffect, useRef } from 'react';
 import { POST_LIST } from '@/components/feed-post';
 import { OfferCard, OfferCardSkeleton } from '@/components/offer-card';
+import { PageMascot } from '@/features/guide/page-mascot';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { haversine } from '@/lib/format';
 import { BannerCarousel, BannerSkeleton } from './banner-carousel';
@@ -34,6 +35,8 @@ export interface HomeViewProps {
   loadingMore: boolean;
   onLoadMore: () => void;
   onRetry: () => void;
+  /** Shops near you, under the last post (or in place of posts when there are none). */
+  nearbyShops?: ReactNode;
   filters: FeedFilters;
   onFiltersChange: (patch: Partial<FeedFilters>) => void;
   onGetCoupon: (item: FeedItem) => void;
@@ -41,7 +44,7 @@ export interface HomeViewProps {
 }
 
 /**
- * Home (U-04, U-05, U-07, U-10): the header (search, categories), banners, then the offers
+ * Home (U-04, U-05, U-07, U-10): the header (search, banners, categories), then the offers
  * feed with rows of Premium shops between the posts.
  */
 export function HomeView(p: HomeViewProps) {
@@ -54,21 +57,26 @@ export function HomeView(p: HomeViewProps) {
     p.filters.type !== 'all' ||
     p.filters.sort !== 'popular' ||
     p.filters.discountType !== null;
-  /** Categories, banner and filters are one block, with no gaps, when there is a banner. */
-  const joined = p.banners.length > 0 || !!p.bannersLoading;
+  /** Categories and filters are one block, with no gap; the banner above is its own. */
+  const joined = p.categories.length > 0 || !!p.categoriesLoading;
 
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
       {/* The page's title for screen readers; the sections below start at h2. */}
       <h1 className="sr-only">Offers near you</h1>
       <HomeHeader
+        banner={
+          p.bannersLoading ? (
+            <BannerSkeleton />
+          ) : p.banners.length > 0 ? (
+            <BannerCarousel banners={p.banners} />
+          ) : null
+        }
         categories={p.categories}
         loading={p.categoriesLoading}
         selected={p.filters.category}
         onSelect={(category) => p.onFiltersChange({ category })}
-        joined={joined}
       />
-      {p.bannersLoading ? <BannerSkeleton /> : <BannerCarousel banners={p.banners} />}
       {/* The filter chips in a white card. While a filter is on they stay pinned under the top
           bar; the strip around the card keeps the page grey to hide the posts scrolling under it. */}
       <div
@@ -84,6 +92,7 @@ export function HomeView(p: HomeViewProps) {
       >
         {/* keep-inset: the strip around it already runs edge to edge (globals.css). */}
         <Card
+          data-guide="filters"
           className={cn(
             'keep-inset px-3 py-2.5 max-sm:rounded-none sm:px-4',
             joined && 'rounded-t-none',
@@ -95,7 +104,7 @@ export function HomeView(p: HomeViewProps) {
       {p.places}
       <QuickLinks />
 
-      <section aria-label="Offers near you" className={POST_LIST}>
+      <section aria-label="Offers near you" data-guide="feed" className={POST_LIST}>
         {p.status === 'loading' ? (
           <>
             <OfferCardSkeleton />
@@ -109,6 +118,7 @@ export function HomeView(p: HomeViewProps) {
           <Card>
             <EmptyState
               icon={<SearchX className="size-6" aria-hidden />}
+              art={filtered ? undefined : <PageMascot />}
               title={filtered ? 'Nothing matches these filters' : 'No offers nearby yet'}
               body={
                 filtered
@@ -155,6 +165,7 @@ export function HomeView(p: HomeViewProps) {
           </>
         )}
       </section>
+      {p.nearbyShops}
     </div>
   );
 }

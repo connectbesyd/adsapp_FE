@@ -260,7 +260,8 @@ const GALLERY_SIZES = columnImageSizes({ base: [2, 8], sm: [3, 8] });
 function AboutSection({ shop }: { shop: PublicShop }) {
   return (
     <div className="flex flex-col gap-6">
-      {shop.photos.length > 0 && (
+      {/* One photo is already the cover at the top. */}
+      {shop.photos.length > 1 && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {shop.photos.map((ph) => (
             <Img
