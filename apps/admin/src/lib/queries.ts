@@ -12,6 +12,8 @@ import {
   adminOverviewSchema,
   type AdminPaymentPage,
   adminPaymentPageSchema,
+  type AdminPlaceList,
+  adminPlaceListSchema,
   type AdminPlanList,
   adminPlanListSchema,
   type AdminShopDetail,
@@ -43,7 +45,7 @@ import {
   revenueReportSchema,
 } from '@adsapp/shared';
 import { type Query } from '@adsapp/api';
-import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { adminApi } from './api';
 import { listOf } from './schemas';
@@ -87,11 +89,24 @@ export function useNewShops(list: 'waiting' | 'recent') {
   });
 }
 
-export function useShops(q: Record<string, string>) {
+/** What the place boxes suggest for a text; '' = the districts with the most shops. */
+export const placesQuery = (q: string, only?: 'district') =>
+  queryOptions({
+    queryKey: ['places', q, only ?? ''],
+    queryFn: () => adminApi.get<AdminPlaceList>('/admin/places', { query: clean({ q, only }), schema: adminPlaceListSchema }),
+    staleTime: 60_000,
+  });
+
+export function usePlaces(q: string, only: 'district' | undefined, enabled: boolean) {
+  const on = useOn();
+  return useQuery({ ...placesQuery(q, only), enabled: on && enabled, placeholderData: keepPreviousData });
+}
+
+export function useShops(q: Record<string, string>, enabled = true) {
   const on = useOn();
   return useInfiniteQuery({
     queryKey: ['shops', q],
-    enabled: on,
+    enabled: on && enabled,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => adminApi.get<AdminShopPage>('/admin/shops', { query: clean({ ...q, cursor: pageParam }), schema: adminShopPageSchema }),
     getNextPageParam: (l) => l.nextCursor ?? undefined,

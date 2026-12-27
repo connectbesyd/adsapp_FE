@@ -12,6 +12,7 @@ import {
 import { Avatar, Badge, type BadgeTone, Button, Card, CardHeader, EmptyState, SearchInput } from '@adsapp/ui';
 import { Search } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { type Column, DataTable } from '@/components/data-table';
 import { FilterBar, FilterSelect } from '@/components/filters';
@@ -19,6 +20,7 @@ import { Flag, Heart, LifeBuoy, Magnifier, ShoppingBag, TicketPercent, Users } f
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { StatusBadge, words } from '@/components/status';
+import { ClosestNote, SuggestBox, suggestRows } from '@/components/suggest-box';
 import { IconTile, RowTitle, StatTile } from '@/components/tiles';
 import { TICKET_TONE } from './ticket-view';
 import { When } from '@/components/when';
@@ -42,6 +44,8 @@ export function UsersView({
   users,
   filters,
   onFilters,
+  searching,
+  closestTo,
   state,
   hasMore,
   onLoadMore,
@@ -50,11 +54,16 @@ export function UsersView({
   users: AdminUserSummary[];
   filters: UserFilters;
   onFilters: (f: UserFilters) => void;
+  /** `users` are still those of the search before. */
+  searching: boolean;
+  /** Set when nothing matched this search and `users` are the closest names. */
+  closestTo: string | null;
   state: 'loading' | 'error' | 'ready';
   hasMore: boolean;
   onLoadMore: () => void;
   onRetry: () => void;
 }) {
+  const router = useRouter();
   const columns: Column<AdminUserSummary>[] = [
     {
       key: 'name',
@@ -108,12 +117,22 @@ export function UsersView({
         below={
           <FilterBar
             search={
-              <SearchInput
+              <SuggestBox
                 aria-label="Search users"
                 placeholder="Name, phone or email"
+                maxLength={100}
                 value={filters.q}
-                onChange={(e) => onFilters({ ...filters, q: e.target.value })}
-                onClear={() => onFilters({ ...filters, q: '' })}
+                onChange={(q) => onFilters({ ...filters, q })}
+                loading={searching && filters.q.trim() !== ''}
+                items={suggestRows(users, filters.q, !searching, (u) => u.name ?? '').map((u) => ({
+                  key: u.id,
+                  label: u.name ?? 'No name',
+                  sub: [phone(u.phone) || u.email, u.shop?.name].filter(Boolean).join(' · '),
+                  icon: <Avatar name={u.name ?? 'No name'} size="sm" />,
+                  aside: words(u.role),
+                  group: closestTo && !searching ? 'Did you mean' : 'Open a user',
+                }))}
+                onPick={(u) => router.push(`/users/${u.key}`)}
               />
             }
           >
@@ -142,6 +161,7 @@ export function UsersView({
           </FilterBar>
         }
       />
+      <ClosestNote q={closestTo} />
       <DataTable
         columns={columns}
         rows={users}

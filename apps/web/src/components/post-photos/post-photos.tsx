@@ -3,7 +3,7 @@
 import { OFFER_PHOTOS, type PhotoShape } from '@adsapp/shared';
 import { useState } from 'react';
 import { PhotoGrid } from '@/components/image-field';
-import { CENTRED, type Crop, openPhoto, type PhotoSize } from '@/lib/photo-crop';
+import { bestShape, CENTRED, type Crop, openPhoto, type PhotoSize } from '@/lib/photo-crop';
 import { CropSheet, type PostPreview } from './crop-sheet';
 import { cropAndUpload, type PostPhoto, reshape, type UploadPhoto } from './post-photo';
 
@@ -14,6 +14,9 @@ interface Open {
   url: string;
   size: PhotoSize | null;
   crop: Crop;
+  /** The shape the sheet starts with. */
+  shape: PhotoShape;
+  draw?: PostPhoto['draw'];
 }
 
 const sameCrop = (a: Crop, b: Crop) => a.x === b.x && a.y === b.y && a.zoom === b.zoom;
@@ -21,7 +24,8 @@ const sameCrop = (a: Crop, b: Crop) => a.x === b.x && a.y === b.y && a.zoom === 
 /**
  * The photos of an offer or event post (S-08, U-31): up to 3, all in one shape. Picking a photo
  * opens it as the feed will show it, to choose Tall, Square or Wide and move it; it is uploaded
- * in that shape. Tapping a photo opens it again.
+ * in that shape. The first photo starts in the shape that fits it best, the next ones in the
+ * post's. Tapping a photo opens it again.
  */
 export function PostPhotos({
   photos,
@@ -45,13 +49,15 @@ export function PostPhotos({
 
   async function openFile(file: File, index: number | null, crop: Crop) {
     const { url, size } = await openPhoto(file);
-    setOpen({ index, file, url, size, crop });
+    const first = index === null && photos.length === 0;
+    setOpen({ index, file, url, size, crop, shape: first ? bestShape(size) : shape });
   }
 
   async function edit(index: number) {
     const photo = photos[index]!;
     if (photo.source) return openFile(photo.source, index, photo.crop ?? CENTRED);
-    setOpen({ index, file: null, url: photo.url, size: null, crop: CENTRED });
+    const { url, draw } = photo;
+    setOpen({ index, file: null, url, size: null, crop: CENTRED, shape, draw });
   }
 
   function close() {
@@ -65,7 +71,7 @@ export function PostPhotos({
     const old = index === null ? null : photos[index]!;
     const unchanged = !!old && next === shape && (!file || sameCrop(old.crop ?? CENTRED, crop));
     if (!unchanged) {
-      const mine = file ? cropAndUpload(file, next, crop, upload) : Promise.resolve(old!);
+      const mine = file ? cropAndUpload(file, next, crop, upload) : reshape(old!, next, upload);
       const all = await Promise.all([
         ...photos.map((p, i) =>
           i === index ? mine : next === shape ? p : reshape(p, next, upload),
@@ -102,10 +108,10 @@ export function PostPhotos({
           url={open.url}
           size={open.size}
           crop={open.crop}
-          shape={shape}
+          shape={open.shape}
+          draw={open.draw}
           post={post}
-          others={photos.length - (open.index === null ? 0 : 1)}
-          tallOnly={photos.some((p) => p.poster)}
+          others={photos.filter((_, i) => i !== open.index)}
           onSave={save}
           onClose={close}
         />

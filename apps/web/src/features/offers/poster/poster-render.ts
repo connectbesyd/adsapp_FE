@@ -1,4 +1,5 @@
-import { POSTER_SIZE, type PosterDesign } from './poster-design';
+import type { PhotoShape } from '@adsapp/shared';
+import { POSTER_SIZES, type PosterDesign } from './poster-design';
 import { drawPoster } from './poster-draw';
 
 /** The app's font stack (Roboto + Noto Sans Malayalam), as the canvas needs it. */
@@ -24,26 +25,27 @@ export async function ensurePosterFonts(family: string, d: PosterDesign): Promis
 }
 
 /** Sizes the canvas for `pixelWidth` and scales it to poster pixels; null without 2D canvas. */
-export function posterContext(canvas: HTMLCanvasElement, pixelWidth: number) {
+export function posterContext(canvas: HTMLCanvasElement, shape: PhotoShape, pixelWidth: number) {
+  const size = POSTER_SIZES[shape];
   const width = Math.round(pixelWidth);
-  const height = Math.round((pixelWidth * POSTER_SIZE.height) / POSTER_SIZE.width);
+  const height = Math.round((pixelWidth * size.height) / size.width);
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  const s = width / POSTER_SIZE.width;
+  const s = width / size.width;
   ctx.setTransform(s, 0, 0, s, 0, 0);
   return ctx;
 }
 
-/** The full-size poster as a JPEG file, ready for the normal offer-photo upload. */
-export async function renderPosterFile(d: PosterDesign): Promise<File> {
+/** The full-size poster in the post's shape, as a JPEG ready for the normal offer-photo upload. */
+export async function renderPosterFile(d: PosterDesign, shape: PhotoShape): Promise<File> {
   const family = posterFontFamily();
   await ensurePosterFonts(family, d);
   const canvas = document.createElement('canvas');
-  const ctx = posterContext(canvas, POSTER_SIZE.width);
+  const ctx = posterContext(canvas, shape, POSTER_SIZES[shape].width);
   if (!ctx) throw new Error("This browser can't make posters. Add a photo instead.");
-  drawPoster(ctx, d, family);
+  drawPoster(ctx, d, shape, family);
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/jpeg', 0.93),
   );

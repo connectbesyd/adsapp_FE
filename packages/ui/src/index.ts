@@ -77,6 +77,7 @@ export { ConfirmDialog, Sheet, type SheetProps } from './overlay';
 export { Chip, Progress, Segmented, Tabs, UsageMeter, type TabItem } from './navigation';
 export { ThemeSetting, useTheme, type ThemePreference } from './theme';
 export { ThemeScript } from './theme-script';
+export { panelClass, portalTargetFor, useAnchoredPanel, type PanelPos } from './popover';
 export { SearchSelect, type SearchSelectOption, type SearchSelectProps } from './search-select';
 export { CategoryGlyph } from './category-glyph';
 export { CategoryIcon } from './category-icon';

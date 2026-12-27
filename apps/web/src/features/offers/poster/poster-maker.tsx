@@ -1,10 +1,11 @@
 'use client';
 
 import { errorMessage } from '@adsapp/api';
+import type { PhotoShape } from '@adsapp/shared';
 import { Button, cn, Field, FieldError, Input, Sheet } from '@adsapp/ui';
 import { Check, TypeIcon } from 'lucide-react';
 import { useState } from 'react';
-import { type UploadedImage } from '@/components/image-field';
+import type { PostPhoto, UploadPhoto } from '@/components/post-photos/post-photo';
 import { PosterCanvas } from './poster-canvas';
 import {
   POSTER_TEMPLATES,
@@ -25,19 +26,21 @@ const TEXT_FIELDS = [
 
 /**
  * Make an offer photo without a camera: pick a template and colours, type
- * the text, see it live. "Add poster" draws the full 1080 × 1350 image and
- * uploads it like any offer photo (`upload`), so the server checks it the same way.
+ * the text, see it live. "Add poster" draws the full-size image in the post's
+ * shape and uploads it like any offer photo (`upload`), so the server checks it the same way.
  */
 export function PosterMaker({
   initial,
+  shape,
   upload,
   onAdded,
   onClose,
 }: {
   initial: PosterDesign;
-  upload: (file: File, onProgress: (f: number) => void) => Promise<string>;
-  /** May upload more (the other photos in the poster's shape); the sheet waits for it. */
-  onAdded: (image: UploadedImage, design: PosterDesign) => void | Promise<void>;
+  /** The post's shape. */
+  shape: PhotoShape;
+  upload: UploadPhoto;
+  onAdded: (poster: PostPhoto, design: PosterDesign) => void;
   onClose: () => void;
 }) {
   const [design, setDesign] = useState(initial);
@@ -51,9 +54,10 @@ export function PosterMaker({
     setBusy(true);
     setError(null);
     try {
-      const file = await renderPosterFile(design);
+      const draw = (s: PhotoShape) => renderPosterFile(design, s);
+      const file = await draw(shape);
       const key = await upload(file, () => {});
-      await onAdded({ key, url: URL.createObjectURL(file) }, design);
+      onAdded({ key, url: URL.createObjectURL(file), draw }, design);
       onClose();
     } catch (e) {
       setError(errorMessage(e));
@@ -92,9 +96,13 @@ export function PosterMaker({
         <div className="bg-surface sticky top-0 z-10 -mx-1 flex flex-col items-center gap-2 px-1 pb-2 sm:static sm:items-stretch">
           <PosterCanvas
             design={design}
-            pixelWidth={360}
+            shape={shape}
+            pixelWidth={shape === 'wide' ? 480 : 360}
             label={`Poster preview: ${[design.top, design.big, design.details, design.footer].filter(Boolean).join(', ')}`}
-            className="rounded-card w-[150px] shadow-sm sm:w-full"
+            className={cn(
+              'rounded-card shadow-sm sm:w-full',
+              shape === 'wide' ? 'w-[270px]' : 'w-[150px]',
+            )}
           />
           <span className="text-muted hidden text-sm sm:block">
             This is the photo customers see in the feed.
@@ -128,8 +136,12 @@ export function PosterMaker({
                     >
                       <PosterCanvas
                         design={{ ...design, template: tpl }}
-                        pixelWidth={96}
-                        className="w-20 rounded-[8px] sm:w-24"
+                        shape={shape}
+                        pixelWidth={shape === 'wide' ? 144 : 96}
+                        className={cn(
+                          'rounded-[8px]',
+                          shape === 'wide' ? 'w-32 sm:w-36' : 'w-20 sm:w-24',
+                        )}
                       />
                       {selected && (
                         <span className="bg-primary absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full text-white">

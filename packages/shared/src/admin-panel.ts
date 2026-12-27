@@ -26,6 +26,13 @@ export function maskEmail(email: string | null): string | null {
   return `${(name ?? '').slice(0, 1)}•••@${domain ?? ''}`;
 }
 
+/**
+ * Nothing matched the search as typed: these are the closest names, best first,
+ * on one page (27 Dec 2026). Never for a search with a number or an @ in it:
+ * a "corrected" phone or email would be another person's.
+ */
+export const closestFlag = z.literal(true).optional();
+
 const page = {
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -88,6 +95,12 @@ export const adminTrendsSchema = z.object({
     /** Paise by the day paid, incl. GST, minus refunds. */
     revenue: insightMetricSchema,
     newShops: insightMetricSchema,
+    /**
+     * New customers and shop owners, and new staff logins (27 Dec 2026): the accounts `totals`
+     * counts, by the day they were made. Optional: an API older than the panel doesn't send them.
+     */
+    newUsers: insightMetricSchema.optional(),
+    newStaff: insightMetricSchema.optional(),
     orders: insightMetricSchema,
     couponsClaimed: insightMetricSchema,
     couponsRedeemed: insightMetricSchema,
@@ -148,8 +161,37 @@ export type AdminShopSummary = z.infer<typeof adminShopSummarySchema>;
 export const adminShopPageSchema = z.object({
   shops: z.array(adminShopSummarySchema),
   nextCursor: z.string().nullable(),
+  closest: closestFlag,
 });
 export type AdminShopPage = z.infer<typeof adminShopPageSchema>;
+
+/** GET /admin/places: what the place filters suggest while someone types. */
+export const adminPlacesQuerySchema = z.object({
+  /** A district, state or locality, or the start of a PIN code. Empty: the districts with the most shops. */
+  q: z.string().trim().max(60).optional(),
+  /** Only districts (creators are filtered by their home district). */
+  only: z.literal('district').optional(),
+});
+export type AdminPlacesQuery = z.output<typeof adminPlacesQuerySchema>;
+
+export const adminPlaceSchema = z.object({
+  kind: z.enum(['district', 'state', 'pincode']),
+  /** The district, the state or the PIN code's locality. */
+  name: z.string(),
+  /** Null for a state, and for a PIN code that India Post's list doesn't have. */
+  district: z.string().nullable(),
+  state: z.string().nullable(),
+  /** Only for `kind: 'pincode'`. */
+  pincode: z.string().nullable(),
+  /** Shops there, in any status. */
+  shops: z.number().int(),
+  /** Not what was typed, but spelled nearly like it. */
+  close: z.boolean(),
+});
+export type AdminPlace = z.infer<typeof adminPlaceSchema>;
+
+export const adminPlaceListSchema = z.object({ items: z.array(adminPlaceSchema) });
+export type AdminPlaceList = z.infer<typeof adminPlaceListSchema>;
 
 /**
  * A-04 query. Without `list` both lists come, first page each; with it only
@@ -248,6 +290,7 @@ export type AdminUserSummary = z.infer<typeof adminUserSummarySchema>;
 export const adminUserPageSchema = z.object({
   users: z.array(adminUserSummarySchema),
   nextCursor: z.string().nullable(),
+  closest: closestFlag,
 });
 export type AdminUserPage = z.infer<typeof adminUserPageSchema>;
 

@@ -1,12 +1,25 @@
+import type { PhotoShape } from '@adsapp/shared';
+
 /**
  * Poster maker for offer posts (12 Dec 2026): a shop owner without a photo
  * picks one of 5 templates and a colour theme and types the text. The browser
- * draws a 1080 × 1350 (4:5) image that is uploaded like any offer photo, so the
- * server checks it the same way (type, size, key) and feeds, shares and saved
- * lists need nothing new. The design itself isn't stored on the server.
+ * draws an image that is uploaded like any offer photo, so the server checks it
+ * the same way (type, size, key) and feeds, shares and saved lists need nothing
+ * new. The design itself isn't stored on the server.
+ *
+ * It is drawn in the post's own shape (27 Dec 2026), so a poster never changes
+ * the shape of the photos beside it.
  */
 
-export const POSTER_SIZE = { width: 1080, height: 1350 } as const;
+export interface PosterSize {
+  width: number;
+  height: number;
+}
+export const POSTER_SIZES: Record<PhotoShape, PosterSize> = {
+  tall: { width: 1080, height: 1350 },
+  square: { width: 1080, height: 1080 },
+  wide: { width: 1600, height: 900 },
+};
 
 export const POSTER_TEMPLATES = ['bold', 'festive', 'minimal', 'badge', 'flash'] as const;
 export type PosterTemplate = (typeof POSTER_TEMPLATES)[number];

@@ -1,4 +1,10 @@
-import { IMAGE_PROFILES, PHOTO_SHAPE_RATIO, type PhotoShape, SHOP_LIMITS } from '@adsapp/shared';
+import {
+  IMAGE_PROFILES,
+  PHOTO_SHAPE_RATIO,
+  PHOTO_SHAPES,
+  type PhotoShape,
+  SHOP_LIMITS,
+} from '@adsapp/shared';
 
 /**
  * Cropping a post's photo to its shape (Tall 4:5, Square 1:1, Wide 16:9; 27 Dec 2026). The
@@ -49,6 +55,23 @@ function shortSide(photo: PhotoSize, shape: PhotoShape): number {
 /** Even the whole width or height of the photo is too small for this shape. */
 export function tooSmall(photo: PhotoSize, shape: PhotoShape): boolean {
   return Math.round(shortSide(photo, shape)) < MIN_SIDE;
+}
+
+/**
+ * The shape that cuts the least off the photo: what a post's first photo starts as, so a wide
+ * banner doesn't lose its sides. A 4:3 photo loses as much in Square as in Wide; it starts Wide,
+ * which keeps its sides.
+ */
+export function bestShape(photo: PhotoSize): PhotoShape {
+  const kept = (shape: PhotoShape) => {
+    const { w, h } = visiblePart(photo, shape, 1);
+    return w * h;
+  };
+  let best: PhotoShape = 'tall';
+  for (const shape of PHOTO_SHAPES) {
+    if (!tooSmall(photo, shape) && kept(shape) > kept(best) - 0.005) best = shape;
+  }
+  return best;
 }
 
 /** How far the photo can be zoomed before the crop is too small for the server. */

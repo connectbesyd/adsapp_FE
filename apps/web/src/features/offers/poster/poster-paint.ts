@@ -1,12 +1,17 @@
-import { POSTER_SIZE, type PosterDesign, type PosterTheme } from './poster-design';
+import type { PosterDesign, PosterSize, PosterTheme } from './poster-design';
 import { setSpacing } from './poster-shapes';
 import { blockHeight, type FitOptions, fitText, type Fitted, fontOf } from './poster-text';
 
-export const W = POSTER_SIZE.width;
-export const H = POSTER_SIZE.height;
+/** Space kept free along the edges. */
 export const P = 90;
 export type Ctx = CanvasRenderingContext2D;
-export type Draw = (ctx: Ctx, d: PosterDesign, t: PosterTheme, fam: string) => void;
+export type Draw = (
+  ctx: Ctx,
+  d: PosterDesign,
+  t: PosterTheme,
+  fam: string,
+  size: PosterSize,
+) => void;
 
 export interface Paint {
   color: string;
@@ -64,10 +69,11 @@ export function lineWidth(ctx: Ctx, f: Fitted, fam: string, weight: number, spac
 export const centreIn = (from: number, to: number, h: number) =>
   from + Math.max(0, (to - from - h) / 2);
 
-/** Centred one-line text with a short rule on each side. */
+/** One-line text centred on `cx`, with a short rule on each side. */
 export function flanked(
   ctx: Ctx,
   f: Fitted,
+  cx: number,
   cy: number,
   fam: string,
   color: string,
@@ -77,9 +83,9 @@ export function flanked(
   if (!f.lines.length) return;
   const w = lineWidth(ctx, f, fam, weight, spacing);
   ctx.fillStyle = color;
-  ctx.fillRect(W / 2 - w / 2 - 110, cy - 2, 80, 4);
-  ctx.fillRect(W / 2 + w / 2 + 30, cy - 2, 80, 4);
-  text(ctx, f, W / 2 + spacingFor(f.lines[0] ?? '', spacing) / 2, cy - (f.size * 1.2) / 2, fam, {
+  ctx.fillRect(cx - w / 2 - 110, cy - 2, 80, 4);
+  ctx.fillRect(cx + w / 2 + 30, cy - 2, 80, 4);
+  text(ctx, f, cx + spacingFor(f.lines[0] ?? '', spacing) / 2, cy - (f.size * 1.2) / 2, fam, {
     color,
     weight,
     align: 'center',

@@ -9,7 +9,7 @@ import { useDebounced } from '@/lib/use-debounced';
 /** Shops directory (A-05). */
 export default function ShopsPage() {
   const params = useSearchParams();
-  const [filters, setFilters] = useState<ShopFilters>({ q: '', status: (params.get('status') as ShopFilters['status']) ?? '', plan: '', place: '', pincodeSuspect: (params.get('pincodeSuspect') as ShopFilters['pincodeSuspect']) ?? '', categoryId: '' });
+  const [filters, setFilters] = useState<ShopFilters>({ q: '', status: (params.get('status') as ShopFilters['status']) ?? '', plan: '', place: null, pincodeSuspect: (params.get('pincodeSuspect') as ShopFilters['pincodeSuspect']) ?? '', categoryId: '' });
   const debounced = useDebounced(filters, 300);
   const q = useShops(shopQuery(debounced));
   const categories = useCategories();
@@ -19,6 +19,8 @@ export default function ShopsPage() {
       filters={filters}
       onFilters={setFilters}
       categories={categories.data ?? []}
+      searching={debounced.q !== filters.q || q.isPlaceholderData}
+      closestTo={q.data?.pages[0]?.closest && !q.isPlaceholderData ? debounced.q.trim() : null}
       state={q.isPending ? 'loading' : q.isError ? 'error' : 'ready'}
       hasMore={!!q.hasNextPage}
       onLoadMore={() => void q.fetchNextPage()}
@@ -27,11 +29,7 @@ export default function ShopsPage() {
   );
 }
 
-/** The place box takes a 6-digit pincode, or a whole district name (matched exactly, any case). */
-function shopQuery(f: ShopFilters): Record<string, string> {
-  const { place, ...rest } = f;
-  const p = place.trim();
-  if (/^\d{6}$/.test(p)) return { ...rest, pincode: p };
-  if (p.length >= 2) return { ...rest, district: p };
-  return rest;
+/** The chosen place goes as the API's own filters: a pincode, a district with its state, or a state. */
+function shopQuery({ place, ...rest }: ShopFilters): Record<string, string> {
+  return { ...rest, pincode: place?.pincode ?? '', district: place?.district ?? '', state: place?.state ?? '' };
 }

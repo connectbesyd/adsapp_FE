@@ -1,9 +1,15 @@
 'use client';
 
+import type { PhotoShape } from '@adsapp/shared';
 import { cn } from '@adsapp/ui';
 import { Palette } from 'lucide-react';
 import { PosterCanvas } from './poster-canvas';
-import { POSTER_TEMPLATES, type PosterDesign, type PosterTemplate, TEMPLATE_NAMES } from './poster-design';
+import {
+  POSTER_TEMPLATES,
+  type PosterDesign,
+  type PosterTemplate,
+  TEMPLATE_NAMES,
+} from './poster-design';
 
 /**
  * The 5 poster designs as thumbnails in the offer form, like the coupon
@@ -12,11 +18,14 @@ import { POSTER_TEMPLATES, type PosterDesign, type PosterTemplate, TEMPLATE_NAME
  */
 export function PosterTemplateStrip({
   design,
+  shape,
   disabled,
   onPick,
 }: {
   /** Text and colours the thumbnails show. */
   design: PosterDesign;
+  /** The post's shape. */
+  shape: PhotoShape;
   disabled?: boolean;
   onPick: (template: PosterTemplate) => void;
 }) {
@@ -42,7 +51,12 @@ export function PosterTemplateStrip({
                 'group-hover:ring-primary/60 group-focus-visible:ring-primary group-disabled:ring-transparent',
               )}
             >
-              <PosterCanvas design={{ ...design, template: tpl }} pixelWidth={96} className="w-20 rounded-[8px] sm:w-24" />
+              <PosterCanvas
+                design={{ ...design, template: tpl }}
+                shape={shape}
+                pixelWidth={shape === 'wide' ? 144 : 96}
+                className={cn('rounded-[8px]', shape === 'wide' ? 'w-32 sm:w-36' : 'w-20 sm:w-24')}
+              />
             </span>
             <span className="text-muted text-sm">{TEMPLATE_NAMES[tpl]}</span>
           </button>

@@ -124,6 +124,9 @@ function TrendsTable({ trends }: { trends: AdminTrends }) {
   const columns: { title: string; metric: InsightMetric; format: (n: number) => string }[] = [
     { title: 'Revenue', metric: m.revenue, format: rupees },
     { title: 'New shops', metric: m.newShops, format: count },
+    // Drawn in the blue card.
+    ...(m.newUsers ? [{ title: 'New users', metric: m.newUsers, format: count }] : []),
+    ...(m.newStaff ? [{ title: 'New staff logins', metric: m.newStaff, format: count }] : []),
     { title: 'Orders', metric: m.orders, format: count },
     { title: 'Coupons claimed', metric: m.couponsClaimed, format: count },
     { title: 'Coupons redeemed', metric: m.couponsRedeemed, format: count },

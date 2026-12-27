@@ -1,18 +1,20 @@
 'use client';
 
 import { grantSubscriptionSchema, type GrantSubscriptionInput } from '@adsapp/shared';
-import { Button, Field, Input, SearchInput, Select, Sheet, Textarea } from '@adsapp/ui';
+import { Avatar, Button, Field, Input, Select, Sheet, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FormError } from '@/components/form-error';
+import { words } from '@/components/status';
+import { SuggestBox, suggestRows } from '@/components/suggest-box';
 import { adminApi } from '@/lib/api';
 import { applyServerError } from '@/lib/forms';
 import { usePlans, useShops } from '@/lib/queries';
 import { useDebounced } from '@/lib/use-debounced';
-import { CalendarDays, Package, Store } from 'lucide-react';
+import { CalendarDays, Package } from 'lucide-react';
 
 /**
  * Super admin: give a package without Razorpay (A-06), e.g. while KYC is
@@ -20,7 +22,11 @@ import { CalendarDays, Package, Store } from 'lucide-react';
  */
 export function GrantSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [search, setSearch] = useState('');
-  const shops = useShops({ q: useDebounced(search, 300) });
+  const typed = search.trim();
+  const q = useDebounced(typed, 300);
+  const shops = useShops({ q }, open && q !== '');
+  const searching = q !== typed || shops.isPending || shops.isPlaceholderData;
+  const found = shops.data?.pages.flatMap((pg) => pg.shops) ?? [];
   const plans = usePlans();
   const packages = (plans.data?.packages ?? []).filter((p) => p.code !== 'free');
   const qc = useQueryClient();
@@ -50,27 +56,44 @@ export function GrantSheet({ open, onClose }: { open: boolean; onClose: () => vo
             for (const k of ['subscriptions', 'shops', 'shop', 'overview'])
               void qc.invalidateQueries({ queryKey: [k] });
             form.reset();
+            setSearch('');
             onClose();
           } catch (e) {
             applyServerError(form, e);
           }
         })}
       >
-        <Field label="Find the shop" hint="Name, slug, owner phone or email">
-          {(p) => <SearchInput {...p} value={search} onChange={(e) => setSearch(e.target.value)} />}
-        </Field>
-        <Field label="Shop" required error={formState.errors.shopId?.message}>
+        <Field
+          label="Shop"
+          required
+          hint="Type its name, slug, or the owner's phone or email, then pick it from the list."
+          error={formState.errors.shopId && 'Pick a shop from the list.'}
+        >
           {(p) => (
-            <Select icon={<Store />} {...p} {...register('shopId')}>
-              <option value="">Pick a shop</option>
-              {shops.data?.pages
-                .flatMap((pg) => pg.shops)
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} · {s.planCode} · {s.status}
-                  </option>
-                ))}
-            </Select>
+            <SuggestBox
+              {...p}
+              placeholder="Find the shop"
+              maxLength={100}
+              value={search}
+              onChange={(text) => {
+                setSearch(text);
+                // Other text is not the picked shop any more.
+                form.setValue('shopId', '');
+              }}
+              loading={typed !== '' && searching}
+              empty={typed && !searching ? `No shop like “${typed}”.` : undefined}
+              items={suggestRows(found, typed, !searching, (s) => s.name).map((s) => ({
+                key: s.id,
+                label: s.name,
+                sub: [words(s.planCode), words(s.status), s.place?.district].filter(Boolean).join(' · '),
+                icon: <Avatar name={s.name} src={s.signboardPhoto?.sizes.sm} size="sm" className="rounded-[10px]" />,
+                group: shops.data?.pages[0]?.closest && !searching ? 'Did you mean' : undefined,
+              }))}
+              onPick={(s) => {
+                setSearch(s.label);
+                form.setValue('shopId', s.key, { shouldValidate: true });
+              }}
+            />
           )}
         </Field>
         <Field label="Package" required error={formState.errors.package?.message}>

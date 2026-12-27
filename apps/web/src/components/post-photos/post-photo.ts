@@ -8,8 +8,8 @@ export interface PostPhoto extends UploadedImage {
   source?: File;
   /** What part of `source` was uploaded. */
   crop?: Crop;
-  /** Made with the poster designer: always Tall, or its text would be cut off. */
-  poster?: boolean;
+  /** Made with the poster designer: draws it again in another shape, so no text is cut off. */
+  draw?: (shape: PhotoShape) => Promise<File>;
 }
 
 export type UploadPhoto = (file: File, onProgress: (f: number) => void) => Promise<string>;
@@ -26,16 +26,24 @@ export async function cropAndUpload(
   return { key, url: URL.createObjectURL(file), source, crop };
 }
 
+/** Saved earlier, so its file is gone: in another shape the frame trims it from the middle. */
+export const isFixed = (photo: PostPhoto) => !photo.source && !photo.draw;
+
 /**
- * A photo already in the post, cut again for the post's new shape around the same point. One
- * saved earlier (its file is gone), or too small for the shape, stays as it is: the frame then
- * trims it from the middle.
+ * A photo already in the post, for the post's new shape: a designed poster is drawn again, any
+ * other is cut again around the same point. A fixed one, or one too small for the shape, stays
+ * as it is.
  */
 export async function reshape(
   photo: PostPhoto,
   shape: PhotoShape,
   upload: UploadPhoto,
 ): Promise<PostPhoto> {
+  if (photo.draw) {
+    const file = await photo.draw(shape);
+    const key = await upload(file, () => {});
+    return { ...photo, key, url: URL.createObjectURL(file) };
+  }
   if (!photo.source) return photo;
   const { url, size } = await openPhoto(photo.source);
   URL.revokeObjectURL(url);

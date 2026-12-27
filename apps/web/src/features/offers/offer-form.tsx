@@ -38,7 +38,7 @@ import { ItemsFold } from './items-fold';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
-import { type PostPhoto, reshape, type UploadPhoto } from '@/components/post-photos/post-photo';
+import type { PostPhoto, UploadPhoto } from '@/components/post-photos/post-photo';
 import { PostPhotos } from '@/components/post-photos/post-photos';
 import { CouponArt } from '@/features/coupons/coupon-art';
 import { CouponDesignPicker } from '@/features/coupons/design-picker';
@@ -198,6 +198,8 @@ export function OfferForm({
           getQty: num(getQty),
         });
 
+  // A poster is drawn in the shape of the photos beside it; on its own it is Tall.
+  const posterShape: PhotoShape = photos.length > 0 ? photoShape : 'tall';
   // What the design thumbnails show: the last poster's design, or this offer's text.
   const posterDiscount = previewLabel === 'Your discount' ? '' : previewLabel;
   const posterBase = useMemo(
@@ -358,6 +360,7 @@ export function OfferForm({
             <div className="mt-2">
               <PosterTemplateStrip
                 design={posterBase}
+                shape={posterShape}
                 disabled={photos.length >= OFFER_PHOTOS.MAX}
                 onPick={(template) => {
                   setPosterStart({ ...posterBase, template });
@@ -367,24 +370,16 @@ export function OfferForm({
               <span className="text-muted text-sm">
                 {photos.length >= OFFER_PHOTOS.MAX
                   ? 'Remove a photo to add a poster.'
-                  : `Tap a design, pick colours and type your offer. It is added as a photo.${
-                      photos.length > 0 && photoShape !== 'tall'
-                        ? ' Posters are Tall, so your other photos change to Tall too.'
-                        : ''
-                    }`}
+                  : 'Tap a design, pick colours and type your offer. It is added as a photo.'}
               </span>
             </div>
             {posterOpen && posterStart && (
               <PosterMaker
                 initial={posterStart}
+                shape={posterShape}
                 upload={upload}
-                onAdded={async (image, design) => {
-                  // A poster is drawn Tall; another shape would cut its text off.
-                  const others =
-                    photoShape === 'tall'
-                      ? photos
-                      : await Promise.all(photos.map((p) => reshape(p, 'tall', upload)));
-                  setPhotos([...others, { ...image, poster: true }], 'tall');
+                onAdded={(poster, design) => {
+                  setPhotos([...photos, poster], posterShape);
                   setPosterDesign(design);
                 }}
                 onClose={() => setPosterOpen(false)}

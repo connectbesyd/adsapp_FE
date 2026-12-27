@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { closestFlag } from './admin-panel.js';
 import { CANCEL_REFUND } from './billing.js';
 import { pincodeSchema, placeRefSchema } from './places.js';
 import { IMAGE_CONTENT_TYPES, SHOP_LIMITS } from './shops.js';
@@ -346,6 +347,9 @@ export const adminCreatorQuerySchema = z.object({
   status: z.enum(['active', 'revoked', 'blocked']).optional(),
   /** Home district, any case (e.g. "Ernakulam"). */
   district: z.string().trim().min(2).max(60).optional(),
+  /** With `district`: five district names exist in two states. */
+  state: z.string().trim().min(2).max(60).optional(),
+  /** Name, channel or the start of a code. */
   q: z.string().trim().min(2).max(60).optional(),
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -385,5 +389,6 @@ export type AdminCreatorEarnings = z.infer<typeof adminCreatorEarningsSchema>;
 export const adminCreatorPageSchema = z.object({
   items: z.array(adminCreatorSchema),
   nextCursor: z.string().nullable(),
+  closest: closestFlag,
 });
 export type AdminCreatorPage = z.infer<typeof adminCreatorPageSchema>;

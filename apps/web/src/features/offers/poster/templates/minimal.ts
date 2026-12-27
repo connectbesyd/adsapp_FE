@@ -1,7 +1,7 @@
-import { type Draw, W, H, upper, fit, text, centreIn, flanked, fitStack } from '../poster-paint';
+import { type Draw, upper, fit, text, centreIn, flanked, fitStack } from '../poster-paint';
 import { alpha, mix } from '../poster-shapes';
 
-export const minimal: Draw = (ctx, d, t, fam) => {
+export const minimal: Draw = (ctx, d, t, fam, { width: W, height: H }) => {
   ctx.fillStyle = mix(t.a, '#ffffff', 0.93);
   ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = t.a;
@@ -12,6 +12,8 @@ export const minimal: Draw = (ctx, d, t, fam) => {
   ctx.strokeRect(66, 66, W - 132, H - 132);
 
   const inner = W - 2 * 150;
+  // Top and bottom lines sit closer to the edge on a Wide poster, to leave room for the text.
+  const edge = H < 1000 ? 160 : 210;
   flanked(
     ctx,
     fit(
@@ -21,14 +23,15 @@ export const minimal: Draw = (ctx, d, t, fam) => {
       { maxWidth: inner - 260, maxLines: 1, max: 36, min: 24, weight: 600 },
       10,
     ),
-    210,
+    W / 2,
+    edge,
     fam,
     t.a,
     600,
     10,
   );
 
-  const zone: [number, number] = [300, H - 270];
+  const zone: [number, number] = [edge + 90, H - edge - 60];
   const { big, det, gap, height } = fitStack(
     ctx,
     fam,
@@ -65,7 +68,8 @@ export const minimal: Draw = (ctx, d, t, fam) => {
   flanked(
     ctx,
     fit(ctx, d.footer, fam, { maxWidth: inner - 260, maxLines: 1, max: 42, min: 26, weight: 700 }),
-    H - 200,
+    W / 2,
+    H - edge + 10,
     fam,
     t.b,
     700,

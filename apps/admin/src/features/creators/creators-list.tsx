@@ -1,7 +1,7 @@
 'use client';
 
 import { type AdminCreator, type AdminCreatorPage, adminCreatorPageSchema } from '@adsapp/shared';
-import { Avatar, Badge, type BadgeTone, Button, Card, EmptyState, ErrorState, SearchInput } from '@adsapp/ui';
+import { Avatar, Badge, type BadgeTone, Button, Card, EmptyState, ErrorState } from '@adsapp/ui';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
@@ -10,8 +10,10 @@ import { Clapperboard } from '@/components/icons';
 import { LoadMore } from '@/components/load-more';
 import { HeaderMore } from '@/components/page-header';
 import { ContentLoading } from '@/components/page-state';
+import { PlaceBox, type PlacePick } from '@/components/place-box';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { StatusBadge, words } from '@/components/status';
+import { ClosestNote, SuggestBox, suggestRows } from '@/components/suggest-box';
 import { adminApi } from '@/lib/api';
 import { date, rupees } from '@/lib/format';
 import { useAct } from '@/lib/queries';
@@ -57,9 +59,11 @@ export function CreatorsList() {
   const on = useAdminSession().status === 'authenticated';
   const [status, setStatus] = useState<Status>('active');
   const [text, setText] = useState('');
-  const q = useDebounced(text.trim(), 300);
+  const [place, setPlace] = useState<PlacePick | null>(null);
+  const typed = text.trim();
+  const q = useDebounced(typed, 300);
   const list = useInfiniteQuery({
-    queryKey: ['creators', status, q],
+    queryKey: ['creators', status, q, place],
     enabled: on,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
@@ -67,6 +71,7 @@ export function CreatorsList() {
         query: {
           status,
           ...(q.length >= 2 ? { q } : {}),
+          ...(place ? { district: place.district, state: place.state } : {}),
           ...(pageParam ? { cursor: pageParam } : {}),
         },
         schema: adminCreatorPageSchema,
@@ -78,6 +83,8 @@ export function CreatorsList() {
   const [acting, setActing] = useState<{ creator: AdminCreator; act: Action } | null>(null);
   const [earningsOf, setEarningsOf] = useState<AdminCreator | null>(null);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const searching = q !== typed || list.isPlaceholderData;
+  const closestTo = list.data?.pages[0]?.closest && !list.isPlaceholderData ? q : null;
 
   const actions = (c: AdminCreator): Action[] => {
     const out: Action[] = [];
@@ -102,15 +109,31 @@ export function CreatorsList() {
         <div className="min-w-0 flex-1">
           <TabsBar label="Creator status" value={status} onChange={setStatus} items={TABS} />
         </div>
-        <SearchInput
-          aria-label="Search name, channel or code"
-          placeholder="Search name, channel or code"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onClear={() => setText('')}
-          className="lg:w-80"
-        />
+        <div className="flex gap-2 max-sm:flex-col">
+          <SuggestBox
+            aria-label="Search name, channel or code"
+            placeholder="Search name, channel or code"
+            maxLength={60}
+            value={text}
+            onChange={setText}
+            loading={searching && typed.length >= 2}
+            items={suggestRows(items, typed.length >= 2 ? typed : '', !searching, (c) => `${c.name ?? ''} ${c.channelHandle ?? ''}`).map(
+              (c) => ({
+                key: c.id,
+                label: c.name ?? c.channelHandle ?? 'Creator',
+                sub: [c.channelHandle, c.home?.district].filter(Boolean).join(' · '),
+                icon: <Avatar name={c.name ?? 'Creator'} size="sm" />,
+                aside: c.code?.code,
+                group: closestTo && !searching ? 'Did you mean' : 'Creators',
+              }),
+            )}
+            onPick={(c) => setText(c.label)}
+            className="lg:w-72"
+          />
+          <PlaceBox only="district" placeholder="Home district" value={place} onChange={setPlace} className="lg:w-56" />
+        </div>
       </HeaderMore>
+      <ClosestNote q={closestTo} />
       {list.isPending ? (
         <ContentLoading />
       ) : list.isError ? (

@@ -80,22 +80,30 @@ describe('PostPhotos', () => {
     await pick('a.jpg');
     // The post around it, as customers will see it.
     for (const text of ['Ravi Fancy Store', '20% off', 'Onam sale']) screen.getByText(text);
-    expect(screen.getByRole('radio', { name: /Tall/ })).toHaveProperty('checked', true);
+    // It is wider than tall, so it starts Wide.
+    expect(screen.getByRole('radio', { name: /Wide/ })).toHaveProperty('checked', true);
     const frame = () => screen.getByRole('group', { name: /Your photo in the feed/ });
-    expect(Number.parseFloat(frame().style.aspectRatio)).toBeCloseTo(4 / 5);
-    choose(/Wide/);
     expect(Number.parseFloat(frame().style.aspectRatio)).toBeCloseTo(16 / 9);
+    choose(/Tall/);
+    expect(Number.parseFloat(frame().style.aspectRatio)).toBeCloseTo(4 / 5);
     expect(upload).not.toHaveBeenCalled();
 
     use();
     await sheetClosed();
-    expect(latest.shape).toBe('wide');
-    expect(latest.photos.map((p) => p.key)).toEqual(['key:wide-a.jpg']);
+    expect(latest.shape).toBe('tall');
+    expect(latest.photos.map((p) => p.key)).toEqual(['key:tall-a.jpg']);
+  });
+
+  it('the next photos start in the shape the post already has', async () => {
+    render(<Form photos={[saved(1)]} shape="square" />);
+    await pick('a.jpg');
+    expect(screen.getByRole('radio', { name: /Square/ })).toHaveProperty('checked', true);
   });
 
   it('uploads the part the owner moved to', async () => {
     render(<Form />);
     await pick('a.jpg');
+    choose(/Tall/);
     const frame = screen.getByRole('group', { name: /Your photo in the feed/ });
     for (let i = 0; i < 50; i++) fireEvent.keyDown(frame, { key: 'ArrowRight' });
     use();
@@ -115,7 +123,9 @@ describe('PostPhotos', () => {
     await sheetClosed();
     await pick('b.jpg');
     choose(/Square/);
-    screen.getByText('Your other photos change to Square too.');
+    screen.getByText(
+      /^Your other photos change to Square too\. Photos you saved earlier are trimmed/,
+    );
     use();
     await sheetClosed();
     expect(latest.shape).toBe('square');
@@ -150,13 +160,33 @@ describe('PostPhotos', () => {
     expect(upload).toHaveBeenCalledTimes(1);
   });
 
-  it('a post with a designed poster stays Tall', async () => {
-    render(<Form photos={[{ ...saved(1), poster: true }]} />);
-    await pick('a.jpg');
-    expect(screen.getByRole('radio', { name: /Tall/ })).toHaveProperty('disabled', false);
-    for (const shape of [/Square/, /Wide/]) {
-      expect(screen.getByRole('radio', { name: shape })).toHaveProperty('disabled', true);
-    }
+  it('a designed poster is drawn again when a photo beside it changes the shape', async () => {
+    const draw = vi.fn((shape: PhotoShape) => Promise.resolve(file(`poster-${shape}.jpg`)));
+    render(<Form photos={[{ ...saved(1), draw }]} />);
+    await pick('banner.jpg');
+    choose(/Wide/);
+    screen.getByText('Your other photo changes to Wide too.');
+    use();
+    await sheetClosed();
+    expect(latest.shape).toBe('wide');
+    expect(latest.photos.map((p) => p.key)).toEqual(['key:poster-wide.jpg', 'key:wide-banner.jpg']);
+    // And again later: it still knows how to draw itself.
+    expect(latest.photos[0]!.draw).toBe(draw);
+  });
+
+  it('opening a designed poster shows it drawn in the picked shape', async () => {
+    const draw = vi.fn((shape: PhotoShape) => Promise.resolve(file(`poster-${shape}.jpg`)));
+    render(<Form photos={[{ ...saved(1), draw }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Move or reshape cover photo' }));
+    await screen.findByRole('dialog');
+    const shown = () => screen.getByRole('img', { name: 'Your photo' }).getAttribute('src');
+    expect(shown()).toBe('https://cdn.test/1.webp');
+    choose(/Square/);
+    await waitFor(() => expect(shown()).toMatch(/^blob:/));
+    expect(draw).toHaveBeenLastCalledWith('square');
+    use();
+    await sheetClosed();
+    expect(latest.photos.map((p) => p.key)).toEqual(['key:poster-square.jpg']);
   });
 
   it('says when a photo is too small for a shape, and blocks only that shape', async () => {

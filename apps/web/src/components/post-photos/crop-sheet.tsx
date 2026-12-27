@@ -4,7 +4,7 @@ import { errorMessage } from '@adsapp/api';
 import { PHOTO_SHAPE_RATIO, PHOTO_SHAPES, type PhotoShape } from '@adsapp/shared';
 import { Avatar, Badge, Button, cn, FieldError, Notice, Sheet } from '@adsapp/ui';
 import { Bookmark, Heart, Send, ZoomIn, ZoomOut } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   type Crop,
   clampCrop,
@@ -15,6 +15,7 @@ import {
   UnreadablePhoto,
 } from '@/lib/photo-crop';
 import { CropFrame } from './crop-frame';
+import { isFixed, type PostPhoto } from './post-photo';
 
 /** What each shape is called, and what suits it (owner, 27 Dec 2026). */
 export const SHAPES: Record<
@@ -59,9 +60,9 @@ export function CropSheet({
   size,
   crop: startCrop,
   shape: startShape,
+  draw,
   post,
   others,
-  tallOnly,
   onSave,
   onClose,
 }: {
@@ -70,11 +71,11 @@ export function CropSheet({
   size: PhotoSize | null;
   crop: Crop;
   shape: PhotoShape;
+  /** A designed poster: drawn again in the shape that is picked. */
+  draw?: PostPhoto['draw'];
   post: PostPreview;
-  /** How many other photos the post has. */
-  others: number;
-  /** The post has a designed poster, whose text only fits Tall. */
-  tallOnly: boolean;
+  /** The post's other photos. */
+  others: PostPhoto[];
   onSave: (shape: PhotoShape, crop: Crop) => Promise<void>;
   onClose: () => void;
 }) {
@@ -85,6 +86,7 @@ export function CropSheet({
   const crop = size ? clampCrop(size, shape, rawCrop) : rawCrop;
   const small = !!size && tooSmall(size, shape);
   const zoomTo = size ? maxZoom(size, shape) : 1;
+  const poster = useDrawn(draw, shape, startShape);
 
   async function save() {
     setBusy(true);
@@ -130,18 +132,16 @@ export function CropSheet({
         }}
       >
         <div className="flex min-w-0 flex-col gap-2 sm:col-start-2">
-          <ShapePicker value={shape} onChange={setShape} tallOnly={tallOnly} disabled={busy} />
+          <ShapePicker value={shape} onChange={setShape} disabled={busy} />
           <p className="text-muted text-sm" aria-live="polite">
-            {tallOnly
-              ? 'This post has a designed poster, so it stays Tall. Remove the poster to pick another shape.'
-              : `Good for ${SHAPES[shape].goodFor}. Best: ${SHAPES[shape].best}.`}
+            Good for {SHAPES[shape].goodFor}. Best: {SHAPES[shape].best}.
           </p>
         </div>
 
         <div className="sm:col-start-1 sm:row-span-2 sm:row-start-1">
           <FeedPost post={post}>
             <CropFrame
-              url={url}
+              url={poster ?? url}
               size={size}
               shape={shape}
               crop={crop}
@@ -170,10 +170,11 @@ export function CropSheet({
               <ZoomIn className="text-muted size-5 shrink-0" aria-hidden />
             </label>
           )}
-          {!size && !tallOnly && (
+          {!size && (
             <p className="text-muted text-sm">
-              This photo can&apos;t be moved any more: another shape trims it from the middle. To
-              move it, remove it and add it again.
+              {draw
+                ? 'Your poster is drawn again in the shape you pick, so no text is cut off.'
+                : "This photo can't be moved any more: another shape trims it from the middle. To move it, remove it and add it again."}
             </p>
           )}
           {small && (
@@ -181,11 +182,14 @@ export function CropSheet({
               Pick another shape, or use a bigger photo.
             </Notice>
           )}
-          {others > 0 && (
+          {others.length > 0 && (
             <p className="text-muted text-sm">
               {shape === startShape
                 ? 'All photos in a post have the same shape.'
-                : `Your other ${others === 1 ? 'photo changes' : 'photos change'} to ${SHAPES[shape].name} too.`}
+                : `Your other ${others.length === 1 ? 'photo changes' : 'photos change'} to ${SHAPES[shape].name} too.`}
+              {shape !== startShape &&
+                others.some(isFixed) &&
+                ' Photos you saved earlier are trimmed from the middle; add them again to place them.'}
             </p>
           )}
           {error && <FieldError>{error}</FieldError>}
@@ -195,15 +199,36 @@ export function CropSheet({
   );
 }
 
+/** The poster drawn in the picked shape; null while it is still in the shape it was added in. */
+function useDrawn(draw: PostPhoto['draw'], shape: PhotoShape, startShape: PhotoShape) {
+  const [drawn, setDrawn] = useState<{ shape: PhotoShape; url: string } | null>(null);
+  useEffect(() => {
+    if (!draw || shape === startShape) return;
+    let url: string | null = null;
+    let alive = true;
+    draw(shape).then(
+      (file) => {
+        if (!alive) return;
+        url = URL.createObjectURL(file);
+        setDrawn({ shape, url });
+      },
+      () => {}, // the preview stays as it was; "Use photo" draws it again and says what failed
+    );
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [draw, shape, startShape]);
+  return drawn?.shape === shape && shape !== startShape ? drawn.url : null;
+}
+
 function ShapePicker({
   value,
   onChange,
-  tallOnly,
   disabled,
 }: {
   value: PhotoShape;
   onChange: (shape: PhotoShape) => void;
-  tallOnly: boolean;
   disabled: boolean;
 }) {
   const name = useId();
@@ -211,7 +236,6 @@ function ShapePicker({
     <div role="radiogroup" aria-label="Photo shape" className="grid grid-cols-3 gap-2">
       {PHOTO_SHAPES.map((s) => {
         const checked = s === value;
-        const off = disabled || (tallOnly && s !== 'tall');
         return (
           <label
             key={s}
@@ -220,14 +244,14 @@ function ShapePicker({
               checked
                 ? 'border-primary bg-primary-soft text-primary-ink'
                 : 'border-field bg-surface hover:bg-subtle',
-              off && 'cursor-not-allowed opacity-50',
+              disabled && 'cursor-not-allowed opacity-50',
             )}
           >
             <input
               type="radio"
               name={name}
               checked={checked}
-              disabled={off}
+              disabled={disabled}
               onChange={() => onChange(s)}
               className="sr-only"
             />

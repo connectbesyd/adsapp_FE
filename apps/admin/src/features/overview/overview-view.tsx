@@ -1,9 +1,10 @@
-import { type AdminOverview } from '@adsapp/shared';
+import { type AdminOverview, type AdminTrends } from '@adsapp/shared';
 import { type ReactNode } from 'react';
 import { Alert, BadgeCheck, CalendarClock, CreditCard, Flag, IdCard, LifeBuoy, NoEntry, PauseCircle, ShoppingBag, Sparkles, Store, Ticket, TicketPercent, Users, Wallet } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
-import { Hero, HeroTile, StatTile } from '@/components/tiles';
+import { Hero, StatTile } from '@/components/tiles';
 import { date, plural, rupees } from '@/lib/format';
+import { TotalTile } from './total-tile';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -29,24 +30,27 @@ function waitingLine(data: AdminOverview): string {
 
 const count = (n: number) => n.toLocaleString('en-IN');
 
-/** Overview (A-03): the totals so far in the blue card, then stat tiles; each opens the screen that acts on it. */
-export function OverviewView({ data }: { data: AdminOverview }) {
+/** Overview (A-03): the totals so far in the blue card, each with its graph, then stat tiles; each opens the screen that acts on it. */
+export function OverviewView({ data, month }: { data: AdminOverview; /** The last 30 days, for the graphs; null: they didn't load. */ month: AdminTrends | null | undefined }) {
   const { shops, subscriptions: subs, totals } = data;
+  const daily = month && month.metrics;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Overview" />
       <Hero eyebrow={`Today · ${date(new Date().toISOString())}`} title={waitingLine(data)}>
         {/* "–": the API is older than the panel and doesn't send the totals yet. */}
-        <HeroTile label="Total shops" value={totals ? count(totals.shops) : '–'} sub={`${count(shops.live)} live`} icon={Store} href="/shops" />
-        <HeroTile
+        <TotalTile label="Total shops" total={totals?.shops} added={daily && daily.newShops} format={count} sub={`${count(shops.live)} live`} icon={Store} href="/shops" />
+        <TotalTile
           label="Total users"
-          value={totals ? count(totals.customers + totals.owners) : '–'}
+          total={totals && totals.customers + totals.owners}
+          added={daily && (daily.newUsers ?? null)}
+          format={count}
           sub={totals && `${plural(totals.customers, 'customer')}, ${plural(totals.owners, 'shop owner')}`}
           icon={Users}
           href="/users"
         />
-        <HeroTile label="Shop sub-users" value={totals ? count(totals.staff) : '–'} sub="Staff logins made by shops" icon={IdCard} href="/users?role=staff" />
-        <HeroTile label="Total revenue" value={totals ? rupees(totals.revenue) : '–'} sub={`${rupees(data.revenueThisMonth)} this month, incl. GST`} icon={Wallet} href="/revenue" />
+        <TotalTile label="Shop sub-users" total={totals?.staff} added={daily && (daily.newStaff ?? null)} format={count} sub="Staff logins made by shops" icon={IdCard} href="/users?role=staff" />
+        <TotalTile label="Total revenue" total={totals?.revenue} added={daily && daily.revenue} format={rupees} sub={`${rupees(data.revenueThisMonth)} this month, incl. GST`} icon={Wallet} href="/revenue" />
       </Hero>
       <Section title="Needs attention">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5 [&>*:first-child]:max-md:col-span-2">

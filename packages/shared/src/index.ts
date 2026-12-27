@@ -1,4 +1,5 @@
 export * from './errors.js';
+export * from './spelling.js';
 export * from './enums.js';
 export * from './plans.js';
 export * from './auth.js';

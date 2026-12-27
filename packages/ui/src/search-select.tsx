@@ -1,5 +1,6 @@
 'use client';
 
+import { closestTo } from '@adsapp/shared';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import {
   type KeyboardEvent,
@@ -23,7 +24,8 @@ import { useVoiceSearch, VoiceButton } from './voice';
  * list opened from a filter chip ("All ▾").
  *
  * The list is drawn in a portal with fixed position, so a scrolling chip row or a card with
- * overflow never cuts it off. On touch screens the search box is not focused on open, so the
+ * overflow never cuts it off. A misspelled search ("bakry") offers the closest names instead of
+ * nothing (27 Dec 2026). On touch screens the search box is not focused on open, so the
  * keyboard doesn't cover the list; a tap on it starts a search.
  */
 
@@ -114,9 +116,14 @@ export function SearchSelect(props: SearchSelectProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const shown = useMemo(() => {
+  /** `close`: nothing has the typed text in its name, these are spelled nearly like it. */
+  const { shown, close: onlyClose } = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
+    if (!q) return { shown: options, close: false };
+    const hits = options.filter((o) => o.label.toLowerCase().includes(q));
+    if (hits.length > 0) return { shown: hits, close: false };
+    const near = closestTo(q, options, (o) => o.label);
+    return { shown: near, close: near.length > 0 };
   }, [options, query]);
 
   const isOff = useCallback(
@@ -396,6 +403,11 @@ export function SearchSelect(props: SearchSelectProps) {
               aria-activedescendant={shown[active] ? `${id}-opt-${active}` : undefined}
               className="min-h-0 overflow-y-auto overscroll-contain focus:outline-none"
             >
+              {onlyClose && (
+                <li role="presentation" className="text-muted px-3 pt-1 pb-1.5 text-xs font-semibold">
+                  Nothing called “{query.trim()}”. Did you mean:
+                </li>
+              )}
               {shown.length === 0 ? (
                 <li className="text-muted px-3 py-4 text-center text-sm">
                   Nothing called “{query.trim()}”

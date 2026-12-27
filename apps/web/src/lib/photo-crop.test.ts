@@ -1,6 +1,7 @@
 import { PHOTO_SHAPE_RATIO, PHOTO_SHAPES } from '@adsapp/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  bestShape,
   CENTRED,
   clampCrop,
   cropRect,
@@ -82,6 +83,25 @@ describe('moving and zooming', () => {
     expect(tooSmall(photo, 'square')).toBe(false);
     // 400 px wide at 16:9 is only 225 px tall.
     expect(tooSmall(photo, 'wide')).toBe(true);
+  });
+});
+
+describe('bestShape', () => {
+  it.each([
+    ['a wide phone banner', 1672, 941, 'wide'],
+    ['a 4:3 phone photo on its side', 4032, 3024, 'wide'],
+    ['a square picture', 1080, 1080, 'square'],
+    ['a 4:3 phone photo held upright', 3024, 4032, 'tall'],
+    ['a poster', 1080, 1350, 'tall'],
+    ['a full-screen story', 1080, 1920, 'tall'],
+  ] as const)('%s', (_, width, height, shape) => {
+    expect(bestShape({ width, height })).toBe(shape);
+  });
+
+  it('never picks a shape the photo is too small for', () => {
+    // Wide would keep the most, but only 281 px of height.
+    expect(bestShape({ width: 500, height: 360 })).toBe('square');
+    expect(bestShape({ width: 200, height: 100 })).toBe('tall');
   });
 });
 

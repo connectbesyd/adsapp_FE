@@ -1,6 +1,6 @@
 import { Avatar, Card, cn } from '@adsapp/ui';
 import Link from 'next/link';
-import { type ReactNode } from 'react';
+import { type ComponentProps, type ReactNode } from 'react';
 import { type AppIcon } from './icons';
 
 /** One number with its icon, as on the shop dashboard's home. With `href` the whole tile opens that page. */
@@ -36,9 +36,28 @@ export function Hero({ eyebrow, title, tiles = 4, children }: { eyebrow: ReactNo
   );
 }
 
-export function HeroTile({ label, value, sub, icon: Icon, href }: { label: string; value: ReactNode; sub?: ReactNode; icon: AppIcon; href?: string }) {
+export function HeroTile({
+  label,
+  value,
+  note,
+  sub,
+  icon: Icon,
+  href,
+  children,
+  ...pointer
+}: {
+  label: string;
+  value: ReactNode;
+  /** Small text beside the value. */
+  note?: ReactNode;
+  sub?: ReactNode;
+  icon: AppIcon;
+  href?: string;
+  /** Under the numbers, at the bottom of the tile: a graph. */
+  children?: ReactNode;
+} & Pick<ComponentProps<'div'>, 'onPointerMove' | 'onPointerLeave'>) {
   return (
-    <div className={cn('relative flex min-w-0 flex-col gap-1 rounded-[14px] border border-white/20 bg-white/12 p-3 sm:p-4', href && 'transition-colors hover:bg-white/20')}>
+    <div {...pointer} className={cn('relative flex min-w-0 flex-col gap-1 rounded-[14px] border border-white/20 bg-white/12 p-3 sm:p-4', href && 'transition-colors hover:bg-white/20')}>
       <span className="flex items-start justify-between gap-2 text-sm font-semibold text-white/85">
         {href ? (
           <Link href={href} className="after:absolute after:inset-0 after:rounded-[14px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-white">
@@ -49,8 +68,12 @@ export function HeroTile({ label, value, sub, icon: Icon, href }: { label: strin
         )}
         <Icon className="size-5" aria-hidden />
       </span>
-      <span className="text-2xl leading-tight font-extrabold break-words tabular-nums sm:text-[28px]">{value}</span>
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <span className="min-w-0 text-2xl leading-tight font-extrabold break-words tabular-nums sm:text-[28px]">{value}</span>
+        {note && <span className="text-xs font-semibold text-white/90">{note}</span>}
+      </span>
       {sub && <span className="text-xs text-white/80">{sub}</span>}
+      {children}
     </div>
   );
 }

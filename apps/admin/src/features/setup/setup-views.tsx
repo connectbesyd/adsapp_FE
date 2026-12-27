@@ -2,7 +2,9 @@
 
 import { errorMessage } from '@adsapp/api';
 import {
+  ACTIVITY_TARGETS,
   type ActivityLogEntry,
+  type ActivityTarget,
   type AdminAccount,
   type AdminAccountList,
   type AdminCategory,
@@ -20,7 +22,6 @@ import {
   Field,
   Input,
   Notice,
-  SearchInput,
   SearchSelect,
   Select,
   Sheet,
@@ -30,16 +31,18 @@ import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { type Column, DataTable, RowActions } from '@/components/data-table';
-import { FilterBar } from '@/components/filters';
+import { FilterBar, FilterSelect } from '@/components/filters';
 import { FormError } from '@/components/form-error';
 import { Activity, IdCard, Tag } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { StatusBadge, words } from '@/components/status';
+import { SuggestBox } from '@/components/suggest-box';
 import { RowTitle } from '@/components/tiles';
 import { applyServerError } from '@/lib/forms';
 import { dateTime } from '@/lib/format';
 import { ROLE_LABEL } from '@/lib/roles';
+import { suggestActions } from './activity-actions';
 
 // ─── Categories (A-10) ─────────────────────────────────────────────
 
@@ -466,7 +469,7 @@ export function AccountsView({
 
 export interface ActivityFilters {
   action: string;
-  targetType: string;
+  targetType: '' | ActivityTarget;
   from: string;
   to: string;
 }
@@ -537,6 +540,7 @@ export function ActivityView({
       ),
     },
   ];
+  const actions = suggestActions(filters.action);
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
@@ -545,24 +549,31 @@ export function ActivityView({
         below={
           <FilterBar
             search={
-              <>
-                <SearchInput
-                  aria-label="Action starts with"
-                  placeholder="Action, e.g. shop. or admin.invite"
-                  value={filters.action}
-                  onChange={(e) => onFilters({ ...filters, action: e.target.value })}
-                  onClear={() => onFilters({ ...filters, action: '' })}
-                />
-                <SearchInput
-                  aria-label="Target type"
-                  placeholder="Target type, e.g. shop"
-                  value={filters.targetType}
-                  onChange={(e) => onFilters({ ...filters, targetType: e.target.value })}
-                  onClear={() => onFilters({ ...filters, targetType: '' })}
-                />
-              </>
+              <SuggestBox
+                aria-label="Action starts with"
+                placeholder="Action, e.g. shop. or admin.invite"
+                maxLength={80}
+                value={filters.action}
+                onChange={(action) => onFilters({ ...filters, action })}
+                items={actions}
+                onPick={(a) => onFilters({ ...filters, action: a.key })}
+                // "suspend" starts no action, so the log would be empty: Enter takes the first suggestion.
+                onEnter={() => {
+                  const typed = filters.action.trim();
+                  const first = actions[0];
+                  if (typed && first && !actions.some((a) => a.key.startsWith(typed))) onFilters({ ...filters, action: first.key });
+                }}
+              />
             }
           >
+            <FilterSelect
+              label="Target type"
+              any="Any target"
+              value={filters.targetType}
+              onChange={(targetType) => onFilters({ ...filters, targetType })}
+              searchPlaceholder="Find a target"
+              options={ACTIVITY_TARGETS.map((value) => ({ value, label: words(value) }))}
+            />
             <DateField
               aria-label="From date"
               compact

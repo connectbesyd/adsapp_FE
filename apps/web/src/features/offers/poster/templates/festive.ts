@@ -1,18 +1,7 @@
-import {
-  type Draw,
-  W,
-  H,
-  P,
-  upper,
-  fit,
-  text,
-  lineWidth,
-  centreIn,
-  fitStack,
-} from '../poster-paint';
+import { type Draw, P, upper, fit, text, lineWidth, centreIn, fitStack } from '../poster-paint';
 import { alpha, circle, glow, mix, seeded, sparkle } from '../poster-shapes';
 
-export const festive: Draw = (ctx, d, t, fam) => {
+export const festive: Draw = (ctx, d, t, fam, { width: W, height: H }) => {
   const g = ctx.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H * 0.42, 950);
   g.addColorStop(0, t.a);
   g.addColorStop(1, t.b);

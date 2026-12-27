@@ -10,9 +10,10 @@ import {
   type PlanCode,
   type ShopStatus,
 } from '@adsapp/shared';
-import { Badge, Card, CardHeader, CategoryIcon, cn, EmptyState, Img, Notice, SearchInput } from '@adsapp/ui';
+import { Avatar, Badge, Card, CardHeader, CategoryIcon, cn, EmptyState, Img, Notice } from '@adsapp/ui';
 import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { type ReactNode } from 'react';
 import { type Column, DataTable } from '@/components/data-table';
 import { FilterBar, FilterChip, FilterSelect } from '@/components/filters';
@@ -37,7 +38,9 @@ import {
 } from '@/components/icons';
 import { LoadMore } from '@/components/load-more';
 import { PageHeader, SectionBand } from '@/components/page-header';
+import { PlaceBox, type PlacePick } from '@/components/place-box';
 import { PlanBadge, SHOP_STATUS_OPTIONS, ShopStatusBadge, SubscriptionBadge } from '@/components/status';
+import { ClosestNote, SuggestBox, suggestRows } from '@/components/suggest-box';
 import { CardGrid, IconTile, InfoRow, RowTitle, StatTile } from '@/components/tiles';
 import { When } from '@/components/when';
 import { env } from '@/lib/env';
@@ -220,8 +223,7 @@ export interface ShopFilters {
   q: string;
   status: '' | ShopStatus;
   plan: '' | PlanCode;
-  /** A 6-digit pincode, or a district name. */
-  place: string;
+  place: PlacePick | null;
   /** 'true' = only shops whose pin looks wrong for their pincode. */
   pincodeSuspect: '' | 'true';
   categoryId: string;
@@ -233,6 +235,8 @@ export function ShopsView({
   filters,
   onFilters,
   categories,
+  searching,
+  closestTo,
   state,
   hasMore,
   onLoadMore,
@@ -242,11 +246,16 @@ export function ShopsView({
   filters: ShopFilters;
   onFilters: (f: ShopFilters) => void;
   categories: Pick<Category, 'id' | 'name' | 'slug' | 'icon'>[];
+  /** `shops` are still those of the search before. */
+  searching: boolean;
+  /** Set when nothing matched this search and `shops` are the closest names. */
+  closestTo: string | null;
   state: 'loading' | 'error' | 'ready';
   hasMore: boolean;
   onLoadMore: () => void;
   onRetry: () => void;
 }) {
+  const router = useRouter();
   const columns: Column<AdminShopSummary>[] = [
     {
       key: 'name',
@@ -308,20 +317,23 @@ export function ShopsView({
           <FilterBar
             search={
               <>
-                <SearchInput
+                <SuggestBox
                   aria-label="Search shops"
                   placeholder="Shop, owner phone, email or code"
+                  maxLength={100}
                   value={filters.q}
-                  onChange={(e) => onFilters({ ...filters, q: e.target.value })}
-                  onClear={() => onFilters({ ...filters, q: '' })}
+                  onChange={(q) => onFilters({ ...filters, q })}
+                  loading={searching && filters.q.trim() !== ''}
+                  items={suggestRows(shops, filters.q, !searching, (s) => s.name).map((s) => ({
+                    key: s.id,
+                    label: s.name,
+                    sub: placeLine(s),
+                    icon: <Avatar name={s.name} src={s.signboardPhoto?.sizes.sm} size="sm" className="rounded-[10px]" />,
+                    group: closestTo && !searching ? 'Did you mean' : 'Open a shop',
+                  }))}
+                  onPick={(s) => router.push(`/shops/${s.key}`)}
                 />
-                <SearchInput
-                  aria-label="Pincode or district"
-                  placeholder="Pincode or district (full name)"
-                  value={filters.place}
-                  onChange={(e) => onFilters({ ...filters, place: e.target.value })}
-                  onClear={() => onFilters({ ...filters, place: '' })}
-                />
+                <PlaceBox value={filters.place} onChange={(place) => onFilters({ ...filters, place })} />
               </>
             }
           >
@@ -360,6 +372,7 @@ export function ShopsView({
           </FilterBar>
         }
       />
+      <ClosestNote q={closestTo} />
       <DataTable
         columns={columns}
         rows={shops}

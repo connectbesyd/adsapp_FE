@@ -1,18 +1,7 @@
-import {
-  type Draw,
-  W,
-  H,
-  P,
-  upper,
-  fit,
-  text,
-  lineWidth,
-  centreIn,
-  fitStack,
-} from '../poster-paint';
+import { type Draw, P, upper, fit, text, lineWidth, centreIn, fitStack } from '../poster-paint';
 import { circle, fillLinear, ring, roundRectPath } from '../poster-shapes';
 
-export const bold: Draw = (ctx, d, t, fam) => {
+export const bold: Draw = (ctx, d, t, fam, { width: W, height: H }) => {
   fillLinear(ctx, [0, 0, W, H], t.a, t.b, [0, 0, W, H]);
   ring(ctx, W - 60, 170, 250, 70, 'rgba(255,255,255,0.10)');
   circle(ctx, 160, H - 140, 260, 'rgba(255,255,255,0.06)');
