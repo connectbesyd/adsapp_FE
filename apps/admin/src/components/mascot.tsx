@@ -9,6 +9,15 @@ import { cn } from '@adsapp/ui';
 export function Mascot({ className }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a small ready-made WebP from our own site
-    <img src="/mascot/full.webp" alt="" width={384} height={640} loading="lazy" decoding="async" draggable={false} className={cn('w-auto select-none', className)} />
+    <img
+      src="/mascot/full.webp"
+      alt=""
+      width={384}
+      height={640}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      className={cn('w-auto select-none', className)}
+    />
   );
 }

@@ -1,5 +1,5 @@
-import { type Category, type ShopCard } from '@adsapp/shared';
-import { CategoryIcon, cn } from '@adsapp/ui';
+import { imageSrcSet, type ShopCard } from '@adsapp/shared';
+import { CategoryGlyph, cn, Img } from '@adsapp/ui';
 import { Heart } from 'lucide-react';
 import Link from 'next/link';
 import { LinkPending } from '@/components/nav-pending';
@@ -30,26 +30,16 @@ export function premiumRowAfter(
   return row.length ? row : null;
 }
 
-/** The cards' colours, one after another (owner's picture, 27 Dec 2026). The same in dark mode. */
-const PANELS = [
-  'bg-[#ffc2d1] text-[#4a0a22]',
-  'bg-[#dccbff] text-[#2e1065]',
-  'bg-[#21356e] text-white',
-];
-
 /**
  * "Top offers": Premium shops' best offers as small tickets between the feed's posts, swiped
- * sideways, straight on the page's grey (owner's picture, 27 Dec 2026; photo tiles before).
+ * sideways, straight on the page's grey (owner's picture, 27 Dec 2026).
  */
 export function PremiumShopsRow({
   shops,
   origin,
-  categories,
 }: {
   shops: ShopCard[];
   origin: { lat: number; lng: number };
-  /** For each shop's category picture. */
-  categories: Category[];
 }) {
   return (
     <section
@@ -62,15 +52,13 @@ export function PremiumShopsRow({
       </h2>
       <ul className="flex snap-x scroll-px-4 scrollbar-none gap-3 overflow-x-auto px-4 sm:scroll-px-0 sm:px-0">
         {shops.map(
-          (s, i) =>
+          (s) =>
             s.topOffer && (
               <li key={s.id} className="w-44 shrink-0 snap-start sm:w-48">
                 <TopOfferTicket
                   shop={s}
                   offer={s.topOffer}
                   distanceM={haversine(origin, s.location)}
-                  icon={categories.find((c) => c.slug === s.category?.slug)?.icon ?? null}
-                  panel={PANELS[i % PANELS.length]!}
                 />
               </li>
             ),
@@ -80,19 +68,15 @@ export function PremiumShopsRow({
   );
 }
 
-/** The discount, the offer's title and a heart on a coloured panel; when it ends and the shop on the ticket under it. */
+/** The offer's poster with the discount, its title and a heart on it; when it ends and the shop on the ticket under it. */
 function TopOfferTicket({
   shop,
   offer,
   distanceM,
-  icon,
-  panel,
 }: {
   shop: ShopCard;
   offer: NonNullable<ShopCard['topOffer']>;
   distanceM: number;
-  icon: string | null;
-  panel: string;
 }) {
   const like = useLike('offers', offer.id, offer);
   return (
@@ -102,24 +86,24 @@ function TopOfferTicket({
         className="group bg-surface block overflow-hidden rounded-[18px]"
       >
         <LinkPending />
-        <span className={cn('flex h-42 flex-col p-3', panel)}>
-          {/* pr-9: clear of the heart. shrink-0: two full lines of each still fit above the picture. */}
-          <span className="line-clamp-2 shrink-0 pr-9 text-xl leading-[1.1] font-extrabold text-balance uppercase">
-            {offer.discountLabel}
-          </span>
-          <span className="mt-1 line-clamp-2 shrink-0 text-xs leading-snug font-medium">{offer.title}</span>
-          <span className="relative mt-auto flex self-end">
-            <span
-              aria-hidden
-              className="absolute inset-x-0 -bottom-0.5 h-2.5 rounded-[50%] bg-black/15"
-            />
-            <CategoryIcon
-              plain
-              icon={icon}
-              slug={shop.category?.slug ?? 'shop'}
-              className="relative size-15 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
-              iconClassName="size-12"
-            />
+        <span className="bg-skeleton relative block h-42 overflow-hidden">
+          <Img
+            src={offer.poster?.sizes.sm}
+            srcSet={imageSrcSet(offer.poster)}
+            sizes="192px"
+            alt=""
+            className="size-full object-cover transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
+            fallback={
+              <span className="bg-primary-soft text-primary-ink flex size-full items-center justify-center">
+                <CategoryGlyph icon="store" className="size-14" />
+              </span>
+            }
+          />
+          <span className="absolute inset-x-0 bottom-0 flex flex-col bg-linear-to-t from-black/85 via-black/60 to-transparent px-3 pt-9 pb-2.5 text-white">
+            <span className="line-clamp-2 text-xl leading-[1.1] font-extrabold text-balance uppercase">
+              {offer.discountLabel}
+            </span>
+            <span className="truncate text-xs leading-snug font-medium">{offer.title}</span>
           </span>
         </span>
         <span className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs">

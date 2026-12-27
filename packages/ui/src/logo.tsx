@@ -14,7 +14,7 @@ export const LOGO = {
   app: 'M496.8 143C485.7 154.1 472.6 162.6 456.9 162.6C426.4 162.6 401.6 134 401.6 98.7C401.6 63.4 426.4 37.1 456.9 37.1C472.2 37.1 486 42 496 53.5L496 37.4L534.9 37.4L534.9 162.6L496.8 143ZM462.5 69.7C448.6 69.7 437.4 82.7 437.4 98.7C437.4 114.7 448.6 127.7 462.5 127.7C476.4 127.7 487.6 114.7 487.6 98.7C487.6 82.7 476.4 69.7 462.5 69.7ZM582.1 200L544 200L544 37.4L582.9 37.4L582.9 53.5C592.9 42 606.7 37.1 622 37.1C652.6 37.1 677.3 63.4 677.3 98.7C677.3 134 652.6 162.6 622 162.6C606.3 162.6 593.3 156.4 582.1 145.3C582 145.2 582.1 200 582.1 200ZM591.3 98.7C591.3 114.7 602.6 127.7 616.4 127.7C630.3 127.7 641.6 114.7 641.6 98.7C641.6 82.7 630.3 69.7 616.4 69.7C602.6 69.7 591.3 82.7 591.3 98.7ZM724.5 200L686.3 200L686.3 37.4L725.2 37.4L725.2 53.5C735.2 42 749 37.1 764.3 37.1C794.9 37.1 819.7 63.4 819.7 98.7C819.7 134 794.9 162.6 764.3 162.6C748.7 162.6 735.6 156.4 724.5 145.3C724.3 145.2 724.5 200 724.5 200ZM733.6 98.7C733.6 114.7 744.9 127.7 758.8 127.7C772.7 127.7 783.9 114.7 783.9 98.7C783.9 82.7 772.7 69.7 758.8 69.7C744.9 69.7 733.6 82.7 733.6 98.7Z',
 } as const;
 
-/** Colour on light pages; all white in dark mode (the approved "reverse" version). Set the height only. */
+/** The same blue and pink in light and dark mode (owner, 27 Dec 2026; it was all white in dark). Set the height only. */
 export function Logo({ className }: { className?: string }) {
   return (
     <svg
@@ -22,8 +22,8 @@ export function Logo({ className }: { className?: string }) {
       aria-hidden
       className={cn('h-8 w-auto shrink-0', className)}
     >
-      <path className="fill-[#3862fd] dark:fill-white" d={LOGO.ads} />
-      <path className="fill-[#ff00b3] dark:fill-white" d={LOGO.app} />
+      <path className="fill-[#3862fd]" d={LOGO.ads} />
+      <path className="fill-[#ff00b3]" d={LOGO.app} />
     </svg>
   );
 }

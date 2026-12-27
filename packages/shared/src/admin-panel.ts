@@ -34,6 +34,23 @@ const page = {
 // ─── Overview (A-03) ────────────────────────────────────────────────
 
 export const adminOverviewSchema = z.object({
+  /**
+   * Everything so far (27 Dec 2026), for the overview's blue card. Optional: an API older than
+   * the panel doesn't send it.
+   */
+  totals: z
+    .object({
+      /** Every shop, also those still setting up, paused or suspended. */
+      shops: z.number().int(),
+      /** Accounts that are not deleted. */
+      customers: z.number().int(),
+      owners: z.number().int(),
+      /** Shops' staff logins (S-18). */
+      staff: z.number().int(),
+      /** Paise, all time: paid minus refunded, incl. GST. */
+      revenue: z.number().int(),
+    })
+    .optional(),
   shops: z.object({
     newLast7Days: z.number().int(),
     goingLive: z.number().int(),

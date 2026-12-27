@@ -16,7 +16,13 @@ describe('the reason box', () => {
     const onConfirm = vi.fn().mockResolvedValue(undefined);
     render(
       <div data-testid="page">
-        <ReasonDialog open onClose={vi.fn()} title="Suspend?" confirmLabel="Suspend shop" onConfirm={onConfirm} />
+        <ReasonDialog
+          open
+          onClose={vi.fn()}
+          title="Suspend?"
+          confirmLabel="Suspend shop"
+          onConfirm={onConfirm}
+        />
       </div>,
     );
     // A browser lets React redraw between the listeners of one key press; jsdom doesn't. Without

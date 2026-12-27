@@ -1,14 +1,15 @@
 'use client';
 
-
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { type UserFilters, UsersView } from '@/features/people/people-views';
 import { useUsers } from '@/lib/queries';
 import { useDebounced } from '@/lib/use-debounced';
 
-/** Users (A-12). */
+/** Users (A-12). ?role= opens it filtered, e.g. from the overview's staff tile. */
 export default function UsersPage() {
-  const [filters, setFilters] = useState<UserFilters>({ q: '', role: '', status: '' });
+  const params = useSearchParams();
+  const [filters, setFilters] = useState<UserFilters>({ q: '', role: (params.get('role') as UserFilters['role']) ?? '', status: '' });
   const q = useUsers({ ...useDebounced(filters, 300) });
   return (
     <UsersView

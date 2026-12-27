@@ -1,6 +1,6 @@
 import { type AdminOverview } from '@adsapp/shared';
 import { type ReactNode } from 'react';
-import { Alert, BadgeCheck, CalendarClock, CreditCard, Flag, LifeBuoy, NoEntry, PauseCircle, ShoppingBag, Sparkles, Store, Ticket, TicketPercent, Wallet } from '@/components/icons';
+import { Alert, BadgeCheck, CalendarClock, CreditCard, Flag, IdCard, LifeBuoy, NoEntry, PauseCircle, ShoppingBag, Sparkles, Store, Ticket, TicketPercent, Users, Wallet } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { Hero, HeroTile, StatTile } from '@/components/tiles';
 import { date, plural, rupees } from '@/lib/format';
@@ -27,17 +27,26 @@ function waitingLine(data: AdminOverview): string {
   return `${list} ${total === 1 ? 'is' : 'are'} waiting`;
 }
 
-/** Overview (A-03): today in the blue card, then stat tiles; each opens the screen that acts on it. */
+const count = (n: number) => n.toLocaleString('en-IN');
+
+/** Overview (A-03): the totals so far in the blue card, then stat tiles; each opens the screen that acts on it. */
 export function OverviewView({ data }: { data: AdminOverview }) {
-  const { shops, subscriptions: subs } = data;
+  const { shops, subscriptions: subs, totals } = data;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Overview" />
       <Hero eyebrow={`Today · ${date(new Date().toISOString())}`} title={waitingLine(data)}>
-        <HeroTile label="Orders" value={data.ordersToday.toLocaleString('en-IN')} sub={`${data.ordersWaiting.toLocaleString('en-IN')} waiting for a shop`} icon={ShoppingBag} />
-        <HeroTile label="Coupons claimed" value={data.couponsClaimedToday.toLocaleString('en-IN')} icon={TicketPercent} />
-        <HeroTile label="Coupons redeemed" value={data.couponsRedeemedToday.toLocaleString('en-IN')} icon={Ticket} />
-        <HeroTile label="Revenue this month" value={rupees(data.revenueThisMonth)} sub="Incl. GST, after refunds" icon={Wallet} href="/revenue" />
+        {/* "–": the API is older than the panel and doesn't send the totals yet. */}
+        <HeroTile label="Total shops" value={totals ? count(totals.shops) : '–'} sub={`${count(shops.live)} live`} icon={Store} href="/shops" />
+        <HeroTile
+          label="Total users"
+          value={totals ? count(totals.customers + totals.owners) : '–'}
+          sub={totals && `${plural(totals.customers, 'customer')}, ${plural(totals.owners, 'shop owner')}`}
+          icon={Users}
+          href="/users"
+        />
+        <HeroTile label="Shop sub-users" value={totals ? count(totals.staff) : '–'} sub="Staff logins made by shops" icon={IdCard} href="/users?role=staff" />
+        <HeroTile label="Total revenue" value={totals ? rupees(totals.revenue) : '–'} sub={`${rupees(data.revenueThisMonth)} this month, incl. GST`} icon={Wallet} href="/revenue" />
       </Hero>
       <Section title="Needs attention">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5 [&>*:first-child]:max-md:col-span-2">
@@ -48,8 +57,15 @@ export function OverviewView({ data }: { data: AdminOverview }) {
           <StatTile label="Shops going live" value={shops.goingLive} icon={CalendarClock} href="/shops/new" />
         </div>
       </Section>
+      <Section title="Today">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 [&>*:first-child]:max-md:col-span-2">
+          <StatTile label="Orders" value={count(data.ordersToday)} icon={ShoppingBag} sub={`${count(data.ordersWaiting)} waiting for a shop`} />
+          <StatTile label="Coupons claimed" value={count(data.couponsClaimedToday)} icon={TicketPercent} />
+          <StatTile label="Coupons redeemed" value={count(data.couponsRedeemedToday)} icon={Ticket} />
+        </div>
+      </Section>
       <Section title="Shops and subscriptions">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
           <StatTile label="New in 7 days" value={shops.newLast7Days} icon={Sparkles} href="/shops/new" />
           <StatTile label="Live" value={shops.live} icon={Store} href="/shops?status=live" />
           <StatTile label="Paused" value={shops.paused} icon={PauseCircle} href="/shops?status=paused" />
