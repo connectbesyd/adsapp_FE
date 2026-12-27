@@ -121,9 +121,8 @@ export function CreatorsList() {
               (c) => ({
                 key: c.id,
                 label: c.name ?? c.channelHandle ?? 'Creator',
-                sub: [c.channelHandle, c.home?.district].filter(Boolean).join(' · '),
+                sub: [c.name && c.channelHandle, c.code?.code, c.home?.district].filter(Boolean).join(' · '),
                 icon: <Avatar name={c.name ?? 'Creator'} size="sm" />,
-                aside: c.code?.code,
                 group: closestTo && !searching ? 'Did you mean' : 'Creators',
               }),
             )}
