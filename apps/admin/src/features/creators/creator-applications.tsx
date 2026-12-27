@@ -84,7 +84,7 @@ export function CreatorApplications() {
           />
         </Card>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
           {items.map((a) => (
             <li key={a.id}>
               <Card className="flex h-full flex-col gap-2.5 p-4 sm:p-5">

@@ -19,6 +19,7 @@ import { PageHeader } from '@/components/page-header';
 import { ContentLoading } from '@/components/page-state';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { StatusBadge } from '@/components/status';
+import { CardGrid } from '@/components/tiles';
 import { When } from '@/components/when';
 import { adminApi } from '@/lib/api';
 import { ago, dateTime, plural } from '@/lib/format';
@@ -96,37 +97,39 @@ export function EventQueue({ role }: { role: AdminRole }) {
           <EmptyState icon={<CalendarDays className="size-6" />} title={view === 'open' ? 'No open event reports' : 'Nothing handled recently'} />
         </Card>
       ) : (
-        groups.map((g) => (
-          <Card key={g.event.id} className={cn('flex flex-col gap-4 p-4 sm:p-5', g.event.id === focus && 'ring-primary ring-2')}>
-            <div className="flex items-start gap-3 sm:gap-4">
-              {g.event.images[0] && <Img src={g.event.images[0].sizes.sm} alt="" className="aspect-[4/5] w-20 shrink-0 rounded-[12px] object-cover sm:w-24" />}
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-[17px] leading-6 font-bold break-words">{g.event.title}</h2>
-                  <StatusBadge tone={STATE[g.event.state].tone}>{STATE[g.event.state].label}</StatusBadge>
-                  <ManyReporters count={g.reporters} />
+        <CardGrid>
+          {groups.map((g) => (
+            <Card key={g.event.id} className={cn('flex flex-col gap-4 p-4 sm:p-5', g.event.id === focus && 'ring-primary ring-2')}>
+              <div className="flex items-start gap-3 sm:gap-4">
+                {g.event.images[0] && <Img src={g.event.images[0].sizes.sm} alt="" className="aspect-[4/5] w-20 shrink-0 rounded-[12px] object-cover sm:w-24" />}
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-[17px] leading-6 font-bold break-words">{g.event.title}</h2>
+                    <StatusBadge tone={STATE[g.event.state].tone}>{STATE[g.event.state].label}</StatusBadge>
+                    <ManyReporters count={g.reporters} />
+                  </div>
+                  <p className="text-muted text-sm">
+                    {g.event.placeName} · {dateTime(g.event.startsAt)} · post shows until {dateTime(g.event.endsAt)} · {plural(g.event.likeCount, 'like')}
+                  </p>
+                  <p className="text-muted text-sm">
+                    Posted by {g.event.poster.name ?? 'a user'}
+                    {!g.event.poster.canPostEvents && ' (stopped from posting events)'} · {g.openReports} open · last <When>{ago(g.lastReportAt)}</When>
+                  </p>
+                  {g.event.statusReason && <p className="text-danger text-sm">{g.event.statusReason}</p>}
+                  <ReasonChips reasons={g.reasons} />
                 </div>
-                <p className="text-muted text-sm">
-                  {g.event.placeName} · {dateTime(g.event.startsAt)} · post shows until {dateTime(g.event.endsAt)} · {plural(g.event.likeCount, 'like')}
-                </p>
-                <p className="text-muted text-sm">
-                  Posted by {g.event.poster.name ?? 'a user'}
-                  {!g.event.poster.canPostEvents && ' (stopped from posting events)'} · {g.openReports} open · last <When>{ago(g.lastReportAt)}</When>
-                </p>
-                {g.event.statusReason && <p className="text-danger text-sm">{g.event.statusReason}</p>}
-                <ReasonChips reasons={g.reasons} />
               </div>
-            </div>
-            <ReportList reports={g.reports} />
-            <div className="flex flex-wrap gap-2 empty:hidden">
-              {ACTIONS.filter((a) => allowed(a.action, g.event.state, role)).map((a) => (
-                <Button key={a.action} size="sm" variant={a.tone === 'danger' ? 'danger-soft' : 'outline'} onClick={() => setActing({ group: g, action: a.action })}>
-                  {label(a)}
-                </Button>
-              ))}
-            </div>
-          </Card>
-        ))
+              <ReportList reports={g.reports} />
+              <div className="flex flex-wrap gap-2 empty:hidden">
+                {ACTIONS.filter((a) => allowed(a.action, g.event.state, role)).map((a) => (
+                  <Button key={a.action} size="sm" variant={a.tone === 'danger' ? 'danger-soft' : 'outline'} onClick={() => setActing({ group: g, action: a.action })}>
+                    {label(a)}
+                  </Button>
+                ))}
+              </div>
+            </Card>
+          ))}
+        </CardGrid>
       )}
       {!q.isPending && !q.isError && <LoadMore hasMore={q.hasNextPage} loading={q.isFetchingNextPage} onLoadMore={() => void q.fetchNextPage()} />}
       <ReasonDialog

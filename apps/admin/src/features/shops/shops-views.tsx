@@ -38,7 +38,7 @@ import {
 import { LoadMore } from '@/components/load-more';
 import { PageHeader, SectionBand } from '@/components/page-header';
 import { PlanBadge, SHOP_STATUS_OPTIONS, ShopStatusBadge, SubscriptionBadge } from '@/components/status';
-import { IconTile, InfoRow, RowTitle, StatTile } from '@/components/tiles';
+import { CardGrid, IconTile, InfoRow, RowTitle, StatTile } from '@/components/tiles';
 import { When } from '@/components/when';
 import { env } from '@/lib/env';
 import { ago, date, dateTime, phone, rupees, time } from '@/lib/format';
@@ -181,7 +181,11 @@ export function NewShopsView({
             <EmptyState icon={<Sparkles className="size-6" />} title="No shops waiting" body="A new shop shows here for an hour before it goes live." />
           </Card>
         ) : (
-          waiting.shops.map((s) => <NewShopCard key={s.id} shop={s} role={role} onMove={onMove} />)
+          <CardGrid className="items-stretch gap-3">
+            {waiting.shops.map((s) => (
+              <NewShopCard key={s.id} shop={s} role={role} onMove={onMove} />
+            ))}
+          </CardGrid>
         )}
         <LoadMore
           hasMore={waiting.hasMore}
@@ -196,7 +200,11 @@ export function NewShopsView({
             <EmptyState icon={<Store className="size-6" />} title="No new shops this week" />
           </Card>
         ) : (
-          recent.shops.map((s) => <NewShopCard key={s.id} shop={s} role={role} onMove={onMove} />)
+          <CardGrid className="items-stretch gap-3">
+            {recent.shops.map((s) => (
+              <NewShopCard key={s.id} shop={s} role={role} onMove={onMove} />
+            ))}
+          </CardGrid>
         )}
         <LoadMore
           hasMore={recent.hasMore}

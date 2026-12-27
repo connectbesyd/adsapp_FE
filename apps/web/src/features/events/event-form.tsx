@@ -10,6 +10,7 @@ import {
   type EventPricing,
   type MyEvent,
   OFFER_PHOTOS,
+  type PhotoShape,
 } from '@adsapp/shared';
 import {
   Badge,
@@ -31,9 +32,11 @@ import { CalendarDays, Lock, MapPin, Store } from '@/components/solid-icons';
 import { type BaseSyntheticEvent, type ReactNode, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
-import { PhotoGrid, type UploadedImage } from '@/components/image-field';
+import type { UploadedImage } from '@/components/image-field';
 import { LocationField, type PlacedAt } from '@/components/location-field';
 import { PageHeader } from '@/components/page-header';
+import type { PostPhoto, UploadPhoto } from '@/components/post-photos/post-photo';
+import { PostPhotos } from '@/components/post-photos/post-photos';
 import { applyServerError } from '@/lib/forms';
 import { date, dateTime, plural, rupees, weekdayDate } from '@/lib/format';
 
@@ -81,17 +84,18 @@ export function EventForm({
   pricing: EventPricing | null;
   /** Shop owners may show the event on their shop page. */
   isOwner: boolean;
-  upload: (file: File, onProgress: (f: number) => void) => Promise<string>;
+  upload: UploadPhoto;
   /** `pay` = save, then open the payment. */
   onSave: (body: EventInput, pay: boolean) => Promise<void>;
 }) {
   const locked = event?.paid ?? false;
   const maxDays = pricing?.maxDays ?? EVENT_LIMITS.SHOW_DAYS_MAX;
   const [openedAt] = useState(() => Date.now());
-  const [photos, setPhotos] = useState<UploadedImage[]>(
+  const [photos, setPhotos] = useState<PostPhoto[]>(
     event?.images.length ? event.images : event?.poster ? [event.poster] : [],
   );
-  // The feed's fixed frame (4:5), so the tiles show what the feed shows.
+  // One shape for all of them (27 Dec 2026); the tiles show what the feed shows.
+  const [photoShape, setPhotoShape] = useState<PhotoShape>(event?.photoShape ?? 'tall');
   const [place, setPlace] = useState<PlacedAt>({
     location: event?.location ?? null,
     placeName: event?.placeName ?? '',
@@ -121,9 +125,10 @@ export function EventForm({
   // on them stays until cleared by hand, and while it stays handleSubmit never
   // calls the submit function. Clear them before every submit and on change.
   const UNREGISTERED = ['images', 'location', 'placeName'] as const;
-  const changePhotos = (next: (all: UploadedImage[]) => UploadedImage[]) => {
+  const changePhotos = (next: PostPhoto[], shape: PhotoShape) => {
     clearErrors('images');
     setPhotos(next);
+    setPhotoShape(shape);
   };
   const changePlace = (next: PlacedAt) => {
     clearErrors(['location', 'placeName']);
@@ -143,6 +148,7 @@ export function EventForm({
         location: place.location ?? { lat: NaN, lng: NaN },
         placeName: place.placeName,
         images: photos.map((p) => p.key),
+        photoShape,
         tagMyShop: isOwner ? v.tagMyShop : false,
       };
       // Quick feedback with the API's own schema; the server checks it all again.
@@ -236,20 +242,17 @@ export function EventForm({
       >
         {/* Tips sit under the photos (owner, 21 Dec 2026), not beside them. */}
         <div className="flex max-w-[26rem] flex-col gap-4">
-          <PhotoGrid
-            label="Photos"
-            required
-            max={OFFER_PHOTOS.MAX}
-            aspect="portrait"
+          <PostPhotos
             photos={photos}
+            shape={photoShape}
             onChange={changePhotos}
             upload={upload}
+            post={{ name: 'You', title: title.trim() || 'Your event title' }}
             error={formState.errors.images?.message}
-            hint="JPG, PNG or WebP, up to 10 MB."
           />
           <ul className="text-muted flex flex-col gap-2 text-sm">
             <Tip>Up to {OFFER_PHOTOS.MAX} photos. The first one is the cover.</Tip>
-            <Tip>Photos show in a tall 4:5 frame, as in the feed.</Tip>
+            <Tip>Tall suits a poster, Wide suits a banner. You see it as in the feed.</Tip>
             <Tip>To change the cover, remove it; the next photo moves up.</Tip>
           </ul>
         </div>

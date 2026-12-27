@@ -51,6 +51,7 @@ test('offer → claim → redeem once', async ({ browser }) => {
   const png = await shot.screenshot();
   await shot.close();
   await owner.locator('input[type=file]').first().setInputFiles({ name: 'offer.png', mimeType: 'image/png', buffer: png });
+  await owner.getByRole('button', { name: 'Use photo' }).click(); // the feed preview: shape and position
   await expect(owner.getByRole('button', { name: /Remove cover/i })).toBeVisible({ timeout: 45_000 });
   await owner.getByRole('switch', { name: 'Coupon for this offer' }).click();
   await owner.getByLabel('How many coupons').fill('5');

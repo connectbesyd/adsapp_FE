@@ -314,6 +314,23 @@ export const OFFER_LIMITS = { MAX_DAYS_CEILING: 366 } as const;
 export const OFFER_PHOTOS = { MIN: 1, MAX: 3 } as const;
 
 /**
+ * The shape of a post's photo frame, picked by the owner (or the event's
+ * poster) while adding photos (decided 27 Dec 2026; every frame was 4:5
+ * before, now `tall`). One shape for all the photos of a post, so the post
+ * keeps its height while people swipe. The web app crops each photo to the
+ * shape before uploading; a photo of another shape is trimmed from the middle.
+ */
+export const PHOTO_SHAPES = ['tall', 'square', 'wide'] as const;
+export type PhotoShape = (typeof PHOTO_SHAPES)[number];
+
+/** Width ÷ height of each shape's frame: 4:5, 1:1, 16:9. */
+export const PHOTO_SHAPE_RATIO: Record<PhotoShape, number> = {
+  tall: 4 / 5,
+  square: 1,
+  wide: 16 / 9,
+};
+
+/**
  * 1 to 3 photo keys from POST /shop/catalog/uploads (kind `poster`), in display
  * order. An empty list passes here so the server can answer with the specific
  * code OFFER_IMAGE_REQUIRED instead of a generic validation error.
@@ -333,6 +350,8 @@ export const offerInputSchema = z
     title: z.string().trim().min(3).max(100),
     /** Offer: 1 to 3 photos (S-08), it can't be saved without one. Coupon-only: none. */
     images: postPhotosSchema.default([]),
+    /** The photos' shape. Not sent: `tall` on a new post, unchanged on an edit. */
+    photoShape: z.enum(PHOTO_SHAPES).optional(),
     discountType: z.enum(DiscountType),
     /** percent: 1–100; flat: paise off. Not used for buy-X-get-Y or free item. */
     discountValue: z.number().int().positive().nullish(),
@@ -415,6 +434,8 @@ export const ownerOfferSchema = z.object({
   poster: mediaSchema.nullable(),
   /** 1 to 3 photos in display order (S-08). Older drafts may have none until edited. */
   images: z.array(mediaSchema),
+  /** The frame its photos show in, in the feed and on its page. */
+  photoShape: z.enum(PHOTO_SHAPES),
   likeCount: z.number().int(),
   discountType: z.enum(DiscountType),
   discountValue: z.number().int().nullable(),

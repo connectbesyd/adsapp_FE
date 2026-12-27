@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { COUPON_DESIGNS, DiscountType, itemVariantSchema, OfferKind } from './catalog.js';
+import {
+  COUPON_DESIGNS,
+  DiscountType,
+  itemVariantSchema,
+  OfferKind,
+  PHOTO_SHAPES,
+} from './catalog.js';
 import { publicDeliverySchema } from './delivery.js';
 import { placeRefSchema } from './places.js';
 import { shopSocialLinksSchema } from './shop-social.js';
@@ -102,6 +108,8 @@ const offerCard = z.object({
   poster: mediaSchema.nullable(),
   /** 1 to 3 photos, swiped on the card (U-05). */
   images: z.array(mediaSchema),
+  /** The photos' frame (PHOTO_SHAPES); older cached items may lack it (draw `tall`). */
+  photoShape: z.enum(PHOTO_SHAPES).optional(),
   likeCount: z.number().int(),
   discountType: z.enum(DiscountType),
   discountLabel: z.string(),

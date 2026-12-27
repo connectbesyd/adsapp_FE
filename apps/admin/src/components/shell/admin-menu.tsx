@@ -11,7 +11,7 @@ import { type AdminCounts, NavList } from './nav';
 const CLOSE_MS = 260;
 
 /**
- * The menu on phones and tablets: the laptop's left card as a drawer, the same as the user app's
+ * The menu on phones and tablets: the laptop's left column as a drawer, the same as the user app's
  * (mobile-menu.tsx there). Native <dialog>, so the focus trap, Esc and the blocked page behind
  * come from the browser. Its button sits where the top bar's one is and turns into a ← arrow.
  */

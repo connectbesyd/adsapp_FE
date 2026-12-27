@@ -36,7 +36,8 @@ export function PosterMaker({
 }: {
   initial: PosterDesign;
   upload: (file: File, onProgress: (f: number) => void) => Promise<string>;
-  onAdded: (image: UploadedImage, design: PosterDesign) => void;
+  /** May upload more (the other photos in the poster's shape); the sheet waits for it. */
+  onAdded: (image: UploadedImage, design: PosterDesign) => void | Promise<void>;
   onClose: () => void;
 }) {
   const [design, setDesign] = useState(initial);
@@ -52,7 +53,7 @@ export function PosterMaker({
     try {
       const file = await renderPosterFile(design);
       const key = await upload(file, () => {});
-      onAdded({ key, url: URL.createObjectURL(file) }, design);
+      await onAdded({ key, url: URL.createObjectURL(file) }, design);
       onClose();
     } catch (e) {
       setError(errorMessage(e));

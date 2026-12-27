@@ -14,7 +14,7 @@ import { ContentLoading } from '@/components/page-state';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { StatusBadge, SubscriptionBadge, words } from '@/components/status';
-import { Hero, HeroTile, IconTile, RowTitle } from '@/components/tiles';
+import { CardGrid, Hero, HeroTile, IconTile, RowTitle } from '@/components/tiles';
 import { date, dateTime, rupees } from '@/lib/format';
 
 /** The chart library is ~100 KB: loaded only on the revenue page. */
@@ -371,37 +371,39 @@ export function ApprovalsView({ approvals, state, onRetry, hasMore, loadingMore,
           <EmptyState icon={<BadgeCheck className="size-6" />} title={status === 'pending' ? 'Nothing is waiting' : 'Nothing here'} />
         </Card>
       ) : (
-        approvals.map((a) => (
-          <Card key={a.id} className="flex flex-col gap-3 p-4 sm:p-5">
-            <div className="flex items-start gap-3">
-              <IconTile icon={APPROVAL_ICON[a.type]} />
-              <div className="min-w-0 flex-1">
-                <h2 className="text-[17px] leading-6 font-bold">{APPROVAL_TEXT[a.type]}</h2>
-                <p className="text-sm text-muted">
-                  {words(a.targetType)} · {dateTime(a.createdAt)}
-                </p>
+        <CardGrid>
+          {approvals.map((a) => (
+            <Card key={a.id} className="flex flex-col gap-3 p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <IconTile icon={APPROVAL_ICON[a.type]} />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-[17px] leading-6 font-bold">{APPROVAL_TEXT[a.type]}</h2>
+                  <p className="text-sm text-muted">
+                    {words(a.targetType)} · {dateTime(a.createdAt)}
+                  </p>
+                </div>
+                <StatusBadge tone={APPROVAL_STATE[a.status].tone}>{APPROVAL_STATE[a.status].label}</StatusBadge>
               </div>
-              <StatusBadge tone={APPROVAL_STATE[a.status].tone}>{APPROVAL_STATE[a.status].label}</StatusBadge>
-            </div>
-            <p className="rounded-[14px] bg-subtle px-4 py-3 text-[15px] break-words">“{a.reason}”</p>
-            <p className="text-sm text-muted">
-              Asked by <span className="font-semibold text-ink">{a.requestedBy.name ?? '—'}</span> ({a.requestedBy.role.replace('_', ' ')})
-              {a.type === 'refund' && typeof (a.payload as { amount?: number })?.amount === 'number' && (
-                <>
-                  {' '}
-                  · <span className="font-semibold text-ink tabular-nums">{rupees((a.payload as { amount: number }).amount)}</span>
-                </>
+              <p className="rounded-[14px] bg-subtle px-4 py-3 text-[15px] break-words">“{a.reason}”</p>
+              <p className="text-sm text-muted">
+                Asked by <span className="font-semibold text-ink">{a.requestedBy.name ?? '—'}</span> ({a.requestedBy.role.replace('_', ' ')})
+                {a.type === 'refund' && typeof (a.payload as { amount?: number })?.amount === 'number' && (
+                  <>
+                    {' '}
+                    · <span className="font-semibold text-ink tabular-nums">{rupees((a.payload as { amount: number }).amount)}</span>
+                  </>
+                )}
+              </p>
+              {a.decidedBy && <p className="text-sm">Decided by {a.decidedBy.name ?? '—'}{a.decisionNote ? `: “${a.decisionNote}”` : ''}</p>}
+              {role === 'super_admin' && a.status === 'pending' && (
+                <div className="flex gap-2 border-t border-line pt-3">
+                  <Button size="sm" onClick={() => setDeciding({ a, approve: true })}>Approve</Button>
+                  <Button size="sm" variant="outline" onClick={() => setDeciding({ a, approve: false })}>Reject</Button>
+                </div>
               )}
-            </p>
-            {a.decidedBy && <p className="text-sm">Decided by {a.decidedBy.name ?? '—'}{a.decisionNote ? `: “${a.decisionNote}”` : ''}</p>}
-            {role === 'super_admin' && a.status === 'pending' && (
-              <div className="flex gap-2 border-t border-line pt-3">
-                <Button size="sm" onClick={() => setDeciding({ a, approve: true })}>Approve</Button>
-                <Button size="sm" variant="outline" onClick={() => setDeciding({ a, approve: false })}>Reject</Button>
-              </div>
-            )}
-          </Card>
-        ))
+            </Card>
+          ))}
+        </CardGrid>
       )}
       <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={onLoadMore} />
       <ReasonDialog open={deciding !== null} onClose={() => setDeciding(null)} title={deciding?.approve ? 'Approve this request?' : 'Reject this request?'} body={deciding ? decisionEffect(deciding.a, deciding.approve) : undefined} confirmLabel={deciding?.approve ? 'Approve' : 'Reject'} tone={deciding?.approve ? 'primary' : 'danger'} required={false} onConfirm={(note) => onDecide(deciding!.a, deciding!.approve, note)} />

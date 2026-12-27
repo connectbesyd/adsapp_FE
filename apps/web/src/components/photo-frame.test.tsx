@@ -97,7 +97,21 @@ describe('PhotoFrame', () => {
     expect(onDoubleTap).toHaveBeenCalledTimes(1);
   });
 
-  it('every post gets the same 4:5 frame, at most 416 px wide, whatever its photos are', () => {
+  it("draws the shape the post's owner picked, never taller than 520 px", () => {
+    const { container, rerender } = render(<PhotoFrame photos={[photo(1)]} alt="Sale" shape="square" />);
+    const frame = () => container.firstElementChild as HTMLElement;
+    const sizes = () => screen.getByRole('img').getAttribute('sizes');
+    for (const cls of ['aspect-square', 'max-w-[520px]']) expect(frame().className).toContain(cls);
+    expect(sizes()).toBe('(min-width: 640px) 520px, 100vw');
+
+    // Wide runs across the whole card.
+    rerender(<PhotoFrame photos={[photo(1)]} alt="Sale" shape="wide" />);
+    expect(frame().className).toContain('aspect-video');
+    expect(frame().className).not.toContain('max-w-');
+    expect(sizes()).toMatch(/^\(min-width: 1364px\) 619px, .*, 100vw$/);
+  });
+
+  it('without a shape (older posts) the frame is 4:5, at most 416 px wide, whatever its photos are', () => {
     const { container, rerender } = render(<PhotoFrame photos={[photo(1)]} alt="Sale" />);
     const frame = () => container.firstElementChild as HTMLElement;
     for (const cls of ['aspect-[4/5]', 'max-w-[416px]', 'mx-auto', 'w-full']) expect(frame().className).toContain(cls);

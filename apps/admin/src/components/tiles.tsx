@@ -55,6 +55,11 @@ export function HeroTile({ label, value, sub, icon: Icon, href }: { label: strin
   );
 }
 
+/** A list of cards: one column, two from 1536 px, so wide screens are used instead of stretching each card. */
+export function CardGrid({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cn('grid grid-cols-1 items-start gap-4 2xl:grid-cols-2 2xl:[&>*:only-child]:col-span-2', className)}>{children}</div>;
+}
+
 /** Solid icon in a light blue square. */
 export function IconTile({ icon: Icon, className }: { icon: AppIcon; className?: string }) {
   return (

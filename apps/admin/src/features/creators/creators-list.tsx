@@ -122,7 +122,7 @@ export function CreatorsList() {
           <EmptyState icon={<Clapperboard className="size-6" />} title="No creators here" />
         </Card>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
           {items.map((c) => (
             <li key={c.id}>
               <Card className="flex h-full flex-col gap-3 p-4 sm:p-5">

@@ -141,7 +141,7 @@ export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket:
         actions={<StatusBadge tone={TICKET_TONE[ticket.status]}>{STATUS_TEXT[ticket.status]}</StatusBadge>}
       />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Card className="flex h-[calc(100dvh-13rem)] min-h-[28rem] flex-col overflow-hidden lg:sticky lg:top-[100px] lg:h-[calc(100dvh-11.5rem)]">
+        <Card className="flex h-[calc(100dvh-9rem)] min-h-[28rem] flex-col overflow-hidden lg:sticky lg:top-[84px] lg:h-[calc(100dvh-11.25rem)]">
           <div ref={thread} className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 sm:px-6" aria-label="Conversation">
             {groups.length === 0 && <p className="m-auto text-sm text-muted">No messages yet.</p>}
             {groups.map((g, i) => (

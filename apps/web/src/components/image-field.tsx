@@ -3,8 +3,9 @@
 import { IMAGE_CONTENT_TYPES, SHOP_LIMITS } from '@adsapp/shared';
 import { errorMessage } from '@adsapp/api';
 import { cn, FieldError, FieldHint, FieldLabel, IconButton } from '@adsapp/ui';
-import { Camera, ImagePlus, Loader2, Plus, X } from 'lucide-react';
+import { Camera, Crop, ImagePlus, Loader2, Plus, X } from 'lucide-react';
 import { type ReactNode, useId, useRef, useState } from 'react';
+import { UnreadablePhoto } from '@/lib/photo-crop';
 import { shrinkImage } from '@/lib/shrink-image';
 
 export interface UploadedImage {
@@ -23,6 +24,8 @@ export function ImageField({
   value,
   onChange,
   upload,
+  onPick,
+  onEdit,
   label,
   hint,
   error,
@@ -39,11 +42,15 @@ export function ImageField({
   onChange: (image: UploadedImage | null) => void;
   /** Gets an upload ticket, PUTs the file, confirms it and resolves with the key to save. */
   upload: (file: File, onProgress: (f: number) => void) => Promise<string>;
+  /** Gets the picked file instead of `upload` (e.g. to crop it first); the caller sets the value. */
+  onPick?: (file: File) => Promise<void>;
+  /** Tapping the photo opens it again (e.g. to move it). */
+  onEdit?: () => Promise<void>;
   label: string;
   hint?: string;
   error?: string;
   /** `fill`: as tall as its parent (a tile in a photo mosaic); the error then shows inside the tile. */
-  aspect?: 'square' | 'portrait' | 'wide' | 'banner' | 'fill';
+  aspect?: 'square' | 'portrait' | 'landscape' | 'wide' | 'banner' | 'fill';
   /** Open the camera directly on phones (shop-front photo, offer photo). */
   camera?: boolean;
   /** Keep the label for screen readers only (the tile shows its own badge). */
@@ -69,6 +76,11 @@ export function ImageField({
       setLocalError('Use a JPG, PNG or WebP photo.');
       return;
     }
+    if (onPick) {
+      await run(() => onPick(picked));
+      if (input.current) input.current.value = '';
+      return;
+    }
     setProgress(0);
     const file = await shrinkImage(picked);
     if (file.size > SHOP_LIMITS.MAX_UPLOAD_BYTES) {
@@ -87,12 +99,22 @@ export function ImageField({
     }
   }
 
+  /** Opening a photo can fail (not a real picture): say so under the field. */
+  async function run(open: () => Promise<void>) {
+    setLocalError(null);
+    try {
+      await open();
+    } catch (e) {
+      setLocalError(e instanceof UnreadablePhoto ? e.message : errorMessage(e));
+    }
+  }
+
   const shown = localError ?? error;
   const fill = aspect === 'fill';
-  const ratio = fill ? 'min-h-0 flex-1' : aspect === 'portrait' ? 'aspect-[4/5]' : aspect === 'wide' ? 'aspect-[3/1]' : aspect === 'banner' ? 'aspect-[8/3]' : 'aspect-square';
+  const ratio = fill ? 'min-h-0 flex-1' : RATIOS[aspect];
 
   // Roomy tiles say the file type and size before people pick (form kit); grid tiles keep it short.
-  const roomy = !labelHidden && aspect !== 'portrait' && aspect !== 'fill';
+  const roomy = !labelHidden && aspect !== 'portrait' && aspect !== 'landscape' && aspect !== 'fill';
   return (
     <div className={cn('flex flex-col gap-2', fill && 'relative h-full', className)}>
       <FieldLabel id={`${id}-label`} required={required} optional={optional} className={cn(labelHidden && 'sr-only')}>
@@ -110,6 +132,18 @@ export function ImageField({
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- local preview or CDN */}
             <img src={value.url} alt="" className="size-full object-cover" />
+            {onEdit && (
+              <button
+                type="button"
+                aria-label={`Move or reshape ${label.toLowerCase()}`}
+                onClick={() => void run(onEdit)}
+                className="focus-visible:ring-primary rounded-field absolute inset-0 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+              >
+                <span className="absolute right-1.5 bottom-1.5 flex size-6 items-center justify-center rounded-full bg-black/55 text-white">
+                  <Crop className="size-3.5" aria-hidden />
+                </span>
+              </button>
+            )}
             {cover && (
               <span className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-ink/85 px-1.5 py-0.5 text-[11px] font-bold text-surface">
                 Cover
@@ -169,6 +203,14 @@ export function ImageField({
   );
 }
 
+const RATIOS = {
+  square: 'aspect-square',
+  portrait: 'aspect-[4/5]',
+  landscape: 'aspect-video',
+  wide: 'aspect-[3/1]',
+  banner: 'aspect-[8/3]',
+} as const;
+
 /**
  * Form kit "Photos" (owner's design, 21 Dec 2026): "Photos [Optional] · 2 of 4" over a row of
  * tiles: the photos (the first one marked "Cover", an × on each), one dashed "+ Add" tile, then
@@ -181,6 +223,8 @@ export function PhotoGrid({
   onChange,
   max,
   upload,
+  onPick,
+  onEdit,
   aspect = 'square',
   required,
   optional,
@@ -195,7 +239,11 @@ export function PhotoGrid({
   onChange: (update: (all: UploadedImage[]) => UploadedImage[]) => void;
   max: number;
   upload: (file: File, onProgress: (f: number) => void) => Promise<string>;
-  aspect?: 'square' | 'portrait';
+  /** Gets a picked file instead of `upload`; the caller adds the photo. */
+  onPick?: (file: File) => Promise<void>;
+  /** Tapping a photo opens it again. */
+  onEdit?: (index: number) => Promise<void>;
+  aspect?: 'square' | 'portrait' | 'landscape';
   required?: boolean;
   optional?: boolean;
   hint?: ReactNode;
@@ -206,8 +254,9 @@ export function PhotoGrid({
   className?: string;
 }) {
   const id = useId();
-  const cols = max <= 3 ? 'grid-cols-3' : 'grid-cols-4';
-  const ratio = aspect === 'portrait' ? 'aspect-[4/5]' : 'aspect-square';
+  // Three 16:9 tiles across would be too flat to tap.
+  const cols = aspect === 'landscape' ? 'grid-cols-2' : max <= 3 ? 'grid-cols-3' : 'grid-cols-4';
+  const ratio = RATIOS[aspect];
   const empty = Math.max(0, max - photos.length - 1);
   const noun = label.toLowerCase();
   return (
@@ -231,6 +280,7 @@ export function PhotoGrid({
             value={p}
             onChange={(v) => onChange((all) => (v ? all.map((x, j) => (j === i ? v : x)) : all.filter((_, j) => j !== i)))}
             upload={upload}
+            onEdit={onEdit && (() => onEdit(i))}
           />
         ))}
         {photos.length < max && (
@@ -244,6 +294,7 @@ export function PhotoGrid({
             value={null}
             onChange={(v) => v && onChange((all) => (all.length < max ? [...all, v] : all))}
             upload={upload}
+            onPick={onPick}
           />
         )}
         {Array.from({ length: empty }, (_, i) => (

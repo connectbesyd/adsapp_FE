@@ -432,7 +432,7 @@ The server enforces all of these. Reflecting them in the UI avoids dead ends.
 - Free shops can't publish offers. Orders and store items need a package **with Delivery** and delivery switched on (`ITEMS_NEED_ORDERS { reason: 'addon' | 'delivery_off' }`). Some older summaries say "Delivery add-on": it now means "a package that includes Delivery".
 
 ### 12.3 Offers and coupons (S-07 – S-09, S-13, U-14)
-- Every offer has **1 to 3 photos** (`OFFER_IMAGE_REQUIRED`); the first is the cover. Create saves a draft; `publish`, `pause` and `end` move it. The offer limit is checked on publish or resume.
+- Every offer has **1 to 3 photos** (`OFFER_IMAGE_REQUIRED`); the first is the cover. All of them share one shape, `photoShape`: `tall` 4:5, `square` 1:1 or `wide` 16:9 (`PHOTO_SHAPE_RATIO`; events too, 27 Dec 2026). Crop each photo to it before uploading, and draw the post's frame in it (missing = `tall`); a photo of another shape is trimmed from the middle. Create saves a draft; `publish`, `pause` and `end` move it. The offer limit is checked on publish or resume.
 - Once a coupon has been claimed, the offer's discount, terms and dates are locked (`OFFER_LOCKED`) and the coupon limit can only go up.
 - Customer: `POST /coupons/{couponId}/claim` → wallet `GET /me/coupons`; show `code` and a QR made from `qrToken`. Errors: `COUPON_SOLD_OUT`, `ALREADY_CLAIMED`, `COUPON_UNAVAILABLE`, `OWN_SHOP_COUPON`.
 - Shop: scan or type → `POST /shop/redeem/preview { code }` (shows the coupon) → `POST /shop/redeem` to confirm. `ALREADY_REDEEMED { redeemedAt }`, `NOT_YOUR_COUPON`, `COUPON_EXPIRED`.
@@ -1396,6 +1396,7 @@ Live offers of live shops, 20 per page. sort=popular (default): highest score fi
       title: string;
       poster: Media | null;
       images: Media[];
+      photoShape?: "tall" | "square" | "wide";
       likeCount: number;
       discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
       discountLabel: string;
@@ -1464,6 +1465,7 @@ Live events that have not ended, 20 per page. sort=popular (default): likes, nea
     distanceM: number;
     poster: Media | null;
     images: Media[];
+    photoShape?: "tall" | "square" | "wide";
     likeCount: number;
     liked: boolean | null;
     postedBy: {
@@ -1508,6 +1510,7 @@ Live events that have not ended, 20 per page. sort=popular (default): likes, nea
   location: LatLng;
   poster: Media | null;
   images: Media[];
+  photoShape?: "tall" | "square" | "wide";
   likeCount: number;
   liked: boolean | null;
   postedBy: {
@@ -1666,6 +1669,7 @@ Logged in: also isFollowing and coupon.claimed. `{slug}` may also be the shop's 
     title: string;
     poster: Media | null;
     images: Media[];
+    photoShape?: "tall" | "square" | "wide";
     likeCount: number;
     discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
     discountLabel: string;
@@ -1785,6 +1789,7 @@ The shop page carries page 1 (itemsHasMore says if there is more). Visible items
   title: string;
   poster: Media | null;
   images: Media[];
+  photoShape?: "tall" | "square" | "wide";
   likeCount: number;
   discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
   discountLabel: string;
@@ -3534,6 +3539,7 @@ The place can be anywhere in India (OUTSIDE_SERVICE_AREA otherwise); the event m
   location: LatLng;
   placeName: string;  // 2–120 chars
   images: string[];  // max 3 items; each: 1–300 chars
+  photoShape?: "tall" | "square" | "wide";  // the photos' frame; not sent: "tall" when new, unchanged on an edit
   tagMyShop?: boolean;  // default false
 }
 ```
@@ -3551,6 +3557,7 @@ The place can be anywhere in India (OUTSIDE_SERVICE_AREA otherwise); the event m
   placeName: string;
   poster: Media | null;
   images: Media[];
+  photoShape: "tall" | "square" | "wide";
   state: "draft" | "live" | "paused" | "ended" | "removed";
   statusReason: string | null;
   likeCount: number;
@@ -3601,6 +3608,7 @@ The place can be anywhere in India (OUTSIDE_SERVICE_AREA otherwise); the event m
     placeName: string;
     poster: Media | null;
     images: Media[];
+    photoShape: "tall" | "square" | "wide";
     state: "draft" | "live" | "paused" | "ended" | "removed";
     statusReason: string | null;
     likeCount: number;
@@ -3653,6 +3661,7 @@ The place can be anywhere in India (OUTSIDE_SERVICE_AREA otherwise); the event m
   placeName: string;
   poster: Media | null;
   images: Media[];
+  photoShape: "tall" | "square" | "wide";
   state: "draft" | "live" | "paused" | "ended" | "removed";
   statusReason: string | null;
   likeCount: number;
@@ -3704,6 +3713,7 @@ A draft can change anything. Once paid, only the title, description and photos c
   location: LatLng;
   placeName: string;  // 2–120 chars
   images: string[];  // max 3 items; each: 1–300 chars
+  photoShape?: "tall" | "square" | "wide";  // the photos' frame; not sent: "tall" when new, unchanged on an edit
   tagMyShop?: boolean;  // default false
 }
 ```
@@ -3721,6 +3731,7 @@ A draft can change anything. Once paid, only the title, description and photos c
   placeName: string;
   poster: Media | null;
   images: Media[];
+  photoShape: "tall" | "square" | "wide";
   state: "draft" | "live" | "paused" | "ended" | "removed";
   statusReason: string | null;
   likeCount: number;
@@ -3860,6 +3871,7 @@ Open Razorpay Checkout with `order_id = razorpayOrderId`, then send the result t
   placeName: string;
   poster: Media | null;
   images: Media[];
+  photoShape: "tall" | "square" | "wide";
   state: "draft" | "live" | "paused" | "ended" | "removed";
   statusReason: string | null;
   likeCount: number;
@@ -5954,6 +5966,7 @@ Drafts, live, scheduled and paused offers first, then ended and removed ones; ne
     title: string;
     poster: Media | null;
     images: Media[];
+    photoShape: "tall" | "square" | "wide";
     likeCount: number;
     discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
     discountValue: number | null;
@@ -6005,6 +6018,7 @@ Needs 1 to 3 photos: upload each with POST /shop/catalog/uploads (kind poster) a
 {
   title: string;  // 3–100 chars
   images: string[];  // max 3 items; each: 1–300 chars
+  photoShape?: "tall" | "square" | "wide";  // the photos' frame; not sent: "tall" when new, unchanged on an edit
   discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
   discountValue?: number | null;  // int; > 0
   buyQty?: number | null;  // int; 1–99
@@ -6024,6 +6038,7 @@ Needs 1 to 3 photos: upload each with POST /shop/catalog/uploads (kind poster) a
   title: string;
   poster: Media | null;
   images: Media[];
+  photoShape: "tall" | "square" | "wide";
   likeCount: number;
   discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
   discountValue: number | null;
@@ -6083,6 +6098,7 @@ Needs 1 to 3 photos (OFFER_IMAGE_REQUIRED). Once its coupon is claimed, only the
 {
   title: string;  // 3–100 chars
   images: string[];  // max 3 items; each: 1–300 chars
+  photoShape?: "tall" | "square" | "wide";  // the photos' frame; not sent: "tall" when new, unchanged on an edit
   discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
   discountValue?: number | null;  // int; > 0
   buyQty?: number | null;  // int; 1–99
@@ -6102,6 +6118,7 @@ Needs 1 to 3 photos (OFFER_IMAGE_REQUIRED). Once its coupon is claimed, only the
   title: string;
   poster: Media | null;
   images: Media[];
+  photoShape: "tall" | "square" | "wide";
   likeCount: number;
   discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
   discountValue: number | null;
@@ -6164,6 +6181,7 @@ Takes one of the package's live-offer slots (Package.maxOffers, set by the admin
   title: string;
   poster: Media | null;
   images: Media[];
+  photoShape: "tall" | "square" | "wide";
   likeCount: number;
   discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
   discountValue: number | null;
@@ -6224,6 +6242,7 @@ Takes one of the package's live-offer slots (Package.maxOffers, set by the admin
   title: string;
   poster: Media | null;
   images: Media[];
+  photoShape: "tall" | "square" | "wide";
   likeCount: number;
   discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
   discountValue: number | null;
@@ -6280,6 +6299,7 @@ Takes one of the package's live-offer slots (Package.maxOffers, set by the admin
   title: string;
   poster: Media | null;
   images: Media[];
+  photoShape: "tall" | "square" | "wide";
   likeCount: number;
   discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
   discountValue: number | null;
@@ -6345,6 +6365,7 @@ One per user. After the first claim the limit can only go up.
   title: string;
   poster: Media | null;
   images: Media[];
+  photoShape: "tall" | "square" | "wide";
   likeCount: number;
   discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
   discountValue: number | null;
@@ -6403,6 +6424,7 @@ One per user. After the first claim the limit can only go up.
   title: string;
   poster: Media | null;
   images: Media[];
+  photoShape: "tall" | "square" | "wide";
   likeCount: number;
   discountType: "percent" | "flat" | "buy_x_get_y" | "free_item";
   discountValue: number | null;

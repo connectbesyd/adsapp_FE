@@ -51,9 +51,10 @@ function ChartCard({ title, sub, head, label, empty, children }: { title: string
         {head}
       </div>
       {empty ? (
-        <p className="flex h-52 items-center justify-center text-sm text-muted">{empty}</p>
+        <p className="mt-auto flex h-52 items-center justify-center text-sm text-muted">{empty}</p>
       ) : (
-        <div className="h-52" role="group" aria-label={label}>
+        // At the bottom, so the charts of one row line up whatever their headings need.
+        <div className="mt-auto h-52" role="group" aria-label={label}>
           {children}
         </div>
       )}
@@ -181,7 +182,7 @@ export function TrendsView({
         <Segmented<InsightRange> label="Date range" tone="dark" value={range} onChange={onRangeChange} options={RANGES} />
       </div>
       {state === 'loading' ? (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 min-[112.5rem]:grid-cols-4">
           {['revenue', 'shops', 'orders', 'coupons'].map((k) => (
             <Skeleton key={k} className="h-80" />
           ))}
@@ -195,7 +196,7 @@ export function TrendsView({
           {table ? (
             <TrendsTable trends={trends} />
           ) : (
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 min-[112.5rem]:grid-cols-4">
               <MetricCard title="Revenue" sub="incl. GST, after refunds" metric={trends.metrics.revenue} trends={trends} money />
               <MetricCard title="New shops" metric={trends.metrics.newShops} trends={trends} />
               <MetricCard title="Orders" metric={trends.metrics.orders} trends={trends} />

@@ -530,7 +530,7 @@ export function ActivityView({
       header: 'Before → after',
       phone: 'full',
       cell: (e) => (
-        <span className="text-muted bg-subtle block rounded-[10px] px-3 py-2 font-mono text-xs break-all @4xl:max-w-80">
+        <span className="text-muted bg-subtle block rounded-[10px] px-3 py-2 font-mono text-xs break-all @4xl:max-w-80 @7xl:max-w-xl">
           {JSON.stringify(e.before) ?? '—'} →{' '}
           <span className="text-ink">{JSON.stringify(e.after) ?? '—'}</span>
         </span>

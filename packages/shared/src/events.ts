@@ -8,7 +8,7 @@ import {
   correctedToSchema,
 } from './browse.js';
 import { insightPointSchema } from './insights.js';
-import { postPhotosSchema } from './catalog.js';
+import { PHOTO_SHAPES, postPhotosSchema } from './catalog.js';
 import { IMAGE_CONTENT_TYPES, mediaSchema, SHOP_LIMITS } from './shops.js';
 
 /**
@@ -83,6 +83,8 @@ export const eventInputSchema = z.object({
   category: z.enum(EVENT_CATEGORIES).default('other'),
   /** 1 to 3 photo keys from POST /events/uploads, cover first. */
   images: postPhotosSchema,
+  /** The photos' shape. Not sent: `tall` on a new event, unchanged on an edit. */
+  photoShape: z.enum(PHOTO_SHAPES).optional(),
   /** Shop owners only: show the event on their own shop's page. */
   tagMyShop: z.boolean().default(false),
 });
@@ -121,6 +123,8 @@ export const myEventSchema = z.object({
   /** The cover: the first of `images`. */
   poster: mediaSchema.nullable(),
   images: z.array(mediaSchema),
+  /** The frame its photos show in, in the feed and on its page. */
+  photoShape: z.enum(PHOTO_SHAPES),
   state: z.enum(EventState),
   /** Why a manager paused or removed it. */
   statusReason: z.string().nullable(),
@@ -162,6 +166,8 @@ export const eventCardSchema = z.object({
   distanceM: z.number().int(),
   poster: mediaSchema.nullable(),
   images: z.array(mediaSchema),
+  /** The photos' frame (PHOTO_SHAPES); older cached items may lack it (draw `tall`). */
+  photoShape: z.enum(PHOTO_SHAPES).optional(),
   likeCount: z.number().int(),
   /** Whether the caller liked it (U-29); null for guests. */
   liked: z.boolean().nullable(),

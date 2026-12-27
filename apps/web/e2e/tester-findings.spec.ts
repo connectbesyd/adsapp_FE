@@ -32,6 +32,7 @@ test('T-4: the "add a photo" error goes away once a photo is added', async ({ pa
   const png = await shot.screenshot();
   await shot.close();
   await page.locator('input[type=file]').first().setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: png });
+  await page.getByRole('button', { name: 'Use photo' }).click(); // the feed preview: shape and position
   await expect(page.getByRole('button', { name: /Remove cover/i })).toBeVisible({ timeout: 45_000 });
   await expect(error).toBeHidden();
 });

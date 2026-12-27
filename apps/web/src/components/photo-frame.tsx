@@ -1,20 +1,20 @@
 'use client';
 
-import { imageSrcSet, type Media } from '@adsapp/shared';
+import { imageSrcSet, type Media, type PhotoShape } from '@adsapp/shared';
 import { cn } from '@adsapp/ui';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { TicketPercent } from '@/components/solid-icons';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { FEED_PHOTO } from '@/lib/image-sizes';
+import { feedPhotoSizes } from '@/lib/image-sizes';
 
 /**
- * Offer and event photos in one fixed frame (16 Dec 2026, owner's call): every post is the same
- * size on a given device, whatever shape its photos are.
+ * Offer and event photos in the frame its owner picked (27 Dec 2026; one fixed 4:5 frame before):
+ * Tall 4:5, Square 1:1 or Wide 16:9, one shape for all the photos of a post.
  *
- * - The frame is always 4:5 (the poster shape), across the card, but never taller than 520 px
- *   (416 px wide), centred: full width on phones, the same 416 × 520 on tablets and laptops.
- * - Photos always fill the frame, trimmed from the middle when their shape differs: never
- *   letterboxed, never shown over a blur. A tap shows the whole photo (PhotoViewer).
+ * - The frame runs across the card, but is never taller than 520 px, centred: full width on
+ *   phones; on tablets and laptops Tall is 416 × 520, Square 520 × 520, Wide as wide as the card.
+ * - Photos are cropped to the shape before they are uploaded, and always fill the frame: one of
+ *   another shape is trimmed from the middle, never letterboxed, never shown over a blur.
  * - Several photos show one at a time on every screen, swiped sideways, with dots, a "1/3"
  *   count and arrows on laptops.
  *
@@ -26,14 +26,17 @@ import { FEED_PHOTO } from '@/lib/image-sizes';
  */
 export function PhotoFrame({
   photos,
+  shape = 'tall',
   alt,
   className,
   onTap,
   onDoubleTap,
   priority = false,
-  sizes = FEED_PHOTO,
+  sizes = feedPhotoSizes(shape),
 }: {
   photos: Media[];
+  /** The post's `photoShape`; posts from before it (or cached ones without it) are Tall. */
+  shape?: PhotoShape;
   alt: string;
   className?: string;
   /** A single tap, with the photo tapped (0 = the first). */
@@ -122,7 +125,7 @@ export function PhotoFrame({
         aria-label={onTap ? alt : undefined}
         className={cn(
           'rounded-card bg-canvas text-muted flex w-full items-center justify-center',
-          FRAME,
+          FRAMES[shape],
           clickable,
           className,
         )}
@@ -133,7 +136,7 @@ export function PhotoFrame({
   }
   return (
     <div
-      className={cn('group rounded-card bg-canvas relative overflow-hidden', FRAME, className)}
+      className={cn('group rounded-card bg-canvas relative overflow-hidden', FRAMES[shape], className)}
     >
       <div
         ref={strip}
@@ -249,12 +252,15 @@ function Photo({ photo, alt, sizes, eager }: { photo: Media; alt: string; sizes:
   );
 }
 
-/** Every post's frame: 4:5 (width ÷ height). */
-export const FRAME_RATIO = 4 / 5;
-/** The tallest a frame gets (px); its width stops at 520 × 4/5 = 416 px. Keep FEED_PHOTO in step. */
-export const FRAME_MAX_HEIGHT_PX = 520;
-/** 4:5 across the card, no wider than 416 px (so no taller than 520 px), centred. */
-const FRAME = 'mx-auto aspect-[4/5] w-full max-w-[416px]';
+/**
+ * Each shape across the card, centred, no taller than 520 px: Tall stops at 416 px wide, Square at
+ * 520; Wide never gets there (the card is at most 619 px wide). Keep `feedPhotoSizes` in step.
+ */
+const FRAMES: Record<PhotoShape, string> = {
+  tall: 'mx-auto aspect-[4/5] w-full max-w-[416px]',
+  square: 'mx-auto aspect-square w-full max-w-[520px]',
+  wide: 'mx-auto aspect-video w-full',
+};
 
 /** The offer's photos in order; older offers may only have the cover. */
 export function offerPhotos(offer: { images: Media[]; poster: Media | null }): Media[] {

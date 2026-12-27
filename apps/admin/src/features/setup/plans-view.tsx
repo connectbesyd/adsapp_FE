@@ -58,7 +58,7 @@ export function PlansView({
         return (
           <section key={level.code} className="flex flex-col gap-3">
             <h2 className="text-[17px] font-extrabold">{level.name}</h2>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 [&>*]:min-w-0">
               {packages.map((p) => (
                 <PackageCard key={p.id} pkg={p} onEdit={editable ? () => setEditing(p) : undefined} />
               ))}

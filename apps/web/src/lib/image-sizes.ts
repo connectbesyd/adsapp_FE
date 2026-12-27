@@ -13,6 +13,8 @@
  * Change them together with the shell.
  */
 
+import type { PhotoShape } from '@adsapp/shared';
+
 type Breakpoint = 'base' | 'sm' | 'md' | 'lg' | 'xl';
 /** How many pictures share the row, and the gap between them in px. */
 type Columns = [count: number, gapPx: number];
@@ -67,6 +69,12 @@ export const FEED_SINGLE = columnImageSizes();
  * (the frame's 520 px height cap at 4:5).
  */
 export const FEED_PHOTO = '(min-width: 640px) 416px, 100vw';
+/** The same for the shape the post's owner picked: Square stops at 520 px, Wide runs across the card. */
+export function feedPhotoSizes(shape: PhotoShape): string {
+  if (shape === 'tall') return FEED_PHOTO;
+  if (shape === 'square') return '(min-width: 640px) 520px, 100vw';
+  return [...columnImageSizes().split(', ').slice(0, -1), '100vw'].join(', ');
+}
 /** The offer page: across the card on phones, the left half of it from `md` (20 px gap). */
 export const OFFER_PAGE = columnImageSizes({ base: [1, 0], md: [2, 20] });
 /** Full-width strips on the page itself (area banners). */

@@ -103,6 +103,7 @@ export function EventView({ event, onReport }: { event: EventPage; onReport: () 
           {photos.length > 0 ? (
             <PhotoFrame
               photos={photos}
+              shape={event.photoShape}
               alt={event.title}
               onDoubleTap={like.like}
               priority

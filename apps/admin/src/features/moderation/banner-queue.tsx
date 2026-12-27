@@ -86,7 +86,7 @@ export function BannerQueue({ role }: { role: AdminRole }) {
           <EmptyState icon={<GalleryHorizontal className="size-6" />} title={status === 'pending_review' ? 'Nothing waiting for review' : 'No banners here'} />
         </Card>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2 2xl:grid-cols-3">
           {banners.map((b) => (
             <li key={b.id}>
               <Card className="flex h-full flex-col overflow-hidden">

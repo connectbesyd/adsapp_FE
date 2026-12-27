@@ -83,6 +83,7 @@ export function OfferView({
         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <PhotoFrame
             photos={offerPhotos(offer)}
+            shape={offer.photoShape}
             alt={offer.title}
             sizes={OFFER_PAGE}
             priority

@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/page-header';
 import { ContentLoading } from '@/components/page-state';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { ShopStatusBadge } from '@/components/status';
+import { CardGrid } from '@/components/tiles';
 import { When } from '@/components/when';
 import { ago, plural } from '@/lib/format';
 import { ManyReporters, ReasonChips, ReportList } from './report-parts';
@@ -105,73 +106,75 @@ export function ModerationView({
           />
         </Card>
       ) : (
-        groups.map((g) => {
-          const contentTargets = g.reports.filter(
-            (r) => REMOVABLE.includes(r.targetType) && r.targetTitle,
-          );
-          return (
-            <Card key={g.shop.id} className="flex flex-col gap-4 p-4 sm:p-5">
-              <div className="flex items-start gap-3">
-                <Avatar name={g.shop.name} size="md" className="rounded-[12px]" />
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      href={`/shops/${g.shop.id}`}
-                      className="text-[17px] leading-6 font-bold break-words hover:underline"
-                    >
-                      {g.shop.name}
-                    </Link>
-                    <ShopStatusBadge status={g.shop.status} />
-                    <ManyReporters count={g.reporters} />
-                  </div>
-                  <p className="text-muted text-sm">
-                    {g.openReports} open · {plural(g.reporters, 'reporter')} · last{' '}
-                    <When>{ago(g.lastReportAt)}</When>
-                  </p>
-                  <ReasonChips reasons={g.reasons} />
-                </div>
-              </div>
-              <ReportList
-                reports={g.reports.map((r) => ({
-                  ...r,
-                  about:
-                    r.targetType !== 'shop' && `${r.targetType}: ${r.targetTitle ?? 'removed'}`,
-                }))}
-              />
-              {view === 'open' && (
-                <div className="flex flex-wrap gap-2">
-                  {ACTIONS.filter((a) => (role === 'support' ? !a.managersOnly : true))
-                    .filter((a) =>
-                      a.action === 'restore'
-                        ? g.shop.status !== 'live'
-                        : a.action === 'pause' || a.action === 'suspend'
-                          ? g.shop.status === 'live'
-                          : true,
-                    )
-                    .map((a) => (
-                      <Button
-                        key={a.action}
-                        size="sm"
-                        variant={a.tone === 'danger' ? 'danger-soft' : 'outline'}
-                        onClick={() => setActing({ group: g, action: a.action })}
+        <CardGrid>
+          {groups.map((g) => {
+            const contentTargets = g.reports.filter(
+              (r) => REMOVABLE.includes(r.targetType) && r.targetTitle,
+            );
+            return (
+              <Card key={g.shop.id} className="flex flex-col gap-4 p-4 sm:p-5">
+                <div className="flex items-start gap-3">
+                  <Avatar name={g.shop.name} size="md" className="rounded-[12px]" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/shops/${g.shop.id}`}
+                        className="text-[17px] leading-6 font-bold break-words hover:underline"
                       >
-                        {role === 'support' && a.action === 'remove_content'
-                          ? 'Request removal'
-                          : a.label}
-                      </Button>
-                    ))}
+                        {g.shop.name}
+                      </Link>
+                      <ShopStatusBadge status={g.shop.status} />
+                      <ManyReporters count={g.reporters} />
+                    </div>
+                    <p className="text-muted text-sm">
+                      {g.openReports} open · {plural(g.reporters, 'reporter')} · last{' '}
+                      <When>{ago(g.lastReportAt)}</When>
+                    </p>
+                    <ReasonChips reasons={g.reasons} />
+                  </div>
                 </div>
-              )}
-              {acting?.group.shop.id === g.shop.id &&
-                acting.action === 'remove_content' &&
-                contentTargets.length === 0 && (
-                  <p className="text-muted text-sm">
-                    No reported offer, coupon or item to remove here.
-                  </p>
+                <ReportList
+                  reports={g.reports.map((r) => ({
+                    ...r,
+                    about:
+                      r.targetType !== 'shop' && `${r.targetType}: ${r.targetTitle ?? 'removed'}`,
+                  }))}
+                />
+                {view === 'open' && (
+                  <div className="flex flex-wrap gap-2">
+                    {ACTIONS.filter((a) => (role === 'support' ? !a.managersOnly : true))
+                      .filter((a) =>
+                        a.action === 'restore'
+                          ? g.shop.status !== 'live'
+                          : a.action === 'pause' || a.action === 'suspend'
+                            ? g.shop.status === 'live'
+                            : true,
+                      )
+                      .map((a) => (
+                        <Button
+                          key={a.action}
+                          size="sm"
+                          variant={a.tone === 'danger' ? 'danger-soft' : 'outline'}
+                          onClick={() => setActing({ group: g, action: a.action })}
+                        >
+                          {role === 'support' && a.action === 'remove_content'
+                            ? 'Request removal'
+                            : a.label}
+                        </Button>
+                      ))}
+                  </div>
                 )}
-            </Card>
-          );
-        })
+                {acting?.group.shop.id === g.shop.id &&
+                  acting.action === 'remove_content' &&
+                  contentTargets.length === 0 && (
+                    <p className="text-muted text-sm">
+                      No reported offer, coupon or item to remove here.
+                    </p>
+                  )}
+              </Card>
+            );
+          })}
+        </CardGrid>
       )}
       <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={onLoadMore} />
       <ReasonDialog

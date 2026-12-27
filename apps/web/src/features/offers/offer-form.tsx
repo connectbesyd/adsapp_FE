@@ -12,6 +12,7 @@ import {
   type OfferInput,
   type OfferKind,
   type OwnerOffer,
+  type PhotoShape,
 } from '@adsapp/shared';
 import {
   Button,
@@ -36,8 +37,9 @@ import { type BaseSyntheticEvent, useMemo, useState } from 'react';
 import { ItemsFold } from './items-fold';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
-import { PhotoGrid, type UploadedImage } from '@/components/image-field';
 import { PageHeader } from '@/components/page-header';
+import { type PostPhoto, reshape, type UploadPhoto } from '@/components/post-photos/post-photo';
+import { PostPhotos } from '@/components/post-photos/post-photos';
 import { CouponArt } from '@/features/coupons/coupon-art';
 import { CouponDesignPicker } from '@/features/coupons/design-picker';
 import { applyServerError } from '@/lib/forms';
@@ -112,20 +114,24 @@ export function OfferForm({
   itemsEnabled: boolean;
   /** Bottom line of a designed poster, by default. */
   shopName?: string;
-  upload: (file: File, onProgress: (f: number) => void) => Promise<string>;
+  upload: UploadPhoto;
   /** `publish` = save then publish. */
   onSave: (v: OfferSave, publish: boolean) => Promise<void>;
 }) {
   const locked = offer?.locked ?? false;
   const isCoupon = kind === 'coupon';
   // 1 to 3 photos, the first is the cover (S-08). Older drafts may only have a poster.
-  const [photos, setPhotosState] = useState<UploadedImage[]>(
+  const [photos, setPhotosState] = useState<PostPhoto[]>(
     offer?.images.length ? offer.images : offer?.poster ? [offer.poster] : [],
   );
+  // One shape for all of them (27 Dec 2026).
+  const startShape = offer?.photoShape ?? 'tall';
+  const [photoShape, setPhotoShape] = useState<PhotoShape>(startShape);
   // Photo problems show under the photos and go away as soon as the photos change (test report T-4).
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const setPhotos = (next: (all: UploadedImage[]) => UploadedImage[]) => {
+  const setPhotos = (next: PostPhoto[], shape: PhotoShape) => {
     setPhotosState(next);
+    setPhotoShape(shape);
     setPhotoError(null);
   };
   // Poster maker: the last design is kept while the form is open, so a second poster starts from it.
@@ -161,7 +167,9 @@ export function OfferForm({
   const itemIds = useWatch({ control, name: 'itemIds' }) ?? [];
   // Warn before leaving with unsaved edits; photos live outside the form, so compare their keys.
   const startPhotos = offer?.images.length ? offer.images : offer?.poster ? [offer.poster] : [];
-  const photosChanged = photos.map((p) => p.key).join() !== startPhotos.map((p) => p.key).join();
+  const photosChanged =
+    photos.map((p) => p.key).join() !== startPhotos.map((p) => p.key).join() ||
+    photoShape !== startShape;
   useUnsavedChangesWarning(formState.isDirty || photosChanged);
   const [type, couponOn, couponDesign, title, discountValue, buyQty, getQty, validFrom] = useWatch({
     control,
@@ -204,6 +212,7 @@ export function OfferForm({
       couponDesign: v.couponDesign,
       title: v.title,
       images: isCoupon ? [] : photos.map((p) => p.key),
+      photoShape,
       discountType: v.discountType,
       discountValue:
         v.discountType === 'flat'
@@ -333,17 +342,18 @@ export function OfferForm({
           </div>
         ) : (
           <div className="flex min-w-0 flex-col gap-2">
-            <PhotoGrid
-              label="Photos"
-              required
-              max={OFFER_PHOTOS.MAX}
-              aspect="portrait"
+            <PostPhotos
               camera
               photos={photos}
+              shape={photoShape}
               onChange={setPhotos}
               upload={upload}
+              post={{
+                name: shopName ?? 'Your shop',
+                badge: previewLabel,
+                title: title || 'Your offer title',
+              }}
               error={photoError ?? undefined}
-              hint="First photo is the cover. JPG, PNG or WebP, shown in a 4:5 frame."
             />
             <div className="mt-2">
               <PosterTemplateStrip
@@ -357,15 +367,24 @@ export function OfferForm({
               <span className="text-muted text-sm">
                 {photos.length >= OFFER_PHOTOS.MAX
                   ? 'Remove a photo to add a poster.'
-                  : 'Tap a design, pick colours and type your offer. It is added as a photo.'}
+                  : `Tap a design, pick colours and type your offer. It is added as a photo.${
+                      photos.length > 0 && photoShape !== 'tall'
+                        ? ' Posters are Tall, so your other photos change to Tall too.'
+                        : ''
+                    }`}
               </span>
             </div>
             {posterOpen && posterStart && (
               <PosterMaker
                 initial={posterStart}
                 upload={upload}
-                onAdded={(image, design) => {
-                  setPhotos((all) => [...all, image].slice(0, OFFER_PHOTOS.MAX));
+                onAdded={async (image, design) => {
+                  // A poster is drawn Tall; another shape would cut its text off.
+                  const others =
+                    photoShape === 'tall'
+                      ? photos
+                      : await Promise.all(photos.map((p) => reshape(p, 'tall', upload)));
+                  setPhotos([...others, { ...image, poster: true }], 'tall');
                   setPosterDesign(design);
                 }}
                 onClose={() => setPosterOpen(false)}

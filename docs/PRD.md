@@ -118,7 +118,7 @@ Taken from the prototype. All of these are tokens in `packages/ui` (Tailwind `@t
 
 **Components:** Button (primary, soft, ghost, danger; sm, md, lg; loading), IconButton (round 44 px grey, like the heart and share buttons), Input, Textarea, Select, Checkbox, Switch, OTP input (6 boxes, paste aware), Field (label, hint, error), Card, Badge and StatusChip, Avatar (logo with initials fallback), Tabs, SegmentedControl (radius, ranges), Sheet (bottom on phone, dialog on laptop), Dialog, Toast, Skeleton, EmptyState, ErrorState (with retry), Pagination and InfiniteList, ImageUpload (pick, preview, upload progress, remove, reorder), Stat tile, Chart card, DataTable (admin), Timeline (orders), Countdown (going live), Money.
 
-**Shared building blocks:** OfferCard (photo card in a 4:5 frame, carousel-ready for 1–3 photos), CouponCard, ShopCard, ShopRow (right rail), CategoryStrip (round icons as in the prototype), BannerCarousel, LocationPicker (GPS, place search, saved locations), RadiusPicker, LoginSheet, ReportSheet, ShareButton (`navigator.share`, falling back to WhatsApp and Copy link).
+**Shared building blocks:** OfferCard (photo card in the shape the owner picked: Tall 4:5, Square 1:1 or Wide 16:9, carousel-ready for 1–3 photos), CouponCard, ShopCard, ShopRow (right rail), CategoryStrip (round icons as in the prototype), BannerCarousel, LocationPicker (GPS, place search, saved locations), RadiusPicker, LoginSheet, ReportSheet, ShareButton (`navigator.share`, falling back to WhatsApp and Copy link).
 
 ## 5. Screens
 

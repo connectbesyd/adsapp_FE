@@ -96,6 +96,7 @@ export function EventCard({
         {photosOf(event).length > 0 && (
           <PhotoFrame
             photos={photosOf(event)}
+            shape={event.photoShape}
             alt={event.title}
             // A tap opens the event page (19 Dec 2026, was a full-screen photo); a double tap likes it.
             onTap={() => router.push(href)}

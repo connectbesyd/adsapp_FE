@@ -23,8 +23,7 @@ import { ShareButton } from './share-button';
 import { When } from './when';
 
 /**
- * Offer card (U-05): 1–3 posters as 4:5 tiles (one wide tile with a peek of
- * the next on phones, two side by side from `sm`; S-08), share at the top
+ * Offer card (U-05): 1–3 photos in the shape the owner picked, swiped (S-08), share at the top
  * right (and the "⋯" menu with Report), and an action row under the photo with the heart and like count
  * (U-29; double-tap the photo to like too), the bookmark (U-39) and "Get coupon" (UX P1-2);
  * "+ Follow" for the shop next to the menu (U-12). Tapping the photo or the title opens the
@@ -140,6 +139,7 @@ export function OfferCard({
         ) : (
           <PhotoFrame
             photos={photos}
+            shape={offer.photoShape}
             alt={offer.title}
             onTap={open}
             onDoubleTap={like.like}
@@ -216,7 +216,7 @@ export function OfferCardSkeleton() {
       <div className={POST_ROW}>
         <div className="bg-skeleton h-4 w-3/4 animate-pulse rounded" />
       </div>
-      {/* PhotoFrame's fixed frame: 4:5 across the card, at most 416 × 520 px, centred;
+      {/* PhotoFrame's usual frame (Tall): 4:5 across the card, at most 416 × 520 px, centred;
           across the whole screen on phones. */}
       <div
         className={`rounded-card bg-skeleton mx-auto aspect-[4/5] w-full max-w-[416px] animate-pulse ${POST_PHOTO}`}
