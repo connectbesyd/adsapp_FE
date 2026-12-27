@@ -24,12 +24,12 @@ export function StatTile({ label, value, icon: Icon, sub, href, tone }: { label:
 }
 
 /** The blue card on top of a page: a small label, a headline and numbers (the shop's Insights page). */
-export function Hero({ eyebrow, title, tiles = 4, children }: { eyebrow: ReactNode; title: ReactNode; tiles?: 3 | 4; children: ReactNode }) {
+export function Hero({ eyebrow, title, tiles = 4, children }: { eyebrow: ReactNode; title?: ReactNode; tiles?: 3 | 4; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-4 bg-gradient-to-br from-[#4a6dff] to-[#2349e0] p-4 text-white shadow-sm max-sm:-mx-3 sm:gap-5 sm:rounded-[20px] sm:p-6">
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-xs font-bold tracking-wide text-white/80 uppercase">{eyebrow}</p>
-        <h2 className="text-xl leading-tight font-extrabold break-words sm:text-[26px]">{title}</h2>
+        {title && <h2 className="text-xl leading-tight font-extrabold break-words sm:text-[26px]">{title}</h2>}
       </div>
       <div className={cn('grid grid-cols-2 gap-2.5 sm:gap-3', tiles === 4 ? 'lg:grid-cols-4' : 'sm:grid-cols-3 max-sm:[&>*:first-child]:col-span-2')}>{children}</div>
     </section>

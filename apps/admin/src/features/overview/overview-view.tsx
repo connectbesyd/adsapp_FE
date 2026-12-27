@@ -1,8 +1,9 @@
 import { type AdminOverview, type AdminTrends } from '@adsapp/shared';
 import { type ReactNode } from 'react';
-import { Alert, BadgeCheck, CalendarClock, CreditCard, Flag, IdCard, LifeBuoy, NoEntry, PauseCircle, ShoppingBag, Sparkles, Store, Ticket, TicketPercent, Users, Wallet } from '@/components/icons';
+import { CalendarClock, CreditCard, IdCard, NoEntry, PauseCircle, ShoppingBag, Sparkles, Store, Ticket, TicketPercent, Users, Wallet } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { Hero, StatTile } from '@/components/tiles';
+import { attentionItems } from '@/lib/attention';
 import { date, plural, rupees } from '@/lib/format';
 import { TotalTile } from './total-tile';
 
@@ -15,19 +16,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** "16 reports, 21 tickets and 1 approval are waiting": the first thing to read in the morning. */
-function waitingLine(data: AdminOverview): string {
-  const parts = [
-    data.openReports > 0 && plural(data.openReports, 'report'),
-    data.openTickets > 0 && plural(data.openTickets, 'ticket'),
-    data.pendingApprovals > 0 && plural(data.pendingApprovals, 'approval'),
-  ].filter((p): p is string => !!p);
-  if (parts.length === 0) return 'Nothing is waiting for you';
-  const total = data.openReports + data.openTickets + data.pendingApprovals;
-  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
-  return `${list} ${total === 1 ? 'is' : 'are'} waiting`;
-}
-
 const count = (n: number) => n.toLocaleString('en-IN');
 
 /** Overview (A-03): the totals so far in the blue card, each with its graph, then stat tiles; each opens the screen that acts on it. */
@@ -37,7 +25,7 @@ export function OverviewView({ data, month }: { data: AdminOverview; /** The las
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Overview" />
-      <Hero eyebrow={`Today · ${date(new Date().toISOString())}`} title={waitingLine(data)}>
+      <Hero eyebrow={`Today · ${date(new Date().toISOString())}`}>
         {/* "–": the API is older than the panel and doesn't send the totals yet. */}
         <TotalTile label="Total shops" total={totals?.shops} added={daily && daily.newShops} format={count} sub={`${count(shops.live)} live`} icon={Store} href="/shops" />
         <TotalTile
@@ -54,11 +42,9 @@ export function OverviewView({ data, month }: { data: AdminOverview; /** The las
       </Hero>
       <Section title="Needs attention">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5 [&>*:first-child]:max-md:col-span-2">
-          <StatTile label="Open reports" value={data.openReports} icon={Flag} href="/moderation" tone={data.openReports ? 'danger' : undefined} />
-          <StatTile label="Approvals waiting" value={data.pendingApprovals} icon={BadgeCheck} href="/approvals" tone={data.pendingApprovals ? 'warning' : undefined} />
-          <StatTile label="Open tickets" value={data.openTickets} icon={LifeBuoy} href="/tickets" sub={`${data.unassignedTickets} unassigned`} />
-          <StatTile label="Payments failed" value={subs.paymentFailed} icon={Alert} href="/subscriptions?view=payment_failed" tone={subs.paymentFailed ? 'danger' : undefined} />
-          <StatTile label="Shops going live" value={shops.goingLive} icon={CalendarClock} href="/shops/new" />
+          {attentionItems(data).map((i) => (
+            <StatTile key={i.href} label={i.label} value={count(i.count)} sub={i.sub} icon={i.icon} href={i.href} tone={i.count ? i.tone : undefined} />
+          ))}
         </div>
       </Section>
       <Section title="Today">

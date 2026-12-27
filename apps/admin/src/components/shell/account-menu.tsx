@@ -4,11 +4,11 @@ import { type AdminRole } from '@adsapp/shared';
 import { Avatar, Badge, cn, ThemeSetting } from '@adsapp/ui';
 import { ChevronDown, ExternalLink, LogOut } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { type ReactNode } from 'react';
 import { Activity, Compass, IdCard } from '@/components/icons';
 import { ROLE_LABEL } from '@/lib/roles';
 import { env } from '@/lib/env';
+import { useDropdown } from './use-dropdown';
 
 export interface AdminPerson {
   role: AdminRole;
@@ -18,39 +18,8 @@ export interface AdminPerson {
 
 /** The header's account button: who is logged in, a few links, light or dark, log out. */
 export function AccountMenu({ role, name, email, onLogout }: AdminPerson & { onLogout: () => void }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
-  const pathname = usePathname();
+  const { open, setOpen, box, button, panelId } = useDropdown();
   const who = name ?? email ?? 'Your account';
-
-  // Close on a click outside, on Esc (focus back to the button), and when the page changes.
-  const close = useEffectEvent((refocus: boolean) => {
-    setOpen(false);
-    if (refocus) button.current?.focus();
-  });
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) close(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close(true);
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-  const lastPath = useRef(pathname);
-  useEffect(() => {
-    if (lastPath.current === pathname) return;
-    lastPath.current = pathname;
-    close(false);
-  }, [pathname]);
 
   return (
     <div ref={box} className="relative">

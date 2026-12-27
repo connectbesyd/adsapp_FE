@@ -1,5 +1,6 @@
 'use client';
 
+import { type AdminOverview } from '@adsapp/shared';
 import { cn, MENU_BUTTON, MenuIcon, SearchInput } from '@adsapp/ui';
 import { Search } from 'lucide-react';
 import Link from 'next/link';
@@ -8,6 +9,7 @@ import { type FormEvent, type ReactNode, useCallback, useState } from 'react';
 import { lookupStore } from '@/lib/lookup-store';
 import { AccountMenu, type AdminPerson } from './shell/account-menu';
 import { AdminMenu } from './shell/admin-menu';
+import { AttentionBell } from './shell/attention-bell';
 import { AdminBrand } from './shell/brand';
 import { type AdminCounts, NavList } from './shell/nav';
 
@@ -16,24 +18,30 @@ export type { AdminCounts };
 /**
  * The panel's own frame (owner, 27 Dec 2026): it shares the user app's look, not its layout, and the
  * content gets every pixel of the screen. Laptops: the menu is fixed to the left edge, full height,
- * with a slim bar (look-up, account) over the content. Phones and tablets: a top bar whose button
- * opens the same menu as a drawer.
+ * with a slim bar (look-up, notifications, account) over the content. Phones and tablets: a top bar
+ * whose button opens the same menu as a drawer.
  */
 export function AdminShell({
   role,
   name,
   email,
   counts,
+  overview,
+  overviewFailed,
   onLogout,
   children,
 }: AdminPerson & {
   counts: AdminCounts;
+  /** For the bell. */
+  overview: AdminOverview | undefined;
+  overviewFailed: boolean;
   onLogout: () => void;
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const bell = <AttentionBell data={overview} failed={overviewFailed} />;
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
@@ -51,7 +59,8 @@ export function AdminShell({
         <header className="border-line bg-surface sticky top-0 z-30 hidden h-16 items-center gap-6 border-b px-6 lg:flex">
           {/* The Look-up page has its own, bigger box. */}
           {pathname !== '/lookup' && <QuickLookup className="w-full max-w-[440px]" />}
-          <div className="ml-auto shrink-0">
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            {bell}
             <AccountMenu role={role} name={name} email={email} onLogout={onLogout} />
           </div>
         </header>
@@ -74,14 +83,18 @@ export function AdminShell({
           >
             <MenuIcon />
           </button>
-          <AdminBrand />
-          <Link
-            href="/lookup"
-            aria-label="Look up an order, coupon or person"
-            className="bg-canvas hover:bg-canvas-hover ml-auto flex size-11 shrink-0 items-center justify-center rounded-full transition-colors"
-          >
-            <Search className="size-5" aria-hidden />
-          </Link>
+          {/* The narrowest phones have no room for the "Admin" label. */}
+          <AdminBrand className="max-[384px]:[&>:last-child]:hidden" />
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <Link
+              href="/lookup"
+              aria-label="Look up an order, coupon or person"
+              className="bg-canvas hover:bg-canvas-hover flex size-11 shrink-0 items-center justify-center rounded-full transition-colors"
+            >
+              <Search className="size-5" aria-hidden />
+            </Link>
+            {bell}
+          </div>
         </header>
 
         <main id="main" className="px-3 pt-3 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-4 lg:px-6 lg:pt-5">

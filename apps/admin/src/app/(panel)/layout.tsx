@@ -46,6 +46,8 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
       name={session.user?.name ?? null}
       email={session.user?.email ?? null}
       counts={{ reports: overview.data?.openReports ?? 0, approvals: overview.data?.pendingApprovals ?? 0, tickets: overview.data?.unassignedTickets ?? 0 }}
+      overview={overview.data}
+      overviewFailed={overview.isError}
       onLogout={() => void adminApi.session.logout()}
     >
       {children}
