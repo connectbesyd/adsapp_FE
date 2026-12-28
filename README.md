@@ -5,7 +5,7 @@ The web apps for Adsapp: the end-user PWA with the shop dashboard (`apps/web`) a
 **The server decides.** Forms check input with the same zod schemas the API uses (`@adsapp/shared`), but only for fast feedback. Every form still submits, and the API checks everything again. Server answers are shown on the screen:
 - `VALIDATION_FAILED` issues go on their fields (`applyServerError` in `src/lib/forms.ts`).
 - Domain codes get a message from the shared table (`packages/api/src/messages.ts`), or a screen-specific one.
-- Buttons and limits come from server flags (`nextStatuses`, `itemsEnabled`, `usage`, `locked`, `paymentsEnabled`, `assignableRoles`). The UI may hide what the server says isn't allowed, but it still handles the refusal. 
+- Buttons and limits come from server flags (`nextStatuses`, `itemsEnabled`, `usage`, `locked`, `paymentsEnabled`, `assignableRoles`). The UI may hide what the server says isn't allowed, but it still handles the refusal.  
 
 There are no fake logins, OTPs or payments, in development included.
   
