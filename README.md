@@ -8,7 +8,7 @@ The web apps for Adsapp: the end-user PWA with the shop dashboard (`apps/web`) a
 - Buttons and limits come from server flags (`nextStatuses`, `itemsEnabled`, `usage`, `locked`, `paymentsEnabled`, `assignableRoles`). The UI may hide what the server says isn't allowed, but it still handles the refusal. 
 
 There are no fake logins, OTPs or payments, in development included.
- 
+  
 ## Layout
 
 ```
