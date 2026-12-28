@@ -51,6 +51,18 @@ describe('one page of settings', () => {
     expect(screen.getByText(/Only the super admin can change this/)).toBeTruthy();
   });
 
+  it('leaves out a setting an older API does not send, and still saves the others', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const older = { ...settings, adminRefundLimit: undefined } as unknown as PlatformSettings;
+    render(<SettingsView group={group('billing')} settings={older} role="super_admin" onSave={onSave} />);
+    expect(screen.queryByLabelText(/Refund an admin can approve/)).toBeNull();
+    fireEvent.change(box(/Grace days/), { target: { value: '4' } });
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Save settings' });
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(save);
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith({ graceDays: 4 }));
+  });
+
   it('every setting is on exactly one page', () => {
     const keys = SETTING_GROUPS.flatMap((g) => g.fields.map((f) => f.key));
     expect(new Set(keys).size).toBe(keys.length);

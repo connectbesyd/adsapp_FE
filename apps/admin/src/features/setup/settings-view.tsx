@@ -34,14 +34,16 @@ export function SettingsView({
   onSave: (s: Partial<PlatformSettings>) => Promise<void>;
 }) {
   const editable = role === 'super_admin';
+  // A setting the API doesn't send yet (it is deployed after the panel) is left out, or its empty box would block saving the rest.
+  const fields = group.fields.filter((f) => settings[f.key] !== undefined);
   const form = useForm<Record<string, string | boolean>>({
     mode: 'onBlur',
     reValidateMode: 'onBlur',
-    defaultValues: Object.fromEntries(group.fields.map((f) => [f.key, toForm(f, settings[f.key])])),
+    defaultValues: Object.fromEntries(fields.map((f) => [f.key, toForm(f, settings[f.key])])),
   });
   const { errors, isDirty, isSubmitting } = form.formState;
   useUnsavedChangesWarning(isDirty);
-  const switches = group.fields.filter((f) => f.kind === 'switch');
+  const switches = fields.filter((f) => f.kind === 'switch');
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={group.title} subtitle={editable ? group.about : `${group.about} Only the super admin can change this.`} />
@@ -50,7 +52,7 @@ export function SettingsView({
         className="flex flex-col gap-4"
         onSubmit={form.handleSubmit(async (v) => {
           const patch: Record<string, unknown> = {};
-          for (const f of group.fields) {
+          for (const f of fields) {
             if (v[f.key] === undefined) continue;
             const next = fromForm(f, v[f.key]!);
             if (next !== settings[f.key]) patch[f.key] = next;
@@ -79,7 +81,7 @@ export function SettingsView({
               </OptionList>
             )}
             <div className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
-              {group.fields
+              {fields
                 .filter((f) => f.kind !== 'switch')
                 .map((f) => (
                   <Field key={f.key} label={f.label} required error={errors[f.key]?.message as string | undefined}>

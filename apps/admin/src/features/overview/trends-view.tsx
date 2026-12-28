@@ -202,7 +202,7 @@ export function TrendsView({
           {table ? (
             <TrendsTable trends={trends} />
           ) : (
-            <div className={cn(GRID, trends.metrics.revenue ? 'lg:grid-cols-2 min-[112.5rem]:grid-cols-4' : 'lg:grid-cols-2 min-[112.5rem]:grid-cols-3')}>
+            <div className={cn(GRID, trends.metrics.revenue ? 'lg:grid-cols-2 min-[112.5rem]:grid-cols-4' : 'lg:grid-cols-2 lg:max-[112.5rem]:[&>*:last-child]:col-span-2 min-[112.5rem]:grid-cols-3')}>
               {trends.metrics.revenue && <MetricCard title="Revenue" sub="incl. GST, after refunds" metric={trends.metrics.revenue} trends={trends} money />}
               <MetricCard title="New shops" metric={trends.metrics.newShops} trends={trends} />
               <MetricCard title="Orders" metric={trends.metrics.orders} trends={trends} />
