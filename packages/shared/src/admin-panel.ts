@@ -55,8 +55,8 @@ export const adminOverviewSchema = z.object({
       owners: z.number().int(),
       /** Shops' staff logins (S-18). */
       staff: z.number().int(),
-      /** Paise, all time: paid minus refunded, incl. GST. */
-      revenue: z.number().int(),
+      /** Paise, all time: paid minus refunded, incl. GST. Not sent to support (28 Dec 2026). */
+      revenue: z.number().int().optional(),
     })
     .optional(),
   shops: z.object({
@@ -71,8 +71,8 @@ export const adminOverviewSchema = z.object({
     paymentFailed: z.number().int(),
     expiringIn7Days: z.number().int(),
   }),
-  /** This calendar month (India time), paid minus refunded, incl. GST. */
-  revenueThisMonth: z.number().int(),
+  /** This calendar month (India time), paid minus refunded, incl. GST. Not sent to support. */
+  revenueThisMonth: z.number().int().optional(),
   ordersToday: z.number().int(),
   ordersWaiting: z.number().int(),
   couponsClaimedToday: z.number().int(),
@@ -80,6 +80,7 @@ export const adminOverviewSchema = z.object({
   openTickets: z.number().int(),
   unassignedTickets: z.number().int(),
   openReports: z.number().int(),
+  /** Requests the caller can decide (28 Dec 2026): all for the super admin, none for support. */
   pendingApprovals: z.number().int(),
 });
 export type AdminOverview = z.infer<typeof adminOverviewSchema>;
@@ -93,8 +94,8 @@ export const adminTrendsSchema = z.object({
   from: z.iso.date(),
   to: z.iso.date(),
   metrics: z.object({
-    /** Paise by the day paid, incl. GST, minus refunds. */
-    revenue: insightMetricSchema,
+    /** Paise by the day paid, incl. GST, minus refunds. Not sent to support. */
+    revenue: insightMetricSchema.optional(),
     newShops: insightMetricSchema,
     /**
      * New customers and shop owners, and new staff logins (27 Dec 2026): the accounts `totals`
@@ -279,7 +280,7 @@ export type AdminShopEditInput = z.input<typeof adminShopEditSchema>;
  * suspended shop it never comes back; afterwards the owner can delete their
  * account. What still stands in the way:
  *  - orders_on_the_way: orders being prepared or delivered; the shop finishes or cancels them;
- *  - refund_waiting: a refund of this shop waits for the super admin;
+ *  - refund_waiting: a refund of this shop waits for approval;
  *  - package_renews: a package that will be charged again. Only the super admin
  *    ends paid packages; others cancel it first (Subscriptions).
  */

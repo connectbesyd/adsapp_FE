@@ -88,10 +88,7 @@ export function CategoryIcon({
         width={128}
         height={128}
         draggable={false}
-        className={cn(
-          'object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.12)]',
-          plain ? 'size-full' : 'size-[62%]',
-        )}
+        className={cn('object-contain', plain ? 'size-full' : 'size-[62%]')}
         fallback={line}
       />
     </span>

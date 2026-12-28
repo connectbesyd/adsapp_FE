@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { closestFlag } from './admin-panel.js';
 import { CANCEL_REFUND } from './billing.js';
+import { creatorPayoutSchema } from './creator-payouts.js';
 import { pincodeSchema, placeRefSchema } from './places.js';
 import { IMAGE_CONTENT_TYPES, SHOP_LIMITS } from './shops.js';
 import { indiaClock } from './time.js';
@@ -178,7 +179,8 @@ export const creatorDashboardQuerySchema = z.object({
  * share is `pending` for `HOLD_HOURS` (the owner's cancel-and-refund window,
  * CANCEL_REFUND) and while a refund of the payment waits for the super admin,
  * then `earned`; a refund lowers it in proportion, and a full refund makes it
- * `cancelled`. Adsapp pays creators outside the app for now.
+ * `cancelled`. Adsapp pays creators by bank transfer once a month and records
+ * it in the admin panel (`creator-payouts.ts`).
  */
 export const CREATOR_EARNINGS = {
   /** The owner's cancel-and-refund window. */
@@ -226,6 +228,13 @@ export const creatorEarningTotalsSchema = z.object({
   earned: z.number().int(),
   /** Referred shops that paid, cancelled ones left out. */
   shops: z.number().int(),
+  /** Paise sent to their bank so far (28 Dec 2026). Optional: an API older than the app doesn't send it. */
+  paid: z.number().int().optional(),
+  /**
+   * Paise still to pay: earned minus paid. Below 0 when a shop got its money back after
+   * the creator was paid; the next shares make up for it.
+   */
+  due: z.number().int().optional(),
 });
 export type CreatorEarningTotals = z.infer<typeof creatorEarningTotalsSchema>;
 
@@ -291,6 +300,8 @@ export const creatorDashboardSchema = z.object({
     /** The share now set by Adsapp (%); 0 = shops' payments bring nothing right now. */
     percent: z.number(),
     recent: z.array(creatorEarningSchema),
+    /** The last bank transfers, newest first. Optional: an API older than the app doesn't send it. */
+    payouts: z.array(creatorPayoutSchema).optional(),
   }),
 });
 export type CreatorDashboard = z.infer<typeof creatorDashboardSchema>;
@@ -371,7 +382,12 @@ export const adminCreatorSchema = z.object({
   signups30Days: z.number().int(),
   liveReels: z.number().int(),
   /** Money from referred shops' first payments, paise (CREATOR_EARNINGS). */
-  earnings: z.object({ pending: z.number().int(), earned: z.number().int() }),
+  earnings: z.object({
+    pending: z.number().int(),
+    earned: z.number().int(),
+    paid: z.number().int().optional(),
+    due: z.number().int().optional(),
+  }),
 });
 export type AdminCreator = z.infer<typeof adminCreatorSchema>;
 

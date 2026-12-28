@@ -151,6 +151,12 @@ export const ErrorCode = {
   // Profile (U-18, U-20)
   /** The phone number belongs to another Adsapp account. */
   PHONE_IN_USE: 'PHONE_IN_USE',
+  /**
+   * Support can't move this account to a new number (A-12): details { reason: 'staff' |
+   * 'blocked' | 'no_phone' | 'waiting' | 'changed' } (waiting = a request is open already;
+   * changed = the number on the account changed since the request).
+   */
+  PHONE_CHANGE_UNAVAILABLE: 'PHONE_CHANGE_UNAVAILABLE',
   /** Saved locations are full (10). */
   LOCATION_LIMIT_REACHED: 'LOCATION_LIMIT_REACHED',
   /** Saved offers or saved shops are full (U-39); details `{ kind: 'offer' | 'shop', limit }`. */
@@ -203,6 +209,11 @@ export const ErrorCode = {
    * active; no new checkout was opened. details: { package }
    */
   CHECKOUT_ALREADY_PAID: 'CHECKOUT_ALREADY_PAID',
+  /**
+   * A creator payout can't be recorded: more than is due, or this bank reference was
+   * already recorded for them. details: { reason: 'amount' | 'reference', due? }
+   */
+  PAYOUT_INVALID: 'PAYOUT_INVALID',
   /** Refund amount is more than what is left of the payment, or the payment isn't paid. */
   REFUND_INVALID: 'REFUND_INVALID',
 

@@ -17,6 +17,7 @@ export * from './billing.js';
 export * from './packages.js';
 export * from './appointments.js';
 export * from './videos.js';
+export * from './creator-payouts.js';
 export * from './creators.js';
 export * from './coins.js';
 export * from './reel-requests.js';

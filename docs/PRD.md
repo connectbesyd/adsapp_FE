@@ -179,18 +179,18 @@ What staff see is decided by `STAFF_PERMISSIONS` (items, offers and coupons, ord
 | `/setup-password` | Set a password from the invite link (`#token=`) | A-02 | `POST /auth/admin/setup-password` | `SETUP_LINK_INVALID`; minimum length `ADMIN_PASSWORD_MIN_LENGTH` |
 | `/` | Overview tiles, graphs per day | A-03 | `GET /admin/overview`, `GET /admin/overview/trends` | |
 | `/shops/new` | New shops: waiting to go live first, then live in the last 7 days; photo, pin; pause, suspend or restore with a reason | A-04 | `GET /admin/shops/new`, `POST /admin/shops/:id/pause`, `/suspend`, `/restore` | Support can't act (the API refuses; the buttons are hidden by role) |
-| `/shops`, `/shops/[id]` | Directory with filters (q, status, plan, area, category); detail: profile, offers, items, orders, stats; edit on request | A-05 | `GET /admin/shops`, `GET/PATCH /admin/shops/:id` | |
+| `/shops`, `/shops/[id]` | Directory with filters (q, status, plan, area, category); detail: profile, offers, items, orders, stats; edit on request; close for good (managers and above) | A-05 | `GET /admin/shops`, `GET/PATCH /admin/shops/:id`, `GET/POST /admin/shops/:id/close` | `SHOP_CLOSE_BLOCKED`, `SHOP_CLOSED`; no actions on a closed shop |
 | `/moderation` | Reports grouped by shop, most reported first; dismiss, warn, remove content, pause, suspend, restore | A-11 | `GET /admin/moderation?view=`, `POST /admin/moderation/shops/:shopId/resolve` | Support gets `status: requested` for remove content |
 | `/users`, `/users/[id]` | Users (customers, owners, staff); orders, coupons, follows; block, unblock, delete on request, report option | A-12 | `GET /admin/users`, `GET /admin/users/:id`, `POST …/block`, `/unblock`, `/delete`, `/report-option` | Support sees masked contacts (the server masks them) |
-| `/lookup` | Search by order number, coupon code, phone, email or id | A-13 | `GET /admin/lookup?q=` | |
+| `/lookup` | Search by order number, coupon code, phone, email or id; bookings by phone | A-13 | `GET /admin/lookup?q=` | The search text never goes in the URL |
 | `/subscriptions` | All / expiring in 7 days / payment failed; grant, extend, cancel | A-06 | `GET /admin/subscriptions`, `POST /admin/subscriptions/grant`, `/:id/extend`, `/:id/cancel` | `status: 'requested'` → "Sent to the super admin for approval" |
 | `/payments` | Payments; refund | A-07 | `GET /admin/payments`, `POST /admin/payments/:id/refund` | `REFUND_INVALID` |
 | `/revenue` | By day, month, plan or area; CSV export | A-08 | `GET /admin/revenue` (`format=csv`) | Support can't export (the API refuses) |
 | `/plans` | Packages: prices, limits and level names (super admin edits; others view) | A-09 | `GET /admin/plans`, `PATCH /admin/plans/:code`, `PATCH /admin/packages/:code` | |
 | `/settings/[group]` | Platform settings, one page per group, listed under **Settings** in the menu: `billing`, `feed`, `events`, `queues`, `creators` (super admin edits; others view) | A-09 | `GET /admin/plans`, `PATCH /admin/settings` | `/settings` opens the first group |
 | `/places` | Cities, areas (centre + radius on a map), categories | A-10 | `GET/POST/PUT /admin/cities`, `/admin/areas`, `/admin/categories` | |
-| `/approvals` | Super admin's queue; others see their own requests | A-15 | `GET /admin/approvals`, `POST /admin/approvals/:id/approve`, `/reject` | `APPROVAL_DECIDED` |
-| `/tickets`, `/tickets/[id]` | Tickets: status, assignee, replies, internal notes | A-14 | `GET/PATCH /admin/tickets/:id`, `GET /admin/tickets`, `POST /admin/tickets/:id/messages` | |
+| `/approvals`, `/approvals/[id]` | Super admin's queue; others see their own requests; each shows the shop, payment or package and what approving does | A-15 | `GET /admin/approvals`, `GET /admin/approvals/:id`, `POST /admin/approvals/:id/approve`, `/reject` | `APPROVAL_DECIDED` |
+| `/tickets`, `/tickets/[id]` | Tickets: status, assignee (anyone on the team), replies, internal notes | A-14 | `GET/PATCH /admin/tickets/:id`, `GET /admin/tickets`, `GET /admin/tickets/assignees`, `POST /admin/tickets/:id/messages` | |
 | `/accounts` | Admin accounts: invite (only roles in `assignableRoles`), edit, disable, enable, resend link | A-02 | `GET/POST /admin/accounts`, `PATCH /admin/accounts/:id`, `POST …/disable`, `/enable`, `/setup-link` | `ROLE_NOT_ALLOWED` |
 | `/activity` | Activity log with filters, before and after values, cursor pages | A-16 | `GET /admin/activity-log` | |
 

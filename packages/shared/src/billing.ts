@@ -103,6 +103,13 @@ export const PLATFORM_SETTING_DEFAULTS = {
   // Extra appointment queues (decided 14 Dec 2026).
   /** Monthly price excl. GST (paise) of each +5 queues; 0 = not on sale. */
   queuePackPriceMonthly: 0,
+
+  // Refund requests (decided 28 Dec 2026).
+  /**
+   * Paise incl. GST that one payment may get back in all on an admin's approval, so
+   * small refunds don't wait for the super admin (A-15). 0 = only the super admin approves.
+   */
+  adminRefundLimit: 100_000,
 } as const;
 
 const paise = z.number().int().nonnegative().max(100_000_000);
@@ -145,6 +152,7 @@ export const platformSettingsSchema = z.object({
   offerMaxDays: z.number().int().min(1).max(366),
   offerPurgeDays: z.number().int().min(0).max(90),
   queuePackPriceMonthly: paise,
+  adminRefundLimit: paise,
 });
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
 
@@ -495,10 +503,11 @@ export type RefundInput = z.input<typeof refundSchema>;
 /**
  * Money actions are the super admin's (PRD §3). When an admin or manager asks
  * for one, it becomes an approval request instead (A-15): `status: requested`.
+ * So does a new number for a lost phone asked by anyone else (A-12).
  */
 export const adminActionResultSchema = z.object({
   status: z.enum(['done', 'requested']),
-  /** The approval request created for the super admin (status = requested). */
+  /** The approval request created (status = requested). */
   approvalId: z.string().nullable(),
 });
 export type AdminActionResult = z.infer<typeof adminActionResultSchema>;

@@ -1,10 +1,12 @@
 import { z } from 'zod';
+import { phoneSchema } from './auth.js';
 import { ShopStatus } from './enums.js';
 import { IMAGE_CONTENT_TYPES, mediaKeySchema, mediaSchema, SHOP_LIMITS } from './shops.js';
 
 /**
  * Reports (U-20a, U-33), the moderation queues (A-11 shops, A-11b events) and
- * the super admin's approval queue (A-15). Reports never pause, hide or
+ * the approval queue (A-15): the super admin decides, except small refunds
+ * (admins too) and lost phone numbers (managers and above). Reports never pause, hide or
  * remove anything by themselves; a manager or above decides (rule 8).
  */
 
@@ -275,6 +277,51 @@ export const eventModerationResultSchema = z.object({
 });
 export type EventModerationResult = z.infer<typeof eventModerationResultSchema>;
 
+// ─── A customer who lost their phone number (A-12, decided 28 Dec 2026) ─
+
+/**
+ * What a caller can prove. Support ticks what the person told them without
+ * help and what matched the account; never an identity document (rule 13:
+ * no Aadhaar).
+ */
+export const RECOVERY_PROOFS = [
+  'old_number',
+  'order',
+  'coupon',
+  'booking',
+  'email',
+  'shop',
+] as const;
+export type RecoveryProof = (typeof RECOVERY_PROOFS)[number];
+
+export const RECOVERY_PROOF_LABELS: Record<RecoveryProof, string> = {
+  old_number: 'The full old number and the name on the account',
+  order: 'A past order: the shop, what they bought and about when',
+  coupon: 'A coupon they claimed: the shop and the offer',
+  booking: 'A booking: the shop and the day',
+  email: 'They wrote to us from the email on the account',
+  shop: 'Shop owner: the package they pay for and the last amount paid',
+};
+
+/** One fact can be guessed or overheard; two are asked for. */
+export const RECOVERY_MIN_PROOFS = 2;
+
+/** POST /admin/users/:id/phone-change (every admin role; done at once only for the super admin). */
+export const phoneChangeRequestSchema = z.object({
+  phone: phoneSchema,
+  proofs: z
+    .array(z.enum(RECOVERY_PROOFS))
+    .transform((v) => [...new Set(v)])
+    .pipe(
+      z
+        .array(z.enum(RECOVERY_PROOFS))
+        .min(RECOVERY_MIN_PROOFS, `Tick at least ${RECOVERY_MIN_PROOFS} things they proved`),
+    ),
+  /** What the person said and how it was checked. */
+  reason: z.string().trim().min(10, 'Write what you checked (at least 10 characters)').max(300),
+});
+export type PhoneChangeRequestInput = z.input<typeof phoneChangeRequestSchema>;
+
 // ─── Approval requests (A-15) ───────────────────────────────────────
 
 export const ApprovalType = {
@@ -282,6 +329,8 @@ export const ApprovalType = {
   REMOVE_CONTENT: 'remove_content',
   EXTEND_SUBSCRIPTION: 'extend_subscription',
   CANCEL_SUBSCRIPTION: 'cancel_subscription',
+  /** A customer lost their phone number (28 Dec 2026): a manager or above decides. */
+  CHANGE_PHONE: 'change_phone',
 } as const;
 export type ApprovalType = (typeof ApprovalType)[keyof typeof ApprovalType];
 
@@ -329,6 +378,24 @@ export const approvalTargetSchema = z.object({
       renews: z.boolean(),
     })
     .nullable(),
+  /** Lost phone: the account that gets the new number. Optional: an API older than the panel doesn't send it. */
+  account: z
+    .object({
+      id: z.string(),
+      name: z.string().nullable(),
+      role: z.string(),
+      /** Now on the account; masked for support. */
+      phone: z.string().nullable(),
+      /** They can log in with it and change the number themselves. */
+      hasEmail: z.boolean(),
+      createdAt: z.iso.datetime(),
+      /** Last time the app was opened while logged in: recent use can mean the real owner still has it. */
+      lastActiveAt: z.iso.datetime().nullable(),
+      orders: z.number().int(),
+      coupons: z.number().int(),
+    })
+    .nullable()
+    .optional(),
   /** What approving does. */
   change: z.object({
     /** Paise that go back; null = all that is left of the payment. */
@@ -342,6 +409,10 @@ export const approvalTargetSchema = z.object({
     eventAction: z.enum(['pause', 'remove']).nullable(),
     /** Event: its poster can't post events any more. */
     blockPoster: z.boolean(),
+    /** Lost phone: the new number (masked once it is decided). */
+    phone: z.string().nullable().optional(),
+    /** Lost phone: what the customer proved. */
+    proofs: z.array(z.enum(RECOVERY_PROOFS)).optional(),
   }),
 });
 export type ApprovalTarget = z.infer<typeof approvalTargetSchema>;
@@ -362,6 +433,8 @@ export const approvalSchema = z.object({
   decisionNote: z.string().nullable(),
   decidedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
+  /** The caller may approve or reject it now. Optional: an API older than the panel doesn't send it. */
+  canDecide: z.boolean().optional(),
 });
 export type Approval = z.infer<typeof approvalSchema>;
 
