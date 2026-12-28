@@ -18,6 +18,7 @@ import { type FormEvent, type ReactNode, useState } from 'react';
 import { type Column, DataTable } from '@/components/data-table';
 import { FilterBar, FilterSelect } from '@/components/filters';
 import { CalendarCheck, Flag, Heart, LifeBuoy, Magnifier, ShoppingBag, TicketPercent, Users } from '@/components/icons';
+import { ListSearchBox, SearchNote } from '@/components/list-search';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { StatusBadge, words } from '@/components/status';
@@ -27,6 +28,7 @@ import { canLosePhone, LostPhoneButton } from './lost-phone-sheet';
 import { TICKET_TONE } from './ticket-view';
 import { When } from '@/components/when';
 import { ago, date, dateTime, phone, rupees, time } from '@/lib/format';
+import { type ListSearch, nothingFound } from '@/lib/list-search';
 
 const USER_STATUS: Record<AdminUserSummary['status'], BadgeTone> = {
   active: 'success',
@@ -559,6 +561,7 @@ export function AdminTicketsView({
   onStatus,
   assigned,
   onAssigned,
+  search,
   state,
   hasMore,
   loadingMore,
@@ -570,12 +573,15 @@ export function AdminTicketsView({
   onStatus: (s: '' | TicketStatus) => void;
   assigned: '' | 'me' | 'unassigned';
   onAssigned: (a: '' | 'me' | 'unassigned') => void;
+  search: ListSearch;
   state: 'loading' | 'error' | 'ready';
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
   onRetry?: () => void;
 }) {
+  const router = useRouter();
+  const none = nothingFound(search, 'No tickets.', status || assigned ? 'Only tickets with the chosen filters were searched.' : undefined);
   const columns: Column<AdminTicketSummary>[] = [
     {
       key: 's',
@@ -615,7 +621,24 @@ export function AdminTicketsView({
       <PageHeader
         title="Support tickets"
         below={
-          <FilterBar>
+          <FilterBar
+            search={
+              <ListSearchBox
+                search={search}
+                label="Search tickets"
+                placeholder="Subject, ticket ID, person or shop"
+                heading="Open a ticket"
+                rows={tickets}
+                item={(t) => ({
+                  key: t.id,
+                  label: t.subject,
+                  sub: [ticketRef(t.number), t.createdBy.name, t.shop?.name].filter(Boolean).join(' · '),
+                  icon: <Avatar name={t.createdBy.name ?? '?'} size="sm" />,
+                })}
+                onPick={(t) => router.push(`/tickets/${t.key}`)}
+              />
+            }
+          >
             <FilterSelect
               label="Status"
               any="Any status"
@@ -640,6 +663,7 @@ export function AdminTicketsView({
           </FilterBar>
         }
       />
+      <SearchNote search={search} />
       <DataTable
         columns={columns}
         rows={tickets}
@@ -650,7 +674,8 @@ export function AdminTicketsView({
         hasMore={hasMore}
         loadingMore={loadingMore}
         onLoadMore={onLoadMore}
-        empty="No tickets."
+        empty={none.title}
+        emptyBody={none.body}
         emptyIcon={<LifeBuoy className="size-6" />}
         caption="Tickets"
       />

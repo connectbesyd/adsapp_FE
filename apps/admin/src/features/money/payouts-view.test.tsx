@@ -19,7 +19,8 @@ afterEach(cleanup);
 const CREATOR = '019b0000-0000-7000-8000-000000000001';
 const due: DueCreator = { creator: { id: CREATOR, name: 'Meera', channelHandle: '@meera', status: 'active' }, earned: 80_000, paid: 29_950, due: 50_050, pending: 10_000, lastPaidOn: null };
 const paid: AdminPayout = { id: 'p1', creator: { id: CREATOR, name: 'Meera' }, amount: 29_950, paidOn: '2026-12-01', reference: 'UTR0001', note: null, recordedBy: { id: 'sa', name: 'Owner' }, createdAt: '2026-12-01T06:00:00.000Z', cancelled: null };
-const ready = { state: 'ready' as const, hasMore: false, loadingMore: false, onLoadMore: vi.fn(), onRetry: vi.fn() };
+const search = { text: '', onText: vi.fn(), q: '', searching: false, closest: false };
+const ready = { search, state: 'ready' as const, hasMore: false, loadingMore: false, onLoadMore: vi.fn(), onRetry: vi.fn() };
 
 function show(role: 'super_admin' | 'manager', payouts = [paid]) {
   const onRecord = vi.fn().mockResolvedValue(undefined);
@@ -57,6 +58,27 @@ describe('creator payouts', () => {
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'Typed twice' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel this entry' }));
     await waitFor(() => expect(onCancel).toHaveBeenCalledWith('p1', 'Typed twice'));
+  });
+
+  it('one box searches both lists; the total stays that of all creators', () => {
+    const onText = vi.fn();
+    const found = { ...search, onText, text: 'mera', q: 'mera' };
+    render(
+      <PayoutsView
+        role="manager"
+        due={{ items: [], ...ready, search: found }}
+        totals={{ creators: 4, totalDue: 90_000 }}
+        payouts={{ items: [paid], ...ready, search: { ...found, closest: true } }}
+        onRecord={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    screen.getByText('₹900');
+    screen.getByText('Nothing found for “mera”');
+    expect(screen.getAllByText(/Showing the closest names/)).toHaveLength(1);
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Search creators and payments' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Meera' }));
+    expect(onText).toHaveBeenCalledWith('Meera');
   });
 
   it('managers only look, and a cancelled entry stays with its reason', () => {

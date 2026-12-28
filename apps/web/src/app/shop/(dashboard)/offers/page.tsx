@@ -21,6 +21,7 @@ export default function ShopOffersPage() {
       offers={offers.data?.offers ?? []}
       more={{ hasMore: offers.hasMore, loading: offers.loadingMore, onLoad: offers.loadMore }}
       stats={stats.data ?? null}
+      showStats={role === 'owner'}
       usage={billing.data ? { offers: billing.data.usage.offers, coupons: billing.data.usage.coupons } : null}
       usageLoading={billing.isLoading}
       onAction={async (o, a) => {

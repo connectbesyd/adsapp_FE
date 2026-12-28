@@ -7063,6 +7063,7 @@ Every queue the login handles, or only `queueId`. `pending` = bookings waiting f
       tokensLeft: number;
       closed: boolean;
       closedReason: string | null;
+      over: boolean;  // its end time has passed: no more walk-ins
       appointments: {
         id: string;
         token: string;
@@ -7097,7 +7098,7 @@ Every queue the login handles, or only `queueId`. `pending` = bookings waiting f
 
 🏪 **Shop dashboard** — permission `shop.appointments` (HANDLE_APPOINTMENTS): owner or staff.
 
-When every token is taken the answer is SESSION_FULL { canAddExtra: true }: send `extra: true` to give E1, E2 …
+When every token is taken the answer is SESSION_FULL { canAddExtra: true }: send `extra: true` to give E1, E2 … Once the session has ended (`over` on the board): SESSION_UNAVAILABLE { reason: over }, extra or not.
 
 **Request body**
 
@@ -7237,6 +7238,7 @@ Leave out `sessionStart` for whole days, `toDate` for one day, `queueId` for eve
       tokensLeft: number;
       closed: boolean;
       closedReason: string | null;
+      over: boolean;  // its end time has passed: no more walk-ins
       appointments: {
         id: string;
         token: string;
@@ -7302,6 +7304,7 @@ Leave out `sessionStart` for whole days, `toDate` for one day, `queueId` for eve
       tokensLeft: number;
       closed: boolean;
       closedReason: string | null;
+      over: boolean;  // its end time has passed: no more walk-ins
       appointments: {
         id: string;
         token: string;

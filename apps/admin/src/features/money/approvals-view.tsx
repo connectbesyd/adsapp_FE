@@ -3,9 +3,11 @@
 import { type AdminRole, type Approval } from '@adsapp/shared';
 import { Button, Card, EmptyState, ErrorState } from '@adsapp/ui';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { TabsBar } from '@/components/filters';
+import { TabsBar, TabsWithSearch } from '@/components/filters';
 import { type AppIcon, BadgeCheck, CalendarPlus, CalendarX2, Flag, Phone, Receipt } from '@/components/icons';
+import { ListSearchBox, SearchNote } from '@/components/list-search';
 import { LoadMore } from '@/components/load-more';
 import { PageHeader } from '@/components/page-header';
 import { ContentLoading } from '@/components/page-state';
@@ -13,9 +15,15 @@ import { ReasonDialog } from '@/components/reason-dialog';
 import { StatusBadge, words } from '@/components/status';
 import { CardGrid, IconTile } from '@/components/tiles';
 import { dateTime, rupees } from '@/lib/format';
+import { type ListSearch, nothingFound } from '@/lib/list-search';
 import { approvalChange, ApprovalFacts } from './approval-facts';
 
 const TEXT: Record<Approval['type'], string> = { refund: 'Refund', remove_content: 'Remove content', extend_subscription: 'Extend subscription', cancel_subscription: 'Cancel subscription', change_phone: 'Lost phone number' };
+/** Support can ask for a post to be taken down for a while, or for good. */
+const titleOf = (a: Approval) => (a.target?.change.suspend || a.target?.change.eventAction === 'pause' ? 'Suspend content' : TEXT[a.type]);
+/** The person or shop it is about. */
+const whoOf = ({ target }: Approval) => target?.account?.name ?? target?.shop?.name ?? target?.poster?.name ?? undefined;
+const aboutOf = (a: Approval) => whoOf(a) ?? a.target?.title ?? a.requestedBy.name ?? 'Request';
 const ICON: Record<Approval['type'], AppIcon> = { refund: Receipt, remove_content: Flag, extend_subscription: CalendarPlus, cancel_subscription: CalendarX2, change_phone: Phone };
 const STATE: Record<Approval['status'], { label: string; tone: 'warning' | 'success' | 'danger' }> = {
   pending: { label: 'Waiting', tone: 'warning' },
@@ -67,10 +75,10 @@ function ApprovalCard({ a, role, linked, onDecide }: { a: Approval; role: AdminR
           <h2 className="text-[17px] leading-6 font-bold">
             {linked ? (
               <Link href={`/approvals/${a.id}`} className="hover:underline">
-                {TEXT[a.type]}
+                {titleOf(a)}
               </Link>
             ) : (
-              TEXT[a.type]
+              titleOf(a)
             )}
           </h2>
           <p className="text-muted text-sm">
@@ -141,6 +149,7 @@ export function ApprovalsView({
   onLoadMore,
   status,
   onStatus,
+  search,
   role,
   onDecide,
 }: {
@@ -152,28 +161,36 @@ export function ApprovalsView({
   onLoadMore?: () => void;
   status: Approval['status'];
   onStatus: (s: Approval['status']) => void;
+  search: ListSearch;
   role: AdminRole;
   onDecide: Decide;
 }) {
+  const router = useRouter();
   const [deciding, setDeciding] = useState<{ a: Approval; approve: boolean } | null>(null);
+  const none = nothingFound(search, status === 'pending' ? 'Nothing is waiting' : 'Nothing here', `Only “${STATE[status].label}” was searched. Look under the other tabs too.`);
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Approvals"
         subtitle={SUBTITLE[role]}
         below={
-          <TabsBar
-            label="Status"
-            value={status}
-            onChange={onStatus}
-            items={[
-              { value: 'pending', label: 'Waiting' },
-              { value: 'approved', label: 'Approved' },
-              { value: 'rejected', label: 'Rejected' },
-            ]}
+          <TabsWithSearch
+            tabs={<TabsBar label="Status" value={status} onChange={onStatus} items={(['pending', 'approved', 'rejected'] as const).map((value) => ({ value, label: STATE[value].label }))} />}
+            search={
+              <ListSearchBox
+                search={search}
+                label="Search approvals"
+                placeholder="Shop, person, post or payment ID"
+                heading="Open a request"
+                rows={approvals}
+                item={(a) => ({ key: a.id, label: aboutOf(a), sub: `${titleOf(a)} · ${a.reason}`, icon: <IconTile icon={ICON[a.type]} className="size-8 rounded-[10px]" /> })}
+                onPick={(a) => router.push(`/approvals/${a.key}`)}
+              />
+            }
           />
         }
       />
+      <SearchNote search={search} />
       {state === 'loading' ? (
         <ContentLoading />
       ) : state === 'error' ? (
@@ -182,7 +199,7 @@ export function ApprovalsView({
         </Card>
       ) : approvals.length === 0 ? (
         <Card>
-          <EmptyState icon={<BadgeCheck className="size-6" />} title={status === 'pending' ? 'Nothing is waiting' : 'Nothing here'} />
+          <EmptyState icon={<BadgeCheck className="size-6" />} title={none.title} body={none.body} />
         </Card>
       ) : (
         <CardGrid>
@@ -202,7 +219,7 @@ export function ApprovalView({ approval, role, onDecide }: { approval: Approval;
   const [deciding, setDeciding] = useState<{ a: Approval; approve: boolean } | null>(null);
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Request" subtitle={approval.target?.account?.name ?? approval.target?.shop?.name ?? approval.target?.poster?.name ?? undefined} back={{ href: '/approvals', label: 'Back to approvals' }} />
+      <PageHeader title="Request" subtitle={whoOf(approval)} back={{ href: '/approvals', label: 'Back to approvals' }} />
       <div className="max-w-3xl">
         <ApprovalCard a={approval} role={role} onDecide={(approve) => setDeciding({ a: approval, approve })} />
       </div>

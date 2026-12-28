@@ -4,13 +4,15 @@ import { type Approval } from '@adsapp/shared';
 import { useState } from 'react';
 import { ApprovalsView } from '@/features/money/approvals-view';
 import { useDecide } from '@/lib/decide';
+import { useListSearch } from '@/lib/list-search';
 import { useApprovals } from '@/lib/queries';
 import { useAdminRole } from '@/lib/session';
 
 /** Approvals (A-15). */
 export default function ApprovalsPage() {
   const [status, setStatus] = useState<Approval['status']>('pending');
-  const q = useApprovals(status);
+  const search = useListSearch();
+  const q = useApprovals(status, search.q);
   const role = useAdminRole()!;
   const decide = useDecide();
   return (
@@ -23,6 +25,7 @@ export default function ApprovalsPage() {
       onLoadMore={() => void q.fetchNextPage()}
       status={status}
       onStatus={setStatus}
+      search={search.of(q)}
       role={role}
       onDecide={decide}
     />

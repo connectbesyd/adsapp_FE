@@ -1,7 +1,7 @@
 'use client';
 
 import { type AdminPayout, type AdminPayoutPage, adminPayoutPageSchema, type CreatorsDue, creatorsDueSchema, type RecordPayoutInput } from '@adsapp/shared';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { adminApi } from './api';
 import { useAct } from './queries';
 import { useAdminRole } from './session';
@@ -15,27 +15,29 @@ function useOn() {
   return role !== null && role !== 'support';
 }
 
-/** Creators with money due, the most first, 50 a page. */
-export function useCreatorsDue() {
+/** Creators with money due, the most first, 50 a page; with a search only those. */
+export function useCreatorsDue(q: string) {
   const on = useOn();
   return useInfiniteQuery({
-    queryKey: ['creators-due'],
+    queryKey: ['creators-due', q],
     enabled: on,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => adminApi.get<CreatorsDue>('/admin/creator-payouts/due', { query: { page: pageParam }, schema: creatorsDueSchema }),
+    queryFn: ({ pageParam }) => adminApi.get<CreatorsDue>('/admin/creator-payouts/due', { query: { page: pageParam, ...(q && { q }) }, schema: creatorsDueSchema }),
     getNextPageParam: (last, pages) => (last.hasMore ? pages.length + 1 : undefined),
+    placeholderData: keepPreviousData,
   });
 }
 
 /** Transfers written down, newest first. */
-export function useCreatorPayouts() {
+export function useCreatorPayouts(q: string) {
   const on = useOn();
   return useInfiniteQuery({
-    queryKey: ['creator-payouts'],
+    queryKey: ['creator-payouts', q],
     enabled: on,
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => adminApi.get<AdminPayoutPage>('/admin/creator-payouts', { query: pageParam ? { cursor: pageParam } : {}, schema: adminPayoutPageSchema }),
+    queryFn: ({ pageParam }) => adminApi.get<AdminPayoutPage>('/admin/creator-payouts', { query: { ...(q && { q }), ...(pageParam && { cursor: pageParam }) }, schema: adminPayoutPageSchema }),
     getNextPageParam: (l) => l.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -24,7 +24,7 @@ export default function ModerationPage() {
       loadingMore={q.isFetchingNextPage}
       onLoadMore={() => void q.fetchNextPage()}
       role={role}
-      onResolve={async (shopId, input) => void (await act(() => adminApi.post<ModerationResult>(`/admin/moderation/shops/${shopId}/resolve`, input), ['moderation', 'overview', 'shops', 'shop', 'approvals'], 'Done — the owner and reporters are told'))}
+      onResolve={async (shopId, input) => void (await act(() => adminApi.post<ModerationResult>(`/admin/moderation/shops/${shopId}/resolve`, input), ['moderation', 'overview', 'shops', 'shop', 'shop-posts', 'approvals'], 'Done — the owner and reporters are told'))}
     />
   );
 }

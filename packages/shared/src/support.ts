@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { adminSearchSchema, closestFlag } from './admin-search.js';
 
 /**
  * Support tickets: raised by customers and shop owners (S-16), handled in the
@@ -65,6 +66,8 @@ export type TicketList = z.infer<typeof ticketListSchema>;
 // ─── Admin (A-14) ───────────────────────────────────────────────────
 
 export const adminTicketQuerySchema = z.object({
+  /** Subject, ticket number ("TKT-001024", "1024"), shop, or who opened it. */
+  q: adminSearchSchema,
   status: z.enum(TicketStatus).optional(),
   /** me = assigned to the caller; unassigned; or an admin's id. */
   assigned: z.union([z.enum(['me', 'unassigned']), z.uuid()]).optional(),
@@ -93,6 +96,7 @@ export type TicketAssigneeList = z.infer<typeof ticketAssigneeListSchema>;
 export const adminTicketPageSchema = z.object({
   tickets: z.array(adminTicketSummarySchema),
   nextCursor: z.string().nullable(),
+  closest: closestFlag,
 });
 export type AdminTicketPage = z.infer<typeof adminTicketPageSchema>;
 

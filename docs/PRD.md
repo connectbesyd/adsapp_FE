@@ -91,7 +91,7 @@ From the prototype:
 | --- | --- | --- | --- |
 | Phone (< 768 px) | Top bar: location pill and bell. Bottom nav: Home, Shops, Wallet, Orders, Profile | Top bar with shop name and status. Bottom nav: Home, Orders, Redeem, Offers, More | Not a target (laptop tool); stays usable down to tablet |
 | Tablet (768–1279 px) | Header with search. Left rail as icons | Left rail as icons | Collapsible sidebar |
-| Laptop (≥ 1280 px) | Prototype layout: header (logo, location pill, search, likes, bell, avatar). Left column: "List your business" card and nav. Centre: feed. Right column, on the feed (Home) only: "Find what you love" (nearby shops with follow buttons) and "Events near you". The shop page has its own right column about that shop; other pages have none | Left sidebar with labels, content up to 1100 px | Fixed sidebar, data tables |
+| Laptop (≥ 1280 px) | Prototype layout: header (logo, location pill, search, likes, bell, avatar). Left column: "List your business" card and nav. Centre: feed. Right column, on the feed (Home) only: "Find what you love" (nearby shops with follow buttons) and "Events near you". The shop page has its own right column about that shop. Book a token and Home delivery suggest up to 6 Premium shops that take tokens or deliver (at least 10 km around, nearest first; no column when there are none). Other pages have none | Left sidebar with labels, content up to 1100 px | Fixed sidebar, data tables |
 
 Nav items from the prototype that aren't in the PRD are left out: **Scratch cards** isn't a requirement, and **Book appointment** is a non-goal (PRD §2). **Events** and the right-column "Events near you" are designed in but hidden until the events API exists (§7).
 

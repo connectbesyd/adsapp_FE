@@ -20,6 +20,8 @@ import {
   adminShopDetailSchema,
   type AdminShopPage,
   adminShopPageSchema,
+  type AdminShopPostPage,
+  adminShopPostPageSchema,
   type AdminSubscriptionPage,
   adminSubscriptionPageSchema,
   type AdminTicket,
@@ -46,6 +48,7 @@ import {
   type RevenueReport,
   revenueReportSchema,
   type ShopClosePreview,
+  type ShopPostView,
   shopClosePreviewSchema,
   type TicketAssigneeList,
   ticketAssigneeListSchema,
@@ -54,6 +57,7 @@ import { type Query } from '@adsapp/api';
 import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { adminApi } from './api';
+import { keepWithin } from './list-search';
 import { listOf } from './schemas';
 import { useAdminSession } from './session';
 import { POLL_IDLE_MS, useIdle } from './use-idle';
@@ -125,6 +129,20 @@ export function useShop(id: string) {
   return useQuery({ queryKey: ['shop', id], enabled: on, queryFn: () => adminApi.get<AdminShopDetail>(`/admin/shops/${id}`, { schema: adminShopDetailSchema }) });
 }
 
+/** A shop's posts of one kind (or the reported ones of every kind), 20 a page, reported ones first. */
+export function useShopPosts(id: string, type: ShopPostView) {
+  const on = useOn();
+  return useInfiniteQuery({
+    queryKey: ['shop-posts', id, type],
+    enabled: on,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => adminApi.get<AdminShopPostPage>(`/admin/shops/${id}/posts`, { query: { type, page: pageParam }, schema: adminShopPostPageSchema }),
+    getNextPageParam: (l) => (l.hasMore ? l.page + 1 : undefined),
+    // Keeps the tabs' numbers while another kind loads.
+    placeholderData: keepPreviousData,
+  });
+}
+
 /** What closing the shop now would do, and what stands in the way; read fresh each time the sheet opens. */
 export function useShopClosePreview(id: string, enabled: boolean) {
   const on = useOn();
@@ -188,25 +206,27 @@ export function useTicketAssignees() {
   return useQuery({ queryKey: ['ticket-assignees'], enabled: on, queryFn: () => adminApi.get<TicketAssigneeList>('/admin/tickets/assignees', { schema: ticketAssigneeListSchema }), select: (d) => d.people, staleTime: 300_000 });
 }
 
-export function useSubscriptions(view: string) {
+export function useSubscriptions(view: string, q: string) {
   const on = useOn();
   return useInfiniteQuery({
-    queryKey: ['subscriptions', view],
+    queryKey: ['subscriptions', view, q],
     enabled: on,
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => adminApi.get<AdminSubscriptionPage>('/admin/subscriptions', { query: clean({ view, cursor: pageParam }), schema: adminSubscriptionPageSchema }),
+    queryFn: ({ pageParam }) => adminApi.get<AdminSubscriptionPage>('/admin/subscriptions', { query: clean({ view, q, cursor: pageParam }), schema: adminSubscriptionPageSchema }),
     getNextPageParam: (l) => l.nextCursor ?? undefined,
+    placeholderData: keepWithin(view),
   });
 }
 
-export function usePayments(status: string) {
+export function usePayments(status: string, q: string) {
   const on = useOn();
   return useInfiniteQuery({
-    queryKey: ['payments', status],
+    queryKey: ['payments', status, q],
     enabled: on,
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => adminApi.get<AdminPaymentPage>('/admin/payments', { query: clean({ status, cursor: pageParam }), schema: adminPaymentPageSchema }),
+    queryFn: ({ pageParam }) => adminApi.get<AdminPaymentPage>('/admin/payments', { query: clean({ status, q, cursor: pageParam }), schema: adminPaymentPageSchema }),
     getNextPageParam: (l) => l.nextCursor ?? undefined,
+    placeholderData: keepWithin(status),
   });
 }
 
@@ -226,14 +246,15 @@ export async function downloadRevenueCsv(q: { groupBy: string; from: string; to:
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function useApprovals(status: string) {
+export function useApprovals(status: string, q: string) {
   const on = useOn();
   return useInfiniteQuery({
-    queryKey: ['approvals', status],
+    queryKey: ['approvals', status, q],
     enabled: on,
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => adminApi.get<ApprovalList>('/admin/approvals', { query: clean({ status, cursor: pageParam }), schema: approvalListSchema }),
+    queryFn: ({ pageParam }) => adminApi.get<ApprovalList>('/admin/approvals', { query: clean({ status, q, cursor: pageParam }), schema: approvalListSchema }),
     getNextPageParam: (l) => l.nextCursor ?? undefined,
+    placeholderData: keepWithin(status),
   });
 }
 

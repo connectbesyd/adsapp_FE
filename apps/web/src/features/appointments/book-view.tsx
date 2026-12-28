@@ -24,6 +24,7 @@ import { PageHeader } from '@/components/page-header';
 import { clock } from '@/lib/format';
 import { BookSheet, type BookValues } from './book-sheet';
 import { dayLabel, queueLabel, STATUS, windowLabel } from './customer-views';
+import { DayStrip } from './day-strip';
 
 const IST = 'Asia/Kolkata';
 const at = (d: string) => new Date(`${d}T00:00:00+05:30`);
@@ -175,39 +176,11 @@ export function BookView({
           )}
 
           <Section n={++step} title="Choose a day">
-            <div
-              role="radiogroup"
-              aria-label="Day"
-              className="-mx-3 flex scrollbar-none gap-2 overflow-x-auto px-3 sm:mx-0 sm:grid sm:grid-cols-7 sm:overflow-visible sm:px-0"
-            >
-              {data.days.map((d) => {
-                const on = d.date === data.date;
-                return (
-                  <button
-                    key={d.date}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    aria-label={dayLabel(d.date)}
-                    onClick={() => onDate(d.date)}
-                    className={cn(
-                      'rounded-card flex h-16 min-w-16 shrink-0 flex-col items-center justify-center border transition-colors',
-                      on
-                        ? 'border-primary bg-primary text-white'
-                        : 'border-line bg-surface hover:bg-subtle',
-                      !d.bookable && !on && 'text-muted',
-                    )}
-                  >
-                    <span className={cn('text-xs font-medium', !on && 'text-muted')}>
-                      {d.date === todayIso() ? 'Today' : fmt(d.date, { weekday: 'short' })}
-                    </span>
-                    <span className="text-xl leading-tight font-bold">
-                      {Number(d.date.slice(8))}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <DayStrip
+              days={data.days.map((d) => ({ date: d.date, muted: !d.bookable }))}
+              value={data.date}
+              onChange={onDate}
+            />
             <p className="text-muted text-xs">
               {fmt(data.date, { month: 'long', year: 'numeric' })}
             </p>

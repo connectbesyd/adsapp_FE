@@ -26,7 +26,7 @@ import { adminApi } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { useAct } from '@/lib/queries';
 import { useAdminSession } from '@/lib/session';
-import { ManyReporters, ReasonChips, ReportList } from './report-parts';
+import { ManyReporters, ReasonChips, ReportFold } from './report-parts';
 import { ReportTabs } from './report-tabs';
 
 type Action = VideoActionInput['action'];
@@ -188,8 +188,11 @@ function VideoDetail({ id, canAct }: { id: string; canAct: boolean }) {
           ))}
         </div>
       )}
-      <h3 className="text-[17px] font-extrabold">Reports ({v.reports.length})</h3>
-      {v.reports.length === 0 ? <p className="text-muted text-sm">No reports.</p> : <ReportList reports={v.reports.map((r) => ({ ...r, about: r.status }))} />}
+      {v.reports.length === 0 ? (
+        <p className="text-muted text-sm">No reports.</p>
+      ) : (
+        <ReportFold before={<h3 className="mr-auto text-[17px] font-extrabold">Reports</h3>} reports={v.reports.map((r) => ({ ...r, about: r.status }))} defaultOpen />
+      )}
       <ReasonDialog
         open={acting !== null}
         onClose={() => setActing(null)}

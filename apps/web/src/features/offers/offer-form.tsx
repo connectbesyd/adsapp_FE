@@ -697,7 +697,7 @@ export function OfferForm({
         >
           {offer && offer.state !== 'draft' ? 'Save changes' : 'Save draft'}
         </Button>
-        {(!offer || offer.state === 'draft' || offer.state === 'paused') && (
+        {(!offer || offer.state === 'draft' || (offer.state === 'paused' && !offer.suspended)) && (
           <Button
             size="lg"
             className="flex-[2]"

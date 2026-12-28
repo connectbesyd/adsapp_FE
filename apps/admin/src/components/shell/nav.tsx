@@ -15,7 +15,6 @@ import {
   Coins,
   CreditCard,
   Flag,
-  GalleryHorizontal,
   Gauge,
   IdCard,
   LifeBuoy,
@@ -58,7 +57,6 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: '/shops/new', label: 'New shops', icon: Sparkles },
       { href: '/shops', label: 'Shops', icon: Store },
       { href: '/moderation', label: 'Reports', icon: Flag, badge: 'reports' },
-      { href: '/banners', label: 'Area banners', icon: GalleryHorizontal },
     ],
   },
   {

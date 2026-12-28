@@ -65,7 +65,7 @@ export function BannerQueue({ role }: { role: AdminRole }) {
   const banners = q.data?.pages.flatMap((p) => p.items) ?? [];
 
   async function run(b: AdminBanner, action: BannerAction, reason?: string) {
-    await act(() => adminApi.post(`/admin/banners/${b.id}/action`, { action, ...(reason ? { reason } : {}) }), ['banners', 'overview'], DONE[action]);
+    await act(() => adminApi.post(`/admin/banners/${b.id}/action`, { action, ...(reason ? { reason } : {}) }), ['banners', 'shop-posts', 'overview'], DONE[action]);
   }
 
   return (

@@ -11,20 +11,17 @@ export default function ShopHomePage() {
   const suspended = shop.statusCard.status === 'suspended';
   const active = useOpenOrders(shop.deliveryLive || suspended);
   const redemptions = useRecentRedemptions(!suspended);
-  // "Goes live at …": the worker flips the shop at goLiveAt. Read it again then
-  // (and every 30 s after, in case the worker is late) so the card doesn't stay on "Any moment now".
+  // "Goes live at …": the worker flips the shop at goLiveAt, or a manager approves it before that.
+  // Read it again every minute, and right after goLiveAt, so the card doesn't keep counting for a live shop.
   const qc = useQueryClient();
   const goLiveAt = shop.statusCard.status === 'going_live' && shop.statusCard.goLiveAt ? new Date(shop.statusCard.goLiveAt).getTime() : null;
   useEffect(() => {
     if (goLiveAt === null) return;
     const refreshShop = () => void qc.invalidateQueries({ queryKey: ['owner-shop'] });
-    let poll: number | undefined;
-    const first = window.setTimeout(() => {
-      refreshShop();
-      poll = window.setInterval(refreshShop, 30_000);
-    }, Math.max(0, goLiveAt - Date.now()) + 5_000);
+    const due = window.setTimeout(refreshShop, Math.max(0, goLiveAt - Date.now()) + 5_000);
+    const poll = window.setInterval(refreshShop, 60_000);
     return () => {
-      window.clearTimeout(first);
+      window.clearTimeout(due);
       window.clearInterval(poll);
     };
   }, [goLiveAt, qc]);

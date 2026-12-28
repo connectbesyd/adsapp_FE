@@ -37,6 +37,7 @@ export function approvalChange(a: Approval): string | null {
       return t.change.atPeriodEnd ? `The package ends${until ? ` on ${until}` : ' with the paid month'}` : 'The package ends at once, without a refund';
     case 'remove_content':
       if (t.change.eventAction === 'pause') return 'The event is paused';
+      if (t.change.suspend) return `The ${a.targetType} is suspended until a manager restores it`;
       return `The ${a.targetType} is removed${t.change.blockPoster ? ' and its poster can’t post events any more' : ''}`;
     case 'change_phone':
       return t.change.phone ? `${phone(t.change.phone)} becomes the account’s number, and it is logged out everywhere` : null;

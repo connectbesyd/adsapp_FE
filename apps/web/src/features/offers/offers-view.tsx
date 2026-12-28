@@ -3,35 +3,21 @@
 import { errorMessage, isApiError } from '@adsapp/api';
 import { type OfferState, type OfferStatsList, type OwnerOffer } from '@adsapp/shared';
 import {
-  Badge,
-  type BadgeTone,
   Button,
   Card,
   ConfirmDialog,
   EmptyState,
-  Img,
   Notice,
   Tabs,
   UsageMeter,
   Skeleton,
 } from '@adsapp/ui';
-import { Pencil, Plus } from 'lucide-react';
-import { BarChart3, TicketPercent } from '@/components/solid-icons';
+import { Plus } from 'lucide-react';
+import { TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
-import { CouponArt } from '@/features/coupons/coupon-art';
-import { date, plural } from '@/lib/format';
-
-const STATE: Record<OfferState, { label: string; tone: BadgeTone }> = {
-  draft: { label: 'Draft', tone: 'neutral' },
-  scheduled: { label: 'Scheduled', tone: 'primary' },
-  live: { label: 'Live', tone: 'success' },
-  paused: { label: 'Paused', tone: 'warning' },
-  expired: { label: 'Expired', tone: 'neutral' },
-  ended: { label: 'Ended', tone: 'neutral' },
-  removed: { label: 'Removed by Adsapp', tone: 'danger' },
-};
+import { type OfferAction, OfferRows } from './offer-rows';
 
 type Group = 'live' | 'drafts' | 'paused' | 'ended';
 const GROUPS: Record<Group, OfferState[]> = {
@@ -41,8 +27,6 @@ const GROUPS: Record<Group, OfferState[]> = {
   ended: ['expired', 'ended', 'removed'],
 };
 
-type Action = 'publish' | 'pause' | 'end';
-
 /**
  * Offers and coupons (S-05, S-08, S-09, S-15): offer posts (with or without a
  * coupon) and coupon-only posts. Limits are enforced by the server.
@@ -50,6 +34,7 @@ type Action = 'publish' | 'pause' | 'end';
 export function OffersView({
   offers,
   stats,
+  showStats,
   usage,
   usageLoading,
   onAction,
@@ -60,6 +45,8 @@ export function OffersView({
   /** More pages (50 each): live, drafts and paused come first, ended ones later. */
   more: { hasMore: boolean; loading: boolean; onLoad: () => void };
   stats: OfferStatsList | null;
+  /** Owner only: staff see no numbers. */
+  showStats: boolean;
   /** Owner only (billing); staff see no meter. */
   usage: {
     offers: { used: number; limit: number };
@@ -67,18 +54,18 @@ export function OffersView({
   } | null;
   /** Holds the meter's place while it loads, so the list doesn't jump. */
   usageLoading?: boolean;
-  onAction: (offer: OwnerOffer, action: Action) => Promise<void>;
+  onAction: (offer: OwnerOffer, action: OfferAction) => Promise<void>;
   onUpgrade: () => void;
 }) {
   const [group, setGroup] = useState<Group>('live');
   const [ending, setEnding] = useState<OwnerOffer | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<{ id: string; action: OfferAction } | null>(null);
   const [error, setError] = useState<{ message: string; upgrade: boolean } | null>(null);
   const shown = offers.filter((o) => GROUPS[group].includes(o.state));
   const statsById = new Map(stats?.offers.map((s) => [s.offerId, s]));
 
-  async function act(o: OwnerOffer, a: Action) {
-    setBusy(o.id + a);
+  async function act(o: OwnerOffer, a: OfferAction) {
+    setBusy({ id: o.id, action: a });
     setError(null);
     try {
       await onAction(o, a);
@@ -137,21 +124,26 @@ export function OffersView({
           {error.message}
         </Notice>
       )}
-      <Card className="px-4 pt-1 sm:px-5">
-        <Tabs<Group>
-          label="Offers"
-          className="border-none"
-          value={group}
-          onChange={setGroup}
-          items={(Object.keys(GROUPS) as Group[]).map((g) => ({
-            value: g,
-            label: { live: 'Live', drafts: 'Drafts', paused: 'Paused', ended: 'Ended' }[g],
-            count: offers.filter((o) => GROUPS[g].includes(o.state)).length,
-          }))}
-        />
-      </Card>
-      {shown.length === 0 ? (
-        <Card>
+      <Card>
+        <div className="border-line flex items-center justify-between gap-4 border-b px-2 pt-1 sm:px-3">
+          <Tabs<Group>
+            label="Offers"
+            className="min-w-0 border-none"
+            value={group}
+            onChange={setGroup}
+            items={(Object.keys(GROUPS) as Group[]).map((g) => ({
+              value: g,
+              label: { live: 'Live', drafts: 'Drafts', paused: 'Paused', ended: 'Ended' }[g],
+              count: offers.filter((o) => GROUPS[g].includes(o.state)).length,
+            }))}
+          />
+          {showStats && shown.length > 0 && (
+            <p className="text-muted hidden shrink-0 px-2 text-sm xl:block">
+              Numbers are for the last 30 days
+            </p>
+          )}
+        </div>
+        {shown.length === 0 ? (
           <EmptyState
             icon={<TicketPercent className="size-6" />}
             title="Nothing here"
@@ -161,104 +153,17 @@ export function OffersView({
                 : undefined
             }
           />
-        </Card>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {shown.map((o) => {
-            const s = statsById.get(o.id);
-            return (
-              <li key={o.id}>
-                <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:p-5">
-                  {o.kind === 'coupon' ? (
-                    <CouponArt
-                      size="mini"
-                      design={o.couponDesign}
-                      discountLabel={o.discountLabel}
-                    />
-                  ) : o.poster ? (
-                    <Img
-                      src={o.poster.sizes.sm}
-                      alt=""
-                      className="aspect-[4/5] w-24 shrink-0 rounded-[8px] object-cover"
-                    />
-                  ) : (
-                    <span className="bg-canvas text-muted flex aspect-[4/5] w-24 shrink-0 items-center justify-center rounded-[8px] text-xs">
-                      No photo
-                    </span>
-                  )}
-                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={STATE[o.state].tone}>{STATE[o.state].label}</Badge>
-                      {o.kind === 'coupon' && <Badge tone="primary">Coupon only</Badge>}
-                      <Badge tone="solid">{o.discountLabel}</Badge>
-                    </div>
-                    <p className="font-semibold break-words">{o.title}</p>
-                    <p className="text-muted text-sm">
-                      {date(o.validFrom, false)} – {date(o.validTo)}
-                    </p>
-                    {o.statusReason && <p className="text-danger text-sm">{o.statusReason}</p>}
-                    {o.deletesAt && (
-                      <p className="text-warning text-sm">
-                        Photos and details are deleted on {date(o.deletesAt)}
-                        {o.state === 'ended' || o.state === 'removed'
-                          ? '. Insights keeps its numbers.'
-                          : '. Change the dates to run it again, or Insights keeps only its numbers.'}
-                      </p>
-                    )}
-                    {o.coupon && (
-                      <p className="text-primary-ink text-sm">
-                        {o.kind === 'coupon' ? '' : `Coupon ${o.coupon.isActive ? 'on' : 'off'} · `}
-                        {o.coupon.claimedCount}/{o.coupon.totalLimit} claimed ·{' '}
-                        {o.coupon.redeemedCount} redeemed
-                      </p>
-                    )}
-                    {s && (
-                      <p className="text-muted flex items-center gap-1.5 text-sm">
-                        <BarChart3 className="size-4" aria-hidden /> {s.views} views ·{' '}
-                        {plural(s.couponClicks, 'coupon tap')} · {plural(s.orders, 'order')} (30 days)
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-start gap-2 sm:flex-col sm:items-stretch">
-                    {o.state !== 'removed' && (
-                      <Link
-                        href={`/shop/offers/${o.id}`}
-                        className="border-line hover:bg-subtle inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-1.5 rounded-[10px] border px-3 text-sm font-semibold"
-                      >
-                        <Pencil className="size-3.5" aria-hidden /> Edit
-                      </Link>
-                    )}
-                    {(o.state === 'draft' || o.state === 'paused') && (
-                      <Button
-                        size="sm"
-                        loading={busy === o.id + 'publish'}
-                        onClick={() => void act(o, 'publish')}
-                      >
-                        Publish
-                      </Button>
-                    )}
-                    {(o.state === 'live' || o.state === 'scheduled') && (
-                      <Button
-                        size="sm"
-                        variant="soft"
-                        loading={busy === o.id + 'pause'}
-                        onClick={() => void act(o, 'pause')}
-                      >
-                        Pause
-                      </Button>
-                    )}
-                    {['live', 'scheduled', 'paused'].includes(o.state) && (
-                      <Button size="sm" variant="danger-soft" onClick={() => setEnding(o)}>
-                        End
-                      </Button>
-                    )}
-                  </div>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+        ) : (
+          <OfferRows
+            offers={shown}
+            stats={statsById}
+            showStats={showStats}
+            busy={busy}
+            onAction={(o, a) => void act(o, a)}
+            onEnd={setEnding}
+          />
+        )}
+      </Card>
       {more.hasMore && (
         <Button
           variant="outline"

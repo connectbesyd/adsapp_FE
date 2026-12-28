@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { adminSearchSchema, closestFlag } from './admin-search.js';
 import { phoneSchema } from './auth.js';
 import { ShopStatus } from './enums.js';
 import { IMAGE_CONTENT_TYPES, mediaKeySchema, mediaSchema, SHOP_LIMITS } from './shops.js';
@@ -177,8 +178,12 @@ export const ModerationAction = {
   DISMISS: 'dismiss',
   /** Owner gets a warning; the shop stays live. */
   WARN: 'warn',
-  /** Remove one offer or coupon, or hide one item (`content`). */
+  /** Remove one offer, coupon or item (`content`) for good. */
   REMOVE_CONTENT: 'remove_content',
+  /** Take one offer or item (`content`) down until a manager restores it. */
+  SUSPEND_CONTENT: 'suspend_content',
+  /** Bring a suspended offer or item back. */
+  RESTORE_CONTENT: 'restore_content',
   PAUSE: 'pause',
   SUSPEND: 'suspend',
   /** Reports dismissed and the shop live again, however it was paused. */
@@ -192,15 +197,24 @@ export const moderationResolveSchema = z
     action: z.enum(ModerationAction),
     /** Shown to the owner (and in the activity log); reporters get a short outcome. */
     note: z.string().trim().min(3).max(500),
-    /** Which open reports this settles; default all open reports of the shop. */
+    /**
+     * Which open reports this settles; default the ones about `content` (an
+     * offer's include its coupon's), or without it all open reports of the shop.
+     */
     reportIds: z.array(z.uuid()).min(1).max(100).optional(),
-    /** For remove_content. */
+    /** For the *_content actions; with dismiss, only the reports about it are dismissed. */
     content: z.object({ type: z.enum(['offer', 'coupon', 'item']), id: z.uuid() }).optional(),
   })
-  .refine((r) => r.action !== 'remove_content' || r.content !== undefined, {
-    message: 'Pick the offer, coupon or item to remove',
+  .refine((r) => !r.action.endsWith('_content') || r.content !== undefined, {
+    message: 'Pick the offer, coupon or item',
     path: ['content'],
-  });
+  })
+  .refine(
+    (r) =>
+      (r.action !== 'suspend_content' && r.action !== 'restore_content') ||
+      r.content?.type !== 'coupon',
+    { message: 'Suspend the offer of this coupon instead', path: ['content'] },
+  );
 export type ModerationResolveInput = z.input<typeof moderationResolveSchema>;
 
 export const moderationResultSchema = z.object({
@@ -335,6 +349,8 @@ export const ApprovalType = {
 export type ApprovalType = (typeof ApprovalType)[keyof typeof ApprovalType];
 
 export const approvalQuerySchema = z.object({
+  /** Shop, person, who asked, the post's title, the reason, or a payment, invoice or subscription number. */
+  q: adminSearchSchema,
   status: z.enum(['pending', 'approved', 'rejected']).default('pending'),
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -407,6 +423,8 @@ export const approvalTargetSchema = z.object({
     atPeriodEnd: z.boolean().nullable(),
     /** Event: paused or removed. */
     eventAction: z.enum(['pause', 'remove']).nullable(),
+    /** Offer or item: suspended until a manager restores it, instead of removed for good. */
+    suspend: z.boolean().optional(),
     /** Event: its poster can't post events any more. */
     blockPoster: z.boolean(),
     /** Lost phone: the new number (masked once it is decided). */
@@ -441,6 +459,7 @@ export type Approval = z.infer<typeof approvalSchema>;
 export const approvalListSchema = z.object({
   approvals: z.array(approvalSchema),
   nextCursor: z.string().nullable(),
+  closest: closestFlag,
 });
 export type ApprovalList = z.infer<typeof approvalListSchema>;
 

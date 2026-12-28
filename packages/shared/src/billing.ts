@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { adminSearchSchema, closestFlag } from './admin-search.js';
 import {
   adminPackageSchema,
   packageCodeSchema,
@@ -410,6 +411,8 @@ const cursorLimit = {
 };
 
 export const adminSubscriptionQuerySchema = z.object({
+  /** Shop (name, address, or its owner's name, phone or email) or Razorpay subscription id. */
+  q: adminSearchSchema,
   /** expiring = renews or ends in the next 7 days; payment_failed = past due. */
   view: z.enum(['all', 'expiring', 'payment_failed']).default('all'),
   status: z.enum(SubscriptionStatus).optional(),
@@ -435,6 +438,7 @@ export type AdminSubscription = z.infer<typeof adminSubscriptionSchema>;
 export const adminSubscriptionPageSchema = z.object({
   subscriptions: z.array(adminSubscriptionSchema),
   nextCursor: z.string().nullable(),
+  closest: closestFlag,
 });
 export type AdminSubscriptionPage = z.infer<typeof adminSubscriptionPageSchema>;
 
@@ -465,6 +469,8 @@ export const adminCancelSubscriptionSchema = z.object({
 export type AdminCancelSubscriptionInput = z.input<typeof adminCancelSubscriptionSchema>;
 
 export const adminPaymentQuerySchema = z.object({
+  /** Shop, who paid, invoice number, or Razorpay payment or order id. */
+  q: adminSearchSchema,
   status: z.enum(PaymentStatus).optional(),
   purpose: paymentPurpose.optional(),
   shopId: z.uuid().optional(),
@@ -490,6 +496,7 @@ export type AdminPayment = z.infer<typeof adminPaymentSchema>;
 export const adminPaymentPageSchema = z.object({
   payments: z.array(adminPaymentSchema),
   nextCursor: z.string().nullable(),
+  closest: closestFlag,
 });
 export type AdminPaymentPage = z.infer<typeof adminPaymentPageSchema>;
 

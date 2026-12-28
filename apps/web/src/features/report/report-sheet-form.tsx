@@ -4,7 +4,7 @@ import { createReportSchema, REPORT_REASONS, type ReportReason, type ReportTarge
 import { Button, Field, FieldError, FieldLabel, Notice, OptionList, Sheet, Textarea } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { CheckCircle2 } from 'lucide-react';
-import { type BaseSyntheticEvent, useState } from 'react';
+import { type BaseSyntheticEvent, useId, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { type z } from 'zod';
 import { FormError } from '@/components/form-error';
@@ -56,6 +56,7 @@ export function ReportSheet({
   onSubmit: (values: Values) => Promise<string>;
   uploadPhoto: (file: File, onProgress: (f: number) => void) => Promise<string>;
 }) {
+  const formId = useId();
   const [done, setDone] = useState<string | null>(null);
   const [photo, setPhoto] = useState<UploadedImage | null>(null);
   const form = useForm<Values>({ mode: 'onBlur', reValidateMode: 'onBlur',
@@ -94,7 +95,23 @@ export function ReportSheet({
   }
 
   return (
-    <Sheet open={open} onClose={close} title={done ? 'Report sent' : `Report ${target.name}`} dismissible={!formState.isSubmitting}>
+    <Sheet
+      open={open}
+      onClose={close}
+      title={done ? 'Report sent' : `Report ${target.name}`}
+      dismissible={!formState.isSubmitting}
+      // Always in view, however long the form is; the server's refusal shows next to it.
+      footer={
+        done ? undefined : (
+          <div className="flex w-full flex-col gap-3">
+            <FormError errors={formState.errors} />
+            <Button type="submit" form={formId} size="lg" block loading={formState.isSubmitting}>
+              Send report
+            </Button>
+          </div>
+        )
+      }
+    >
       {done ? (
         <div className="flex flex-col items-center gap-3 py-6 text-center">
           <CheckCircle2 className="size-12 text-success" aria-hidden />
@@ -105,7 +122,7 @@ export function ReportSheet({
           </Button>
         </div>
       ) : (
-        <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <form id={formId} onSubmit={submit} className="flex flex-col gap-4" noValidate>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2">
               <FieldLabel required>What's wrong?</FieldLabel>
@@ -116,9 +133,9 @@ export function ReportSheet({
               render={({ field, fieldState }) => (
                 <>
                   <OptionList className="py-0">
-                    {reasonsFor(target.type).map((r) => (
+                    {reasonsFor(target.type).map((r, i) => (
                       <label key={r.value} className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
-                        <input type="radio" name={field.name} value={r.value} checked={field.value === r.value} onChange={() => field.onChange(r.value)} className="size-5 shrink-0 accent-primary" />
+                        <input ref={i === 0 ? field.ref : undefined} type="radio" name={field.name} value={r.value} checked={field.value === r.value} onChange={() => field.onChange(r.value)} className="size-5 shrink-0 accent-primary" />
                         <span className={field.value === r.value ? 'font-bold' : undefined}>{r.label}</span>
                       </label>
                     ))}
@@ -135,10 +152,6 @@ export function ReportSheet({
           </Field>
           <ImageField label="Photo" optional value={photo} onChange={setPhoto} upload={uploadPhoto} aspect="wide" />
           <Notice tone="info">Reports go to the Adsapp team. A report alone never takes anything down.</Notice>
-          <FormError errors={formState.errors} />
-          <Button type="submit" size="lg" block loading={formState.isSubmitting}>
-            Send report
-          </Button>
         </form>
       )}
     </Sheet>

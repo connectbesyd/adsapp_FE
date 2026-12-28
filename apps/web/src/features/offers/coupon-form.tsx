@@ -720,7 +720,7 @@ export function CouponForm({
         <Button type="submit" variant="outline" loading={formState.isSubmitting}>
           {offer && offer.state !== 'draft' ? 'Save changes' : 'Save draft'}
         </Button>
-        {(!offer || offer.state === 'draft' || offer.state === 'paused') && (
+        {(!offer || offer.state === 'draft' || (offer.state === 'paused' && !offer.suspended)) && (
           <Button loading={formState.isSubmitting} onClick={() => void submit(true)()}>
             Publish
           </Button>

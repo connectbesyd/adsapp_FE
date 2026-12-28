@@ -74,6 +74,8 @@ export const ErrorCode = {
   SHOP_INCOMPLETE: 'SHOP_INCOMPLETE',
   /** Publish was called on a shop that is not in `setting_up`. details: { status } */
   SHOP_ALREADY_PUBLISHED: 'SHOP_ALREADY_PUBLISHED',
+  /** Approve (admin panel) is only for a shop waiting to go live. details: { status } */
+  SHOP_NOT_WAITING: 'SHOP_NOT_WAITING',
   /** The shop is suspended: only support can restore it. */
   SHOP_SUSPENDED: 'SHOP_SUSPENDED',
   /** The shop was closed for good (admin panel): it can't be changed or restored. */
@@ -130,6 +132,8 @@ export const ErrorCode = {
   EVENT_POSTING_BLOCKED: 'EVENT_POSTING_BLOCKED',
   /** A manager removed this coupon or item (A-11): the shop can't switch it on or show it again. */
   CONTENT_REMOVED: 'CONTENT_REMOVED',
+  /** A manager suspended this offer or item (A-11): only a manager can bring it back. */
+  CONTENT_SUSPENDED: 'CONTENT_SUSPENDED',
   /** The coupon can't be claimed now: offer not live, coupon off or expired, or shop not live. */
   COUPON_UNAVAILABLE: 'COUPON_UNAVAILABLE',
   /** Every coupon has been claimed. */

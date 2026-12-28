@@ -183,6 +183,40 @@ export function usePremiumShops(
   });
 }
 
+/** Premium suggestions look at least this far: within 1 km there is often none. */
+const SUGGEST_KM: Radius = 10;
+
+/**
+ * Premium shops that take tokens, or that deliver, nearest first: the laptop side column of Book
+ * a token and Home delivery (29 Dec 2026). The page's own category and "open now" don't change
+ * it. The same for everybody, so it is asked for without the session.
+ */
+export function usePremiumSuggestions(
+  loc: BrowseLocation | null,
+  radiusKm: Radius,
+  kind: 'book' | 'delivery' | null,
+) {
+  const reach = radiusKm > SUGGEST_KM ? radiusKm : SUGGEST_KM;
+  return useQuery({
+    queryKey: ['premium-suggestions', loc?.lat, loc?.lng, reach, kind],
+    enabled: !!loc && !!kind,
+    queryFn: ({ signal }) =>
+      userApi.get<ShopPage>('/browse/shops', {
+        auth: false,
+        signal,
+        query: {
+          ...where(loc!, reach),
+          premium: true,
+          appointments: kind === 'book' ? true : undefined,
+          delivery: kind === 'delivery' ? true : undefined,
+        },
+        schema: 'shopPageSchema',
+      }),
+    select: (page) => page.items,
+    staleTime: 60_000,
+  });
+}
+
 /**
  * The public shop page. Server-rendered for guests and link previews; once
  * a session exists it is fetched again with the token for "following" and

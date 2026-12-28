@@ -447,7 +447,12 @@ export const ownerOfferSchema = z.object({
   validFrom: z.iso.datetime(),
   validTo: z.iso.datetime(),
   state: z.enum(OfferState),
-  /** Why a manager removed it. */
+  /**
+   * `paused` by a manager (28 Dec 2026): the owner can edit or end it, but only
+   * a manager brings it back. Optional: an API older than the app doesn't send it.
+   */
+  suspended: z.boolean().optional(),
+  /** Why a manager suspended or removed it. */
   statusReason: z.string().nullable(),
   items: z.array(z.object({ id: z.string(), name: z.string() })),
   coupon: couponSummarySchema.nullable(),

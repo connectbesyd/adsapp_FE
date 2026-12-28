@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { adminSearchSchema, closestFlag } from './admin-search.js';
 
 /**
  * Paying creators their shares (CREATOR_EARNINGS; decided 28 Dec 2026): once a
@@ -29,7 +30,7 @@ export type CreatorPayout = z.infer<typeof creatorPayoutSchema>;
 
 const person = z.object({ id: z.string(), name: z.string().nullable() });
 
-/** GET /admin/creator-payouts/due?page= (managers and above): who has money waiting, the most first. */
+/** GET /admin/creator-payouts/due?q=&page= (managers and above): who has money waiting, the most first. */
 export const creatorsDueSchema = z.object({
   items: z.array(
     z.object({
@@ -46,19 +47,24 @@ export const creatorsDueSchema = z.object({
       lastPaidOn: z.iso.date().nullable(),
     }),
   ),
-  /** All creators with money due, not only this page. */
+  /** All creators with money due (with `q`: all that match it), not only this page. */
   creators: z.number().int(),
   totalDue: z.number().int(),
   hasMore: z.boolean(),
+  closest: closestFlag,
 });
 export type CreatorsDue = z.infer<typeof creatorsDueSchema>;
 
 export const creatorsDueQuerySchema = z.object({
+  /** Creator name, channel or code. */
+  q: adminSearchSchema,
   page: z.coerce.number().int().min(1).max(1000).default(1),
 });
 
-/** GET /admin/creator-payouts?creatorId=&cursor= (managers and above): transfers written down, newest first. */
+/** GET /admin/creator-payouts?q=&creatorId=&cursor= (managers and above): transfers written down, newest first. */
 export const adminPayoutQuerySchema = z.object({
+  /** Creator name, channel or code, or the bank reference. */
+  q: adminSearchSchema,
   creatorId: z.uuid().optional(),
   cursor: z.uuid().optional(),
 });
@@ -78,6 +84,7 @@ export type AdminPayout = z.infer<typeof adminPayoutSchema>;
 export const adminPayoutPageSchema = z.object({
   items: z.array(adminPayoutSchema),
   nextCursor: z.string().nullable(),
+  closest: closestFlag,
 });
 export type AdminPayoutPage = z.infer<typeof adminPayoutPageSchema>;
 

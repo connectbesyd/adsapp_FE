@@ -25,6 +25,8 @@ export * from './orders.js';
 export * from './notifications.js';
 export * from './insights.js';
 export * from './moderation.js';
+export * from './shop-posts.js';
+export * from './admin-search.js';
 export * from './admin-panel.js';
 export * from './support.js';
 export * from './likes.js';

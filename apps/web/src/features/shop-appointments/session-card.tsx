@@ -48,13 +48,14 @@ export function SessionCard({
           </p>
           <p className="text-muted text-sm">
             Tokens #{s.firstToken}–#{s.lastToken} · {s.minutes} min each ·{' '}
-            {s.closed ? 'Closed' : `${s.tokensLeft} left`}
+            {s.closed ? 'Closed' : s.over ? 'Over' : `${s.tokensLeft} left`}
           </p>
           {s.closed && s.closedReason && (
             <p className="text-danger text-sm">Closed: {s.closedReason}</p>
           )}
         </div>
-        {s.closed ? (
+        {/* A session that is over takes no walk-ins (the server refuses them), and there's nothing left to close or reopen. */}
+        {s.over ? null : s.closed ? (
           <Button
             variant="outline"
             size="sm"

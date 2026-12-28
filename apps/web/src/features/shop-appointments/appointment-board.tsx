@@ -2,8 +2,7 @@
 
 import { errorMessage, isApiError } from '@adsapp/api';
 import type { AppointmentStatus, ShopAppointment, ShopAppointmentDay, ShopAppointmentSession } from '@adsapp/shared';
-import { Button, Card, EmptyState, ErrorState, IconButton, Notice, Skeleton, Tabs } from '@adsapp/ui';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button, Card, EmptyState, ErrorState, Notice, Skeleton, Tabs } from '@adsapp/ui';
 import { CalendarClock, Settings } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -11,10 +10,9 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/page-header';
 import { dayLabel } from '@/features/appointments/customer-views';
 import { clock } from '@/lib/format';
-import { ReasonSheet, shiftDate, WalkInSheet } from './board-sheets';
+import { BoardDays } from './board-days';
+import { ReasonSheet, WalkInSheet } from './board-sheets';
 import { SessionCard } from './session-card';
-
-export { shiftDate } from './board-sheets';
 
 const NEEDS_REASON: AppointmentStatus[] = ['rejected', 'cancelled'];
 
@@ -79,7 +77,6 @@ export function AppointmentBoard({
   }
 
   const date = day?.date;
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const queues = day?.queues ?? [];
   const queue = queues.find((q) => q.id === queueId) ?? queues[0];
   const several = queues.length > 1;
@@ -97,22 +94,7 @@ export function AppointmentBoard({
         }
       />
       {unavailable}
-      <Card className="flex items-center justify-between gap-2 p-2">
-        <IconButton label="Previous day" tone="plain" disabled={!date} onClick={() => date && onDate(shiftDate(date, -1))}>
-          <ChevronLeft className="size-5" />
-        </IconButton>
-        <div className="flex flex-col items-center">
-          <span className="font-semibold">{date ? dayLabel(date) : '…'}</span>
-          {date && date !== today && (
-            <button type="button" className="text-primary-ink text-sm font-semibold hover:underline" onClick={() => onDate(today)}>
-              Back to today
-            </button>
-          )}
-        </div>
-        <IconButton label="Next day" tone="plain" disabled={!date} onClick={() => date && onDate(shiftDate(date, 1))}>
-          <ChevronRight className="size-5" />
-        </IconButton>
-      </Card>
+      <BoardDays date={date} onDate={onDate} />
 
       {state === 'loading' ? (
         <Skeleton className="h-64" />

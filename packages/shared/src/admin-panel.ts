@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { closestFlag } from './admin-search.js';
 import { AppointmentStatus } from './appointments.js';
 import { subscriptionSummarySchema } from './billing.js';
 import { ShopStatus } from './enums.js';
@@ -26,13 +27,6 @@ export function maskEmail(email: string | null): string | null {
   const [name, domain] = email.split('@');
   return `${(name ?? '').slice(0, 1)}•••@${domain ?? ''}`;
 }
-
-/**
- * Nothing matched the search as typed: these are the closest names, best first,
- * on one page (27 Dec 2026). Never for a search with a number or an @ in it:
- * a "corrected" phone or email would be another person's.
- */
-export const closestFlag = z.literal(true).optional();
 
 const page = {
   cursor: z.uuid().optional(),
@@ -250,6 +244,10 @@ export type ShopStatusActionInput = z.input<typeof shopStatusActionSchema>;
 
 export const shopRestoreSchema = z.object({ reason: z.string().trim().max(300).nullish() });
 export type ShopRestoreInput = z.input<typeof shopRestoreSchema>;
+
+/** Approve a shop during its go-live wait: a note for the team's log, not shown to the owner. */
+export const shopApproveSchema = z.object({ reason: z.string().trim().max(300).nullish() });
+export type ShopApproveInput = z.input<typeof shopApproveSchema>;
 
 /** Edit a shop's text details on the owner's request (all admin roles; logged). */
 export const adminShopEditSchema = z

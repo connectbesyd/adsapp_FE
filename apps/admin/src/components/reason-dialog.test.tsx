@@ -1,3 +1,4 @@
+import { ApiError } from '@adsapp/api';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { flushSync } from 'react-dom';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -35,5 +36,20 @@ describe('the reason box', () => {
     expect(screen.getByText('9 / 300')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Suspend shop' }));
     await waitFor(() => expect(onConfirm).toHaveBeenCalledWith('Fake shop'));
+  });
+
+  it('shows what the server refused without blaming the reason', async () => {
+    const refused = new ApiError(400, {
+      code: 'VALIDATION_FAILED',
+      details: { issues: [{ path: 'content', message: 'Pick the offer to remove' }] },
+    });
+    render(
+      <ReasonDialog open onClose={vi.fn()} title="Remove?" confirmLabel="Remove" onConfirm={vi.fn().mockRejectedValue(refused)} />,
+    );
+    const box = screen.getByLabelText<HTMLTextAreaElement>(/Reason/);
+    fireEvent.input(box, { target: { value: 'Fake shop' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await screen.findByText('Pick the offer to remove');
+    expect(box.getAttribute('aria-invalid')).toBeNull();
   });
 });

@@ -1,19 +1,20 @@
 'use client';
 
 import { type AdminPayment, type AdminRole, type AdminSubscription, type PaymentStatus, type RevenueReport, revenueReportSchema } from '@adsapp/shared';
-import { Button, Card, CardHeader, DateField, EmptyState, Field, Input, shortDate, Switch } from '@adsapp/ui';
+import { Avatar, Button, Card, CardHeader, DateField, EmptyState, Field, Input, shortDate, Switch } from '@adsapp/ui';
 import { CalendarPlus, Download, IndianRupee } from 'lucide-react';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { type Column, DataTable, RowActions } from '@/components/data-table';
-import { FilterBar, FilterSelect, TabsBar } from '@/components/filters';
+import { FilterBar, FilterSelect, TabsBar, TabsWithSearch } from '@/components/filters';
 import { BarChart3, Coins, CreditCard, FileText, Gift, Receipt } from '@/components/icons';
+import { ListSearchBox, SearchNote } from '@/components/list-search';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { StatusBadge, SubscriptionBadge, words } from '@/components/status';
 import { Hero, HeroTile, RowTitle } from '@/components/tiles';
 import { date, dateTime, rupees } from '@/lib/format';
+import { type ListSearch, nothingFound } from '@/lib/list-search';
 
 /** The chart library is ~100 KB: loaded only on the revenue page. */
 const RevenueChart = dynamic(() => import('./revenue-chart').then((m) => m.RevenueChart), { ssr: false });
@@ -23,11 +24,13 @@ const moneyVerb = (role: AdminRole, verb: string) => (role === 'super_admin' ? v
 const canMoney = (role: AdminRole) => role !== 'support';
 
 export type SubView = 'all' | 'expiring' | 'payment_failed';
+const SUB_TAB: Record<SubView, string> = { all: 'All', expiring: 'Expiring in 7 days', payment_failed: 'Payment failed' };
 
 /** Subscriptions (A-06). */
 export function SubscriptionsView({
   view,
   onView,
+  search,
   subs,
   role,
   state,
@@ -40,6 +43,7 @@ export function SubscriptionsView({
 }: {
   view: SubView;
   onView: (v: SubView) => void;
+  search: ListSearch;
   subs: AdminSubscription[];
   role: AdminRole;
   state: 'loading' | 'error' | 'ready';
@@ -52,15 +56,12 @@ export function SubscriptionsView({
 }) {
   const [acting, setActing] = useState<{ sub: AdminSubscription; kind: 'extend' | 'cancel' } | null>(null);
   const [days, setDays] = useState('7');
+  const none = nothingFound(search, 'No subscriptions here.', view === 'all' ? undefined : `Only “${SUB_TAB[view]}” was searched. Look under “All” too.`);
   const columns: Column<AdminSubscription>[] = [
     {
       key: 'shop',
       header: 'Shop',
-      cell: (s) => (
-        <Link href={`/shops/${s.shop.id}`} className="block w-fit hover:underline">
-          <RowTitle square name={s.shop.name} sub={words(s.kind === 'plan' ? `${s.planCode} plan` : 'Delivery add-on') + (s.manual ? ' · given' : '')} />
-        </Link>
-      ),
+      cell: (s) => <RowTitle square name={s.shop.name} sub={words(s.kind === 'plan' ? `${s.planCode} plan` : 'Delivery add-on') + (s.manual ? ' · given' : '')} />,
     },
     { key: 'status', header: 'Status', phone: 'aside', cell: (s) => <SubscriptionBadge status={s.status} /> },
     { key: 'period', header: 'Renews / ends', className: '@4xl:whitespace-nowrap', cell: (s) => (s.currentPeriodEnd ? `${date(s.currentPeriodEnd)}${s.cancelAtPeriodEnd ? ' (ends)' : ''}` : '—') },
@@ -84,19 +85,24 @@ export function SubscriptionsView({
         title="Subscriptions"
         actions={role === 'super_admin' && onGrant && <Button leftIcon={<Gift className="size-[18px]" />} onClick={onGrant}>Give a plan</Button>}
         below={
-          <TabsBar<SubView>
-            label="View"
-            value={view}
-            onChange={onView}
-            items={[
-              { value: 'all', label: 'All' },
-              { value: 'expiring', label: 'Expiring in 7 days' },
-              { value: 'payment_failed', label: 'Payment failed' },
-            ]}
+          <TabsWithSearch
+            tabs={<TabsBar<SubView> label="View" value={view} onChange={onView} items={(['all', 'expiring', 'payment_failed'] as const).map((value) => ({ value, label: SUB_TAB[value] }))} />}
+            search={
+              <ListSearchBox
+                search={search}
+                label="Search subscriptions"
+                placeholder="Shop, owner, phone or email"
+                heading="Shops"
+                rows={subs}
+                item={(s) => ({ key: s.shop.id, label: s.shop.name, icon: <Avatar name={s.shop.name} size="sm" /> })}
+                onPick={(s) => search.onText(s.label)}
+              />
+            }
           />
         }
       />
-      <DataTable columns={columns} rows={subs} rowKey={(s) => s.id} state={state} onRetry={onRetry} hasMore={hasMore} onLoadMore={onLoadMore} empty="No subscriptions here." emptyIcon={<CreditCard className="size-6" />} caption="Subscriptions" />
+      <SearchNote search={search} />
+      <DataTable columns={columns} rows={subs} rowKey={(s) => s.id} rowHref={(s) => `/shops/${s.shop.id}`} state={state} onRetry={onRetry} hasMore={hasMore} onLoadMore={onLoadMore} empty={none.title} emptyBody={none.body} emptyIcon={<CreditCard className="size-6" />} caption="Subscriptions" />
       <ReasonDialog
         open={acting !== null}
         onClose={() => setActing(null)}
@@ -128,6 +134,7 @@ export function PaymentsView({
   role,
   status,
   onStatus,
+  search,
   state,
   hasMore,
   onLoadMore,
@@ -138,6 +145,7 @@ export function PaymentsView({
   role: AdminRole;
   status: '' | PaymentStatus;
   onStatus: (s: '' | PaymentStatus) => void;
+  search: ListSearch;
   state: 'loading' | 'error' | 'ready';
   hasMore: boolean;
   onLoadMore: () => void;
@@ -146,6 +154,7 @@ export function PaymentsView({
 }) {
   const [refunding, setRefunding] = useState<AdminPayment | null>(null);
   const [amount, setAmount] = useState('');
+  const none = nothingFound(search, 'No payments.', status ? `Only “${words(status)}” was searched. Choose “Any status” to search them all.` : undefined);
   const columns: Column<AdminPayment>[] = [
     { key: 'shop', header: 'Paid by', cell: (p) => <PayerCell p={p} /> },
     { key: 'd', header: 'Date', cell: (p) => <span className="whitespace-nowrap">{dateTime(p.paidAt ?? p.createdAt)}</span> },
@@ -199,7 +208,19 @@ export function PaymentsView({
       <PageHeader
         title="Payments"
         below={
-          <FilterBar>
+          <FilterBar
+            search={
+              <ListSearchBox
+                search={search}
+                label="Search payments"
+                placeholder="Shop, person, invoice or payment ID"
+                heading="Paid by"
+                rows={payments}
+                item={(p) => ({ key: p.shop?.id ?? p.payer?.id ?? p.id, label: payerName(p), sub: p.shop ? 'Shop' : 'Customer', icon: <Avatar name={payerName(p)} size="sm" /> })}
+                onPick={(p) => search.onText(p.label)}
+              />
+            }
+          >
             <FilterSelect
               label="Status"
               any="Any status"
@@ -210,7 +231,8 @@ export function PaymentsView({
           </FilterBar>
         }
       />
-      <DataTable columns={columns} rows={payments} rowKey={(p) => p.id} state={state} onRetry={onRetry} hasMore={hasMore} onLoadMore={onLoadMore} empty="No payments." emptyIcon={<Receipt className="size-6" />} caption="Payments" />
+      <SearchNote search={search} />
+      <DataTable columns={columns} rows={payments} rowKey={(p) => p.id} state={state} onRetry={onRetry} hasMore={hasMore} onLoadMore={onLoadMore} empty={none.title} emptyBody={none.body} emptyIcon={<Receipt className="size-6" />} caption="Payments" />
       <ReasonDialog
         open={refunding !== null}
         onClose={() => {

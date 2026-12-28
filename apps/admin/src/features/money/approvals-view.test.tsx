@@ -45,6 +45,14 @@ describe('approval requests', () => {
     expect(approvalChange(approval({ type: 'remove_content', targetType: 'event', target: target({ change: { ...none, eventAction: 'remove', blockPoster: true } }) }))).toBe('The event is removed and its poster can’t post events any more');
   });
 
+  it('tells a suspension from a removal', () => {
+    const offer = (suspend: boolean) => approval({ type: 'remove_content', targetType: 'offer', target: target({ title: '20% off', change: { ...none, suspend } }) });
+    expect(approvalChange(offer(true))).toBe('The offer is suspended until a manager restores it');
+    expect(approvalChange(offer(false))).toBe('The offer is removed');
+    render(<ApprovalView approval={offer(true)} role="super_admin" onDecide={vi.fn()} />);
+    screen.getByRole('heading', { name: 'Suspend content' });
+  });
+
   it('shows the buttons only to who the API says can decide, and tells the others who it waits for', () => {
     const show = (over: Partial<Approval>, role: 'admin' | 'manager' | 'support' | 'super_admin') => {
       cleanup();

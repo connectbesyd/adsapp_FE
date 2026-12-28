@@ -71,6 +71,17 @@ export function FilterSelect<T extends string>({
   );
 }
 
+/** Tabs with a list's search box: beside them on laptops, under them on phones. */
+export function TabsWithSearch({ tabs, search }: { tabs: ReactNode; search: ReactNode }) {
+  return (
+    // More room on phones, where the tabs pull up what is under them.
+    <div className="flex flex-col gap-3 max-sm:gap-5 lg:flex-row lg:items-center">
+      <div className="min-w-0 flex-1">{tabs}</div>
+      <div className="shrink-0 lg:w-80">{search}</div>
+    </div>
+  );
+}
+
 /** Underlined tabs: in a white card on laptops, part of the header's white block on phones. */
 export function TabsBar<T extends string>(props: { items: readonly TabItem<T>[]; value: T; onChange: (value: T) => void; label: string }) {
   return (

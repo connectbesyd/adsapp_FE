@@ -48,6 +48,7 @@ import { ago, date, dateTime, phone, rupees, time } from '@/lib/format';
 import { CloseShopButton } from './close-shop-sheet';
 import { EditShopButton } from './edit-shop-sheet';
 import { ShopActions, type ShopMove } from './shop-actions';
+import { ShopPosts } from './shop-posts';
 
 const mapLink = (s: { location: { lat: number; lng: number } | null }) =>
   s.location
@@ -105,7 +106,7 @@ function NewShopCard({
           </MetaLine>
         </div>
         {shop.status === 'going_live' && shop.goLiveAt ? (
-          <p className="text-warning text-sm font-bold">Goes live at {time(shop.goLiveAt)}</p>
+          <p className="text-warning text-sm font-bold">Goes live by itself at {time(shop.goLiveAt)}</p>
         ) : shop.wentLiveAt ? (
           <p className="text-success text-sm font-semibold">
             Live since <When>{ago(shop.wentLiveAt)}</When>
@@ -177,13 +178,13 @@ export function NewShopsView({
     <div className="flex flex-col gap-6">
       <PageHeader
         title="New shops"
-        subtitle="Spot-check shops before and after they go live. Shops go live 1 hour after publishing."
+        subtitle="Spot-check shops before and after they go live. A shop goes live by itself 1 hour after publishing, or at once when a manager approves it."
       />
       <section className="flex flex-col gap-3">
         <SectionBand>Waiting to go live ({count(waiting)})</SectionBand>
         {waiting.shops.length === 0 ? (
           <Card>
-            <EmptyState icon={<Sparkles className="size-6" />} title="No shops waiting" body="A new shop shows here for an hour before it goes live." />
+            <EmptyState icon={<Sparkles className="size-6" />} title="No shops waiting" body="A new shop shows here for up to an hour before it goes live." />
           </Card>
         ) : (
           <CardGrid className="items-stretch gap-3">
@@ -393,7 +394,7 @@ export function ShopsView({
   );
 }
 
-/** One shop (A-05): profile, counts, subscriptions; edit details, pause, suspend, restore, close for good. */
+/** One shop (A-05): profile, counts, subscriptions, its posts with their reports; edit details, approve while it waits to go live, pause, suspend, restore, close for good. */
 export function ShopDetailView({
   shop,
   role,
@@ -520,6 +521,7 @@ export function ShopDetailView({
           )}
         </Card>
       </div>
+      <ShopPosts shop={shop} role={role} />
     </div>
   );
 }

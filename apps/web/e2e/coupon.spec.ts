@@ -85,6 +85,7 @@ test('offer → claim → redeem once', async ({ browser }) => {
   await expect(owner.getByText(/Already used|already redeemed/i).first()).toBeVisible(); // second redeem refused
 
   await owner.goto('/shop/offers');
-  await owner.locator('li', { hasText: title }).getByRole('button', { name: 'End' }).click();
+  await owner.getByRole('button', { name: `More options for ${title}` }).click();
+  await owner.getByRole('menuitem', { name: 'End offer' }).click();
   await owner.getByRole('button', { name: 'End offer' }).click();
 });

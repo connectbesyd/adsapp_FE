@@ -678,6 +678,8 @@ export const shopAppointmentSessionSchema = z.object({
   tokensLeft: z.number().int(),
   closed: z.boolean(),
   closedReason: z.string().nullable(),
+  /** Its end time has passed: no more walk-ins, not even as extra tokens. */
+  over: z.boolean().default(false),
   appointments: z.array(shopAppointmentSchema),
 });
 export type ShopAppointmentSession = z.infer<typeof shopAppointmentSessionSchema>;

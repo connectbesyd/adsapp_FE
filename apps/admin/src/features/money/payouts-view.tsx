@@ -1,15 +1,18 @@
 'use client';
 
 import { type AdminPayout, type AdminRole, type CreatorsDue, type RecordPayoutInput } from '@adsapp/shared';
-import { Badge, Button } from '@adsapp/ui';
+import { Avatar, Badge, Button } from '@adsapp/ui';
 import { useState } from 'react';
 import { type Column, DataTable, RowActions } from '@/components/data-table';
 import { BadgeCheck, CalendarDays, Coins, Receipt, Users } from '@/components/icons';
+import { FilterBar } from '@/components/filters';
+import { ListSearchBox, SearchNote } from '@/components/list-search';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { StatusBadge, words } from '@/components/status';
 import { RowTitle, StatTile } from '@/components/tiles';
 import { date, rupees } from '@/lib/format';
+import { type ListSearch, nothingFound } from '@/lib/list-search';
 import { creatorName, type DueCreator, PayoutSheet } from './payout-sheet';
 
 /** One list of the page, as its query has it. */
@@ -20,6 +23,8 @@ interface Listing<T> {
   loadingMore: boolean;
   onLoadMore: () => void;
   onRetry: () => void;
+  /** One box searches both lists; each has its own answer. */
+  search: ListSearch;
 }
 
 /**
@@ -36,7 +41,7 @@ export function PayoutsView({
 }: {
   role: AdminRole;
   due: Listing<DueCreator>;
-  /** Undefined: not loaded yet. */
+  /** Of all creators, whatever is searched. Undefined: not loaded yet. */
   totals: Pick<CreatorsDue, 'creators' | 'totalDue'> | undefined;
   payouts: Listing<AdminPayout>;
   onRecord: (input: RecordPayoutInput) => Promise<unknown>;
@@ -45,6 +50,8 @@ export function PayoutsView({
   const [paying, setPaying] = useState<DueCreator | null>(null);
   const [cancelling, setCancelling] = useState<AdminPayout | null>(null);
   const pays = role === 'super_admin';
+  const noneDue = nothingFound(due.search, 'Nobody is due anything');
+  const nonePaid = nothingFound(payouts.search, 'No payments written down yet');
 
   const dueColumns: Column<DueCreator>[] = [
     { key: 'creator', header: 'Creator', cell: (d) => <RowTitle name={creatorName(d.creator)} sub={d.creator.name && d.creator.channelHandle} /> },
@@ -116,6 +123,21 @@ export function PayoutsView({
       <PageHeader
         title="Creator payouts"
         subtitle={pays ? 'Once a month: send the money by bank transfer, then write it down here.' : 'What creators are due, and what the super admin paid them.'}
+        below={
+          <FilterBar
+            search={
+              <ListSearchBox
+                search={{ ...due.search, searching: due.search.searching || payouts.search.searching, closest: due.search.closest || payouts.search.closest }}
+                label="Search creators and payments"
+                placeholder="Creator, channel, code or bank reference"
+                heading="Creators"
+                rows={[...due.items, ...payouts.items].map((r) => r.creator)}
+                item={(c) => ({ key: c.id, label: creatorName(c), icon: <Avatar name={creatorName(c)} size="sm" /> })}
+                onPick={(c) => due.search.onText(c.label)}
+              />
+            }
+          />
+        }
       />
       <div className="grid grid-cols-2 gap-3 md:max-w-xl">
         <StatTile label="Due now" value={totals ? rupees(totals.totalDue) : '–'} icon={Coins} sub="All creators together" />
@@ -125,6 +147,7 @@ export function PayoutsView({
         <h2 className="flex items-center gap-2 text-[17px] font-extrabold">
           <CalendarDays className="text-primary-ink size-5" aria-hidden /> To pay
         </h2>
+        <SearchNote search={due.search} />
         <DataTable
           columns={dueColumns}
           rows={due.items}
@@ -134,7 +157,7 @@ export function PayoutsView({
           hasMore={due.hasMore}
           loadingMore={due.loadingMore}
           onLoadMore={due.onLoadMore}
-          empty="Nobody is due anything"
+          empty={noneDue.title}
           emptyBody="A share is due 48 hours after a referred shop paid its first package."
           emptyIcon={<BadgeCheck className="size-6" />}
           caption="Creators to pay"
@@ -144,6 +167,7 @@ export function PayoutsView({
         <h2 className="flex items-center gap-2 text-[17px] font-extrabold">
           <Receipt className="text-primary-ink size-5" aria-hidden /> Paid
         </h2>
+        <SearchNote search={payouts.search} />
         <DataTable
           columns={paidColumns}
           rows={payouts.items}
@@ -153,7 +177,7 @@ export function PayoutsView({
           hasMore={payouts.hasMore}
           loadingMore={payouts.loadingMore}
           onLoadMore={payouts.onLoadMore}
-          empty="No payments written down yet"
+          empty={nonePaid.title}
           emptyIcon={<Receipt className="size-6" />}
           caption="Payments to creators"
         />

@@ -15,6 +15,8 @@ import { Header } from './header';
 import { EventsRail } from './events-rail';
 import { BottomNav, MobileTopBar } from './mobile-bars';
 import { PullToRefresh } from './pull-to-refresh';
+import { PremiumRail } from './premium-rail';
+import { RailColumn } from './rail-column';
 import { NearbyRail } from './right-rail';
 import { SideNav } from './side-nav';
 
@@ -35,7 +37,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const shops = nearby.data?.pages[0]?.items ?? [];
   const pathname = usePathname();
   // The right column is for the feed (Home) only (27 Dec 2026): nearby shops and events. The shop
-  // page (/s/<slug>) has its own, about that shop only. Every other page has none.
+  // page (/s/<slug>) has its own, about that shop only. Book a token and Home delivery (both
+  // /shops) suggest Premium shops (29 Dec 2026), when there are any. Every other page has none.
   const shopSlug = pathname.match(/^\/s\/([^/]+)\/?$/)?.[1];
   const hasRail = pathname === '/' || !!shopSlug;
   // My account (/profile/…) uses the whole width (16 Dec 2026), and so does an offer or coupon page
@@ -75,7 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ? 'grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)]'
             : hasRail
               ? 'xl:grid-cols-[275px_minmax(0,1fr)_322px]'
-              : 'xl:grid-cols-[275px_minmax(0,1fr)]',
+              : 'xl:grid-cols-[275px_minmax(0,1fr)] xl:has-[>[data-rail]]:grid-cols-[275px_minmax(0,1fr)_322px]',
         )}
       >
         <aside className={cn('hidden md:block', profileHome && 'md:hidden')}>
@@ -100,18 +103,21 @@ export function AppShell({ children }: { children: ReactNode }) {
           </PageBarContext.Provider>
         </main>
         {hasRail && (
-          <aside className="hidden xl:block">
-            <div className="sticky top-[106px] flex max-h-[calc(100dvh-106px)] scrollbar-none flex-col gap-4 overflow-y-auto pb-6">
-              {!threeColumns ? null : shopSlug ? (
-                <ShopRail slug={decodeURIComponent(shopSlug)} />
-              ) : (
-                <>
-                  <NearbyRail shops={location ? shops : []} />
-                  <EventsRail />
-                </>
-              )}
-            </div>
-          </aside>
+          <RailColumn>
+            {!threeColumns ? null : shopSlug ? (
+              <ShopRail slug={decodeURIComponent(shopSlug)} />
+            ) : (
+              <>
+                <NearbyRail shops={location ? shops : []} />
+                <EventsRail />
+              </>
+            )}
+          </RailColumn>
+        )}
+        {pathname === '/shops' && threeColumns && (
+          <Suspense>
+            <PremiumRail />
+          </Suspense>
         )}
       </div>
       <PullToRefresh />
