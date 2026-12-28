@@ -218,7 +218,7 @@ export function PaymentsView({
           setAmount('');
         }}
         title={refunding ? `${moneyVerb(role, 'Refund')}: ${payerName(refunding)}` : ''}
-        body={refunding ? `Paid ${rupees(refunding.amount)}, already refunded ${rupees(refunding.refundedAmount)}. ${REFUND_EFFECT[refunding.purpose] ?? ''}${role === 'super_admin' ? '' : ' This goes to the super admin for approval.'}` : undefined}
+        body={refunding ? `Paid ${rupees(refunding.amount)}, already refunded ${rupees(refunding.refundedAmount)}. ${REFUND_EFFECT[refunding.purpose] ?? ''}${role === 'super_admin' ? '' : ' It has to be approved first: small amounts by another admin, the rest by the super admin.'}` : undefined}
         confirmLabel={role === 'super_admin' ? 'Refund' : 'Send request'}
         onConfirm={(reason) => onRefund(refunding!, amount ? Math.round(Number(amount) * 100) : undefined, reason)}
       >
@@ -232,7 +232,7 @@ export type GroupBy = RevenueReport['groupBy'];
 /** Options come from the shared schema (places by pincode: district and state, no areas). */
 const GROUP_LABEL: Record<GroupBy, string> = { day: 'Day', month: 'Month', plan: 'Package', district: 'District', state: 'State' };
 
-/** Revenue (A-08): net per day, month, package, district or state, with CSV export (not for support). */
+/** Revenue (A-08): net per day, month, package, district or state, with CSV export. The page is not for support. */
 export function RevenueView({
   report,
   groupBy,
@@ -240,7 +240,6 @@ export function RevenueView({
   from,
   to,
   onRange,
-  role,
   onExport,
   showTable,
   onShowTable,
@@ -251,7 +250,6 @@ export function RevenueView({
   from: string;
   to: string;
   onRange: (from: string, to: string) => void;
-  role: AdminRole;
   onExport: () => void;
   showTable: boolean;
   onShowTable: (v: boolean) => void;
@@ -262,7 +260,7 @@ export function RevenueView({
       <PageHeader
         title="Revenue"
         subtitle="Paid amounts incl. GST, minus refunds."
-        actions={role !== 'support' && <Button variant="outline" leftIcon={<Download className="size-4" />} onClick={onExport}>Export CSV</Button>}
+        actions={<Button variant="outline" leftIcon={<Download className="size-4" />} onClick={onExport}>Export CSV</Button>}
         below={
           <FilterBar
             search={

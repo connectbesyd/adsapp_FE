@@ -23,6 +23,7 @@ import { ReasonDialog } from '@/components/reason-dialog';
 import { StatusBadge, words } from '@/components/status';
 import { ClosestNote, SuggestBox, suggestRows } from '@/components/suggest-box';
 import { IconTile, RowTitle, StatTile } from '@/components/tiles';
+import { canLosePhone, LostPhoneButton } from './lost-phone-sheet';
 import { TICKET_TONE } from './ticket-view';
 import { When } from '@/components/when';
 import { ago, date, dateTime, phone, rupees, time } from '@/lib/format';
@@ -226,27 +227,33 @@ export function UserDetailView({
             )}
           </div>
         </div>
-        {canAct(role) && user.status !== 'deleted' && (
+        {(canLosePhone(user) || (canAct(role) && user.status !== 'deleted')) && (
           <div className="border-line flex flex-wrap gap-2 border-t pt-4">
-            {user.status === 'active' ? (
-              <Button size="sm" variant="danger-soft" onClick={() => setActing('block')}>
-                Block
-              </Button>
-            ) : (
-              <Button size="sm" onClick={() => setActing('unblock')}>
-                Unblock
-              </Button>
+            {/* Support too: they hear from the person first. */}
+            {canLosePhone(user) && <LostPhoneButton user={user} role={role} />}
+            {canAct(role) && (
+              <>
+                {user.status === 'active' ? (
+                  <Button size="sm" variant="danger-soft" onClick={() => setActing('block')}>
+                    Block
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={() => setActing('unblock')}>
+                    Unblock
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setActing(user.canReport ? 'stop-reports' : 'allow-reports')}
+                >
+                  {user.canReport ? 'Take away report option' : 'Give back report option'}
+                </Button>
+                <Button size="sm" variant="danger-soft" onClick={() => setActing('delete')}>
+                  Delete on request
+                </Button>
+              </>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setActing(user.canReport ? 'stop-reports' : 'allow-reports')}
-            >
-              {user.canReport ? 'Take away report option' : 'Give back report option'}
-            </Button>
-            <Button size="sm" variant="danger-soft" onClick={() => setActing('delete')}>
-              Delete on request
-            </Button>
           </div>
         )}
       </Card>

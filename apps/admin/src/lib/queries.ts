@@ -210,6 +210,7 @@ export function usePayments(status: string) {
   });
 }
 
+/** Not for support (28 Dec 2026): the API refuses them. */
 export function useRevenue(q: { groupBy: string; from: string; to: string }) {
   const on = useOn();
   return useQuery({ queryKey: ['revenue', q], enabled: on, queryFn: () => adminApi.get<RevenueReport>('/admin/revenue', { query: clean(q), schema: revenueReportSchema }), placeholderData: keepPreviousData });
@@ -275,7 +276,7 @@ export function useAct() {
     const r = await fn();
     await Promise.all(invalidate.map((k) => qc.invalidateQueries({ queryKey: [k] })));
     const res = r as Partial<AdminActionResult> | undefined;
-    if (res && res.status === 'requested') toast.info('Sent to the super admin for approval');
+    if (res && res.status === 'requested') toast.info('Sent for approval');
     else if (done) toast.success(done);
     return r;
   };

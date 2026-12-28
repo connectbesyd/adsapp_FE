@@ -18,6 +18,8 @@ const RANGES = [
   { value: 90, label: '90 days' },
 ] as const satisfies readonly { value: InsightRange; label: string }[];
 
+const GRID = 'grid grid-cols-1 gap-3';
+
 const count = (n: number) => n.toLocaleString('en-IN');
 
 /** "↑ Up 12.5% vs the 30 days before": the icon and the word say the direction, not only the colour. */
@@ -122,7 +124,8 @@ function CouponsCard({ trends }: { trends: AdminTrends }) {
 function TrendsTable({ trends }: { trends: AdminTrends }) {
   const m = trends.metrics;
   const columns: { title: string; metric: InsightMetric; format: (n: number) => string }[] = [
-    { title: 'Revenue', metric: m.revenue, format: rupees },
+    // Not sent to support.
+    ...(m.revenue ? [{ title: 'Revenue', metric: m.revenue, format: rupees }] : []),
     { title: 'New shops', metric: m.newShops, format: count },
     // Drawn in the blue card.
     ...(m.newUsers ? [{ title: 'New users', metric: m.newUsers, format: count }] : []),
@@ -131,7 +134,7 @@ function TrendsTable({ trends }: { trends: AdminTrends }) {
     { title: 'Coupons claimed', metric: m.couponsClaimed, format: count },
     { title: 'Coupons redeemed', metric: m.couponsRedeemed, format: count },
   ];
-  const days = m.revenue.series.map((p, i) => ({ date: p.date, i })).reverse();
+  const days = m.newShops.series.map((p, i) => ({ date: p.date, i })).reverse();
   return (
     <Card className="max-h-[480px] overflow-auto">
       <table className="w-full text-sm whitespace-nowrap">
@@ -185,7 +188,7 @@ export function TrendsView({
         <Segmented<InsightRange> label="Date range" tone="dark" value={range} onChange={onRangeChange} options={RANGES} />
       </div>
       {state === 'loading' ? (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 min-[112.5rem]:grid-cols-4">
+        <div className={cn(GRID, 'lg:grid-cols-2 min-[112.5rem]:grid-cols-4')}>
           {['revenue', 'shops', 'orders', 'coupons'].map((k) => (
             <Skeleton key={k} className="h-80" />
           ))}
@@ -199,8 +202,8 @@ export function TrendsView({
           {table ? (
             <TrendsTable trends={trends} />
           ) : (
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 min-[112.5rem]:grid-cols-4">
-              <MetricCard title="Revenue" sub="incl. GST, after refunds" metric={trends.metrics.revenue} trends={trends} money />
+            <div className={cn(GRID, trends.metrics.revenue ? 'lg:grid-cols-2 min-[112.5rem]:grid-cols-4' : 'lg:grid-cols-2 min-[112.5rem]:grid-cols-3')}>
+              {trends.metrics.revenue && <MetricCard title="Revenue" sub="incl. GST, after refunds" metric={trends.metrics.revenue} trends={trends} money />}
               <MetricCard title="New shops" metric={trends.metrics.newShops} trends={trends} />
               <MetricCard title="Orders" metric={trends.metrics.orders} trends={trends} />
               <CouponsCard trends={trends} />

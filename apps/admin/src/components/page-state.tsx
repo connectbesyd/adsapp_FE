@@ -1,6 +1,7 @@
-import { Card, ErrorState, Skeleton } from '@adsapp/ui';
+import { Card, EmptyState, ErrorState, Skeleton } from '@adsapp/ui';
 import { type ReactNode } from 'react';
 import { RowsSkeleton } from './data-table';
+import { Lock } from './icons';
 import { PageHeader } from './page-header';
 
 interface Head {
@@ -35,6 +36,18 @@ export function ContentLoading({ kind = 'cards' }: { kind?: 'cards' | 'rows' | '
       <Skeleton className="h-44" />
       <Skeleton className="h-44" />
       <Skeleton className="h-44" />
+    </div>
+  );
+}
+
+/** A page this role can't use, opened by its address: the menu doesn't show it. */
+export function NotForRole({ title, body }: { title: ReactNode; body: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title={title} />
+      <Card>
+        <EmptyState icon={<Lock className="size-6" />} title="Not for your role" body={body} />
+      </Card>
     </div>
   );
 }

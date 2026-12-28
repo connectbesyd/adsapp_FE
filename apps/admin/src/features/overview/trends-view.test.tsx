@@ -46,6 +46,16 @@ describe('overview graphs (A-03)', () => {
     expect(rows[7]!.textContent).toContain('20 Dec');
   });
 
+  it('has no revenue, and still its days, when the API leaves it out (support)', () => {
+    const { revenue: _, ...metrics } = trends.metrics;
+    render(<TrendsView {...props} trends={{ ...trends, metrics }} />);
+    expect(screen.queryByText('Revenue')).toBeNull();
+    expect(screen.queryByText(/₹/)).toBeNull();
+    fireEvent.click(screen.getByLabelText('Show as table'));
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(8);
+    expect(screen.queryByText('Revenue')).toBeNull();
+  });
+
   it('changes the range, and offers a retry when the graphs fail', () => {
     const { rerender } = render(<TrendsView {...props} />);
     fireEvent.click(screen.getByLabelText('90 days'));

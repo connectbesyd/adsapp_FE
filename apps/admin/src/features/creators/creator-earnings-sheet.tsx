@@ -23,7 +23,7 @@ const TONE: Record<CreatorEarningStatus, BadgeTone> = {
 /**
  * A creator's shares of referred shops' first package payments, newest first
  * (decided 22 Dec 2026). Pending = the owner's 48-hour cancel-and-refund window
- * is open or a refund waits for the super admin; cancelled = refunded.
+ * is open or a refund waits for approval; cancelled = refunded. Payouts: /payouts.
  */
 export function CreatorEarningsSheet({
   creator,
@@ -52,7 +52,7 @@ export function CreatorEarningsSheet({
       open={creator !== null}
       onClose={onClose}
       title={`Shop shares · ${creator?.name ?? 'Creator'}`}
-      description="Their % of each referred shop's first package payment, excl. GST. Pay creators outside Adsapp."
+      description="Their % of each referred shop's first package payment, excl. GST. They are paid once a month by bank transfer."
       icon={<Coins className="size-5" />}
     >
       {list.isPending ? (
@@ -66,6 +66,8 @@ export function CreatorEarningsSheet({
               <Total label="Earned" value={rupees(first.earned)} />
               <Total label="Pending" value={rupees(first.pending)} />
               <Total label="Shops paid" value={String(first.shops)} />
+              {first.paid !== undefined && <Total label="Paid to them" value={rupees(first.paid)} />}
+              {first.due !== undefined && <Total label="Due now" value={rupees(Math.max(0, first.due))} />}
             </div>
           )}
           {items.length === 0 ? (

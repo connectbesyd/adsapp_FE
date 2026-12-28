@@ -3,19 +3,25 @@
 import { indiaDate } from '@adsapp/shared';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { PageFailed, PageLoading } from '@/components/page-state';
+import { NotForRole, PageFailed, PageLoading } from '@/components/page-state';
 import { type GroupBy, RevenueView } from '@/features/money/money-views';
 import { errorMessage, isApiError } from '@adsapp/api';
 import { downloadRevenueCsv, useRevenue } from '@/lib/queries';
 import { useAdminRole } from '@/lib/session';
 
-/** Revenue (A-08). Default: this month (India time). */
+/** Revenue (A-08). What the company earns in all is not for support (28 Dec 2026); single payments are. */
 export default function RevenuePage() {
+  const role = useAdminRole();
+  if (!role) return null;
+  return role === 'support' ? <NotForRole title="Revenue" body="Managers and above see what the company earns. Single payments are under Payments." /> : <Revenue />;
+}
+
+/** Default: this month (India time). */
+function Revenue() {
   const today = indiaDate();
   const [groupBy, setGroupBy] = useState<GroupBy>('day');
   const [range, setRange] = useState({ from: `${today.slice(0, 8)}01`, to: today });
   const [table, setTable] = useState(false);
-  const role = useAdminRole()!;
   const q = useRevenue({ groupBy, ...range });
   if (q.isPending) return <PageLoading title="Revenue" />;
   if (q.isError) {
@@ -38,7 +44,6 @@ export default function RevenuePage() {
       from={range.from}
       to={range.to}
       onRange={(from, to) => setRange({ from, to })}
-      role={role}
       onExport={() => void downloadRevenueCsv({ groupBy, ...range }).catch((e: unknown) => toast.error(errorMessage(e)))}
       showTable={table}
       onShowTable={setTable}

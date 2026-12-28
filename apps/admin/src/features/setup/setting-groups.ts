@@ -27,8 +27,13 @@ export const SETTING_GROUPS: SettingGroup[] = [
   {
     slug: 'billing',
     title: 'Billing and shops',
-    about: 'Failed renewals, follower alerts, store items, banner reach and how long posts run.',
+    about: 'Small refunds, failed renewals, follower alerts, store items, banner reach and how long posts run.',
     fields: [
+      {
+        key: 'adminRefundLimit',
+        label: 'Refund an admin can approve per payment (₹, incl. GST; 0 = only the super admin approves)',
+        kind: 'rupees',
+      },
       { key: 'graceDays', label: 'Grace days after a failed renewal', kind: 'number' },
       { key: 'followerNotifyDailyCap', label: 'Follower alerts per shop per day', kind: 'number' },
       { key: 'maxItemsPerShop', label: 'Store items per shop (at most 10,000)', kind: 'number' },

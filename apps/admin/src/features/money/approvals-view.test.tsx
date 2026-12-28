@@ -1,4 +1,4 @@
-import { type Approval, type ApprovalTarget } from '@adsapp/shared';
+import { type Approval, type ApprovalTarget, RECOVERY_PROOF_LABELS } from '@adsapp/shared';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { approvalChange } from './approval-facts';
@@ -45,9 +45,46 @@ describe('approval requests', () => {
     expect(approvalChange(approval({ type: 'remove_content', targetType: 'event', target: target({ change: { ...none, eventAction: 'remove', blockPoster: true } }) }))).toBe('The event is removed and its poster can’t post events any more');
   });
 
-  it('only the super admin decides', () => {
-    render(<ApprovalView approval={approval({})} role="manager" onDecide={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+  it('shows the buttons only to who the API says can decide, and tells the others who it waits for', () => {
+    const show = (over: Partial<Approval>, role: 'admin' | 'manager' | 'support' | 'super_admin') => {
+      cleanup();
+      render(<ApprovalView approval={approval(over)} role={role} onDecide={vi.fn()} />);
+      return screen.queryByRole('button', { name: 'Approve' }) !== null;
+    };
+    expect(show({ canDecide: true }, 'admin')).toBe(true);
+    expect(show({ canDecide: false }, 'admin')).toBe(false);
+    screen.getByText(/more than an admin can approve/);
+    expect(show({ canDecide: false }, 'manager')).toBe(false);
+    screen.getByText('Waits for an admin or the super admin.');
+    expect(show({ canDecide: false, type: 'change_phone' }, 'support')).toBe(false);
+    screen.getByText('Waits for a manager or above.');
+    // An API older than the panel says nothing: only the super admin.
+    expect(show({}, 'admin')).toBe(false);
+    expect(show({}, 'super_admin')).toBe(true);
+    // Decided: nothing to press and nothing to wait for.
+    expect(show({ status: 'approved', canDecide: false }, 'admin')).toBe(false);
+    expect(screen.queryByText(/^Waits for/)).toBeNull();
+  });
+
+  describe('a lost phone number', () => {
+    const account: ApprovalTarget['account'] = { id: 'u1', name: 'Asha', role: 'user', phone: '+919800000001', hasEmail: false, createdAt: '2026-01-10T07:00:00.000Z', lastActiveAt: '2026-12-27T07:00:00.000Z', orders: 4, coupons: 1 };
+    const lost = (over: Partial<Approval> = {}, seen = account) =>
+      approval({ type: 'change_phone', targetType: 'user', targetId: 'u1', canDecide: true, target: target({ shop: null, account: seen, change: { ...none, phone: '+919800000002', proofs: ['old_number', 'order'] } }), ...over });
+
+    it('shows the account, what was proved and that it was used just before', () => {
+      render(<ApprovalView approval={lost()} role="manager" onDecide={vi.fn()} />);
+      expect(screen.getByRole('link', { name: 'Asha' }).getAttribute('href')).toBe('/users/u1');
+      screen.getByText('+91 98000 00001');
+      screen.getByText('+91 98000 00002 becomes the account’s number, and it is logged out everywhere');
+      screen.getByText(/4 orders · 1 coupon/);
+      screen.getByText(`${RECOVERY_PROOF_LABELS.old_number} · ${RECOVERY_PROOF_LABELS.order}`);
+      screen.getByText(/Call the old number first/);
+    });
+
+    it('does not warn when the account was not used for weeks', () => {
+      render(<ApprovalView approval={lost({}, { ...account!, lastActiveAt: '2026-11-01T07:00:00.000Z' })} role="manager" onDecide={vi.fn()} />);
+      expect(screen.queryByText(/Call the old number first/)).toBeNull();
+    });
   });
 
   it('still opens when the thing is gone, or when the API is older than the panel', () => {

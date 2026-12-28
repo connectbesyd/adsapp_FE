@@ -22,10 +22,12 @@ const count = (n: number) => n.toLocaleString('en-IN');
 export function OverviewView({ data, month }: { data: AdminOverview; /** The last 30 days, for the graphs; null: they didn't load. */ month: AdminTrends | null | undefined }) {
   const { shops, subscriptions: subs, totals } = data;
   const daily = month && month.metrics;
+  // The API leaves the money out for support (28 Dec 2026).
+  const money = data.revenueThisMonth;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Overview" />
-      <Hero eyebrow={`Today · ${date(new Date().toISOString())}`}>
+      <Hero eyebrow={`Today · ${date(new Date().toISOString())}`} tiles={money === undefined ? 3 : 4}>
         {/* "–": the API is older than the panel and doesn't send the totals yet. */}
         <TotalTile label="Total shops" total={totals?.shops} added={daily && daily.newShops} format={count} sub={`${count(shops.live)} live`} icon={Store} href="/shops" />
         <TotalTile
@@ -38,7 +40,9 @@ export function OverviewView({ data, month }: { data: AdminOverview; /** The las
           href="/users"
         />
         <TotalTile label="Shop sub-users" total={totals?.staff} added={daily && (daily.newStaff ?? null)} format={count} sub="Staff logins made by shops" icon={IdCard} href="/users?role=staff" />
-        <TotalTile label="Total revenue" total={totals?.revenue} added={daily && daily.revenue} format={rupees} sub={`${rupees(data.revenueThisMonth)} this month, incl. GST`} icon={Wallet} href="/revenue" />
+        {money !== undefined && (
+          <TotalTile label="Total revenue" total={totals?.revenue} added={daily && (daily.revenue ?? null)} format={rupees} sub={`${rupees(money)} this month, incl. GST`} icon={Wallet} href="/revenue" />
+        )}
       </Hero>
       <Section title="Needs attention">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5 [&>*:first-child]:max-md:col-span-2">

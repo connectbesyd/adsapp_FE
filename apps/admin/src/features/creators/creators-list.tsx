@@ -184,6 +184,9 @@ export function CreatorsList() {
                   <Figure label="Live reels" value={c.liveReels} />
                   <Figure label="Shares earned" value={rupees(c.earnings.earned)} />
                   <Figure label="Shares pending" value={rupees(c.earnings.pending)} />
+                  {/* An API older than the panel doesn't send these two. */}
+                  {c.earnings.paid !== undefined && <Figure label="Paid to them" value={rupees(c.earnings.paid)} />}
+                  {c.earnings.due !== undefined && <Figure label="Due now" value={rupees(Math.max(0, c.earnings.due))} />}
                 </dl>
                 <div className="mt-auto flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => setEarningsOf(c)}>

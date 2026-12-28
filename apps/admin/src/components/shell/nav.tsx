@@ -12,6 +12,7 @@ import {
   BadgeCheck,
   BarChart3,
   Clapperboard,
+  Coins,
   CreditCard,
   Flag,
   GalleryHorizontal,
@@ -74,7 +75,8 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: '/subscriptions', label: 'Subscriptions', icon: CreditCard },
       { href: '/payments', label: 'Payments', icon: Receipt },
-      { href: '/revenue', label: 'Revenue', icon: BarChart3 },
+      { href: '/revenue', label: 'Revenue', icon: BarChart3, roles: NOT_SUPPORT },
+      { href: '/payouts', label: 'Creator payouts', icon: Coins, roles: NOT_SUPPORT },
       { href: '/approvals', label: 'Approvals', icon: BadgeCheck, badge: 'approvals' },
     ],
   },

@@ -4,7 +4,7 @@ import { type AdminOverview, type AppNotification } from '@adsapp/shared';
 import { cn, CountBadge } from '@adsapp/ui';
 import Link from 'next/link';
 import { type ReactNode } from 'react';
-import { type AppIcon, BadgeCheck, Bell, Clapperboard, Flag, LifeBuoy } from '@/components/icons';
+import { type AppIcon, BadgeCheck, Bell, Clapperboard, Coins, Flag, LifeBuoy } from '@/components/icons';
 import { When } from '@/components/when';
 import { type AttentionItem, attentionItems } from '@/lib/attention';
 import { ago } from '@/lib/format';
@@ -119,7 +119,7 @@ function Alerts({ alerts, onOpen }: { alerts: TeamAlerts; onOpen: () => void }) 
 }
 
 /** The icon of the page the alert opens. */
-const ALERT_ICONS: Record<string, AppIcon> = { approvals: BadgeCheck, tickets: LifeBuoy, moderation: Flag, creators: Clapperboard };
+const ALERT_ICONS: Record<string, AppIcon> = { approvals: BadgeCheck, tickets: LifeBuoy, moderation: Flag, creators: Clapperboard, payouts: Coins };
 
 function AlertRow({ n, onRead, onOpen }: { n: AppNotification; onRead: () => void; onOpen: () => void }) {
   const href = alertHref(n.link);

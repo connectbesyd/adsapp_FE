@@ -5,7 +5,7 @@ import { Button, Card, EmptyState, ErrorState } from '@adsapp/ui';
 import Link from 'next/link';
 import { useState } from 'react';
 import { TabsBar } from '@/components/filters';
-import { type AppIcon, BadgeCheck, CalendarPlus, CalendarX2, Flag, Receipt } from '@/components/icons';
+import { type AppIcon, BadgeCheck, CalendarPlus, CalendarX2, Flag, Phone, Receipt } from '@/components/icons';
 import { LoadMore } from '@/components/load-more';
 import { PageHeader } from '@/components/page-header';
 import { ContentLoading } from '@/components/page-state';
@@ -15,13 +15,31 @@ import { CardGrid, IconTile } from '@/components/tiles';
 import { dateTime, rupees } from '@/lib/format';
 import { approvalChange, ApprovalFacts } from './approval-facts';
 
-const TEXT: Record<Approval['type'], string> = { refund: 'Refund', remove_content: 'Remove content', extend_subscription: 'Extend subscription', cancel_subscription: 'Cancel subscription' };
-const ICON: Record<Approval['type'], AppIcon> = { refund: Receipt, remove_content: Flag, extend_subscription: CalendarPlus, cancel_subscription: CalendarX2 };
+const TEXT: Record<Approval['type'], string> = { refund: 'Refund', remove_content: 'Remove content', extend_subscription: 'Extend subscription', cancel_subscription: 'Cancel subscription', change_phone: 'Lost phone number' };
+const ICON: Record<Approval['type'], AppIcon> = { refund: Receipt, remove_content: Flag, extend_subscription: CalendarPlus, cancel_subscription: CalendarX2, change_phone: Phone };
 const STATE: Record<Approval['status'], { label: string; tone: 'warning' | 'success' | 'danger' }> = {
   pending: { label: 'Waiting', tone: 'warning' },
   approved: { label: 'Approved', tone: 'success' },
   rejected: { label: 'Rejected', tone: 'danger' },
 };
+
+/** What each role finds here: the API sends what a person can decide, and what they asked for. */
+const SUBTITLE: Record<AdminRole, string> = {
+  super_admin: 'Requests from admins, managers and support.',
+  admin: 'Refunds and lost phone numbers, and your own requests.',
+  manager: 'Lost phone numbers, and your own requests.',
+  support: 'Your own requests.',
+};
+
+/** The API says who may decide (28 Dec 2026); one older than the panel let only the super admin. */
+const decidable = (a: Approval, role: AdminRole) => a.canDecide ?? role === 'super_admin';
+
+/** Who a waiting request is for, when it isn't the person reading. */
+function waitsFor(a: Approval, role: AdminRole): string {
+  if (a.type === 'change_phone') return role === 'support' ? 'Waits for a manager or above.' : 'You asked for this, so another manager or above decides it.';
+  if (a.type === 'refund' && role === 'admin') return 'Waits for the super admin: it is your own request, or more than an admin can approve.';
+  return a.type === 'refund' ? 'Waits for an admin or the super admin.' : 'Waits for the super admin.';
+}
 
 export type Decide = (a: Approval, approve: boolean, note: string) => Promise<void>;
 
@@ -29,7 +47,7 @@ export type Decide = (a: Approval, approve: boolean, note: string) => Promise<vo
 function decisionEffect(a: Approval, approve: boolean): string | undefined {
   if (approve) {
     const change = approvalChange(a);
-    const who = a.target?.shop?.name ?? a.target?.poster?.name;
+    const who = a.target?.account?.name ?? a.target?.shop?.name ?? a.target?.poster?.name;
     return change ? `${who ? `${who}: ` : ''}${change}. It happens now.` : 'It happens now (a refund goes to Razorpay).';
   }
   // An owner's own refund request comes from cancel-and-refund, which already ended the package.
@@ -38,7 +56,7 @@ function decisionEffect(a: Approval, approve: boolean): string | undefined {
     : undefined;
 }
 
-function ApprovalCard({ a, canDecide, linked, onDecide }: { a: Approval; canDecide: boolean; /** In the list the title opens the request's own page. */ linked?: boolean; onDecide: (approve: boolean) => void }) {
+function ApprovalCard({ a, role, linked, onDecide }: { a: Approval; role: AdminRole; /** In the list the title opens the request's own page. */ linked?: boolean; onDecide: (approve: boolean) => void }) {
   // An API older than the panel sends no details; the amount was in the request itself.
   const oldAmount = a.target === undefined && a.type === 'refund' ? (a.payload as { amount?: number } | null)?.amount : undefined;
   return (
@@ -80,7 +98,8 @@ function ApprovalCard({ a, canDecide, linked, onDecide }: { a: Approval; canDeci
           {a.decisionNote ? `: “${a.decisionNote}”` : ''}
         </p>
       )}
-      {canDecide && a.status === 'pending' && (
+      {a.status === 'pending' && !decidable(a, role) && <p className="border-line text-muted border-t pt-3 text-sm">{waitsFor(a, role)}</p>}
+      {a.status === 'pending' && decidable(a, role) && (
         <div className="border-line flex gap-2 border-t pt-3">
           <Button size="sm" onClick={() => onDecide(true)}>
             Approve
@@ -109,7 +128,10 @@ function DecideDialog({ deciding, onClose, onDecide }: { deciding: { a: Approval
   );
 }
 
-/** Approvals (A-15): the super admin decides, with the shop, payment and dates in front of them; others see their own requests. */
+/**
+ * Approvals (A-15), with the shop, payment, account and dates in front of whoever decides: the super
+ * admin everything, an admin small refunds, managers and above a lost phone number.
+ */
 export function ApprovalsView({
   approvals,
   state,
@@ -138,7 +160,7 @@ export function ApprovalsView({
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Approvals"
-        subtitle={role === 'super_admin' ? 'Requests from admins, managers and support.' : 'Your requests to the super admin.'}
+        subtitle={SUBTITLE[role]}
         below={
           <TabsBar
             label="Status"
@@ -165,7 +187,7 @@ export function ApprovalsView({
       ) : (
         <CardGrid>
           {approvals.map((a) => (
-            <ApprovalCard key={a.id} a={a} linked canDecide={role === 'super_admin'} onDecide={(approve) => setDeciding({ a, approve })} />
+            <ApprovalCard key={a.id} a={a} linked role={role} onDecide={(approve) => setDeciding({ a, approve })} />
           ))}
         </CardGrid>
       )}
@@ -180,9 +202,9 @@ export function ApprovalView({ approval, role, onDecide }: { approval: Approval;
   const [deciding, setDeciding] = useState<{ a: Approval; approve: boolean } | null>(null);
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Request" subtitle={approval.target?.shop?.name ?? approval.target?.poster?.name ?? undefined} back={{ href: '/approvals', label: 'Back to approvals' }} />
+      <PageHeader title="Request" subtitle={approval.target?.account?.name ?? approval.target?.shop?.name ?? approval.target?.poster?.name ?? undefined} back={{ href: '/approvals', label: 'Back to approvals' }} />
       <div className="max-w-3xl">
-        <ApprovalCard a={approval} canDecide={role === 'super_admin'} onDecide={(approve) => setDeciding({ a: approval, approve })} />
+        <ApprovalCard a={approval} role={role} onDecide={(approve) => setDeciding({ a: approval, approve })} />
       </div>
       <DecideDialog deciding={deciding} onClose={() => setDeciding(null)} onDecide={onDecide} />
     </div>

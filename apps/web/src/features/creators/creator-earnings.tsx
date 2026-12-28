@@ -1,4 +1,4 @@
-import { CREATOR_EARNINGS, type CreatorDashboard, type CreatorEarningStatus } from '@adsapp/shared';
+import { CREATOR_EARNINGS, type CreatorDashboard, type CreatorEarningStatus, type CreatorPayout } from '@adsapp/shared';
 import { Badge, Card } from '@adsapp/ui';
 import { IndianRupee } from 'lucide-react';
 import { date, rupees } from '@/lib/format';
@@ -37,6 +37,18 @@ export function CreatorEarnings({ earnings }: { earnings: CreatorDashboard['earn
         <MoneyTotal label="Pending" value={rupees(earnings.pending)} />
         <MoneyTotal label="Shops paid" value={n(earnings.shops)} />
       </div>
+      {/* An API older than the web app doesn't send what was paid yet. */}
+      {earnings.paid !== undefined && earnings.due !== undefined && earnings.earned > 0 && (
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <MoneyTotal label="Sent to your bank" value={rupees(earnings.paid)} />
+            <MoneyTotal label="Still to come" value={rupees(Math.max(0, earnings.due))} />
+          </div>
+          <p className="text-muted text-sm">Paid once a month by bank transfer. The Adsapp team asks you for your bank details.</p>
+        </>
+      )}
+      {!!earnings.payouts?.length && <Payouts payouts={earnings.payouts} />}
+      {!none && !!earnings.payouts?.length && <h3 className="text-sm font-semibold">Shops</h3>}
       {!none && (
         <ul className="divide-line divide-y">
           {earnings.recent.map((e) => (
@@ -57,6 +69,26 @@ export function CreatorEarnings({ earnings }: { earnings: CreatorDashboard['earn
         </ul>
       )}
     </Card>
+  );
+}
+
+/** Bank transfers to this creator, newest first (28 Dec 2026). */
+function Payouts({ payouts }: { payouts: CreatorPayout[] }) {
+  return (
+    <section className="flex flex-col gap-1">
+      <h3 className="text-sm font-semibold">Payments to you</h3>
+      <ul className="divide-line divide-y">
+        {payouts.map((p) => (
+          <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">{date(p.paidOn)}</p>
+              <p className="text-muted text-xs break-all">Bank reference {p.reference}</p>
+            </div>
+            <span className="shrink-0 font-semibold tabular-nums">{rupees(p.amount)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

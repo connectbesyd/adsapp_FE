@@ -59,7 +59,7 @@ const ID = '[0-9a-fA-F-]{36}';
 /** The panel's pages an alert may open. The first part that matches decides. */
 const PAGES: [RegExp, (path: string) => string][] = [
   [new RegExp(`^/(approvals|tickets|shops|users)/${ID}$`), (p) => p],
-  [/^\/(approvals|tickets|moderation|moderation\/events|moderation\/videos|creators|banners)$/, (p) => p],
+  [/^\/(approvals|tickets|moderation|moderation\/events|moderation\/videos|creators|banners|payouts)$/, (p) => p],
   // Codes are looked after on the creators page; there is no page for one code.
   [/^\/creators\//, () => '/creators'],
 ];

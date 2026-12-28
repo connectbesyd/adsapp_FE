@@ -68,7 +68,7 @@ function blockerText(code: ShopCloseBlocker, count: number, preview: ShopClosePr
     case 'refund_waiting':
       return (
         <>
-          {plural(count, 'refund')} of this shop {count === 1 ? 'waits' : 'wait'} for the super admin.{' '}
+          {plural(count, 'refund')} of this shop {count === 1 ? 'waits' : 'wait'} for approval.{' '}
           <Link href="/approvals" className={LINK}>
             {role === 'super_admin' ? 'Decide it under Approvals' : 'See Approvals'}
           </Link>
