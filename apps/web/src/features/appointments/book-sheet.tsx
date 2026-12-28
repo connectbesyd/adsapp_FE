@@ -190,7 +190,8 @@ export function BookSheet({
           )}
         </Field>
         {clinic && (
-          <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3">
+          // Two equal halves on laptops; on phones three gender buttons need the full width.
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Age" required error={formState.errors.patient?.age?.message}>
               {(p) => (
                 <Input
