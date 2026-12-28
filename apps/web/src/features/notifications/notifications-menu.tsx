@@ -160,6 +160,8 @@ const TONES: Record<NotificationType, string> = {
   video_update: 'bg-primary-soft text-primary-ink',
   banner_update: 'bg-primary-soft text-primary-ink',
   shop_status: 'bg-success-soft text-success',
+  shop_open: 'bg-success-soft text-success',
+  shop_tokens: 'bg-success-soft text-success',
   creator_update: 'bg-success-soft text-success',
   appointment_update: 'bg-success-soft text-success',
   report_outcome: 'bg-warning-soft text-warning',

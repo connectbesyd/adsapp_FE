@@ -327,12 +327,20 @@ export const SuffixInput = forwardRef<
 /**
  * Search box, the same look as the feed's search (22 Dec 2026): 40 px (the Events page size), white with a thin border,
  * 12 px corners, grey magnifier, blue ring while typing. Clear button when there's text, and the
- * feed's mic for voice search where the browser has one (`voice={false}` to leave it out).
+ * feed's mic for voice search where the browser has one (`voice={false}` to leave it out,
+ * `micDivider={false}` for the mic without the thin line before it).
  */
 export const SearchInput = forwardRef<
   HTMLInputElement,
-  Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { onClear?: () => void; voice?: boolean }
->(function SearchInput({ className, onClear, value, voice: withVoice = true, ...rest }, ref) {
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
+    onClear?: () => void;
+    voice?: boolean;
+    micDivider?: boolean;
+  }
+>(function SearchInput(
+  { className, onClear, value, voice: withVoice = true, micDivider = true, ...rest },
+  ref,
+) {
   const hasText = typeof value === 'string' ? value.length > 0 : false;
   const own = useRef<HTMLInputElement | null>(null);
   const setRef = useCallback(
@@ -375,7 +383,7 @@ export const SearchInput = forwardRef<
           <X className="size-4" aria-hidden />
         </button>
       )}
-      {voice.supported && <VoiceButton voice={voice} className="mr-1" />}
+      {voice.supported && <VoiceButton voice={voice} divider={micDivider} className="mr-1" />}
     </div>
   );
 });

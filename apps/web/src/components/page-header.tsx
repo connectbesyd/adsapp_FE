@@ -17,6 +17,9 @@ export const PageBarContext = createContext(false);
  * Title row for pages: back button (on every page but the main tabs),
  * title, subtitle, actions. `back` sets where it goes when there is no
  * earlier page in this tab; `back={false}` hides it.
+ *
+ * `card` (owner's "Book a token, skip the queue" design, 27 Dec 2026): the title, search and chips
+ * are one white card on every screen, with a round grey back button and no grey strip on phones.
  */
 export function PageHeader({
   title,
@@ -24,6 +27,7 @@ export function PageHeader({
   back,
   actions,
   below,
+  card = false,
   className,
 }: {
   title: ReactNode;
@@ -32,6 +36,7 @@ export function PageHeader({
   actions?: ReactNode;
   /** Search box, chips: in the header's white block on phones, under the title everywhere. */
   below?: ReactNode;
+  card?: boolean;
   className?: string;
 }) {
   const bar = useContext(PageBarContext);
@@ -44,6 +49,7 @@ export function PageHeader({
         // (22 Dec 2026): back arrow, title, then search and chips.
         bar &&
           'max-sm:bg-surface max-sm:-mx-3 max-sm:-mt-3 max-sm:gap-3 max-sm:px-4 max-sm:pt-[calc(env(safe-area-inset-top)+0.75rem)] max-sm:pb-3',
+        card && 'sm:bg-surface sm:rounded-card sm:gap-4 sm:p-5',
         className,
       )}
     >
@@ -58,7 +64,11 @@ export function PageHeader({
             fallback={back?.href}
             label={back?.label}
             // Phones: a plain arrow just left of the title (owner's mockup).
-            className={cn(bar && 'max-sm:-ml-3 max-sm:bg-transparent')}
+            className={cn(
+              card
+                ? 'bg-canvas hover:bg-canvas-hover size-9 max-sm:mr-3 pointer-coarse:size-11 [&_svg]:size-5'
+                : bar && 'max-sm:-ml-3 max-sm:bg-transparent',
+            )}
           />
         )}
         {/* At least 12rem, so on a narrow phone the actions wrap below instead of squeezing the title. */}
@@ -68,14 +78,14 @@ export function PageHeader({
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>
-      {bar && below && (
+      {bar && below && !card && (
         // Phones: a small grey strip, edge to edge, between the title part and the search/chips,
         // so they read as two white blocks (22 Dec 2026), with 12 px of white on each side.
         <div aria-hidden className="bg-canvas -mx-4 hidden h-2 max-sm:block" />
       )}
       {below && (
         // Tighter on phones (22 Dec 2026): 6 px between the search and the chips.
-        <div className={cn('flex flex-col gap-3', bar && 'max-sm:gap-1.5')}>{below}</div>
+        <div className={cn('flex flex-col gap-3', bar && !card && 'max-sm:gap-1.5')}>{below}</div>
       )}
     </div>
   );

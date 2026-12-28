@@ -28,6 +28,8 @@ export * from './admin-panel.js';
 export * from './support.js';
 export * from './likes.js';
 export * from './saves.js';
+export * from './open-reminders.js';
+export * from './token-alerts.js';
 export * from './events.js';
 export * from './banners.js';
 export * from './media.js';

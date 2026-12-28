@@ -19,6 +19,7 @@ import { EventsStrip } from '@/components/events-strip';
 import { PageHeader, SectionBand } from '@/components/page-header';
 import { ShopListCard } from '@/components/shop-list-card';
 import { nextRadius, WidenRadius } from '@/components/widen-radius';
+import { NoShops } from './no-shops';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { haversine, plural } from '@/lib/format';
 import { type Radius } from '@/lib/location';
@@ -30,39 +31,41 @@ const FEW = 5;
 
 const MODES = {
   book: {
-    title: 'Book a token',
-    search: 'Search shops taking tokens',
+    title: 'Book a token, skip the queue',
+    subtitle: 'Arrive when it’s almost your turn.',
     count: (n: string) => `${n} taking tokens`,
     few: (n: number) => `Only ${n} nearby ${n === 1 ? 'takes' : 'take'} tokens`,
-    none: 'No shops take tokens here yet',
+    none: (km: number) => `No shops within ${km} km take tokens yet`,
   },
   delivery: {
     title: 'Home delivery',
-    search: 'Search shops that deliver',
+    subtitle: undefined,
     count: (n: string) => `${n} delivering to you`,
     few: (n: number) => `Only ${n} nearby ${n === 1 ? 'delivers' : 'deliver'}`,
-    none: 'No shops deliver here yet',
+    none: (km: number) => `No shops within ${km} km deliver yet`,
   },
   all: {
     title: 'Shops near you',
-    search: 'Search shops',
+    subtitle: undefined,
     count: (n: string) => `${n} nearby`,
     few: (n: number) => `Only ${plural(n, 'shop')} nearby`,
-    none: 'No shops found here',
+    none: (km: number) => `No shops within ${km} km yet`,
   },
 } as const;
 
-/** Chips in the Events page's style (22 Dec 2026): 8 px corners, light blue when on. */
+/** Grey chips on the white header, light blue when on (owner's design, 27 Dec 2026). */
 const chip = (on: boolean) =>
   cn(
-    'h-10 rounded-[8px] px-3.5 font-medium pointer-coarse:h-10',
-    on ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line',
+    'rounded-[10px] px-3 font-medium pointer-coarse:h-10',
+    on
+      ? 'border-primary bg-primary-soft text-primary-ink'
+      : 'bg-canvas hover:bg-canvas-hover border-transparent',
   );
 
 /**
- * Shops near you (U-06), to the owner's "Book a token" design (21 Dec 2026): the
- * header (title, location line; no map button, as there is no map: Google Maps isn't used) with search and a row of chips under it, a grey
- * count, the shops, an offer to look further when there are few, and events near you.
+ * Shops near you (U-06), to the owner's "Book a token, skip the queue" design (27 Dec 2026): one
+ * white card with the title, search and a row of grey chips, then a grey count, the shops, an
+ * offer to look further when there are few or none (`NoShops`), and events near you.
  * The same page is "Book a token" (?appointments=true) and "Home delivery" (?delivery=true).
  */
 export function ShopsView({
@@ -104,24 +107,29 @@ export function ShopsView({
   const sort = shopSort(filters.sort);
   const further = nextRadius(radiusKm);
   const searching = q.trim().length >= 2;
-  const filtered = !!filters.category || filters.openNow;
+  // Home delivery is a filter on Book a token, and the page itself on "Home delivery".
+  const filtered = !!filters.category || filters.openNow || (kind === 'book' && !!filters.delivery);
   const categoryName = categories.find((c) => c.slug === filters.category)?.name;
 
   const widen =
-    further && !hasMore && !searching && shops.length < FEW ? (
-      <WidenRadius title={shops.length ? m.few(shops.length) : m.none} to={further} />
+    further && !hasMore && !searching && shops.length > 0 && shops.length < FEW ? (
+      <WidenRadius title={m.few(shops.length)} to={further} />
     ) : null;
 
   return (
-    <div className="flex flex-col gap-2 sm:gap-4">
+    <div className="flex flex-col gap-2 sm:gap-2.5">
       <PageHeader
+        card
         title={m.title}
+        subtitle={m.subtitle}
         below={
           <>
             <SearchInput
-              aria-label={m.search}
+              aria-label="Search for a shop"
               enterKeyHint="search"
-              placeholder={m.search}
+              placeholder="Search for a shop"
+              className="border-field"
+              micDivider={false}
               value={q}
               onChange={(e) => onQ(e.target.value)}
               onClear={() => onQ('')}
@@ -130,7 +138,7 @@ export function ShopsView({
             <div
               role="toolbar"
               aria-label="Filter shops"
-              className="-mx-4 flex scrollbar-none gap-2 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:px-0"
+              className="-mx-4 flex scrollbar-none gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0"
             >
               <SearchSelect
                 aria-label="Category"
@@ -138,9 +146,23 @@ export function ShopsView({
                 className={chip(!!filters.category)}
                 value={filters.category ?? ''}
                 onChange={(slug) => onFiltersChange({ category: slug || null })}
-                triggerText={categoryName ?? 'All'}
+                triggerText={categoryName ?? 'All shops'}
                 searchPlaceholder="Find a category"
                 options={categoryOptions(categories, 'All categories', 'slug')}
+              />
+              <SearchSelect
+                aria-label="Sort shops"
+                variant="chip"
+                className={chip(sort === 'newest')}
+                searchable={false}
+                active={sort === 'newest'}
+                value={sort}
+                onChange={(v) => onFiltersChange({ sort: v === 'newest' ? 'newest' : 'distance' })}
+                triggerText={sort === 'newest' ? 'Newest' : 'Nearest'}
+                options={[
+                  { value: 'distance', label: 'Nearest first' },
+                  { value: 'newest', label: 'Newest first' },
+                ]}
               />
               <Chip
                 selected={filters.openNow}
@@ -174,20 +196,6 @@ export function ShopsView({
                   Home delivery
                 </Chip>
               )}
-              <SearchSelect
-                aria-label="Sort shops"
-                variant="chip"
-                className={chip(sort === 'newest')}
-                searchable={false}
-                active={sort === 'newest'}
-                value={sort}
-                onChange={(v) => onFiltersChange({ sort: v === 'newest' ? 'newest' : 'distance' })}
-                triggerText={`Sort: ${sort === 'newest' ? 'Newest' : 'Nearest'}`}
-                options={[
-                  { value: 'distance', label: 'Nearest first' },
-                  { value: 'newest', label: 'Newest first' },
-                ]}
-              />
             </div>
           </>
         }
@@ -203,27 +211,36 @@ export function ShopsView({
         <Card>
           <ErrorState onRetry={onRetry} />
         </Card>
+      ) : shops.length === 0 && (searching || filtered) ? (
+        <Card>
+          <EmptyState
+            icon={<Store className="size-6" />}
+            title={searching ? `No shops called “${q.trim()}”` : 'No shops match these filters'}
+            body={filtered ? 'Try clearing the filters.' : 'Try a bigger radius.'}
+            action={
+              filtered ? (
+                <Button
+                  variant="soft"
+                  onClick={() =>
+                    onFiltersChange({
+                      category: null,
+                      openNow: false,
+                      ...(kind === 'book' && { delivery: false }),
+                    })
+                  }
+                >
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
+          />
+        </Card>
       ) : shops.length === 0 ? (
-        <>
-          <Card>
-            <EmptyState
-              icon={<Store className="size-6" />}
-              title={searching ? `No shops called “${q.trim()}”` : m.none}
-              body={filtered ? 'Try clearing the filters.' : 'Try a bigger radius.'}
-              action={
-                filtered ? (
-                  <Button
-                    variant="soft"
-                    onClick={() => onFiltersChange({ category: null, openNow: false })}
-                  >
-                    Clear filters
-                  </Button>
-                ) : undefined
-              }
-            />
-          </Card>
-          {widen}
-        </>
+        <NoShops
+          title={m.none(radiusKm)}
+          further={further}
+          alertAt={kind === 'book' ? { lat: origin.lat, lng: origin.lng, radiusKm } : undefined}
+        />
       ) : (
         <>
           {searching && <CorrectedSearch to={correctedTo} />}

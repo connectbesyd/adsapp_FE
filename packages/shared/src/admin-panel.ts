@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AppointmentStatus } from './appointments.js';
 import { subscriptionSummarySchema } from './billing.js';
 import { ShopStatus } from './enums.js';
 import { insightMetricSchema } from './insights.js';
@@ -113,7 +114,8 @@ export type AdminTrends = z.infer<typeof adminTrendsSchema>;
 export const adminShopQuerySchema = z.object({
   /** Name, slug, owner phone or email, or the referral code typed at sign-up (exact, any case). */
   q: z.string().trim().min(1).max(100).optional(),
-  status: z.enum(ShopStatus).optional(),
+  /** `closed`: shops closed for good; they are not in `suspended`. */
+  status: z.enum([...Object.values(ShopStatus), 'closed']).optional(),
   plan: z.enum(PLAN_CODES).optional(),
   pincode: pincodeSchema.optional(),
   /** District or state name, any case (e.g. "Ernakulam", "Kerala"). */
@@ -135,6 +137,11 @@ export const adminShopSummarySchema = z.object({
   slug: z.string(),
   status: z.enum(ShopStatus),
   statusReason: z.string().nullable(),
+  /**
+   * Closed for good (28 Dec 2026); `status` is `suspended` then and never changes again.
+   * Optional: an API older than the panel doesn't send it.
+   */
+  closedAt: z.iso.datetime().nullable().optional(),
   planCode: z.enum(PLAN_CODES),
   place: placeRefSchema.nullable(),
   /** The pin is far from the other shops of this pincode: check the pin and pincode with the owner. */
@@ -246,21 +253,80 @@ export type ShopRestoreInput = z.input<typeof shopRestoreSchema>;
 /** Edit a shop's text details on the owner's request (all admin roles; logged). */
 export const adminShopEditSchema = z
   .object({
-    name: z.string().trim().min(2).max(80),
+    name: z.string().trim().min(2, 'Type the shop’s name').max(80),
     description: z.string().trim().max(500).nullable(),
     addressLine: z.string().trim().max(200).nullable(),
     landmark: z.string().trim().max(100).nullable(),
     pincode: z
       .string()
       .trim()
-      .regex(/^[1-9]\d{5}$/)
+      .regex(/^[1-9]\d{5}$/, 'Type the 6-digit PIN code')
       .nullable(),
-    categoryId: z.uuid(),
-    landline: z.string().trim().max(20).nullable(),
+    categoryId: z.uuid('Pick a category'),
+    landline: z
+      .string()
+      .trim()
+      // The owner's rule (shopContactSchema); also keeps a masked number from being saved.
+      .regex(/^\+?[0-9][0-9\s-]{5,18}$/, 'Enter a valid phone number')
+      .nullable(),
   })
   .partial()
   .refine((e) => Object.keys(e).length > 0, { message: 'Nothing to change' });
 export type AdminShopEditInput = z.input<typeof adminShopEditSchema>;
+
+/**
+ * Closing a shop for good (28 Dec 2026), on its owner's request. Unlike a
+ * suspended shop it never comes back; afterwards the owner can delete their
+ * account. What still stands in the way:
+ *  - orders_on_the_way: orders being prepared or delivered; the shop finishes or cancels them;
+ *  - refund_waiting: a refund of this shop waits for the super admin;
+ *  - package_renews: a package that will be charged again. Only the super admin
+ *    ends paid packages; others cancel it first (Subscriptions).
+ */
+export const SHOP_CLOSE_BLOCKERS = [
+  'orders_on_the_way',
+  'refund_waiting',
+  'package_renews',
+] as const;
+export type ShopCloseBlocker = (typeof SHOP_CLOSE_BLOCKERS)[number];
+
+export const shopCloseBlockersSchema = z.array(
+  z.object({ code: z.enum(SHOP_CLOSE_BLOCKERS), count: z.number().int() }),
+);
+
+/** GET /admin/shops/:id/close: what closing it now would do. */
+export const shopClosePreviewSchema = z.object({
+  /** What to type to confirm (`shopCloseConfirmText`). */
+  confirmText: z.string(),
+  /** Empty: it can be closed. */
+  blockers: shopCloseBlockersSchema,
+  /** New orders that will be cancelled. */
+  orders: z.number().int(),
+  /** Upcoming appointment tokens that will be cancelled. */
+  bookings: z.number().int(),
+  /** Claimed coupons that stop working. */
+  coupons: z.number().int(),
+  offers: z.number().int(),
+  staff: z.number().int(),
+  /** The package that ends now, without a refund; null on Free. */
+  package: z
+    .object({ name: z.string(), until: z.iso.datetime().nullable(), renews: z.boolean() })
+    .nullable(),
+});
+export type ShopClosePreview = z.infer<typeof shopClosePreviewSchema>;
+
+/** Typed to close a shop; compared with `deleteConfirmMatches` (case and spaces don't matter). */
+export function shopCloseConfirmText(shopName: string): string {
+  return `close ${shopName.trim()}`.trim();
+}
+
+/** POST /admin/shops/:id/close */
+export const shopCloseSchema = z.object({
+  /** The owner sees it. */
+  reason: z.string().trim().min(3).max(300),
+  confirm: z.string().trim().min(1, 'Type the words shown to confirm').max(200),
+});
+export type ShopCloseInput = z.input<typeof shopCloseSchema>;
 
 // ─── Users (A-12) ───────────────────────────────────────────────────
 
@@ -369,10 +435,41 @@ export const adminCouponClaimSchema = z.object({
 });
 export type AdminCouponClaim = z.infer<typeof adminCouponClaimSchema>;
 
+/**
+ * A booked token (U-35), as the team sees it (28 Dec 2026). What the customer
+ * wrote for the shop (age, gender, reason of the visit) is never sent: it can
+ * be about their health.
+ */
+export const adminAppointmentSchema = z.object({
+  id: z.string(),
+  /** "#12", or "E1" for an extra walk-in. */
+  token: z.string(),
+  status: z.enum(AppointmentStatus),
+  statusReason: z.string().nullable(),
+  cancelledBy: z.string().nullable(),
+  shop: z.object({ id: z.string(), name: z.string() }),
+  /** The doctor, chair or bay. */
+  queue: z.string(),
+  /** `id` is null for a walk-in the shop added. */
+  customer: z.object({
+    id: z.string().nullable(),
+    name: z.string(),
+    phone: z.string().nullable(),
+  }),
+  walkIn: z.boolean(),
+  /** The time the customer was told to come. */
+  windowFrom: z.iso.datetime(),
+  windowTo: z.iso.datetime(),
+  createdAt: z.iso.datetime(),
+});
+export type AdminAppointment = z.infer<typeof adminAppointmentSchema>;
+
 export const lookupResultSchema = z.object({
   orders: z.array(adminOrderSchema),
   coupons: z.array(adminCouponClaimSchema),
   users: z.array(adminUserSummarySchema),
+  /** Optional: an API older than the panel doesn't send it. */
+  appointments: z.array(adminAppointmentSchema).optional(),
 });
 export type LookupResult = z.infer<typeof lookupResultSchema>;
 

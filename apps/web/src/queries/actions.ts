@@ -5,10 +5,13 @@ import {
   type EventGoingState,
   type FollowState,
   type LikeState,
+  type OpenReminderState,
   type SaveState,
+  type TokenAlertPlace,
+  type TokenAlertState,
   type WalletCoupon,
 } from '@adsapp/shared';
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -16,6 +19,7 @@ import { useLoginGate } from '@/features/auth/login-gate';
 import { unlockSound } from '@/features/coupons/scratch-sound';
 import { showScratch } from '@/features/coupons/scratch-store';
 import { userApi } from '@/lib/api';
+import { useUserSession } from '@/lib/session';
 import { track } from '@/lib/track';
 
 /**
@@ -292,4 +296,94 @@ export function useSave(kind: 'offers' | 'shops', id: string, initial: boolean |
 
   const reason = kind === 'offers' ? 'Log in to save offers.' : 'Log in to save shops.';
   return { saved, toggle: () => requireLogin(() => send(!saved), reason) };
+}
+
+/**
+ * "Remind me when it opens" on a closed shop's page (U-40): one bell notification when the shop
+ * next opens. The button turns once the server has agreed, since it refuses a shop that has just
+ * opened. Guests log in first.
+ */
+export function useOpenReminder(shopId: string, initial: boolean | null) {
+  const { requireLogin } = useLoginGate();
+  const qc = useQueryClient();
+  const [on, setOn] = useState(initial ?? false);
+  const [busy, setBusy] = useState(false);
+
+  // Follow the shop page's own copy when it changes: after logging in, or once the reminder went out.
+  const [seen, setSeen] = useState(initial);
+  if (initial !== seen) {
+    setSeen(initial);
+    setOn(initial ?? false);
+  }
+
+  async function send(next: boolean) {
+    setBusy(true);
+    try {
+      const path = `/shops/${shopId}/open-reminder`;
+      const schema = 'openReminderStateSchema';
+      const s = next
+        ? await userApi.put<OpenReminderState>(path, {}, { schema })
+        : await userApi.delete<OpenReminderState>(path, { schema });
+      setOn(s.on);
+      if (s.on) toast.success("We'll tell you in your notifications when it opens.");
+      markStale(qc, ['shop']);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return {
+    on,
+    busy,
+    toggle: () => requireLogin(() => void send(!on), 'Log in to get a reminder.'),
+  };
+}
+
+/**
+ * "Tell me when one starts" on Book a token (U-41): one bell notification when a shop within this
+ * distance of this place starts taking tokens. One alert per person, so asking here replaces an
+ * earlier place or distance. Guests log in first.
+ */
+export function useTokenAlert(place: TokenAlertPlace) {
+  const { requireLogin } = useLoginGate();
+  const qc = useQueryClient();
+  const loggedIn = useUserSession().status === 'authenticated';
+  const [busy, setBusy] = useState(false);
+  const { lat, lng, radiusKm } = place;
+  const path = '/me/token-alert';
+  const schema = 'tokenAlertStateSchema';
+  const key = ['token-alert', lat, lng, radiusKm];
+  const state = useQuery({
+    queryKey: key,
+    enabled: loggedIn,
+    queryFn: ({ signal }) =>
+      userApi.get<TokenAlertState>(path, { signal, query: { lat, lng, radiusKm }, schema }),
+  });
+  const on = loggedIn && !!state.data?.on;
+
+  async function send(next: boolean) {
+    setBusy(true);
+    try {
+      const s = next
+        ? await userApi.put<TokenAlertState>(path, { lat, lng, radiusKm }, { schema })
+        : await userApi.delete<TokenAlertState>(path, { schema });
+      // The other places' answers are out of date now: there is only one alert.
+      qc.removeQueries({ queryKey: ['token-alert'], type: 'inactive' });
+      await qc.cancelQueries({ queryKey: key });
+      qc.setQueryData(key, s);
+      if (s.on) toast.success("We'll tell you in your notifications when a shop starts.");
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return {
+    on,
+    busy: busy || (loggedIn && state.isLoading),
+    toggle: () => requireLogin(() => void send(!on), 'Log in and we can tell you.'),
+  };
 }

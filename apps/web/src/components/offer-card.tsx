@@ -2,6 +2,7 @@
 
 import { type FeedItem, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Badge, Button, Card, cn } from '@adsapp/ui';
+import { Check } from 'lucide-react';
 import { Clock, MapPin, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -22,6 +23,14 @@ import { PremiumBadge } from './premium-badge';
 import { ShareButton } from './share-button';
 import { When } from './when';
 
+/** What a post draws: a feed item, or an offer of the shop page with its shop. */
+export type OfferPost = Pick<FeedItem, 'offer' | 'coupon' | 'liked' | 'saved'> & {
+  shop: Pick<FeedItem['shop'], 'id' | 'slug' | 'name' | 'logo'>;
+  /** Only in lists of many shops: a post without `ownShop: false` has no Follow button. */
+  following?: FeedItem['following'];
+  ownShop?: FeedItem['ownShop'];
+};
+
 /**
  * Offer card (U-05): 1–3 photos in the shape the owner picked, swiped (S-08), share at the top
  * right (and the "⋯" menu with Report), and an action row under the photo with the heart and like count
@@ -33,21 +42,29 @@ import { When } from './when';
  * sits after its name (22 Dec 2026).
  * A coupon-only post has no photos: the app draws its coupon card instead.
  * On phones it reads like a social feed post (feed-post.ts).
+ * The shop page lists its offers with the same card (27 Dec 2026), minus what its header already
+ * says: no link to the shop, distance or Follow.
  */
-export function OfferCard({
+export function OfferCard<T extends OfferPost>({
   item,
   distanceM,
+  onShopPage,
   onGetCoupon,
   claiming,
+  claimed,
   priority,
 }: {
-  item: FeedItem;
+  item: T;
   /** The first card in a feed: its poster is the page's largest paint, so it loads first (UX P2-8). */
   priority?: boolean;
-  /** Exact distance worked out on the device; falls back to the feed's rounded one. */
+  /** Exact distance worked out on the device. */
   distanceM?: number;
-  onGetCoupon?: (item: FeedItem) => void;
+  /** On the shop's own page. */
+  onShopPage?: boolean;
+  onGetCoupon?: (item: T) => void;
   claiming?: boolean;
+  /** The customer already has this coupon: a link to the wallet instead of "Get coupon". */
+  claimed?: boolean;
 }) {
   const { offer, coupon, shop } = item;
   const href = `/s/${shop.slug}/offers/${offer.id}`;
@@ -66,39 +83,56 @@ export function OfferCard({
     else setViewing(i);
   };
 
+  const poster = (
+    <>
+      <Avatar
+        src={shop.logo?.sizes.sm}
+        srcSet={imageSrcSet(shop.logo)}
+        name={shop.name}
+        size="md"
+      />
+      <div className="min-w-0">
+        <p className="text-ink flex min-w-0 items-center gap-1 text-sm font-semibold">
+          <span className="line-clamp-1 break-words">{shop.name}</span>
+          {offer.premium && <PremiumBadge iconOnly />}
+        </p>
+        <p className="text-muted flex flex-wrap items-center text-xs">
+          {distanceM !== undefined && (
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <MapPin className="size-3.5" aria-hidden />
+              {distance(distanceM)}
+            </span>
+          )}
+          {offer.publishedAt && (
+            <span
+              className={cn(
+                'whitespace-nowrap',
+                distanceM !== undefined && "before:mx-1 before:content-['·']",
+              )}
+            >
+              <When>{ago(offer.publishedAt)}</When>
+            </span>
+          )}
+        </p>
+      </div>
+    </>
+  );
+
   return (
     <article aria-label={`${offer.discountLabel}: ${offer.title}`}>
       {opening && <PendingBar />}
       <Card className={POST_CARD}>
         <header className={cn('flex items-center gap-3', POST_ROW)}>
-          <Link href={`/s/${shop.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
-            <LinkPending />
-            <Avatar
-              src={shop.logo?.sizes.sm}
-              srcSet={imageSrcSet(shop.logo)}
-              name={shop.name}
-              size="md"
-            />
-            <div className="min-w-0">
-              <p className="text-ink flex min-w-0 items-center gap-1 text-sm font-semibold">
-                <span className="line-clamp-1 break-words">{shop.name}</span>
-                {offer.premium && <PremiumBadge iconOnly />}
-              </p>
-              <p className="text-muted flex flex-wrap items-center text-xs">
-                <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                  <MapPin className="size-3.5" aria-hidden />
-                  {distance(distanceM ?? shop.distanceM)}
-                </span>
-                {offer.publishedAt && (
-                  <span className="whitespace-nowrap before:mx-1 before:content-['·']">
-                    <When>{ago(offer.publishedAt)}</When>
-                  </span>
-                )}
-              </p>
-            </div>
-          </Link>
-          {!item.ownShop && (
-            <FollowChip shopId={shop.id} shopName={shop.name} following={item.following} />
+          {onShopPage ? (
+            <div className={POST_SHOP}>{poster}</div>
+          ) : (
+            <Link href={`/s/${shop.slug}`} className={POST_SHOP}>
+              <LinkPending />
+              {poster}
+            </Link>
+          )}
+          {item.ownShop === false && (
+            <FollowChip shopId={shop.id} shopName={shop.name} following={item.following ?? null} />
           )}
           <PostMenu target={{ type: 'offer', id: offer.id }} what="offer" />
         </header>
@@ -113,17 +147,19 @@ export function OfferCard({
           className={cn('flex flex-col gap-3.5', POST_ROW)}
         >
           <LinkPending />
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
+          {/* Discount and title on one line, the end date under them (27 Dec 2026). Up to three
+              title lines, as the badge leaves it less width. */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-start gap-2">
               <Badge tone="solid">{offer.discountLabel}</Badge>
-              <span className="text-muted inline-flex items-center gap-1 text-xs">
-                <Clock className="size-3.5" aria-hidden />
-                <When>{endsIn(offer.validTo)}</When>
-              </span>
+              <h3 className="text-ink line-clamp-3 min-w-0 pt-0.5 text-sm leading-snug break-words">
+                {offer.title}
+              </h3>
             </div>
-            <h3 className="text-ink line-clamp-2 text-sm leading-snug break-words">
-              {offer.title}
-            </h3>
+            <span className="text-muted inline-flex items-center gap-1 text-xs">
+              <Clock className="size-3.5" aria-hidden />
+              <When>{endsIn(offer.validTo)}</When>
+            </span>
           </div>
         </Link>
         {offer.kind === 'coupon' ? (
@@ -192,9 +228,18 @@ export function OfferCard({
                   {coupon.remaining} left
                 </span>
               </p>
-              <Button size="sm" loading={claiming} onClick={() => onGetCoupon?.(item)}>
-                Get coupon
-              </Button>
+              {claimed ? (
+                <Link
+                  href="/wallet"
+                  className="bg-success-soft text-success inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-sm font-semibold whitespace-nowrap pointer-coarse:h-11"
+                >
+                  <Check className="size-4" aria-hidden /> In your wallet
+                </Link>
+              ) : (
+                <Button size="sm" loading={claiming} onClick={() => onGetCoupon?.(item)}>
+                  Get coupon
+                </Button>
+              )}
             </div>
           )}
         </footer>
@@ -202,6 +247,9 @@ export function OfferCard({
     </article>
   );
 }
+
+/** The shop's logo and name at the top of a post. */
+const POST_SHOP = 'flex min-w-0 flex-1 items-center gap-3';
 
 export function OfferCardSkeleton() {
   return (

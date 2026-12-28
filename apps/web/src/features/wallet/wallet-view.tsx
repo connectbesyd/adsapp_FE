@@ -22,7 +22,7 @@ import { PageHeader } from '@/components/page-header';
 import { StampQr } from '@/components/stamp-qr';
 import { ScratchPanel } from '@/features/coupons/scratch-panel';
 import { markScratched, useScratched } from '@/features/coupons/scratch-store';
-import { todaysHours } from '@/features/shop-page/timings';
+import { todaysHours } from '@/features/shop-page/hours';
 import { date, distance, endsIn, haversine } from '@/lib/format';
 import { useBrowseLocation } from '@/lib/location';
 

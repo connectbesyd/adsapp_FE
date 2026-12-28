@@ -77,6 +77,7 @@ export function ShopShell({
   role,
   shopName,
   status,
+  closed = false,
   userName,
   newOrders,
   hasDelivery,
@@ -86,6 +87,8 @@ export function ShopShell({
   role: ShopRole;
   shopName: string;
   status: ShopStatus;
+  /** Closed for good (`status` is `suspended` then). */
+  closed?: boolean;
   userName: string | null;
   newOrders: number;
   /** The Delivery add-on is active: Orders gets a bottom tab on phones (UX P1-3). */
@@ -136,7 +139,7 @@ export function ShopShell({
   const items = NAV.filter((i) => (i.ownerOnly ? role === 'owner' : shopRoleCan(role, i.permission)) && (status !== 'suspended' || WHEN_SUSPENDED.includes(i.href)));
   // Orders is a bottom tab only for shops that take orders (or still have new ones to handle).
   const phoneTabs = PHONE_TABS.filter((href) => href !== '/shop/orders' || hasDelivery || newOrders > 0);
-  const s = SHOP_STATUS_TEXT[status];
+  const s = closed ? { label: 'Closed', tone: 'neutral' as const } : SHOP_STATUS_TEXT[status];
   const moreActive = items.some((i) => !phoneTabs.includes(i.href) && active(pathname, i.href));
 
   const navList = (

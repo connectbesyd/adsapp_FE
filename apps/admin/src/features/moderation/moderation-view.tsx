@@ -123,7 +123,7 @@ export function ModerationView({
                       >
                         {g.shop.name}
                       </Link>
-                      <ShopStatusBadge status={g.shop.status} />
+                      <ShopStatusBadge shop={g.shop} />
                       <ManyReporters count={g.reporters} />
                     </div>
                     <p className="text-muted text-sm">

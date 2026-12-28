@@ -7,7 +7,7 @@ describe('suggestActions', () => {
   it('lists every action before anything is typed, the whole group first', () => {
     const all = keys('');
     expect(all).toContain('order.status');
-    expect(all.indexOf('shop.')).toBe(all.indexOf('shop.edit') - 1);
+    expect(all.indexOf('shop.')).toBe(all.indexOf('shop.close') - 1);
   });
 
   it('finds a word anywhere in the action', () => {

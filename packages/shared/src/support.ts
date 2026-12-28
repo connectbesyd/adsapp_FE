@@ -84,6 +84,12 @@ export const adminTicketSchema = adminTicketSummarySchema.extend({
 });
 export type AdminTicket = z.infer<typeof adminTicketSchema>;
 
+/** GET /admin/tickets/assignees: active admin accounts a ticket can be given to (28 Dec 2026). */
+export const ticketAssigneeListSchema = z.object({
+  people: z.array(z.object({ id: z.string(), name: z.string().nullable(), role: z.string() })),
+});
+export type TicketAssigneeList = z.infer<typeof ticketAssigneeListSchema>;
+
 export const adminTicketPageSchema = z.object({
   tickets: z.array(adminTicketSummarySchema),
   nextCursor: z.string().nullable(),

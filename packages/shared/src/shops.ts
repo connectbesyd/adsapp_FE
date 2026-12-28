@@ -256,6 +256,8 @@ export const shopStatusCardSchema = z.object({
   status: z.enum(ShopStatus),
   /** Why the shop is paused or suspended. */
   statusReason: z.string().nullable(),
+  /** Closed for good by Adsapp on the owner's request (`status` is `suspended` then). */
+  closedAt: z.iso.datetime().nullable().optional(),
   /** Last completed wizard step (0–5); resume at the next one. */
   wizardStep: z.number().int(),
   missing: z.array(z.enum(ShopRequiredField)),

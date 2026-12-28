@@ -91,7 +91,7 @@ From the prototype:
 | --- | --- | --- | --- |
 | Phone (< 768 px) | Top bar: location pill and bell. Bottom nav: Home, Shops, Wallet, Orders, Profile | Top bar with shop name and status. Bottom nav: Home, Orders, Redeem, Offers, More | Not a target (laptop tool); stays usable down to tablet |
 | Tablet (768–1279 px) | Header with search. Left rail as icons | Left rail as icons | Collapsible sidebar |
-| Laptop (≥ 1280 px) | Prototype layout: header (logo, location pill, search, likes, bell, avatar). Left column: "List your business" card and nav. Centre: feed. Right column: "Find what you love" (nearby shops with follow buttons) | Left sidebar with labels, content up to 1100 px | Fixed sidebar, data tables |
+| Laptop (≥ 1280 px) | Prototype layout: header (logo, location pill, search, likes, bell, avatar). Left column: "List your business" card and nav. Centre: feed. Right column, on the feed (Home) only: "Find what you love" (nearby shops with follow buttons) and "Events near you". The shop page has its own right column about that shop; other pages have none | Left sidebar with labels, content up to 1100 px | Fixed sidebar, data tables |
 
 Nav items from the prototype that aren't in the PRD are left out: **Scratch cards** isn't a requirement, and **Book appointment** is a non-goal (PRD §2). **Events** and the right-column "Events near you" are designed in but hidden until the events API exists (§7).
 
@@ -186,7 +186,8 @@ What staff see is decided by `STAFF_PERMISSIONS` (items, offers and coupons, ord
 | `/subscriptions` | All / expiring in 7 days / payment failed; grant, extend, cancel | A-06 | `GET /admin/subscriptions`, `POST /admin/subscriptions/grant`, `/:id/extend`, `/:id/cancel` | `status: 'requested'` → "Sent to the super admin for approval" |
 | `/payments` | Payments; refund | A-07 | `GET /admin/payments`, `POST /admin/payments/:id/refund` | `REFUND_INVALID` |
 | `/revenue` | By day, month, plan or area; CSV export | A-08 | `GET /admin/revenue` (`format=csv`) | Support can't export (the API refuses) |
-| `/plans` | Plans, limits and platform settings (super admin edits; others view) | A-09 | `GET /admin/plans`, `PATCH /admin/plans/:code`, `GET/PATCH /admin/settings` | |
+| `/plans` | Packages: prices, limits and level names (super admin edits; others view) | A-09 | `GET /admin/plans`, `PATCH /admin/plans/:code`, `PATCH /admin/packages/:code` | |
+| `/settings/[group]` | Platform settings, one page per group, listed under **Settings** in the menu: `billing`, `feed`, `events`, `queues`, `creators` (super admin edits; others view) | A-09 | `GET /admin/plans`, `PATCH /admin/settings` | `/settings` opens the first group |
 | `/places` | Cities, areas (centre + radius on a map), categories | A-10 | `GET/POST/PUT /admin/cities`, `/admin/areas`, `/admin/categories` | |
 | `/approvals` | Super admin's queue; others see their own requests | A-15 | `GET /admin/approvals`, `POST /admin/approvals/:id/approve`, `/reject` | `APPROVAL_DECIDED` |
 | `/tickets`, `/tickets/[id]` | Tickets: status, assignee, replies, internal notes | A-14 | `GET/PATCH /admin/tickets/:id`, `GET /admin/tickets`, `POST /admin/tickets/:id/messages` | |

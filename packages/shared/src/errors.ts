@@ -76,6 +76,10 @@ export const ErrorCode = {
   SHOP_ALREADY_PUBLISHED: 'SHOP_ALREADY_PUBLISHED',
   /** The shop is suspended: only support can restore it. */
   SHOP_SUSPENDED: 'SHOP_SUSPENDED',
+  /** The shop was closed for good (admin panel): it can't be changed or restored. */
+  SHOP_CLOSED: 'SHOP_CLOSED',
+  /** Something stands in the way of closing the shop: details { blockers: { code, count }[] }. */
+  SHOP_CLOSE_BLOCKED: 'SHOP_CLOSE_BLOCKED',
   /** The category does not exist or is inactive. */
   CATEGORY_INVALID: 'CATEGORY_INVALID',
   /**
@@ -151,7 +155,11 @@ export const ErrorCode = {
   LOCATION_LIMIT_REACHED: 'LOCATION_LIMIT_REACHED',
   /** Saved offers or saved shops are full (U-39); details `{ kind: 'offer' | 'shop', limit }`. */
   SAVE_LIMIT_REACHED: 'SAVE_LIMIT_REACHED',
-  /** A shop owner can't delete the account while the shop exists: contact support. */
+  /** No "remind me when it opens" for this shop now (U-40); details `{ reason: 'open_now' | 'no_hours' }`. */
+  OPEN_REMINDER_UNAVAILABLE: 'OPEN_REMINDER_UNAVAILABLE',
+  /** Too many opening reminders waiting (U-40); details `{ limit }`. */
+  OPEN_REMINDER_LIMIT_REACHED: 'OPEN_REMINDER_LIMIT_REACHED',
+  /** A shop owner can't delete the account until the shop is closed: contact support. */
   ACCOUNT_DELETE_BLOCKED: 'ACCOUNT_DELETE_BLOCKED',
   /** The account has no phone (or email) to send the code to. */
   CONTACT_MISSING: 'CONTACT_MISSING',

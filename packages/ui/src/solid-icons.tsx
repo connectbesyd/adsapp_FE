@@ -217,6 +217,17 @@ export const QrCode = solid(
 );
 export { House as Home, UserRound as User, Clock as Clock3 };
 
+/**
+ * Follow a shop: the shop front with a plus in its lower right corner. No door: beside the plus
+ * it leaves two thin legs, which read as an "n" at button size.
+ */
+export const StorePlus = solid(
+  'StorePlus',
+  'M4.6 3h14.8L22 8.3a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0ZM4 12.3a4 4 0 0 0 3-.8 4 4 0 0 0 5 0c.7.45 1.45.7 2.3.78a5.7 5.7 0 0 0-.55 8.72H5a1 1 0 0 1-1-1Z',
+  'M17.8 13.9v6.2M14.7 17h6.2',
+  2.4,
+);
+
 /** The shop front, the same drawing as the "store" category. */
 export function Store({ className, ...rest }: SVGProps<SVGSVGElement>) {
   return <CategoryGlyph icon="store" className={cn('size-6', className)} {...rest} />;

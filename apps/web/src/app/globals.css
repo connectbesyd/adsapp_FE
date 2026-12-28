@@ -44,6 +44,17 @@
   }
 }
 
+/* The opening-hours card's sky (hours-card.tsx, owner's design 27 Dec 2026). Same in dark mode. */
+@theme {
+  --color-hours-open: #ffcb44;
+  --color-hours-closing: #fd9975;
+  --color-hours-closed: #223770;
+  --color-hours-ink: #3f0d2a;
+  --color-hours-sun: #f0553f;
+  --color-hours-sun-low: #d4144f;
+  --color-hours-moon: #fef4c8;
+}
+
 /* No bounce past the top or bottom of the page: it showed an empty strip above the sticky bars (14 Dec 2026). */
 @layer base {
   html,

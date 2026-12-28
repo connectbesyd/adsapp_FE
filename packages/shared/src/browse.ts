@@ -304,6 +304,8 @@ export const publicShopSchema = z.object({
   isOwner: z.boolean(),
   /** Whether the caller saved this shop (U-39); null for guests. */
   isSaved: z.boolean().nullable(),
+  /** The caller is waiting to be told when it opens (U-40); null for guests. */
+  openReminder: z.boolean().nullable(),
   /** Home delivery details; null when the shop doesn't deliver (no add-on, or switched off). */
   delivery: publicDeliverySchema.nullable(),
   /** Customers can book a token (show "Book appointment"; sessions: GET /browse/shops/:slug/appointments). */

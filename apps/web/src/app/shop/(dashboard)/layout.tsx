@@ -28,6 +28,7 @@ export default function ShopDashboardLayout({ children }: { children: ReactNode 
     enabled: session.status === 'authenticated',
   });
   const suspended = shop.data?.statusCard.status === 'suspended';
+  const closed = !!shop.data?.statusCard.closedAt;
   // A suspended shop can still have orders to finish, even with delivery off.
   const counts = useNewOrderCount(!!shop.data?.deliveryLive || suspended);
   useOrderChime(counts.data?.placed);
@@ -81,6 +82,7 @@ export default function ShopDashboardLayout({ children }: { children: ReactNode 
         role={session.role!}
         shopName={shop.data.name}
         status={shop.data.statusCard.status}
+        closed={closed}
         userName={session.name}
         newOrders={counts.data?.placed ?? 0}
         hasDelivery={shop.data.deliveryAddonActive}
@@ -95,8 +97,8 @@ export default function ShopDashboardLayout({ children }: { children: ReactNode 
           <Card>
             <EmptyState
               icon={<Store className="size-6" />}
-              title="Your shop is suspended"
-              body="This page opens again when your shop is restored. You can still finish the orders you have."
+              title={closed ? 'Your shop is closed' : 'Your shop is suspended'}
+              body={closed ? 'It was closed for good, so this page doesn’t open any more.' : 'This page opens again when your shop is restored. You can still finish the orders you have.'}
               action={<Link href="/shop" className="font-semibold text-primary-ink hover:underline">Back to the dashboard</Link>}
             />
           </Card>

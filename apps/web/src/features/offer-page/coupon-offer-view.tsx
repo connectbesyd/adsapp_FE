@@ -3,7 +3,7 @@
 import { type OfferPage, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Button, Card, cn } from '@adsapp/ui';
 import { Check, ChevronRight, Crown } from 'lucide-react';
-import { CalendarDays, Clock, Flag } from '@/components/solid-icons';
+import { CalendarDays, Clock, Flag, StorePlus } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { BackButton } from '@/components/back-button';
@@ -67,10 +67,11 @@ export function CouponOfferView({
   return (
     <Card className="flex flex-col gap-6 p-4 max-sm:-mx-3 max-sm:-mt-3 max-sm:rounded-none max-sm:border-0 max-sm:shadow-none sm:p-6">
       <div className="flex items-center gap-2">
-        <BackButton fallback={`/s/${shop.slug}`} className="max-sm:-ml-2" />
+        {/* The shop's row stays plain under the mouse: no grey box on hover (27 Dec 2026). */}
+        <BackButton fallback={`/s/${shop.slug}`} className="hover:bg-surface max-sm:-ml-2" />
         <Link
           href={`/s/${shop.slug}`}
-          className="rounded-control hover:bg-subtle flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3"
+          className="rounded-control flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3"
         >
           <Avatar
             src={shop.logo?.sizes.sm}
@@ -265,13 +266,17 @@ function FollowButton({
       disabled={busyId === shopId}
       onClick={() => toggle(shopId, on, (s) => setMine(s.following))}
       className={cn(
-        'flex h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-semibold transition-colors disabled:opacity-60 sm:h-10 sm:border sm:px-4',
+        'flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold transition-colors disabled:opacity-60 sm:h-10 sm:border sm:px-4',
         on
           ? 'border-line text-muted hover:bg-subtle'
           : 'border-primary text-primary-ink hover:bg-primary-soft max-sm:bg-primary-soft',
       )}
     >
-      {on && <Check className="size-4" aria-hidden strokeWidth={2.5} />}
+      {on ? (
+        <Check className="size-4" aria-hidden strokeWidth={2.5} />
+      ) : (
+        <StorePlus className="size-5" />
+      )}
       {on ? 'Following' : 'Follow'}
     </button>
   );

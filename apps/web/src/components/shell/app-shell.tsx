@@ -34,14 +34,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const unread = useUnreadCount();
   const shops = nearby.data?.pages[0]?.items ?? [];
   const pathname = usePathname();
-  // Shop pages (/s/<slug>/…) get a side column about that shop only.
-  const shopSlug = pathname.match(/^\/s\/([^/]+)/)?.[1];
-  // My account (/profile/…) has no right column: the page gets the room (16 Dec 2026).
-  // An offer or coupon page (/s/<slug>/offers/<id>) has no right column either: the post gets the room.
+  // The right column is for the feed (Home) only (27 Dec 2026): nearby shops and events. The shop
+  // page (/s/<slug>) has its own, about that shop only. Every other page has none.
+  const shopSlug = pathname.match(/^\/s\/([^/]+)\/?$/)?.[1];
+  const hasRail = pathname === '/' || !!shopSlug;
+  // My account (/profile/…) uses the whole width (16 Dec 2026), and so does an offer or coupon page
+  // (/s/<slug>/offers/<id>). Other pages keep the feed's width, centred, instead of stretching.
   const wide = /^\/profile(\/|$)/.test(pathname) || /^\/s\/[^/]+\/offers\/[^/]+/.test(pathname);
-  // Book a token (/s/<slug>/book) has no right column either (21 Dec 2026), but the form keeps
-  // the feed's width, centred, instead of stretching.
-  const noRail = wide || /^\/s\/[^/]+\/book(\/|$)/.test(pathname);
   // The profile page itself has its own menu on the left, so the app's side menu is hidden.
   const profileHome = pathname === '/profile';
   const videoPlayer =
@@ -74,9 +73,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           'mx-auto grid max-w-[1364px] gap-8 px-3 pt-3 sm:px-4 sm:pt-0 md:grid-cols-[72px_minmax(0,1fr)] md:px-6 md:pt-2.5 lg:grid-cols-[260px_minmax(0,1fr)]',
           profileHome
             ? 'grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)]'
-            : noRail
-              ? 'xl:grid-cols-[275px_minmax(0,1fr)]'
-              : 'xl:grid-cols-[275px_minmax(0,1fr)_322px]',
+            : hasRail
+              ? 'xl:grid-cols-[275px_minmax(0,1fr)_322px]'
+              : 'xl:grid-cols-[275px_minmax(0,1fr)]',
         )}
       >
         <aside className={cn('hidden md:block', profileHome && 'md:hidden')}>
@@ -90,7 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
         {/* Never wider than the laptop's middle column (655 px), like the big feeds (Facebook ~680,
             LinkedIn 555): on tablets and small laptops the page sits centred instead of
-            stretching posters across the screen. My account has no right column and uses it all. */}
+            stretching posters across the screen. My account and offer pages use it all. */}
         <main
           id="main"
           className={cn('min-w-0 pb-8', !wide && 'w-full max-w-[655px] justify-self-center')}
@@ -100,7 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {children}
           </PageBarContext.Provider>
         </main>
-        {!noRail && (
+        {hasRail && (
           <aside className="hidden xl:block">
             <div className="sticky top-[106px] flex max-h-[calc(100dvh-106px)] scrollbar-none flex-col gap-4 overflow-y-auto pb-6">
               {!threeColumns ? null : shopSlug ? (

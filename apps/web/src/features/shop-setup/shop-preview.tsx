@@ -60,6 +60,7 @@ export function toPreview(shop: OwnerShop | null, draft: ShopDraft = {}): Public
     // What customers see: no owner buttons.
     isOwner: false,
     isSaved: null,
+    openReminder: null,
     delivery: null,
     takesAppointments: false,
     offers: [],

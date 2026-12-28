@@ -15,6 +15,8 @@ export const NOTIFICATION_ICONS: Record<NotificationType, typeof Bell> = {
   order_update: Package,
   new_order: Package,
   shop_status: Store,
+  shop_open: Store,
+  shop_tokens: CalendarClock,
   report_outcome: Flag,
   ticket_reply: LifeBuoy,
   event_update: PartyPopper,

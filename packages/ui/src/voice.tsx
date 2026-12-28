@@ -90,14 +90,16 @@ export function useVoiceSearch(enabled: boolean, onText: (text: string) => void)
 /** The feed's mic at the right of a search box: a thin divider, then a round blue mic. */
 export function VoiceButton({
   voice,
+  divider = true,
   className,
 }: {
   voice: { listening: boolean; toggle: () => void };
+  divider?: boolean;
   className?: string;
 }) {
   return (
     <span className={cn('flex shrink-0 items-center', className)}>
-      <span className="bg-line h-5 w-px" aria-hidden />
+      {divider && <span className="bg-line h-5 w-px" aria-hidden />}
       <button
         type="button"
         aria-label={voice.listening ? 'Stop voice search' : 'Search by voice'}

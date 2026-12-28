@@ -1,6 +1,7 @@
 'use client';
 
 import { Card, EmptyState, Segmented } from '@adsapp/ui';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Lock } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
@@ -17,7 +18,15 @@ export default function Page() {
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Creators"
-        subtitle="Review YouTube creators who applied, and manage approved ones. The programme switches are in Packages & settings."
+        subtitle={
+          <>
+            Review YouTube creators who applied, and manage approved ones. The programme switches are in{' '}
+            <Link href="/settings/creators" className="text-primary-ink font-semibold hover:underline">
+              Settings
+            </Link>
+            .
+          </>
+        }
         below={
           role !== 'support' && (
             <Segmented

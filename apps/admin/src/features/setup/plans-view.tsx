@@ -5,46 +5,42 @@ import {
   type AdminPlan,
   type AdminPlanList,
   type AdminRole,
-  type PlatformSettings,
   type UpdatePackageInput,
   type UpdatePlanInput,
 } from '@adsapp/shared';
-import { Badge, Button, Card, CardHeader, cn, Field, Input, OptionList, Sheet, StickyActionBar, Switch } from '@adsapp/ui';
+import { Badge, Button, Card, CardHeader, cn, Field, Input, OptionList, Sheet, Switch } from '@adsapp/ui';
 import { Check, Hash, IndianRupee, Layers, Package, Pencil, X } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
-import { type AppIcon, CalendarClock, CalendarHeart, Clapperboard, Compass, CreditCard } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { words } from '@/components/status';
-import { IconTile } from '@/components/tiles';
 import { applyServerError } from '@/lib/forms';
 import { date, rupees } from '@/lib/format';
 
 /**
- * Packages and settings (A-09). A shop buys one package; every limit, flag and
- * the price is on the package. Plan levels only have a name. Only the super
- * admin edits; everyone else views. The server checks every value again.
+ * Packages (A-09). A shop buys one package; every limit, flag and the price is
+ * on the package. Plan levels only have a name. Only the super admin edits;
+ * everyone else views. The server checks every value again. The platform's own
+ * settings are under Settings in the menu (settings-view.tsx).
  */
 export function PlansView({
   data,
   role,
   onSavePlan,
   onSavePackage,
-  onSaveSettings,
 }: {
   data: AdminPlanList;
   role: AdminRole;
   onSavePlan: (code: AdminPlan['code'], patch: UpdatePlanInput) => Promise<void>;
   onSavePackage: (code: string, patch: UpdatePackageInput) => Promise<void>;
-  onSaveSettings: (s: Partial<PlatformSettings>) => Promise<void>;
 }) {
   const editable = role === 'super_admin';
   const [editing, setEditing] = useState<AdminPackage | null>(null);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Packages & settings"
+        title="Packages"
         subtitle={
           editable
             ? 'Lowering a limit never deletes anything. A new price applies to new subscriptions; shops already paying keep theirs until they switch. A package with price ₹0 (other than Free) can’t be bought.'
@@ -66,7 +62,6 @@ export function PlansView({
           </section>
         );
       })}
-      <SettingsEditor settings={data.settings} editable={editable} onSave={onSaveSettings} />
       <Sheet
         open={editing !== null}
         onClose={() => setEditing(null)}
@@ -378,230 +373,5 @@ function PackageEditor({ pkg, onSave }: { pkg: AdminPackage; onSave: (p: UpdateP
           Save {pkg.name}
         </Button>
       </form>
-  );
-}
-
-// ─── Platform settings ─────────────────────────────────────────────
-
-type SettingKey = keyof PlatformSettings;
-interface SettingField {
-  key: SettingKey;
-  label: string;
-  /** `rupees`: stored in paise, typed in ₹. */
-  kind: 'number' | 'rupees' | 'switch';
-  step?: number;
-}
-
-const SETTING_GROUPS: { title: string; icon: AppIcon; fields: SettingField[] }[] = [
-  {
-    title: 'Billing and shops',
-    icon: CreditCard,
-    fields: [
-      { key: 'graceDays', label: 'Grace days after a failed renewal', kind: 'number' },
-      { key: 'followerNotifyDailyCap', label: 'Follower alerts per shop per day', kind: 'number' },
-      { key: 'maxItemsPerShop', label: 'Store items per shop (at most 10,000)', kind: 'number' },
-      { key: 'bannerReachKm', label: 'Area banner reach (km)', kind: 'number', step: 0.5 },
-      { key: 'placeMinShops', label: 'Live shops before a place is listed', kind: 'number' },
-      {
-        key: 'offerMaxDays',
-        label: 'Longest an offer post can run (days, at most 366)',
-        kind: 'number',
-      },
-      {
-        key: 'offerPurgeDays',
-        label: 'Days after a post ends before its photos are deleted (Insights keeps the numbers)',
-        kind: 'number',
-      },
-    ],
-  },
-  {
-    title: 'Feed ranking',
-    icon: Compass,
-    fields: [
-      {
-        key: 'feedDistanceKm',
-        label: 'Score halves at this distance (km)',
-        kind: 'number',
-        step: 0.5,
-      },
-      { key: 'feedFreshnessDays', label: 'Score halves after (days)', kind: 'number', step: 0.5 },
-      { key: 'feedPremiumBoost', label: 'Priority ranking boost (×)', kind: 'number', step: 0.1 },
-    ],
-  },
-  {
-    title: 'Paid events',
-    icon: CalendarHeart,
-    fields: [
-      {
-        key: 'eventPrice',
-        label: 'Price per event (₹, excl. GST; 0 = not on sale)',
-        kind: 'rupees',
-      },
-      { key: 'eventMaxDays', label: 'Longest an event post can show (days)', kind: 'number' },
-    ],
-  },
-  {
-    title: 'Extra appointment queues',
-    icon: CalendarClock,
-    fields: [
-      {
-        key: 'queuePackPriceMonthly',
-        label: 'Price of each +5 queues a month (₹, excl. GST; 0 = not on sale)',
-        kind: 'rupees',
-      },
-    ],
-  },
-  {
-    title: 'Creator programme',
-    icon: Clapperboard,
-    fields: [
-      { key: 'creatorsEnabled', label: 'Stage 1: applications and creator reels', kind: 'switch' },
-      { key: 'creatorCodesEnabled', label: 'Stage 2: sign-up codes and coins', kind: 'switch' },
-      { key: 'reelRequestsEnabled', label: 'Stage 3: reel requests from shops', kind: 'switch' },
-      { key: 'creatorMinSubscribers', label: 'Minimum subscribers', kind: 'number' },
-      { key: 'creatorReapplyDays', label: 'Days before re-applying', kind: 'number' },
-      {
-        key: 'screenshotRetentionDays',
-        label: 'Keep screenshots (days after decision)',
-        kind: 'number',
-      },
-      {
-        key: 'shopReferralCommissionPercent',
-        label: "Creator's share of a referred shop's first payment (%, excl. GST; 0 = none)",
-        kind: 'number',
-        step: 0.01,
-      },
-      { key: 'coinsPerSignup', label: 'Coins per code sign-up', kind: 'number' },
-      { key: 'coinValuePaise', label: 'One coin is worth (paise)', kind: 'number' },
-      { key: 'codeSignupWindowDays', label: 'Days after sign-up to enter a code', kind: 'number' },
-      {
-        key: 'pointsWindowDays',
-        label: 'Points count sign-ups of the last (days)',
-        kind: 'number',
-      },
-      { key: 'reelDistanceKm', label: 'Reel score halves at (km)', kind: 'number', step: 0.5 },
-      {
-        key: 'reelFreshnessDays',
-        label: 'Reel score halves after (days)',
-        kind: 'number',
-        step: 0.5,
-      },
-      { key: 'reelsPerCreatorPerPage', label: 'Reels of one creator per page', kind: 'number' },
-      { key: 'reelRequestMaxOpen', label: 'Open reel requests per shop', kind: 'number' },
-      { key: 'reelRequestMaxDays', label: 'A reel request ends within (days)', kind: 'number' },
-    ],
-  },
-];
-
-const FIELDS = SETTING_GROUPS.flatMap((g) => g.fields);
-
-function toForm(f: SettingField, value: PlatformSettings[SettingKey]): string | boolean {
-  if (f.kind === 'switch') return Boolean(value);
-  return String(f.kind === 'rupees' ? Number(value) / 100 : value);
-}
-function fromForm(f: SettingField, value: string | boolean): number | boolean {
-  if (f.kind === 'switch') return Boolean(value);
-  return f.kind === 'rupees' ? Math.round(Number(value) * 100) : Number(value);
-}
-
-function SettingsEditor({
-  settings,
-  editable,
-  onSave,
-}: {
-  settings: PlatformSettings;
-  editable: boolean;
-  onSave: (s: Partial<PlatformSettings>) => Promise<void>;
-}) {
-  const form = useForm<Record<string, string | boolean>>({
-    mode: 'onBlur',
-    reValidateMode: 'onBlur',
-    defaultValues: Object.fromEntries(FIELDS.map((f) => [f.key, toForm(f, settings[f.key])])),
-  });
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-[17px] font-extrabold">Platform settings</h2>
-      <form
-        noValidate
-        className="flex flex-col gap-4"
-        onSubmit={form.handleSubmit(async (v) => {
-          const patch: Record<string, unknown> = {};
-          for (const f of FIELDS) {
-            if (v[f.key] === undefined) continue;
-            const next = fromForm(f, v[f.key]!);
-            if (next !== settings[f.key]) patch[f.key] = next;
-          }
-          if (Object.keys(patch).length === 0) return;
-          try {
-            await onSave(patch as Partial<PlatformSettings>);
-            form.reset(v);
-          } catch (e) {
-            applyServerError(form, e);
-          }
-        })}
-      >
-        <fieldset disabled={!editable} className="flex min-w-0 flex-col gap-4">
-          {SETTING_GROUPS.map((g) => {
-            const switches = g.fields.filter((f) => f.kind === 'switch');
-            return (
-              <Card key={g.title} className="flex flex-col gap-4 p-4 sm:p-5">
-                <div className="flex items-center gap-3">
-                  <IconTile icon={g.icon} />
-                  <h3 className="text-[17px] font-bold">{g.title}</h3>
-                </div>
-                {switches.length > 0 && (
-                  <OptionList>
-                    {switches.map((f) => (
-                      <Controller
-                        key={f.key}
-                        control={form.control}
-                        name={f.key}
-                        render={({ field }) => (
-                          <Switch label={f.label} disabled={!editable} checked={!!field.value} onChange={field.onChange} />
-                        )}
-                      />
-                    ))}
-                  </OptionList>
-                )}
-                <div className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
-                  {g.fields
-                    .filter((f) => f.kind !== 'switch')
-                    .map((f) => (
-                      <Field
-                        key={f.key}
-                        label={f.label}
-                        required
-                        error={form.formState.errors[f.key]?.message as string | undefined}
-                      >
-                        {(p) => (
-                          <Input
-                            icon={f.kind === 'rupees' ? <IndianRupee /> : <Hash />}
-                            {...p}
-                            type="number"
-                            min={0}
-                            step={f.step ?? (f.kind === 'rupees' ? 0.01 : 1)}
-                            {...form.register(f.key)}
-                          />
-                        )}
-                      </Field>
-                    ))}
-                </div>
-              </Card>
-            );
-          })}
-        </fieldset>
-        <FormError errors={form.formState.errors} />
-        {editable && (
-          <StickyActionBar className="items-center">
-            <p className="text-muted flex-1 text-sm max-sm:hidden">
-              {form.formState.isDirty ? 'You have changes that are not saved.' : 'Everything is saved.'}
-            </p>
-            <Button type="submit" className="max-sm:flex-1" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty}>
-              Save settings
-            </Button>
-          </StickyActionBar>
-        )}
-      </form>
-    </section>
   );
 }

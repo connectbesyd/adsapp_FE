@@ -35,6 +35,7 @@ export function ShopHomeView({
   const takesOrders = shop.deliveryLive || newOrders > 0 || (activeOrders?.length ?? 0) > 0;
   // A suspended shop only finishes its open orders, sees its billing and contacts support.
   const suspended = shop.statusCard.status === 'suspended';
+  const closed = !!shop.statusCard.closedAt;
   const canPost = !suspended && shopRoleCan(role, ShopPermission.MANAGE_CATALOG);
   const canRedeem = !suspended && shopRoleCan(role, ShopPermission.REDEEM_COUPONS);
   const [qrOpen, setQrOpen] = useState(false);
@@ -44,7 +45,7 @@ export function ShopHomeView({
     <div className="flex flex-col gap-4 sm:gap-6">
       {/* The shop's name is already in the top bar; the page is about today. */}
       <PageHeader title="Today" subtitle={<When>{today}</When>} />
-      <StatusCard card={shop.statusCard} shopSlug={shop.slug} shopName={shop.name} />
+      <StatusCard card={shop.statusCard} shopSlug={shop.slug} shopName={shop.name} owner={role === 'owner'} />
 
       {(canPost || canRedeem) && (
         <div className="flex gap-3">
@@ -119,7 +120,7 @@ export function ShopHomeView({
         )}
 
         <div className={cn('grid gap-4 sm:gap-6', !takesOrders && 'md:grid-cols-2')}>
-          {role === 'owner' && (
+          {role === 'owner' && !closed && (
             <Card className="flex flex-col gap-2 p-4 sm:p-5">
               <CardHeader title="Your plan" action={<Badge tone="primary">{shop.planCode[0]!.toUpperCase() + shop.planCode.slice(1)}</Badge>} />
               <p className="text-sm text-muted">

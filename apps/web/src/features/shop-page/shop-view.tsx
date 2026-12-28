@@ -2,6 +2,7 @@
 
 import {
   imageSrcSet,
+  isOpenAt,
   type ItemVariant,
   type PublicItem,
   type PublicOffer,
@@ -11,17 +12,19 @@ import { Card, cn, ConfirmDialog, EmptyState, Img, Tabs } from '@adsapp/ui';
 import { Bike, ShoppingBag, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { OfferTile } from '@/components/offer-tile';
+import { OfferCard } from '@/components/offer-card';
 import { cartCount, cartStore, cartSubtotal, lineKey, useCart } from '@/lib/cart';
-import { haversine, rupees } from '@/lib/format';
+import { haversine, plural, rupees } from '@/lib/format';
 import { columnImageSizes } from '@/lib/image-sizes';
 import { useBrowseLocation } from '@/lib/location';
-import { FULL_WIDTH_ON_PHONE } from '@/components/feed-post';
+import { useNowMinute } from '@/lib/use-now';
+import { FULL_WIDTH_ON_PHONE, POST_LIST } from '@/components/feed-post';
+import { AddressCard } from './address-card';
+import { HoursCard } from './hours-card';
 import { ItemsSection, shopItemDomId } from './items-section';
 import { ShopExtras } from './shop-extras';
 import { NearbyShops } from './nearby-shops';
 import { ShopHero } from './shop-hero';
-import { TimingsTable } from './timings';
 
 export type Tab = 'offers' | 'items' | 'about';
 
@@ -48,6 +51,9 @@ export interface ShopViewProps {
 /** Public shop page (U-08, U-09). Data comes from GET /browse/shops/:slug. */
 export function ShopView(p: ShopViewProps) {
   const { shop } = p;
+  // The badge moves on with the clock like the hours card, so the two agree on a page left open.
+  const now = useNowMinute();
+  const isOpenNow = now === null ? shop.isOpenNow : isOpenAt(shop.timings, new Date(now));
   const { location } = useBrowseLocation();
   const cart = useCart();
   const canOrder = shop.delivery !== null;
@@ -58,6 +64,7 @@ export function ShopView(p: ShopViewProps) {
   const [pending, setPending] = useState<{ item: PublicItem; size: ItemVariant | null } | null>(
     null,
   );
+  const listsOffers = tab === 'offers' && shop.offers.length > 0;
   const sectionsRef = useRef<HTMLDivElement>(null);
   // "Order online" in the shop list opens on the items: go straight to them, not the shop's
   // top (owner, 20 Dec 2026). Events, videos and photos above load a moment later and push
@@ -118,7 +125,7 @@ export function ShopView(p: ShopViewProps) {
   return (
     <div className="flex flex-col gap-2 sm:gap-4">
       <ShopHero
-        shop={shop}
+        shop={{ ...shop, isOpenNow }}
         distanceM={distanceM}
         following={p.following}
         followBusy={p.followBusy}
@@ -166,59 +173,66 @@ export function ShopView(p: ShopViewProps) {
 
       <ShopExtras shop={shop} />
 
-      <div ref={sectionsRef} className="scroll-mt-2 md:scroll-mt-20">
-        <Card className={cn('flex flex-col gap-4 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
+      <div ref={sectionsRef} className={cn('scroll-mt-2 md:scroll-mt-20', POST_LIST)}>
+        <Card className={FULL_WIDTH_ON_PHONE}>
           <Tabs<Tab>
+            fill
             label="Shop sections"
             value={tab}
             onChange={setTab}
             items={[
-              { value: 'offers', label: 'Offers', count: shop.offers.length },
+              {
+                value: 'offers',
+                label: shop.offers.length > 0 ? plural(shop.offers.length, 'offer') : 'Offers',
+              },
               // No empty "Items 0" tab for shops that neither list items nor take orders (UX P1-13).
               ...(p.items.length > 0 || canOrder
-                ? [{ value: 'items' as const, label: 'Items', count: p.items.length }]
+                ? [{ value: 'items' as const, label: itemsLabel(p.items.length, p.itemsHasMore) }]
                 : []),
               { value: 'about', label: 'About' },
             ]}
           />
-          {tab === 'offers' &&
-            (shop.offers.length === 0 ? (
-              <EmptyState
-                icon={<TicketPercent className="size-6" />}
-                title="No live offers right now"
-                body="Follow the shop to hear about its next offer."
-              />
-            ) : (
-              <div className="flex flex-col gap-3">
-                {shop.offers.map((o) => (
-                  <OfferTile
-                    key={o.id}
-                    offer={o}
-                    shopSlug={shop.slug}
-                    onGetCoupon={p.onGetCoupon}
-                    claiming={p.claimingId === o.coupon?.id}
-                  />
-                ))}
-              </div>
-            ))}
-          {tab === 'items' && (
-            <ItemsSection
-              items={p.items}
-              canOrder={canOrder}
-              onAdd={(i, size) => addToCart(i, size)}
-              quantities={quantities}
-              onSetQuantity={(i, size, q) =>
-                cartStore.setQuantity(lineKey({ itemId: i.id, variantId: size?.id ?? null }), q)
-              }
-              onItemTap={p.onItemTap}
-              highlight={p.focusItems}
-              hasMore={p.itemsHasMore}
-              loadingMore={p.loadingMoreItems}
-              onLoadMore={p.onLoadMoreItems}
-            />
+          {!listsOffers && (
+            <div className="p-4 sm:p-[18px]">
+              {tab === 'offers' && (
+                <EmptyState
+                  icon={<TicketPercent className="size-6" />}
+                  title="No live offers right now"
+                  body="Follow the shop to hear about its next offer."
+                />
+              )}
+              {tab === 'items' && (
+                <ItemsSection
+                  items={p.items}
+                  canOrder={canOrder}
+                  onAdd={(i, size) => addToCart(i, size)}
+                  quantities={quantities}
+                  onSetQuantity={(i, size, q) =>
+                    cartStore.setQuantity(lineKey({ itemId: i.id, variantId: size?.id ?? null }), q)
+                  }
+                  onItemTap={p.onItemTap}
+                  highlight={p.focusItems}
+                  hasMore={p.itemsHasMore}
+                  loadingMore={p.loadingMoreItems}
+                  onLoadMore={p.onLoadMoreItems}
+                />
+              )}
+              {tab === 'about' && <AboutSection shop={shop} />}
+            </div>
           )}
-          {tab === 'about' && <AboutSection shop={shop} />}
         </Card>
+        {/* The same posts as in the home feed, one per row (owner, 27 Dec 2026). */}
+        {listsOffers &&
+          shop.offers.map((offer) => (
+            <OfferCard
+              key={offer.id}
+              onShopPage
+              item={{ offer, coupon: offer.coupon, shop, liked: offer.liked, saved: offer.saved }}
+              onGetCoupon={() => p.onGetCoupon(offer)}
+              claiming={p.claimingId !== null && p.claimingId === offer.coupon?.id}
+              claimed={!!offer.coupon?.claimed}
+            />
+          ))}
       </div>
 
       {/* Above the phone's bottom nav, which grows by the home-bar inset (gesture navigation, iPhone). */}
@@ -254,6 +268,12 @@ export function ShopView(p: ShopViewProps) {
   );
 }
 
+/** "12 items", "50+ items" while there are more pages to load, "Items" before any is listed. */
+function itemsLabel(count: number, hasMore: boolean): string {
+  if (count === 0) return 'Items';
+  return hasMore ? `${count}+ items` : plural(count, 'item');
+}
+
 /** The shop's photos: two across on phones, three from `sm` (8 px gaps). */
 const GALLERY_SIZES = columnImageSizes({ base: [2, 8], sm: [3, 8] });
 
@@ -277,12 +297,12 @@ function AboutSection({ shop }: { shop: PublicShop }) {
         </div>
       )}
       {shop.timings && (
-        <section className="flex flex-col gap-2">
-          <h3 className="font-semibold">Opening hours</h3>
-          <TimingsTable timings={shop.timings} />
-        </section>
+        // On laptops the hours sit in the side column (ShopRail).
+        <HoursCard shop={shop} className="border-line border xl:hidden" />
       )}
-      <section className="flex flex-col gap-1">
+      {/* On laptops the side column has this card, so the address is only a line here. */}
+      <AddressCard shop={shop} className="border-line border xl:hidden" />
+      <section className="hidden flex-col gap-1 xl:flex">
         <h3 className="font-semibold">Address</h3>
         <p className="text-sm">
           {[shop.addressLine, shop.landmark, shop.place?.name, shop.pincode]

@@ -16,12 +16,15 @@ export function Tabs<T extends string>({
   onChange,
   className,
   label,
+  fill = false,
 }: {
   items: readonly TabItem<T>[];
   value: T;
   onChange: (value: T) => void;
   className?: string;
   label: string;
+  /** 2 or 3 short tabs share the whole width, with a pink bar under the open one (shop page). */
+  fill?: boolean;
 }) {
   // A right-edge fade while more tabs are off-screen, so the row reads as scrollable (UX P2-7).
   const ref = useRef<HTMLDivElement>(null);
@@ -44,7 +47,12 @@ export function Tabs<T extends string>({
       ref={ref}
       role="tablist"
       aria-label={label}
-      className={cn('scrollbar-none flex gap-1 overflow-x-auto border-b border-line', more && 'scroll-fade', className)}
+      className={cn(
+        'flex border-b border-line',
+        !fill && 'scrollbar-none gap-1 overflow-x-auto',
+        !fill && more && 'scroll-fade',
+        className,
+      )}
     >
       {items.map((item) => {
         const selected = item.value === value;
@@ -56,9 +64,10 @@ export function Tabs<T extends string>({
             aria-selected={selected}
             onClick={() => onChange(item.value)}
             className={cn(
-              'relative inline-flex h-11 shrink-0 items-center gap-2 px-3 text-sm font-semibold transition-colors',
+              'relative inline-flex items-center gap-2 text-sm font-semibold transition-colors',
+              fill ? 'h-12 min-w-0 flex-1 justify-center px-1' : 'h-11 shrink-0 px-3',
               // primary-ink, not primary: #3862fd on the dark surface is only 3.5:1.
-              selected ? 'text-primary-ink' : 'text-muted hover:text-ink',
+              selected ? (fill ? 'text-ink' : 'text-primary-ink') : 'text-muted hover:text-ink',
             )}
           >
             {item.label}
@@ -73,7 +82,12 @@ export function Tabs<T extends string>({
               </span>
             )}
             {selected && (
-              <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" />
+              <span
+                className={cn(
+                  'absolute -bottom-px',
+                  fill ? 'inset-x-0 h-[3px] bg-accent-strong' : 'inset-x-2 h-0.5 rounded-full bg-primary',
+                )}
+              />
             )}
           </button>
         );

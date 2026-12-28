@@ -45,6 +45,8 @@ import { CardGrid, IconTile, InfoRow, RowTitle, StatTile } from '@/components/ti
 import { When } from '@/components/when';
 import { env } from '@/lib/env';
 import { ago, date, dateTime, phone, rupees, time } from '@/lib/format';
+import { CloseShopButton } from './close-shop-sheet';
+import { EditShopButton } from './edit-shop-sheet';
 import { ShopActions, type ShopMove } from './shop-actions';
 
 const mapLink = (s: { location: { lat: number; lng: number } | null }) =>
@@ -90,7 +92,7 @@ function NewShopCard({
           <Link href={`/shops/${shop.id}`} className="text-[17px] leading-6 font-bold break-words hover:underline">
             {shop.name}
           </Link>
-          <ShopStatusBadge status={shop.status} />
+          <ShopStatusBadge shop={shop} />
           <PlanBadge plan={shop.planCode} />
         </div>
         <div className="text-muted flex flex-col gap-1.5 text-sm">
@@ -221,7 +223,8 @@ export function NewShopsView({
 
 export interface ShopFilters {
   q: string;
-  status: '' | ShopStatus;
+  /** 'closed' = closed for good; those are not in 'suspended'. */
+  status: '' | ShopStatus | 'closed';
   plan: '' | PlanCode;
   place: PlacePick | null;
   /** 'true' = only shops whose pin looks wrong for their pincode. */
@@ -289,7 +292,7 @@ export function ShopsView({
       phone: 'aside',
       cell: (s) => (
         <div className="flex flex-col items-start gap-1 @max-4xl:max-w-32 @max-4xl:items-end @max-4xl:text-right">
-          <ShopStatusBadge status={s.status} />
+          <ShopStatusBadge shop={s} />
           {s.statusReason && <span className="text-muted max-w-48 text-xs">{s.statusReason}</span>}
         </div>
       ),
@@ -390,7 +393,7 @@ export function ShopsView({
   );
 }
 
-/** One shop (A-05): profile, counts, subscriptions; pause, suspend, restore. */
+/** One shop (A-05): profile, counts, subscriptions; edit details, pause, suspend, restore, close for good. */
 export function ShopDetailView({
   shop,
   role,
@@ -409,18 +412,28 @@ export function ShopDetailView({
         back={{ href: '/shops', label: 'Back to shops' }}
         actions={
           <>
-            <ShopStatusBadge status={shop.status} />
+            <ShopStatusBadge shop={shop} />
             <PlanBadge plan={shop.planCode} />
           </>
         }
       />
-      {shop.statusReason && <Notice tone="danger" title="Reason">{shop.statusReason}</Notice>}
+      {shop.closedAt ? (
+        <Notice tone="info" title={`Closed for good on ${date(shop.closedAt)}`}>
+          {shop.statusReason && `${shop.statusReason} · `}It can’t be opened or changed again. The owner can delete their account now.
+        </Notice>
+      ) : (
+        shop.statusReason && <Notice tone="danger" title="Reason">{shop.statusReason}</Notice>
+      )}
       <Card className="flex flex-wrap items-center gap-2 p-4">
-        <OutLink href={`${env.webUrl}/s/${shop.slug}`}>Open shop page</OutLink>
+        {!shop.closedAt && <OutLink href={`${env.webUrl}/s/${shop.slug}`}>Open shop page</OutLink>}
         {map && <OutLink href={map}>Map pin</OutLink>}
-        <div className="ml-auto">
-          <ShopActions role={role} status={shop.status} shopName={shop.name} onMove={onMove} />
-        </div>
+        {!shop.closedAt && (
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <EditShopButton shop={shop} role={role} />
+            <ShopActions role={role} status={shop.status} shopName={shop.name} onMove={onMove} />
+            <CloseShopButton shop={shop} role={role} />
+          </div>
+        )}
       </Card>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <StatTile label="Live offers" value={shop.counts.liveOffers} icon={TicketPercent} />

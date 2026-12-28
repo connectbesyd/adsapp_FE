@@ -9,6 +9,7 @@ import { adminApi } from '@/lib/api';
 import { lookupStore } from '@/lib/lookup-store';
 import { useOverview } from '@/lib/queries';
 import { useAdminRole, useAdminSession } from '@/lib/session';
+import { useTeamAlerts } from '@/lib/team-alerts';
 
 /**
  * Admin panel guard. The API logs admins out after 1 hour idle (A-01):
@@ -21,6 +22,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const qc = useQueryClient();
   const overview = useOverview();
+  const alerts = useTeamAlerts();
   const wasIn = useRef(false);
 
   useEffect(() => {
@@ -48,6 +50,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
       counts={{ reports: overview.data?.openReports ?? 0, approvals: overview.data?.pendingApprovals ?? 0, tickets: overview.data?.unassignedTickets ?? 0 }}
       overview={overview.data}
       overviewFailed={overview.isError}
+      alerts={alerts}
       onLogout={() => void adminApi.session.logout()}
     >
       {children}

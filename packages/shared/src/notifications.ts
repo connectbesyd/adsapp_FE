@@ -14,6 +14,10 @@ export const NotificationType = {
   ORDER_UPDATE: 'order_update',
   NEW_ORDER: 'new_order',
   SHOP_STATUS: 'shop_status',
+  /** A shop the customer asked about has opened (U-40). */
+  SHOP_OPEN: 'shop_open',
+  /** A shop near the place the customer asked about has started taking tokens (U-41). */
+  SHOP_TOKENS: 'shop_tokens',
   REPORT_OUTCOME: 'report_outcome',
   TICKET_REPLY: 'ticket_reply',
   /** Your event went live, was refunded, paused, restored or removed (U-31, A-11b). */

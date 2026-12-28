@@ -4,7 +4,7 @@ import { type PublicShop, imageSrcSet } from '@adsapp/shared';
 import { FEED_SINGLE } from '@/lib/image-sizes';
 import { Avatar, Badge, Button, Card, cn, IconButton, Img } from '@adsapp/ui';
 import { ArrowRight, ArrowUpRight, Check, ScanQrCode } from 'lucide-react';
-import { Flag, MapPin, Megaphone, ShoppingBag, Store, Ticket } from '@/components/solid-icons';
+import { Flag, MapPin, Megaphone, ShoppingBag, StorePlus, Ticket } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { SaveButton } from '@/components/save-button';
@@ -12,7 +12,7 @@ import { useSave } from '@/queries/actions';
 import { distance as fmtDistance } from '@/lib/format';
 import { ShopQrSheet } from './shop-qr-sheet';
 import { ShopSocialRow } from './shop-social-row';
-import { todaysHours } from './timings';
+import { todaysHours } from './hours';
 import { BackButton } from '@/components/back-button';
 import { FULL_WIDTH_ON_PHONE } from '@/components/feed-post';
 
@@ -126,7 +126,7 @@ export function ShopHero({
                 following ? (
                   <Check className="size-4" strokeWidth={2.5} />
                 ) : (
-                  <Store className="size-4" />
+                  <StorePlus className="size-5" />
                 )
               }
               onClick={onFollow}

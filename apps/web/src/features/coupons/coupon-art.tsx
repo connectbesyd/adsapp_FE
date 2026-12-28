@@ -93,10 +93,11 @@ export const COUPON_TEMPLATES: Record<CouponDesign, Template> = {
     name: 'Paper',
     tag: 'Cut-out coupon',
     icon: Scissors,
-    root: 'bg-[#fffdf7] text-ink outline-2 -outline-offset-8 outline-dashed outline-ink/60',
-    discount: 'text-primary-ink',
-    text: 'text-ink',
-    perforation: 'border-ink/40',
+    // Fixed colours, not ink and primary-ink: those turn light in dark mode, but the paper stays cream.
+    root: 'bg-[#fffdf7] text-[#111827] outline-2 -outline-offset-8 outline-dashed outline-[#111827]/60',
+    discount: 'text-[#2349e0]',
+    text: 'text-[#111827]',
+    perforation: 'border-[#111827]/40',
     stub: <span className="h-3/5 w-8 opacity-80" style={BARCODE} />,
   },
   gold: {

@@ -32,8 +32,10 @@ import {
   adminUserDetailSchema,
   type AdminUserPage,
   adminUserPageSchema,
+  type Approval,
   type ApprovalList,
   approvalListSchema,
+  approvalSchema,
   type InsightRange,
   type LookupResult,
   lookupResultSchema,
@@ -43,6 +45,10 @@ import {
   newShopsSchema,
   type RevenueReport,
   revenueReportSchema,
+  type ShopClosePreview,
+  shopClosePreviewSchema,
+  type TicketAssigneeList,
+  ticketAssigneeListSchema,
 } from '@adsapp/shared';
 import { type Query } from '@adsapp/api';
 import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -119,6 +125,12 @@ export function useShop(id: string) {
   return useQuery({ queryKey: ['shop', id], enabled: on, queryFn: () => adminApi.get<AdminShopDetail>(`/admin/shops/${id}`, { schema: adminShopDetailSchema }) });
 }
 
+/** What closing the shop now would do, and what stands in the way; read fresh each time the sheet opens. */
+export function useShopClosePreview(id: string, enabled: boolean) {
+  const on = useOn();
+  return useQuery({ queryKey: ['shop-close', id], enabled: on && enabled, queryFn: () => adminApi.get<ShopClosePreview>(`/admin/shops/${id}/close`, { schema: shopClosePreviewSchema }), staleTime: 0, gcTime: 0 });
+}
+
 export function useModeration(view: 'open' | 'handled') {
   const on = useOn();
   return useInfiniteQuery({
@@ -170,6 +182,12 @@ export function useTicket(id: string) {
   return useQuery({ queryKey: ['ticket', id], enabled: on, queryFn: () => adminApi.get<AdminTicket>(`/admin/tickets/${id}`, { schema: adminTicketSchema }) });
 }
 
+/** Everyone a ticket can be given to, for every role (support can't open the accounts page). */
+export function useTicketAssignees() {
+  const on = useOn();
+  return useQuery({ queryKey: ['ticket-assignees'], enabled: on, queryFn: () => adminApi.get<TicketAssigneeList>('/admin/tickets/assignees', { schema: ticketAssigneeListSchema }), select: (d) => d.people, staleTime: 300_000 });
+}
+
 export function useSubscriptions(view: string) {
   const on = useOn();
   return useInfiniteQuery({
@@ -216,6 +234,11 @@ export function useApprovals(status: string) {
     queryFn: ({ pageParam }) => adminApi.get<ApprovalList>('/admin/approvals', { query: clean({ status, cursor: pageParam }), schema: approvalListSchema }),
     getNextPageParam: (l) => l.nextCursor ?? undefined,
   });
+}
+
+export function useApproval(id: string) {
+  const on = useOn();
+  return useQuery({ queryKey: ['approval', id], enabled: on, queryFn: () => adminApi.get<Approval>(`/admin/approvals/${id}`, { schema: approvalSchema }) });
 }
 
 export function usePlans() {

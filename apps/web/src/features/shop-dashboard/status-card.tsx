@@ -3,11 +3,11 @@
 import { type ShopRequiredField, type ShopStatusCard } from '@adsapp/shared';
 import { Card, Notice } from '@adsapp/ui';
 import { CheckCircle2, CircleDashed, PauseCircle, ShieldAlert } from 'lucide-react';
-import { Clock } from '@/components/solid-icons';
+import { Clock, Store } from '@/components/solid-icons';
 import Link from 'next/link';
 import { formatCountdown } from '@/components/form-error';
 import { ShareButton } from '@/components/share-button';
-import { time } from '@/lib/format';
+import { date, time } from '@/lib/format';
 import { useCountdown } from '@/lib/use-countdown';
 
 export const MISSING_TEXT: Record<ShopRequiredField, { label: string; step: number }> = {
@@ -19,9 +19,29 @@ export const MISSING_TEXT: Record<ShopRequiredField, { label: string; step: numb
 };
 
 /** The one status card (S-03). Everything here comes from GET /shop/status. */
-export function StatusCard({ card, shopSlug, shopName }: { card: ShopStatusCard; shopSlug: string; shopName: string }) {
+export function StatusCard({ card, shopSlug, shopName, owner = true }: { card: ShopStatusCard; shopSlug: string; shopName: string; /** Staff can't delete the owner's account. */ owner?: boolean }) {
   const goLiveAt = card.goLiveAt ? new Date(card.goLiveAt).getTime() : null;
   const left = useCountdown(goLiveAt);
+
+  // Closed for good at the owner's request; the status stays `suspended`, but there is nothing to appeal.
+  if (card.closedAt) {
+    return (
+      <Notice
+        tone="info"
+        icon={<Store className="size-6" />}
+        title={`Your shop closed on ${date(card.closedAt)}`}
+        action={
+          owner && (
+            <Link href="/profile/delete" className="font-semibold underline">
+              Delete my account
+            </Link>
+          )
+        }
+      >
+        {card.statusReason && `${card.statusReason} · `}Customers can’t see it any more and it can’t be opened again. {owner && 'Your invoices stay here until you delete your account.'}
+      </Notice>
+    );
+  }
 
   switch (card.status) {
     case 'setting_up':

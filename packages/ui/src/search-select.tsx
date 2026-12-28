@@ -334,7 +334,8 @@ export function SearchSelect(props: SearchSelectProps) {
           id={valueId}
           className={cn(
             'min-w-0 truncate',
-            variant === 'field' && 'flex-1',
+            // The extra pixel keeps the last letter whole on 125% and 150% screens.
+            variant === 'field' ? 'flex-1' : 'pr-px',
             !chosenOptions.length && variant === 'field' && 'text-muted/80',
           )}
         >

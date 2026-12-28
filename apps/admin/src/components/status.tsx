@@ -25,10 +25,12 @@ const SHOP: Record<ShopStatus, [string, BadgeTone]> = {
   paused: ['Paused', 'danger'],
   suspended: ['Suspended', 'danger'],
 };
-export const SHOP_STATUS_OPTIONS = (Object.keys(SHOP) as ShopStatus[]).map((value) => ({ value, label: SHOP[value][0] }));
+/** The API's filter: closed shops are not in `suspended`. */
+export const SHOP_STATUS_OPTIONS: { value: ShopStatus | 'closed'; label: string }[] = [...(Object.keys(SHOP) as ShopStatus[]).map((value) => ({ value, label: SHOP[value][0] })), { value: 'closed', label: 'Closed' }];
 
-export function ShopStatusBadge({ status }: { status: ShopStatus }) {
-  const [label, tone] = SHOP[status];
+/** A shop closed for good keeps the status `suspended`; `closedAt` tells them apart. */
+export function ShopStatusBadge({ shop }: { shop: { status: ShopStatus; closedAt?: string | null } }) {
+  const [label, tone]: [string, BadgeTone] = shop.closedAt ? ['Closed', 'neutral'] : SHOP[shop.status];
   return <StatusBadge tone={tone}>{label}</StatusBadge>;
 }
 

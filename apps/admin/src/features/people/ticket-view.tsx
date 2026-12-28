@@ -11,7 +11,7 @@ import { useForm } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
 import { CalendarDays, Clock, Store, Ticket, UserRound } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
-import { StatusBadge } from '@/components/status';
+import { StatusBadge, words } from '@/components/status';
 import { InfoRow } from '@/components/tiles';
 import { applyServerError } from '@/lib/forms';
 import { date, dateTime, time } from '@/lib/format';
@@ -95,8 +95,23 @@ function MessageGroup({ g, customerRole }: { g: Group; customerRole: string }) {
   );
 }
 
+interface Person {
+  id: string;
+  name: string | null;
+  role?: string;
+}
+
+/** Me first, then the others by name; whoever has the ticket now is always in the list, also when their account was closed. */
+function assigneeOptions(ticket: AdminTicket, people: Person[], me: Person | null): { id: string; label: string }[] {
+  const label = (p: Person) => [p.name ?? 'No name', p.role && words(p.role)].filter(Boolean).join(' · ');
+  const others = people.filter((p) => p.id !== me?.id).sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
+  const rows = [...(me ? [{ id: me.id, label: `${me.name ?? 'Me'} (me)` }] : []), ...others.map((p) => ({ id: p.id, label: label(p) }))];
+  const now = ticket.assignedTo;
+  return now && !rows.some((r) => r.id === now.id) ? [...rows, { id: now.id, label: label(now) }] : rows;
+}
+
 /** One ticket (A-14): the conversation with its reply box, and the ticket's details beside it. */
-export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket: AdminTicket; admins: { id: string; name: string | null }[]; onUpdate: (patch: { status?: TicketStatus; assignedToId?: string | null }) => Promise<void>; onReply: (body: string, internal: boolean) => Promise<void> }) {
+export function AdminTicketView({ ticket, people, me, onUpdate, onReply }: { ticket: AdminTicket; /** Who it can be given to. */ people: Person[]; me: Person | null; onUpdate: (patch: { status?: TicketStatus; assignedToId?: string | null }) => Promise<void>; onReply: (body: string, internal: boolean) => Promise<void> }) {
   const form = useForm<{ body: string; internal: boolean }>({ mode: 'onBlur', reValidateMode: 'onBlur', resolver: standardSchemaResolver(adminTicketReplySchema) as never, defaultValues: { body: '', internal: false } });
   const [mode, setMode] = useState<'reply' | 'note'>('reply');
   // Status and assignee save on change; a refusal (role, unknown admin…) is shown, not dropped.
@@ -211,12 +226,13 @@ export function AdminTicketView({ ticket, admins, onUpdate, onReply }: { ticket:
             Assigned to
             <Select icon={<UserCheck />} value={ticket.assignedTo?.id ?? ''} disabled={updating} onChange={(e) => void update({ assignedToId: e.target.value || null })}>
               <option value="">Nobody</option>
-              {admins.map((a) => (
+              {assigneeOptions(ticket, people, me).map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name ?? a.id}
+                  {a.label}
                 </option>
               ))}
             </Select>
+            <span className="text-xs font-normal text-muted">Whoever you pick gets an alert.</span>
           </label>
           {updateError && <FieldError>{updateError}</FieldError>}
           <dl className="flex flex-col gap-4 border-t border-line pt-4">

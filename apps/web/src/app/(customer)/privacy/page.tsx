@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         <h2 className="text-base font-semibold">What we keep</h2>
         <p>Your phone or email (to log in), your name if you add it, saved locations, shops you follow, coupons you claim and orders you place. We never collect Aadhaar.</p>
         <h2 className="text-base font-semibold">Your location</h2>
-        <p>When you browse, your location stays on your device and is sent only to find nearby shops for that request. We don't store it unless you save a location.</p>
+        <p>When you browse, your location stays on your device and is sent only to find nearby shops for that request. We don't store it unless you save a location, or ask us to tell you when a shop near you starts taking tokens. For that we keep only the rough area, and delete it once we have told you, when you turn it off, or after 90 days.</p>
         <p className="text-muted">
           Place names:{' '}
           <a className="underline" href="https://www.geonames.org/" target="_blank" rel="noreferrer">

@@ -2,9 +2,9 @@
 
 import { type Approval } from '@adsapp/shared';
 import { useState } from 'react';
-import { ApprovalsView } from '@/features/money/money-views';
-import { adminApi } from '@/lib/api';
-import { useAct, useApprovals } from '@/lib/queries';
+import { ApprovalsView } from '@/features/money/approvals-view';
+import { useDecide } from '@/lib/decide';
+import { useApprovals } from '@/lib/queries';
 import { useAdminRole } from '@/lib/session';
 
 /** Approvals (A-15). */
@@ -12,7 +12,7 @@ export default function ApprovalsPage() {
   const [status, setStatus] = useState<Approval['status']>('pending');
   const q = useApprovals(status);
   const role = useAdminRole()!;
-  const act = useAct();
+  const decide = useDecide();
   return (
     <ApprovalsView
       approvals={q.data?.pages.flatMap((p) => p.approvals) ?? []}
@@ -24,7 +24,7 @@ export default function ApprovalsPage() {
       status={status}
       onStatus={setStatus}
       role={role}
-      onDecide={async (a, approve, note) => void (await act(() => adminApi.post(`/admin/approvals/${a.id}/${approve ? 'approve' : 'reject'}`, { note: note || null }), ['approvals', 'overview', 'payments', 'subscriptions', 'moderation', 'event-moderation', 'shops', 'shop'], approve ? 'Approved' : 'Rejected'))}
+      onDecide={decide}
     />
   );
 }

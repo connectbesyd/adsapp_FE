@@ -22,7 +22,9 @@ const SORTS: { value: Sort; label: string }[] = [
 /**
  * Store items (U-09): offer items first (as the server sends them), filter
  * by category or "On offer", sort by price or discount. Owner's layout (22 Dec 2026): one row of
- * chips (All, On offer, categories) with "Sort · Offers first ⌄" on the right; no price filter. "Add" shows only when
+ * chips (All, On offer, categories) with "Sort · Offers first ⌄" on the right; no price filter. One item per row on
+ * every screen: photo, name, sizes and price, with the discount top right and "+ Add" bottom right (owner's picture,
+ * 27 Dec 2026). "Add" shows only when
  * the shop delivers (`canOrder`); the server re-checks on checkout. Items
  * come 50 a page; filters and sorting apply to the items loaded so far.
  * An item with variants shows one row of chips per option (e.g. Size:
@@ -118,7 +120,8 @@ export function ItemsSection({
         <div
           role="toolbar"
           aria-label="Filter items"
-          className="-mx-1 flex min-w-0 flex-1 scrollbar-none gap-2 overflow-x-auto px-1 py-0.5"
+          // Fades out at the right, so a chip cut off on a small phone doesn't run into "Sort".
+          className="-ml-1 flex min-w-0 flex-1 scrollbar-none gap-2 overflow-x-auto mask-r-from-[calc(100%-16px)] py-0.5 pr-4 pl-1"
         >
           <Chip
             selected={!category && !offersOnly}
@@ -169,7 +172,7 @@ export function ItemsSection({
       {shown.length === 0 ? (
         <p className="text-muted py-8 text-center">No items match. Try another filter.</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ul className="flex flex-col gap-3">
           {shown.map((item) => {
             const size = sizeOf(item);
             const price = size ?? item;
@@ -181,7 +184,7 @@ export function ItemsSection({
                 id={shopItemDomId(item.id)}
                 aria-current={picked || undefined}
                 className={cn(
-                  'rounded-card flex scroll-mt-24 gap-3 border p-3 transition-shadow',
+                  'rounded-card flex scroll-mt-24 gap-3 border p-2.5 transition-shadow',
                   picked
                     ? 'border-primary bg-primary-soft/50 ring-primary/20 ring-4'
                     : 'border-line',
@@ -208,9 +211,14 @@ export function ItemsSection({
                 </button>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="leading-snug font-semibold">{item.name}</p>
+                    <p className="min-w-0 text-[15px] leading-5 font-bold break-words">
+                      {item.name}
+                    </p>
                     {price.discountPercent != null && (
-                      <Badge tone="success">{price.discountPercent}% off</Badge>
+                      // Taller than the name's line: the margin keeps the text below it in place.
+                      <Badge tone="success" className="-mb-1">
+                        {price.discountPercent}% off
+                      </Badge>
                     )}
                   </div>
                   {item.description && (
@@ -223,7 +231,7 @@ export function ItemsSection({
                       onPick={(k, v) => pick(item, size, k, v)}
                     />
                   )}
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
                     <p className="flex items-baseline gap-1.5">
                       <span className="text-base font-bold">
                         {rupees(price.offerPrice ?? price.price)}
@@ -246,7 +254,7 @@ export function ItemsSection({
                           <Button
                             size="sm"
                             variant="soft"
-                            className="ml-auto h-9 min-w-20 font-semibold pointer-coarse:h-9"
+                            className="border-primary/30 ml-auto h-9 min-w-20 border font-semibold pointer-coarse:h-9"
                             leftIcon={<Plus className="size-4" strokeWidth={2.5} />}
                             onClick={() => {
                               onAdd(item, size);
@@ -363,7 +371,8 @@ function Stepper({
     <div
       role="group"
       aria-label={`${name} in cart`}
-      className="bg-primary ml-auto flex min-w-24 shrink-0 animate-[reveal-pop_320ms_cubic-bezier(0.2,1.4,0.4,1)] items-center justify-between rounded-[10px] text-white motion-reduce:animate-none"
+      // The touch size is 8 px taller than Add: the margin keeps the row from jumping.
+      className="bg-primary ml-auto flex min-w-24 shrink-0 animate-[reveal-pop_320ms_cubic-bezier(0.2,1.4,0.4,1)] items-center justify-between rounded-[10px] text-white motion-reduce:animate-none pointer-coarse:-my-1"
     >
       <button
         type="button"

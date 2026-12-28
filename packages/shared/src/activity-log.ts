@@ -67,6 +67,7 @@ export const ACTIVITY_ACTIONS = [
   'plan.update',
   'reel_request.remove',
   'settings.update',
+  'shop.close',
   'shop.edit',
   'shop.package_change',
   'shop.pause',

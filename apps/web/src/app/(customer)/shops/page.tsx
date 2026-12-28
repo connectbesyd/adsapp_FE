@@ -40,20 +40,24 @@ function Shops() {
   // The search runs from 2 letters; under that, the plain list.
   const shops = useShopList(location, radiusKm, filters, query.length >= 2 ? query : undefined);
   const categories = useCategories();
+  const list = shops.data?.pages.flatMap((p) => p.items) ?? [];
+  // While a new distance or filter loads, the old list stays on screen, but an old "none" would
+  // name the new distance before anybody looked there.
+  const state = shops.isPlaceholderData && list.length === 0 ? 'loading' : stateOf(shops);
   // Before the stored location is read, show the list's shape, not "Choose location" (UX P0-1).
   if (!ready) return <ShopsSkeleton />;
   return (
     <ShopsView
       origin={location}
       radiusKm={radiusKm}
-      shops={shops.data?.pages.flatMap((p) => p.items) ?? []}
+      shops={list}
       categories={categories.data ?? []}
       filters={filters}
       onFiltersChange={setFilters}
       q={q}
       onQ={setQ}
       correctedTo={shops.data?.pages[0]?.correctedTo}
-      state={stateOf(shops)}
+      state={state}
       hasMore={!!shops.hasNextPage}
       loadingMore={shops.isFetchingNextPage}
       onLoadMore={() => void shops.fetchNextPage()}

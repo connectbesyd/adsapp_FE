@@ -292,6 +292,60 @@ export const approvalQuerySchema = z.object({
 });
 export type ApprovalQuery = z.input<typeof approvalQuerySchema>;
 
+/**
+ * What a request is about, read when it is shown (28 Dec 2026), so the super
+ * admin decides with the shop, the payment and the dates in front of them.
+ */
+export const approvalTargetSchema = z.object({
+  shop: z.object({ id: z.string(), name: z.string() }).nullable(),
+  /** The offer, coupon, item or event to pause or remove. */
+  title: z.string().nullable(),
+  /** Who posted the event. */
+  poster: z.object({ id: z.string(), name: z.string().nullable() }).nullable(),
+  payment: z
+    .object({
+      id: z.string(),
+      /** Paise, incl. GST. */
+      amount: z.number().int(),
+      refundedAmount: z.number().int(),
+      status: z.string(),
+      paidAt: z.iso.datetime().nullable(),
+      invoiceNumber: z.string().nullable(),
+      razorpayPaymentId: z.string().nullable(),
+      /** Package paid for; null for an event post. */
+      packageName: z.string().nullable(),
+    })
+    .nullable(),
+  subscription: z
+    .object({
+      id: z.string(),
+      packageName: z.string(),
+      /** Paise per month, incl. GST; 0 for one that was given. */
+      amount: z.number().int(),
+      status: z.string(),
+      /** End of the period paid for now. */
+      until: z.iso.datetime().nullable(),
+      /** Charged again at the end of the period. */
+      renews: z.boolean(),
+    })
+    .nullable(),
+  /** What approving does. */
+  change: z.object({
+    /** Paise that go back; null = all that is left of the payment. */
+    refund: z.number().int().nullable(),
+    days: z.number().int().nullable(),
+    /** Extension: the new last day if it is approved now. */
+    newUntil: z.iso.datetime().nullable(),
+    /** Cancellation: true = at the end of the paid period, false = at once. */
+    atPeriodEnd: z.boolean().nullable(),
+    /** Event: paused or removed. */
+    eventAction: z.enum(['pause', 'remove']).nullable(),
+    /** Event: its poster can't post events any more. */
+    blockPoster: z.boolean(),
+  }),
+});
+export type ApprovalTarget = z.infer<typeof approvalTargetSchema>;
+
 export const approvalSchema = z.object({
   id: z.string(),
   type: z.enum(ApprovalType),
@@ -300,6 +354,8 @@ export const approvalSchema = z.object({
   targetId: z.string(),
   /** What will happen, e.g. { amount: 49900 } for a refund. */
   payload: z.unknown(),
+  /** Null when what it was about is gone. Optional: an API older than the panel doesn't send it. */
+  target: approvalTargetSchema.nullable().optional(),
   reason: z.string(),
   requestedBy: z.object({ id: z.string(), name: z.string().nullable(), role: z.string() }),
   decidedBy: z.object({ id: z.string(), name: z.string().nullable() }).nullable(),

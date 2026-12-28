@@ -71,6 +71,8 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   SHOP_INCOMPLETE: () => 'A few details are still missing before you can publish.',
   SHOP_ALREADY_PUBLISHED: () => 'Your shop is already published.',
   SHOP_SUSPENDED: () => 'Your shop is suspended. Contact support to appeal.',
+  SHOP_CLOSED: () => 'This shop is closed for good. Nothing about it can change any more.',
+  SHOP_CLOSE_BLOCKED: () => "This shop can't be closed yet. Look at what has to be done first.",
   CATEGORY_INVALID: () => 'Pick a category from the list.',
   // not_image / too_small / too_large: the server says exactly what is wrong with the picture.
   MEDIA_INVALID: (e) =>
@@ -110,8 +112,14 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
     const what = e.detail<string>('kind') === 'shop' ? 'shops' : 'offers';
     return `You can save up to ${limit} ${what}. Remove some from Saved to save more.`;
   },
+  OPEN_REMINDER_UNAVAILABLE: (e) =>
+    e.detail<string>('reason') === 'open_now'
+      ? 'This shop is open now.'
+      : "This shop has no opening hours, so we can't remind you.",
+  OPEN_REMINDER_LIMIT_REACHED: (e) =>
+    `You can wait for up to ${e.detail<number>('limit') ?? 50} shops to open. Turn some reminders off first.`,
   ACCOUNT_DELETE_BLOCKED: () =>
-    "You can't delete your account while you have a shop. Contact support.",
+    'The shop has to be closed for good first. Adsapp support can do that.',
   CONTACT_MISSING: () => 'Add a phone number or email first.',
   STAFF_USERNAME_TAKEN: () => 'That username is taken in your shop. Try another.',
   ROLE_NOT_ALLOWED: () => "Your role can't manage this account.",

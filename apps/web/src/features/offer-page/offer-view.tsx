@@ -58,10 +58,11 @@ export function OfferView({
     <div className="flex flex-col gap-4 sm:gap-8">
       <Card className="flex flex-col gap-4 p-4 sm:p-[18px]">
         <div className="flex items-center gap-2">
-          <BackButton fallback={`/s/${shop.slug}`} />
+          {/* The shop's row stays plain under the mouse: no grey box on hover (27 Dec 2026). */}
+          <BackButton fallback={`/s/${shop.slug}`} className="hover:bg-surface" />
           <Link
             href={`/s/${shop.slug}`}
-            className="rounded-control hover:bg-subtle flex min-w-0 flex-1 items-center gap-3"
+            className="rounded-control flex min-w-0 flex-1 items-center gap-3"
           >
             <Avatar src={shop.logo?.sizes.sm} srcSet={imageSrcSet(shop.logo)} name={shop.name} />
             <div className="min-w-0 flex-1">

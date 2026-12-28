@@ -1,20 +1,18 @@
 'use client';
 
-import { type AdminPayment, type AdminRole, type AdminSubscription, type Approval, type PaymentStatus, type RevenueReport, revenueReportSchema } from '@adsapp/shared';
-import { Button, Card, CardHeader, DateField, EmptyState, ErrorState, Field, Input, shortDate, Switch } from '@adsapp/ui';
+import { type AdminPayment, type AdminRole, type AdminSubscription, type PaymentStatus, type RevenueReport, revenueReportSchema } from '@adsapp/shared';
+import { Button, Card, CardHeader, DateField, EmptyState, Field, Input, shortDate, Switch } from '@adsapp/ui';
 import { CalendarPlus, Download, IndianRupee } from 'lucide-react';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { type Column, DataTable, RowActions } from '@/components/data-table';
 import { FilterBar, FilterSelect, TabsBar } from '@/components/filters';
-import { type AppIcon, BadgeCheck, BarChart3, CalendarPlus as CalendarPlusSolid, CalendarX2, Coins, CreditCard, FileText, Flag, Gift, Receipt } from '@/components/icons';
-import { LoadMore } from '@/components/load-more';
-import { ContentLoading } from '@/components/page-state';
+import { BarChart3, Coins, CreditCard, FileText, Gift, Receipt } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { StatusBadge, SubscriptionBadge, words } from '@/components/status';
-import { CardGrid, Hero, HeroTile, IconTile, RowTitle } from '@/components/tiles';
+import { Hero, HeroTile, RowTitle } from '@/components/tiles';
 import { date, dateTime, rupees } from '@/lib/format';
 
 /** The chart library is ~100 KB: loaded only on the revenue page. */
@@ -321,92 +319,6 @@ export function RevenueView({
           </div>
         )}
       </Card>
-    </div>
-  );
-}
-
-const APPROVAL_TEXT: Record<Approval['type'], string> = { refund: 'Refund', remove_content: 'Remove content', extend_subscription: 'Extend subscription', cancel_subscription: 'Cancel subscription' };
-const APPROVAL_ICON: Record<Approval['type'], AppIcon> = { refund: Receipt, remove_content: Flag, extend_subscription: CalendarPlusSolid, cancel_subscription: CalendarX2 };
-const APPROVAL_STATE: Record<Approval['status'], { label: string; tone: 'warning' | 'success' | 'danger' }> = {
-  pending: { label: 'Waiting', tone: 'warning' },
-  approved: { label: 'Approved', tone: 'success' },
-  rejected: { label: 'Rejected', tone: 'danger' },
-};
-
-/** An owner's own refund request comes from cancel-and-refund, which already ended the package. */
-function decisionEffect(a: Approval, approve: boolean): string | undefined {
-  if (approve) return 'It happens now (a refund goes to Razorpay).';
-  return a.type === 'refund' && a.requestedBy.role === 'owner'
-    ? 'The owner cancelled within 48 hours and was promised this refund. Rejecting gives the package back until the end of the paid month and tells the owner.'
-    : undefined;
-}
-
-/** Approvals (A-15): the super admin decides; others see their own requests. */
-export function ApprovalsView({ approvals, state, onRetry, hasMore, loadingMore, onLoadMore, status, onStatus, role, onDecide }: { approvals: Approval[]; state: 'loading' | 'error' | 'ready'; onRetry: () => void; hasMore?: boolean; loadingMore?: boolean; onLoadMore?: () => void; status: Approval['status']; onStatus: (s: Approval['status']) => void; role: AdminRole; onDecide: (a: Approval, approve: boolean, note: string) => Promise<void> }) {
-  const [deciding, setDeciding] = useState<{ a: Approval; approve: boolean } | null>(null);
-  return (
-    <div className="flex flex-col gap-4">
-      <PageHeader
-        title="Approvals"
-        subtitle={role === 'super_admin' ? 'Requests from admins, managers and support.' : 'Your requests to the super admin.'}
-        below={
-          <TabsBar
-            label="Status"
-            value={status}
-            onChange={onStatus}
-            items={[
-              { value: 'pending', label: 'Waiting' },
-              { value: 'approved', label: 'Approved' },
-              { value: 'rejected', label: 'Rejected' },
-            ]}
-          />
-        }
-      />
-      {state === 'loading' ? (
-        <ContentLoading />
-      ) : state === 'error' ? (
-        <Card><ErrorState onRetry={onRetry} /></Card>
-      ) : approvals.length === 0 ? (
-        <Card>
-          <EmptyState icon={<BadgeCheck className="size-6" />} title={status === 'pending' ? 'Nothing is waiting' : 'Nothing here'} />
-        </Card>
-      ) : (
-        <CardGrid>
-          {approvals.map((a) => (
-            <Card key={a.id} className="flex flex-col gap-3 p-4 sm:p-5">
-              <div className="flex items-start gap-3">
-                <IconTile icon={APPROVAL_ICON[a.type]} />
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-[17px] leading-6 font-bold">{APPROVAL_TEXT[a.type]}</h2>
-                  <p className="text-sm text-muted">
-                    {words(a.targetType)} · {dateTime(a.createdAt)}
-                  </p>
-                </div>
-                <StatusBadge tone={APPROVAL_STATE[a.status].tone}>{APPROVAL_STATE[a.status].label}</StatusBadge>
-              </div>
-              <p className="rounded-[14px] bg-subtle px-4 py-3 text-[15px] break-words">“{a.reason}”</p>
-              <p className="text-sm text-muted">
-                Asked by <span className="font-semibold text-ink">{a.requestedBy.name ?? '—'}</span> ({a.requestedBy.role.replace('_', ' ')})
-                {a.type === 'refund' && typeof (a.payload as { amount?: number })?.amount === 'number' && (
-                  <>
-                    {' '}
-                    · <span className="font-semibold text-ink tabular-nums">{rupees((a.payload as { amount: number }).amount)}</span>
-                  </>
-                )}
-              </p>
-              {a.decidedBy && <p className="text-sm">Decided by {a.decidedBy.name ?? '—'}{a.decisionNote ? `: “${a.decisionNote}”` : ''}</p>}
-              {role === 'super_admin' && a.status === 'pending' && (
-                <div className="flex gap-2 border-t border-line pt-3">
-                  <Button size="sm" onClick={() => setDeciding({ a, approve: true })}>Approve</Button>
-                  <Button size="sm" variant="outline" onClick={() => setDeciding({ a, approve: false })}>Reject</Button>
-                </div>
-              )}
-            </Card>
-          ))}
-        </CardGrid>
-      )}
-      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={onLoadMore} />
-      <ReasonDialog open={deciding !== null} onClose={() => setDeciding(null)} title={deciding?.approve ? 'Approve this request?' : 'Reject this request?'} body={deciding ? decisionEffect(deciding.a, deciding.approve) : undefined} confirmLabel={deciding?.approve ? 'Approve' : 'Reject'} tone={deciding?.approve ? 'primary' : 'danger'} required={false} onConfirm={(note) => onDecide(deciding!.a, deciding!.approve, note)} />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import {
   ticketRef,
+  type AdminAppointment,
   type AdminRole,
   type AdminTicketSummary,
   type AdminUserDetail,
@@ -16,7 +17,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { type Column, DataTable } from '@/components/data-table';
 import { FilterBar, FilterSelect } from '@/components/filters';
-import { Flag, Heart, LifeBuoy, Magnifier, ShoppingBag, TicketPercent, Users } from '@/components/icons';
+import { CalendarCheck, Flag, Heart, LifeBuoy, Magnifier, ShoppingBag, TicketPercent, Users } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
 import { StatusBadge, words } from '@/components/status';
@@ -24,7 +25,7 @@ import { ClosestNote, SuggestBox, suggestRows } from '@/components/suggest-box';
 import { IconTile, RowTitle, StatTile } from '@/components/tiles';
 import { TICKET_TONE } from './ticket-view';
 import { When } from '@/components/when';
-import { ago, date, dateTime, phone, rupees } from '@/lib/format';
+import { ago, date, dateTime, phone, rupees, time } from '@/lib/format';
 
 const USER_STATUS: Record<AdminUserSummary['status'], BadgeTone> = {
   active: 'success',
@@ -305,7 +306,7 @@ export function UserDetailView({
         title={acting ? titles[acting] : ''}
         body={
           acting === 'delete'
-            ? 'Personal data is removed (DPDP Act). Shops keep anonymous counts. This cannot be undone.'
+            ? `Personal data is removed (DPDP Act). Shops keep anonymous counts. This cannot be undone.${user.shop ? ` ${user.shop.name} has to be closed for good first, on the shop’s page.` : ''}`
             : undefined
         }
         confirmLabel="Confirm"
@@ -344,7 +345,7 @@ function RecentRow({ icon, title, sub, end }: { icon: ReactNode; title: ReactNod
   );
 }
 
-/** Look-up (A-13): an order number (#10234), a coupon code, a phone, an email or an id. */
+/** Look-up (A-13): an order number (#10234), a coupon code, a phone, an email or an id. A phone or email also finds bookings. */
 export function LookupView({
   q,
   onSearch,
@@ -363,12 +364,13 @@ export function LookupView({
     setShownFor(q);
     setValue(q);
   }
-  const empty = result && result.orders.length + result.coupons.length + result.users.length === 0;
+  const bookings = result?.appointments ?? [];
+  const empty = result && result.orders.length + result.coupons.length + result.users.length + bookings.length === 0;
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Look-up"
-        subtitle="Order number, coupon code, phone, email or id."
+        subtitle="Order number, coupon code, phone, email or id. For a booking, use the phone it was made with."
         below={
           <form
             role="search"
@@ -397,7 +399,7 @@ export function LookupView({
         <Card>
           <EmptyState
             icon={<Magnifier className="size-6" />}
-            title="Find an order, coupon or person"
+            title="Find an order, booking, coupon or person"
             body="Type what the customer or shop gave you. One search checks all of them."
           />
         </Card>
@@ -454,6 +456,9 @@ export function LookupView({
           </ol>
         </Card>
       ))}
+      {bookings.map((b) => (
+        <BookingCard key={b.id} b={b} />
+      ))}
       {result?.coupons.map((c) => (
         <Card key={c.claimId} className="flex flex-col gap-3 p-4 text-sm sm:p-5">
           <ResultHead
@@ -484,6 +489,46 @@ export function LookupView({
         </Card>
       ))}
     </div>
+  );
+}
+
+const BOOKING_TONE: Record<AdminAppointment['status'], BadgeTone> = { pending: 'warning', confirmed: 'primary', completed: 'success', rejected: 'danger', cancelled: 'neutral', no_show: 'danger' };
+
+/** A booked token (U-35): when to come, where, and why it was cancelled. What the customer wrote for the shop isn't shown. */
+function BookingCard({ b }: { b: AdminAppointment }) {
+  return (
+    <Card className="flex flex-col gap-4 p-4 sm:p-5">
+      <ResultHead
+        icon={<IconTile icon={CalendarCheck} />}
+        title={`Token ${b.token}`}
+        sub={`${date(b.windowFrom)}, ${time(b.windowFrom)} – ${time(b.windowTo)}`}
+        end={<Badge tone={BOOKING_TONE[b.status]}>{words(b.status)}</Badge>}
+      />
+      <div className="flex flex-col gap-1 text-sm">
+        <p>
+          <Link href={`/shops/${b.shop.id}`} className="font-semibold hover:underline">
+            {b.shop.name}
+          </Link>
+          <span className="text-muted"> · {b.queue}</span>
+        </p>
+        <p className="text-muted">
+          For{' '}
+          {b.customer.id ? (
+            <Link href={`/users/${b.customer.id}`} className="text-ink font-semibold hover:underline">
+              {b.customer.name}
+            </Link>
+          ) : (
+            <span className="text-ink font-semibold">{b.customer.name}</span>
+          )}{' '}
+          {phone(b.customer.phone)} · {b.walkIn ? 'added by the shop' : 'booked'} {dateTime(b.createdAt)}
+        </p>
+        {b.statusReason && (
+          <p className="text-muted">
+            {b.cancelledBy ? `Cancelled by the ${b.cancelledBy === 'system' ? 'app' : b.cancelledBy}` : words(b.status)}: “{b.statusReason}”
+          </p>
+        )}
+      </div>
+    </Card>
   );
 }
 
