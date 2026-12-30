@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { closestFlag } from './admin-search.js';
+import { adminSearchSchema, closestFlag } from './admin-search.js';
 import { CANCEL_REFUND } from './billing.js';
 import { creatorPayoutSchema } from './creator-payouts.js';
 import { pincodeSchema, placeRefSchema } from './places.js';
@@ -322,6 +322,8 @@ export type PublicCreator = z.infer<typeof publicCreatorSchema>;
 
 export const adminApplicationQuerySchema = z.object({
   status: z.enum(['pending', 'approved', 'rejected', 'withdrawn']).default('pending'),
+  /** The applicant's name, phone or email, or the channel. Searched inside `status`. */
+  q: adminSearchSchema,
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
@@ -334,6 +336,7 @@ export type AdminApplication = z.infer<typeof adminApplicationSchema>;
 export const adminApplicationPageSchema = z.object({
   items: z.array(adminApplicationSchema),
   nextCursor: z.string().nullable(),
+  closest: closestFlag,
 });
 export type AdminApplicationPage = z.infer<typeof adminApplicationPageSchema>;
 

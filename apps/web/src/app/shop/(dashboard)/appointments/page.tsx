@@ -1,7 +1,8 @@
 'use client';
 
 import { Notice } from '@adsapp/ui';
-import Link from 'next/link';
+import { PackagesLink } from '@/components/web-only';
+import { useCanBuy } from '@/lib/native';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { isApiError } from '@adsapp/api';
 import { Suspense, useEffect } from 'react';
@@ -34,6 +35,7 @@ function Board() {
   const day = useAppointmentDay(date);
   const settings = useAppointmentSettings();
   const actions = useAppointmentActions();
+  const canBuy = useCanBuy();
   const reason = settings.data?.reason;
   // A well-formed date the server still refuses (impossible day): go to today.
   const refused = !!date && isApiError(day.error, 'VALIDATION_FAILED');
@@ -71,12 +73,14 @@ function Board() {
         reason === 'package' ? (
           <Notice
             tone="warning"
-            title="Token booking comes with packages that include Appointments."
+            title={
+              canBuy
+                ? 'Token booking comes with packages that include Appointments.'
+                : "Your package doesn't include token booking."
+            }
             action={
               role === 'owner' ? (
-                <Link href="/shop/billing" className="font-semibold underline">
-                  See packages
-                </Link>
+                <PackagesLink className="font-semibold underline">See packages</PackagesLink>
               ) : (
                 <span className="text-sm">Ask the owner.</span>
               )

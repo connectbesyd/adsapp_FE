@@ -6,6 +6,8 @@ export interface GuideContext {
   owner: boolean;
   /** There are events near their place, so the guide can show them. */
   events: boolean;
+  /** Can post an event here: not in the phone apps (`useCanBuy`). */
+  postsEvents: boolean;
 }
 
 export interface GuideStep {
@@ -32,7 +34,13 @@ const at = (name: string) => `[data-guide="${name}"]`;
  * The tour, in the mascot's voice (brand guidelines p. 16): short, happy sentences, one idea at a
  * time, never pushy. Elements are marked with `data-guide` in the shell and on Home.
  */
-export function guideSteps({ phone, signedIn, owner, events }: GuideContext): GuideStep[] {
+export function guideSteps({
+  phone,
+  signedIn,
+  owner,
+  events,
+  postsEvents,
+}: GuideContext): GuideStep[] {
   const steps: (GuideStep | false)[] = [
     {
       id: 'location',
@@ -81,7 +89,7 @@ export function guideSteps({ phone, signedIn, owner, events }: GuideContext): Gu
       targets: [at('action:/shop'), at('action:/business')],
       menu: true,
     },
-    {
+    postsEvents && {
       id: 'post-event',
       title: 'Planning an event?',
       body: 'Post it here. Add the date and photos, and people nearby will see it.',

@@ -13,7 +13,8 @@ import {
 import { Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, EmptyState, Field, IconButton, Input, Notice, Sheet, Switch, UsageMeter, cn } from '@adsapp/ui';
 import { ArrowDown, ArrowUp, InfoIcon, Pencil, Plus, Stethoscope } from 'lucide-react';
 import { UserRound } from '@/components/solid-icons';
-import Link from 'next/link';
+import { PackagesLink } from '@/components/web-only';
+import { useCanBuy } from '@/lib/native';
 import { type BaseSyntheticEvent, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -57,6 +58,7 @@ export function QueueList({
   const [moving, setMoving] = useState(false);
   const { queues, queueLimit } = settings;
   const full = queues.length >= queueLimit;
+  const canBuy = useCanBuy();
 
   /** Swap with the neighbour, then save every queue whose place changed. */
   async function move(index: number, by: -1 | 1) {
@@ -89,12 +91,10 @@ export function QueueList({
       />
       <p className="text-muted -mt-1 text-sm">Each one has its own sessions and token numbers. Customers pick one, then a session.</p>
       {isOwner && queueLimit > 0 && <UsageMeter used={queues.length} limit={queueLimit} label="Your package allows" />}
-      {isOwner && full && queueLimit > 0 && (
+      {canBuy && isOwner && full && queueLimit > 0 && (
         <p className="text-muted text-sm">
           To add more,{' '}
-          <Link href="/shop/billing" className="text-primary-ink font-semibold underline">
-            choose a bigger package
-          </Link>
+          <PackagesLink className="text-primary-ink font-semibold underline">choose a bigger package</PackagesLink>
           .
         </p>
       )}

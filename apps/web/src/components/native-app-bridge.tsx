@@ -1,6 +1,7 @@
 'use client';
 
 import { type ApiClient } from '@adsapp/api';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
@@ -33,11 +34,14 @@ function appPath(raw: unknown): string | null {
  * Renders nothing and does nothing in a browser.
  *
  * - App links (https://<site>/...) open the matching screen.
+ * - Coming back to the app loads the shop's package again: owners pay for it in
+ *   their browser (`useCanBuy`).
  * - Push (only in builds with Firebase, see apps/mobile/README.md): asks for
  *   permission after login, registers the token, opens `data.path` on tap.
  */
 export function NativeAppBridge() {
   const router = useRouter();
+  const queries = useQueryClient();
   const user = useUserSession().status;
   const staff = useStaffSession().status;
   // The sessions a new push token is registered for.
@@ -61,6 +65,10 @@ export function NativeAppBridge() {
         App.addListener('appUrlOpen', ({ url }) => {
           const path = appPath(url);
           if (path) router.push(path);
+        }),
+        App.addListener('resume', () => {
+          for (const key of ['owner-shop', 'billing', 'payments'])
+            void queries.invalidateQueries({ queryKey: [key] });
         }),
       );
     });
@@ -96,7 +104,7 @@ export function NativeAppBridge() {
       alive = false;
       handles.forEach((h) => void h.then((l) => l.remove()));
     };
-  }, [router]);
+  }, [router, queries]);
 
   // After a login, ask for notifications and (re)register the token.
   const loggedIn = user === 'authenticated' || staff === 'authenticated';

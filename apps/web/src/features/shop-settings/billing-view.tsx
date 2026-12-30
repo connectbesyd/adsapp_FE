@@ -20,6 +20,7 @@ import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { PackagePicker } from '@/features/business/package-picker';
 import { date, rupees } from '@/lib/format';
+import { useCanBuy } from '@/lib/native';
 import { CancelPlanSheet } from './cancel-plan-sheet';
 
 /**
@@ -27,7 +28,8 @@ import { CancelPlanSheet } from './cancel-plan-sheet';
  * Appointments and/or Delivery). Paying opens Razorpay Checkout; the package
  * starts only after the server verifies the payment (POST /shop/billing/verify).
  * Upgrade or downgrade is the server's call: a downgrade starts when the paid
- * month ends and comes back as `scheduled`.
+ * month ends and comes back as `scheduled`. In the phone apps nothing is sold or
+ * priced here (`useCanBuy`): only the current package, its use and the invoices.
  */
 export function BillingView({
   billing,
@@ -48,6 +50,7 @@ export function BillingView({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const canBuy = useCanBuy();
   const sub = billing.subscription;
   const scheduled = billing.scheduled;
 
@@ -105,9 +108,13 @@ export function BillingView({
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title="Plan & billing"
-        subtitle={`Prices are per month plus ${plans.gstPercent}% GST.`}
+        subtitle={
+          canBuy
+            ? `Prices are per month plus ${plans.gstPercent}% GST.`
+            : 'Your package, what you have used and your invoices.'
+        }
       />
-      {!billing.paymentsEnabled && (
+      {canBuy && !billing.paymentsEnabled && (
         <Notice tone="info">
           Online payment isn't set up yet. Contact support and we'll switch your package on.
         </Notice>
@@ -126,7 +133,9 @@ export function BillingView({
         {sub ? (
           <SubscriptionLine sub={sub} />
         ) : billing.package.planCode === 'free' ? (
-          <p className="text-muted">Free listing. Offers and coupons need a paid package.</p>
+          <p className="text-muted">
+            Free listing.{canBuy && ' Offers and coupons need a paid package.'}
+          </p>
         ) : (
           <p className="text-muted">Set up by Adsapp — no monthly payment on this account.</p>
         )}
@@ -203,15 +212,17 @@ export function BillingView({
         )}
       </Card>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Packages</h2>
-        <PackagePicker
-          plans={plans}
-          current={billing.package.code}
-          currentPacks={billing.queuePacks}
-          action={action}
-        />
-      </section>
+      {canBuy && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-base font-semibold">Packages</h2>
+          <PackagePicker
+            plans={plans}
+            current={billing.package.code}
+            currentPacks={billing.queuePacks}
+            action={action}
+          />
+        </section>
+      )}
 
       <Card className="flex flex-col gap-3 p-4 sm:p-6">
         <CardHeader title="Payments and invoices" />
@@ -305,12 +316,14 @@ function SubscriptionBadge({ sub }: { sub: SubscriptionSummary }) {
 }
 
 function SubscriptionLine({ sub }: { sub: SubscriptionSummary }) {
+  const canBuy = useCanBuy();
   const end = sub.currentPeriodEnd ? date(sub.currentPeriodEnd) : '—';
   if (sub.status === 'past_due')
     return (
       <Notice tone="danger">
         The last renewal failed. You keep the package until{' '}
-        {sub.graceUntil ? date(sub.graceUntil) : end}; update your payment in Razorpay.
+        {sub.graceUntil ? date(sub.graceUntil) : end}
+        {canBuy ? '; update your payment in Razorpay.' : '.'}
       </Notice>
     );
   return (

@@ -16,6 +16,7 @@ The plan, store policy and timeline are in [docs/MOBILE-APP-PLAN.md](../../docs/
 | Push           | not in the build yet: see [Push notifications](#push-notifications)             | `NativeAppBridge` (waits for the plugin)                         |
 | Offline        | `server.errorPath` → `src/offline.html`                                         | —                                                                |
 | Google sign-in | not yet (Google blocks it in WebViews)                                          | button hidden in the app                                         |
+| Buying         | never: no packages, prices or event payments (store rules)                      | `useCanBuy()`; the API refuses it too                            |
 
 The web side lives in `apps/web/src/lib/native.ts`. In a browser, `isNativeApp()` is false and nothing changes.
 
@@ -122,8 +123,8 @@ The official app icon (`apps/web/public/icon.svg`, from the brand guidelines): w
 
 - [ ] `CAP_SERVER_URL` in `.github/workflows/android.yml` switched to https://adsapp.in
 - [ ] Store listing (screenshots, description, category)
-- [ ] Payments decision (docs/MOBILE-APP-PLAN.md, phase 3): Play Billing rules for shop plans and paid events
-- [ ] Razorpay UPI: test that UPI apps open from Checkout inside the WebView
+- [ ] Nothing for sale in the app (docs/MOBILE-APP-PLAN.md, phase 3): log in as a shop owner and check there is no price, "Upgrade" or "Post an event" anywhere, also not in the screenshots and the description
+- [ ] `pay.adsapp.in` works, opens in the browser (not in the app), and is **not** in `CAP_SERVER_URL` or the App Links hosts
 - [ ] Push enabled (above), and App Links verified
 - [ ] Privacy policy URL, the Data Safety form, and a login for Play reviewers (a test phone with a fixed OTP in production, that number only)
 - [ ] Tested on real phones:

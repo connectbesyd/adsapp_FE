@@ -75,7 +75,16 @@ export {
 } from './display';
 export { EmptyState, ErrorState, Notice, Spinner } from './states';
 export { ConfirmDialog, Sheet, type SheetProps } from './overlay';
-export { Chip, Progress, Segmented, Tabs, UsageMeter, type TabItem } from './navigation';
+export {
+  Chip,
+  pageNumbers,
+  Pagination,
+  Progress,
+  Segmented,
+  Tabs,
+  UsageMeter,
+  type TabItem,
+} from './navigation';
 export { ThemeSetting, useTheme, type ThemePreference } from './theme';
 export { ThemeScript } from './theme-script';
 export { panelClass, portalTargetFor, useAnchoredPanel, type PanelPos } from './popover';

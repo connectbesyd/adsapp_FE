@@ -14,8 +14,9 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ExternalLink, Tag as TagLine } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { TabsBar } from '@/components/filters';
+import { TabsBar, TabsWithSearch } from '@/components/filters';
 import { Clapperboard, FileText, IdCard, MapPin, Phone, Tag, UserRound, Users } from '@/components/icons';
+import { ListSearchBox, SearchNote } from '@/components/list-search';
 import { LoadMore } from '@/components/load-more';
 import { HeaderMore } from '@/components/page-header';
 import { ContentLoading } from '@/components/page-state';
@@ -25,6 +26,7 @@ import { InfoRow } from '@/components/tiles';
 import { When } from '@/components/when';
 import { adminApi } from '@/lib/api';
 import { ago, dateTime } from '@/lib/format';
+import { keepWithin, nothingFound, useListSearch } from '@/lib/list-search';
 import { useAct } from '@/lib/queries';
 import { useAdminSession } from '@/lib/session';
 
@@ -52,24 +54,57 @@ export function CreatorApplications() {
   const on = useAdminSession().status === 'authenticated';
   const [status, setStatus] = useState<AppStatus>('pending');
   const [open, setOpen] = useState<string | null>(null);
+  const searched = useListSearch();
   const q = useInfiniteQuery({
-    queryKey: ['creator-applications', status],
+    queryKey: ['creator-applications', status, searched.q],
     enabled: on,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       adminApi.get<AdminApplicationPage>('/admin/creators/applications', {
-        query: { status, ...(pageParam ? { cursor: pageParam } : {}) },
+        query: {
+          status,
+          ...(searched.q ? { q: searched.q } : {}),
+          ...(pageParam ? { cursor: pageParam } : {}),
+        },
         schema: adminApplicationPageSchema,
       }),
     getNextPageParam: (l) => l.nextCursor ?? undefined,
+    placeholderData: keepWithin(status),
   });
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const search = searched.of(q);
+  const none = nothingFound(
+    search,
+    status === 'pending' ? 'No applications waiting' : 'No applications here',
+    `Only “${TABS.find((t) => t.value === status)?.label}” was searched. Look under the other tabs too.`,
+  );
 
   return (
     <div className="flex flex-col gap-4">
       <HeaderMore>
-        <TabsBar label="Application status" value={status} onChange={setStatus} items={TABS} />
+        <TabsWithSearch
+          tabs={
+            <TabsBar label="Application status" value={status} onChange={setStatus} items={TABS} />
+          }
+          search={
+            <ListSearchBox
+              search={search}
+              label="Search applications"
+              placeholder="Name, channel or phone"
+              heading="Open an application"
+              rows={items}
+              item={(a) => ({
+                key: a.id,
+                label: a.user.name ?? a.channelHandle,
+                sub: [a.user.name && a.channelHandle, a.home?.district].filter(Boolean).join(' · '),
+                icon: <Avatar name={a.user.name ?? 'Creator'} size="sm" />,
+              })}
+              onPick={(a) => setOpen(a.key)}
+            />
+          }
+        />
       </HeaderMore>
+      <SearchNote search={search} />
       {q.isPending ? (
         <ContentLoading />
       ) : q.isError ? (
@@ -80,7 +115,8 @@ export function CreatorApplications() {
         <Card>
           <EmptyState
             icon={<IdCard className="size-6" />}
-            title={status === 'pending' ? 'No applications waiting' : 'No applications here'}
+            title={none.title}
+            body={none.body}
           />
         </Card>
       ) : (

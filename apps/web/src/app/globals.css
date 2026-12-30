@@ -55,6 +55,11 @@
   --color-hours-moon: #fef4c8;
 }
 
+/* Prices and buying are hidden in the phone apps from the first paint (components/web-only.tsx). */
+html[data-phone-app] .web-only {
+  display: none !important;
+}
+
 /* No bounce past the top or bottom of the page: it showed an empty strip above the sticky bars (14 Dec 2026). */
 @layer base {
   html,

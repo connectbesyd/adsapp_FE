@@ -527,6 +527,8 @@ export const revenueQuerySchema = z
     /** Inclusive dates, YYYY-MM-DD (India time). Default: this month. */
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
+    /** Only what this shop paid (the page's search box, 29 Dec 2026). */
+    shopId: z.uuid().optional(),
     format: z.enum(['json', 'csv']).default('json'),
   })
   .refine((q) => !q.from || !q.to || q.from <= q.to, {
@@ -549,6 +551,8 @@ export const revenueReportSchema = z.object({
   groupBy: z.enum(['day', 'month', 'plan', 'district', 'state']),
   from: z.iso.date(),
   to: z.iso.date(),
+  /** The one shop the figures are of; null = all shops. Optional: an API older than the panel doesn't send it. */
+  shop: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
   rows: z.array(z.object({ key: z.string(), label: z.string(), ...revenueFigures })),
   totals: z.object(revenueFigures),
 });

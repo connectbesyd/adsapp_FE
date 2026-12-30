@@ -1,7 +1,7 @@
 'use client';
 
 import { type AdminPayment, type AdminRole, type AdminSubscription, type PaymentStatus, type RevenueReport, revenueReportSchema } from '@adsapp/shared';
-import { Avatar, Button, Card, CardHeader, DateField, EmptyState, Field, Input, shortDate, Switch } from '@adsapp/ui';
+import { Avatar, Button, Card, CardHeader, cn, DateField, EmptyState, Field, Input, shortDate, Switch } from '@adsapp/ui';
 import { CalendarPlus, Download, IndianRupee } from 'lucide-react';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -11,6 +11,7 @@ import { BarChart3, Coins, CreditCard, FileText, Gift, Receipt } from '@/compone
 import { ListSearchBox, SearchNote } from '@/components/list-search';
 import { PageHeader } from '@/components/page-header';
 import { ReasonDialog } from '@/components/reason-dialog';
+import { ShopBox, type ShopPick } from '@/components/shop-box';
 import { StatusBadge, SubscriptionBadge, words } from '@/components/status';
 import { Hero, HeroTile, RowTitle } from '@/components/tiles';
 import { date, dateTime, rupees } from '@/lib/format';
@@ -257,6 +258,9 @@ const GROUP_LABEL: Record<GroupBy, string> = { day: 'Day', month: 'Month', plan:
 /** Revenue (A-08): net per day, month, package, district or state, with CSV export. The page is not for support. */
 export function RevenueView({
   report,
+  loading = false,
+  shop,
+  onShop,
   groupBy,
   onGroupBy,
   from,
@@ -267,6 +271,11 @@ export function RevenueView({
   onShowTable,
 }: {
   report: RevenueReport;
+  /** Other dates or another shop are loading; the last figures stay meanwhile. */
+  loading?: boolean;
+  /** Only this shop's payments; null = every shop. */
+  shop: ShopPick | null;
+  onShop: (shop: ShopPick | null) => void;
   groupBy: GroupBy;
   onGroupBy: (g: GroupBy) => void;
   from: string;
@@ -286,11 +295,14 @@ export function RevenueView({
         below={
           <FilterBar
             search={
-              <div className="flex items-center gap-2 xl:w-auto!">
-                <DateField aria-label="From date" compact className="h-10 w-40 shrink max-sm:flex-1" max={to || undefined} value={from} onChange={(v) => onRange(v, to)} />
-                <span className="text-sm text-muted">to</span>
-                <DateField aria-label="To date" compact className="h-10 w-40 shrink max-sm:flex-1" min={from || undefined} value={to} onChange={(v) => onRange(from, v)} />
-              </div>
+              <>
+                <ShopBox label="Search revenue by shop" value={shop} onChange={onShop} />
+                <div className="flex shrink-0 items-center gap-2 xl:w-auto!">
+                  <DateField aria-label="From date" compact className="h-10 w-40 shrink max-sm:flex-1" max={to || undefined} value={from} onChange={(v) => onRange(v, to)} />
+                  <span className="text-sm text-muted">to</span>
+                  <DateField aria-label="To date" compact className="h-10 w-40 shrink max-sm:flex-1" min={from || undefined} value={to} onChange={(v) => onRange(from, v)} />
+                </div>
+              </>
             }
           >
             <FilterSelect
@@ -302,43 +314,46 @@ export function RevenueView({
           </FilterBar>
         }
       />
-      <Hero eyebrow={`Net revenue · ${date(from, false)} – ${date(to)}`} title={rupees(t.net)} tiles={3}>
-        <HeroTile label="Gross" value={rupees(t.gross)} icon={Coins} />
-        <HeroTile label="GST" value={rupees(t.gst)} icon={FileText} />
-        <HeroTile label="Refunded" value={rupees(t.refunded)} icon={Receipt} />
-      </Hero>
-      <Card className="flex flex-col gap-4 p-4 sm:p-5">
-        <CardHeader title={`Net revenue by ${GROUP_LABEL[groupBy].toLowerCase()}`} action={<Switch label="Show as table" checked={showTable} onChange={onShowTable} />} />
-        {report.rows.length === 0 ? (
-          <EmptyState icon={<BarChart3 className="size-6" />} title="No payments in this period" />
-        ) : showTable ? (
-          <div className="-mx-4 overflow-x-auto sm:-mx-5">
-            <table className="w-full text-sm whitespace-nowrap">
-              <thead className="bg-subtle text-left text-xs tracking-wide text-muted uppercase">
-                <tr>
-                  <th scope="col" className="px-5 py-3 font-bold">{GROUP_LABEL[groupBy]}</th>
-                  {['Payments', 'Gross', 'Refunded', 'Net'].map((h) => <th key={h} scope="col" className="px-5 py-3 text-right font-bold">{h}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {report.rows.map((r) => (
-                  <tr key={r.key} className="border-t border-line">
-                    <th scope="row" className="px-5 py-2.5 text-left font-medium">{groupBy === 'day' ? shortDate(r.label) : r.label}</th>
-                    <td className="px-5 py-2.5 text-right tabular-nums">{r.payments}</td>
-                    <td className="px-5 py-2.5 text-right tabular-nums">{rupees(r.gross)}</td>
-                    <td className="px-5 py-2.5 text-right tabular-nums">{rupees(r.refunded)}</td>
-                    <td className="px-5 py-2.5 text-right font-bold tabular-nums">{rupees(r.net)}</td>
+      <div className={cn('flex flex-col gap-4 transition-opacity', loading && 'opacity-60')} aria-busy={loading}>
+        {/* The name comes with the figures, so it never stands over another shop's. */}
+        <Hero eyebrow={`Net revenue · ${report.shop ? `${report.shop.name} · ` : ''}${date(report.from, false)} – ${date(report.to)}`} title={rupees(t.net)} tiles={3}>
+          <HeroTile label="Gross" value={rupees(t.gross)} icon={Coins} />
+          <HeroTile label="GST" value={rupees(t.gst)} icon={FileText} />
+          <HeroTile label="Refunded" value={rupees(t.refunded)} icon={Receipt} />
+        </Hero>
+        <Card className="flex flex-col gap-4 p-4 sm:p-5">
+          <CardHeader title={`Net revenue by ${GROUP_LABEL[groupBy].toLowerCase()}`} action={<Switch label="Show as table" checked={showTable} onChange={onShowTable} />} />
+          {report.rows.length === 0 ? (
+            <EmptyState icon={<BarChart3 className="size-6" />} title={report.shop ? `${report.shop.name} paid nothing in this period` : 'No payments in this period'} />
+          ) : showTable ? (
+            <div className="-mx-4 overflow-x-auto sm:-mx-5">
+              <table className="w-full text-sm whitespace-nowrap">
+                <thead className="bg-subtle text-left text-xs tracking-wide text-muted uppercase">
+                  <tr>
+                    <th scope="col" className="px-5 py-3 font-bold">{GROUP_LABEL[groupBy]}</th>
+                    {['Payments', 'Gross', 'Refunded', 'Net'].map((h) => <th key={h} scope="col" className="px-5 py-3 text-right font-bold">{h}</th>)}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="h-72" role="img" aria-label={`Net revenue by ${GROUP_LABEL[groupBy].toLowerCase()}, total ${rupees(t.net)}`}>
-            <RevenueChart rows={report.rows} groupBy={groupBy} />
-          </div>
-        )}
-      </Card>
+                </thead>
+                <tbody>
+                  {report.rows.map((r) => (
+                    <tr key={r.key} className="border-t border-line">
+                      <th scope="row" className="px-5 py-2.5 text-left font-medium">{groupBy === 'day' ? shortDate(r.label) : r.label}</th>
+                      <td className="px-5 py-2.5 text-right tabular-nums">{r.payments}</td>
+                      <td className="px-5 py-2.5 text-right tabular-nums">{rupees(r.gross)}</td>
+                      <td className="px-5 py-2.5 text-right tabular-nums">{rupees(r.refunded)}</td>
+                      <td className="px-5 py-2.5 text-right font-bold tabular-nums">{rupees(r.net)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="h-72" role="img" aria-label={`Net revenue by ${GROUP_LABEL[groupBy].toLowerCase()}, total ${rupees(t.net)}`}>
+              <RevenueChart rows={report.rows} groupBy={groupBy} />
+            </div>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

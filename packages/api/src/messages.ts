@@ -1,5 +1,6 @@
 import { formatRupees } from '@adsapp/shared';
 import { type ApiError, isApiError } from './errors';
+import { inPhoneApp } from './phone-app';
 
 /**
  * Default user-facing text for each server error code (PRD §6). Screens can
@@ -84,14 +85,17 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   PLAN_LIMIT_REACHED: (e) => {
     const limit = e.detail<number>('limit');
     const resource = RESOURCE_NAMES[e.detail<string>('resource') ?? ''] ?? 'of these';
-    return limit != null
-      ? `Your package allows ${limit} ${resource}. Choose a bigger package to add more.`
-      : 'Your package limit is reached. Choose a bigger package to add more.';
+    const reached =
+      limit != null ? `Your package allows ${limit} ${resource}.` : 'Your package limit is reached.';
+    // The phone app may not suggest buying (Apple and Google rules).
+    return inPhoneApp() ? reached : `${reached} Choose a bigger package to add more.`;
   },
   ITEMS_NEED_ORDERS: (e) => {
     const reason = e.detail<string>('reason');
     if (reason === 'delivery_off') return 'Switch delivery on to add or edit store items.';
-    return 'Store items need a package with Delivery.';
+    return inPhoneApp()
+      ? "Store items aren't in your package."
+      : 'Store items need a package with Delivery.';
   },
   OFFER_LOCKED: () =>
     'Someone already claimed this coupon, so the discount, terms and dates are locked.',
@@ -104,7 +108,10 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   ALREADY_REDEEMED: () => 'This coupon was already redeemed.',
   NOT_YOUR_COUPON: () => "This code isn't a coupon from your shop.",
   COUPON_EXPIRED: () => 'This coupon has expired.',
-  DELIVERY_ADDON_REQUIRED: () => 'Delivery settings open with a package that includes Delivery.',
+  DELIVERY_ADDON_REQUIRED: () =>
+    inPhoneApp()
+      ? "Delivery isn't in your package."
+      : 'Delivery settings open with a package that includes Delivery.',
 
   LOCATION_LIMIT_REACHED: () => 'You can save up to 10 locations. Delete one to add another.',
   SAVE_LIMIT_REACHED: (e) => {
@@ -125,6 +132,7 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   ROLE_NOT_ALLOWED: () => "Your role can't manage this account.",
   SETUP_LINK_INVALID: () => 'This link has expired or was already used. Ask for a new one.',
 
+  APP_PURCHASES_OFF: () => "This isn't available in the app.",
   PAYMENTS_UNAVAILABLE: () => 'Online payment isn’t switched on yet.',
   PAYMENT_INVALID: () => "We couldn't confirm that payment. You haven't been charged twice.",
   ALREADY_SUBSCRIBED: () => 'You already have this.',
@@ -198,7 +206,9 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   APPOINTMENTS_UNAVAILABLE: (e) => {
     switch (e.detail<string>('reason')) {
       case 'package':
-        return 'Bookings need a package with Appointments.';
+        return inPhoneApp()
+          ? "Token booking isn't in your package."
+          : 'Bookings need a package with Appointments.';
       case 'off':
         return "This shop isn't taking bookings right now.";
       case 'no_sessions':

@@ -5,6 +5,7 @@ import { Check, ChevronDown, Plus } from 'lucide-react';
 import { CalendarCheck } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
+import { useCanBuy } from '@/lib/native';
 import { type ListSort } from '@/queries/community';
 
 const SORTS: { value: ListSort; label: string; hint: string }[] = [
@@ -29,6 +30,8 @@ export function EventFilterBar({
   onSort: (s: ListSort) => void;
 }) {
   const [open, setOpen] = useState<'sort' | null>(null);
+  // Posting an event is paid for, so the phone apps don't offer it.
+  const canBuy = useCanBuy();
   const sortLabel = sort === 'popular' ? 'Sort by' : SORTS.find((s) => s.value === sort)!.label;
   const hasCustomSort = sort !== 'popular';
 
@@ -49,13 +52,15 @@ export function EventFilterBar({
           {sortLabel}
           <ChevronDown className="size-4" aria-hidden />
         </BarChip>
-        <Link
-          href="/events/new"
-          className={cn(LINK_CHIP, 'border-primary bg-primary hover:bg-primary-hover text-white')}
-        >
-          <Plus className="size-4" aria-hidden />
-          Add post
-        </Link>
+        {canBuy && (
+          <Link
+            href="/events/new"
+            className={cn(LINK_CHIP, 'border-primary bg-primary hover:bg-primary-hover text-white')}
+          >
+            <Plus className="size-4" aria-hidden />
+            Add post
+          </Link>
+        )}
         <Link
           href="/events/mine"
           className={cn(LINK_CHIP, 'border-line bg-surface text-ink hover:bg-subtle')}

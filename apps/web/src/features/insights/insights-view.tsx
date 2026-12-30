@@ -3,7 +3,8 @@
 import { type InsightRange, type OfferStatsList, type ShopInsights } from '@adsapp/shared';
 import { Card, cn, EmptyState, ErrorState, Segmented, Sheet, Skeleton, Switch } from '@adsapp/ui';
 import { Lock } from '@/components/solid-icons';
-import Link from 'next/link';
+import { PackagesLink } from '@/components/web-only';
+import { useCanBuy } from '@/lib/native';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { plural } from '@/lib/format';
@@ -116,6 +117,7 @@ export function InsightsView({
 function Results({ insights, onOpen }: { insights: ShopInsights; onOpen: (m: MetricEntry) => void }) {
   const shown = RESULTS.map((r) => ({ ...r, metric: insights.metrics[r.key] }));
   const locked = shown.every((r) => !r.metric);
+  const canBuy = useCanBuy();
   const words: Record<string, [string, string]> = {
     buyers: ['buyer', 'buyers'],
     orders: ['order', 'orders'],
@@ -143,17 +145,17 @@ function Results({ insights, onOpen }: { insights: ShopInsights; onOpen: (m: Met
         </p>
         <h2 id="results-title" className="text-xl leading-tight font-extrabold sm:text-[26px]">
           {locked
-            ? 'See the buyers, orders and coupons Adsapp brings you'
+            ? canBuy
+              ? 'See the buyers, orders and coupons Adsapp brings you'
+              : 'Buyers, orders and coupons are not in your package'
             : (sentence ?? 'No buyers yet. A new offer or coupon brings people in.')}
         </h2>
       </div>
       {locked ? (
-        <Link
-          href="/shop/billing"
-          className="inline-flex items-center gap-2 self-start rounded-[12px] bg-white px-4 py-2.5 text-sm font-bold text-primary hover:bg-white/90"
+        <PackagesLink className="inline-flex items-center gap-2 self-start rounded-[12px] bg-white px-4 py-2.5 text-sm font-bold text-primary hover:bg-white/90"
         >
           <Lock className="size-4" aria-hidden /> With Basic and Premium packages
-        </Link>
+        </PackagesLink>
       ) : (
         <ul className="grid grid-cols-3 gap-2 sm:gap-3">
           {shown.map((r) => (

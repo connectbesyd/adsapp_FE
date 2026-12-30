@@ -54,7 +54,7 @@ describe('the mascot guide', () => {
     act(() => guideStore.ask());
     render(<Guide />);
     fireEvent.click(button('Yes, show me'));
-    const steps = guideSteps({ phone: true, signedIn: false, owner: false, events: false });
+    const steps = guideSteps({ phone: true, signedIn: false, owner: false, events: false, postsEvents: true });
     steps.forEach((step, i) => {
       expect(screen.getByRole('heading', hidden).textContent).toBe(step.title);
       expect(guideStore.get().menu).toBe(!!step.menu);
@@ -95,15 +95,20 @@ describe('the mascot guide', () => {
 });
 
 describe('guideSteps', () => {
-  const ids = (phone: boolean) => guideSteps({ phone, signedIn: false, owner: false, events: false }).map((s) => s.id);
+  const ids = (phone: boolean) => guideSteps({ phone, signedIn: false, owner: false, events: false, postsEvents: true }).map((s) => s.id);
 
   it('covers offers, coupons, events, posting and the profile; the + button on phones only', () => {
     expect(ids(true)).toEqual(['location', 'offers', 'coupons', 'events', 'plus', 'business', 'post-event', 'book', 'profile']);
     expect(ids(false)).not.toContain('plus');
   });
 
+  it('leaves out posting an event where it cannot be paid for (the phone apps)', () => {
+    const steps = guideSteps({ phone: true, signedIn: false, owner: false, events: false, postsEvents: false });
+    expect(steps.map((s) => s.id)).not.toContain('post-event');
+  });
+
   it('talks to shop owners about their dashboard, not about listing a shop', () => {
-    const step = guideSteps({ phone: true, signedIn: true, owner: true, events: false }).find((s) => s.id === 'business')!;
+    const step = guideSteps({ phone: true, signedIn: true, owner: true, events: false, postsEvents: true }).find((s) => s.id === 'business')!;
     expect(step.body).toContain('dashboard');
     expect(step.body).not.toContain('List it');
   });

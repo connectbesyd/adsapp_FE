@@ -5,6 +5,7 @@ import { BadgeCheck, Bell, QrCode, Store } from '@/components/solid-icons';
 import Link from 'next/link';
 import { PackagePicker } from './package-picker';
 import { BackButton } from '@/components/back-button';
+import { WebOnly } from '@/components/web-only';
 
 /** "List your business" landing (S-01): why, how, packages, then sign-up. */
 export function BusinessView({ plans }: { plans: PlanList | null }) {
@@ -48,6 +49,7 @@ export function BusinessView({ plans }: { plans: PlanList | null }) {
       </Card>
 
       {plans && (
+        <WebOnly>
         <section className="flex flex-col gap-4">
           <h2 className="text-xl font-semibold">Packages</h2>
           <p className="text-sm text-muted">
@@ -55,6 +57,7 @@ export function BusinessView({ plans }: { plans: PlanList | null }) {
           </p>
           <PackagePicker plans={plans} />
         </section>
+        </WebOnly>
       )}
 
       <Card className="grid gap-6 p-6 sm:grid-cols-3 sm:p-8">

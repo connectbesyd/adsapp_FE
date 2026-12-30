@@ -3,6 +3,7 @@
 import { indiaDate } from '@adsapp/shared';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { type ShopPick } from '@/components/shop-box';
 import { NotForRole, PageFailed, PageLoading } from '@/components/page-state';
 import { type GroupBy, RevenueView } from '@/features/money/money-views';
 import { errorMessage, isApiError } from '@adsapp/api';
@@ -22,7 +23,9 @@ function Revenue() {
   const [groupBy, setGroupBy] = useState<GroupBy>('day');
   const [range, setRange] = useState({ from: `${today.slice(0, 8)}01`, to: today });
   const [table, setTable] = useState(false);
-  const q = useRevenue({ groupBy, ...range });
+  const [shop, setShop] = useState<ShopPick | null>(null);
+  const ask = { groupBy, ...range, shopId: shop?.id ?? '' };
+  const q = useRevenue(ask);
   if (q.isPending) return <PageLoading title="Revenue" />;
   if (q.isError) {
     // A refused range (e.g. "from" after "to") hides the date boxes with the page,
@@ -39,12 +42,15 @@ function Revenue() {
   return (
     <RevenueView
       report={q.data}
+      loading={q.isPlaceholderData}
+      shop={shop}
+      onShop={setShop}
       groupBy={groupBy}
       onGroupBy={setGroupBy}
       from={range.from}
       to={range.to}
       onRange={(from, to) => setRange({ from, to })}
-      onExport={() => void downloadRevenueCsv({ groupBy, ...range }).catch((e: unknown) => toast.error(errorMessage(e)))}
+      onExport={() => void downloadRevenueCsv(ask, shop?.name).catch((e: unknown) => toast.error(errorMessage(e)))}
       showTable={table}
       onShowTable={setTable}
     />

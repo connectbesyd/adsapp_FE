@@ -17,6 +17,7 @@ import { TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { useCanBuy } from '@/lib/native';
 import { type OfferAction, OfferRows } from './offer-rows';
 
 type Group = 'live' | 'drafts' | 'paused' | 'ended';
@@ -61,6 +62,7 @@ export function OffersView({
   const [ending, setEnding] = useState<OwnerOffer | null>(null);
   const [busy, setBusy] = useState<{ id: string; action: OfferAction } | null>(null);
   const [error, setError] = useState<{ message: string; upgrade: boolean } | null>(null);
+  const canBuy = useCanBuy();
   const shown = offers.filter((o) => GROUPS[group].includes(o.state));
   const statsById = new Map(stats?.offers.map((s) => [s.offerId, s]));
 
@@ -114,7 +116,8 @@ export function OffersView({
         <Notice
           tone="danger"
           action={
-            error.upgrade && (
+            error.upgrade &&
+            canBuy && (
               <Button size="sm" onClick={onUpgrade}>
                 Upgrade
               </Button>

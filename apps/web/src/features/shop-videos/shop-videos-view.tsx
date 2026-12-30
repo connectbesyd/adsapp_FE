@@ -5,7 +5,8 @@ import { type MyVideo, shopVideoInputSchema, VIDEO_LIMITS, type VideoPreview, vi
 import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Field, Notice, Sheet, Skeleton, Textarea, UsageMeter } from '@adsapp/ui';
 import { Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Clapperboard } from '@/components/solid-icons';
-import Link from 'next/link';
+import { PackagesLink } from '@/components/web-only';
+import { useCanBuy } from '@/lib/native';
 import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -27,6 +28,7 @@ export function ShopVideosView() {
   const [editing, setEditing] = useState<MyVideo | null>(null);
   const [deleting, setDeleting] = useState<MyVideo | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const canBuy = useCanBuy();
 
   async function toggleHidden(v: MyVideo) {
     setBusy(v.id);
@@ -64,8 +66,8 @@ export function ShopVideosView() {
       ) : (
         <>
           {q.data.limit === 0 ? (
-            <Notice tone="info" title="Your package has no shop videos" action={<Link href="/shop/billing" className="font-semibold underline">See packages</Link>}>
-              Paid packages let you add YouTube videos to your shop page.
+            <Notice tone="info" title="Your package has no shop videos" action={<PackagesLink className="font-semibold underline">See packages</PackagesLink>}>
+              {canBuy && 'Paid packages let you add YouTube videos to your shop page.'}
             </Notice>
           ) : (
             <Card className="p-4 sm:p-5">

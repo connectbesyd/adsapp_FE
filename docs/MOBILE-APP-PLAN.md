@@ -54,7 +54,7 @@ const config: CapacitorConfig = {
   webDir: 'www',
   server: {
     url: process.env.CAP_SERVER_URL ?? 'https://app.yourdomain.com',
-    allowNavigation: ['app.yourdomain.com', 'api.yourdomain.com', '*.razorpay.com'],
+    allowNavigation: ['app.yourdomain.com', 'api.yourdomain.com'],
   },
   ios: { limitsNavigationsToAppBoundDomains: true },
 };
@@ -90,12 +90,14 @@ Add `@capacitor/core` and the plugin packages to `apps/web`. Add a small file, `
 
 ## Phase 3: Payments and store policy
 
-Decide this early: it is the biggest review risk.
+Decided 29 Dec 2026: **nothing is sold in the apps.** Shop owners get a payment link by email and WhatsApp and pay in their browser.
 
-- **Apple and Google may require their own billing for some purchases.** Shop plan subscriptions and paid event promotion could count as *digital goods sold inside the app* (Apple 3.1.1, Google Play Payments policy), which would mean using Apple/Google billing instead of Razorpay.
-  - **Safest first release:** in the native apps, hide those purchase screens and show "Manage your plan at yourdomain.com". The server flags (`paymentsEnabled`) make this easy to switch off per platform.
-  - Physical goods and services (customer orders and appointments) can use Razorpay.
-- **Razorpay inside the WebView:** UPI app links (`upi://`, `intent://`) must be passed to the operating system, or switch to the Razorpay Capacitor/native SDK.
+- **Why:** shop packages and paid event posts are digital goods. Apple (3.1.1, 3.1.3) and Google Play (Payments policy, section 4) want their own billing for them, and in India they don't allow a button or a link in the app that leads to another way to pay. A page in between counts as well. Apple also forbids saying it in words ("Manage your plan at adsapp.in"); Google allows words without a link.
+- **In the app:** `useCanBuy()` (`apps/web/src/lib/native.ts`) is false, which hides prices, "Upgrade", "See packages" and "Post an event". New screens that sell or price something must use it, `PackagesLink` or `WebOnly` (`apps/web/src/components/web-only.tsx`).
+- **On the server:** `NoAppPurchaseGuard` refuses these payments from the app (`APP_PURCHASES_OFF`).
+- **How owners pay:** the link in the email or WhatsApp message goes to `pay.adsapp.in`, the same web app under a second address, so that it opens in the browser and not in the app (backend `docs/PAYMENT-LINKS.md`).
+- **What is left of the risk:** Apple may still say that a package bought on the web must also be sold with in-app purchase to work in the app (3.1.3(b)).
+- Physical goods and services (customer orders and appointments) are not affected.
 
 ## Phase 4: Store compliance (about 1 week, alongside the other work)
 
@@ -120,7 +122,7 @@ Play internal test, then closed test; TestFlight internal, then external. Test o
 - [ ] Login, and refresh after the app is killed and reopened
 - [ ] Push notifications in the foreground, background, and when tapped
 - [ ] QR scanning
-- [ ] Razorpay/UPI
+- [ ] No price, package or "Post an event" anywhere; the payment link opens in the browser
 - [ ] Uploads
 - [ ] Links into the app
 - [ ] Turning off the internet

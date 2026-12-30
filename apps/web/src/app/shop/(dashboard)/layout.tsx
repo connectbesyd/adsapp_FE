@@ -67,7 +67,7 @@ export default function ShopDashboardLayout({ children }: { children: ReactNode 
       <Centered>
         <Card className="max-w-md">
           {isApiError(shop.error, 'STAFF_DISABLED') ? (
-            <EmptyState title="Your staff login is paused" body="The shop's plan has no staff logins right now. It comes back when the owner upgrades." action={<Button variant="outline" onClick={() => void session.client?.session.logout()}>Log out</Button>} />
+            <EmptyState title="Your staff login is paused" body="The shop's package has no staff logins right now. Ask the owner." action={<Button variant="outline" onClick={() => void session.client?.session.logout()}>Log out</Button>} />
           ) : (
             <ErrorState onRetry={() => void shop.refetch()} />
           )}

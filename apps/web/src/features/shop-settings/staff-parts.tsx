@@ -4,10 +4,11 @@ import type { StaffList, StaffMember } from '@adsapp/shared';
 import { Badge, Button, Card, IconButton, cn } from '@adsapp/ui';
 import { Check, Copy, KeyRound, Plus, Trash2, TicketCheck } from 'lucide-react';
 import { BarChart3, Bike, CalendarClock, CreditCard, Lock, MessageCircle, Store, Tag, Ticket, Users } from '@/components/solid-icons';
-import Link from 'next/link';
+import { PackagesLink } from '@/components/web-only';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { date } from '@/lib/format';
+import { useCanBuy } from '@/lib/native';
 
 /** Avatar colours, in turn down the team list. */
 const AVATAR_TONES = ['bg-primary-soft text-primary-ink', 'bg-warning-soft text-warning', 'bg-success-soft text-success'];
@@ -27,12 +28,13 @@ async function copy(text: string) {
 export function StaffPlanHero({ list, planName, onAdd }: { list: StaffList; planName: string | null; onAdd: () => void }) {
   const { max, active } = list.limit;
   const free = Math.max(0, max - active);
+  const canBuy = useCanBuy();
   const line =
     max === 0
-      ? `${planName ? `${planName} has` : 'Your plan has'} no staff logins. Pick a package with staff to add helpers.`
+      ? `${planName ? `${planName} has` : 'Your plan has'} no staff logins.${canBuy ? ' Pick a package with staff to add helpers.' : ''}`
       : free > 0
         ? `${free} free login${free === 1 ? '' : 's'} left${planName ? ` on ${planName}` : ''}. Add a helper so coupons get redeemed even when you're out.`
-        : `All ${max} logins are in use. Remove one, or pick a bigger package for more.`;
+        : `All ${max} logins are in use. ${canBuy ? 'Remove one, or pick a bigger package for more.' : 'Remove one to add another.'}`;
   return (
     <section
       aria-label="Staff logins on your plan"
@@ -45,9 +47,9 @@ export function StaffPlanHero({ list, planName, onAdd }: { list: StaffList; plan
         </p>
         <p className="text-sm text-white/90">{line}</p>
         {max === 0 && (
-          <Link href="/shop/billing" className="text-primary rounded-control mt-2 inline-flex h-11 items-center self-start bg-white px-4 font-bold">
+          <PackagesLink className="text-primary rounded-control mt-2 inline-flex h-11 items-center self-start bg-white px-4 font-bold">
             See packages
-          </Link>
+          </PackagesLink>
         )}
       </div>
       {(list.staff.length > 0 || free > 0) && (

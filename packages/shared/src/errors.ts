@@ -196,6 +196,11 @@ export const ErrorCode = {
   // Billing (S-04, A-06, A-07, A-09)
   /** Online payment isn't set up yet (Razorpay): ask support to activate the plan. */
   PAYMENTS_UNAVAILABLE: 'PAYMENTS_UNAVAILABLE',
+  /**
+   * The request came from the Android or iPhone app: packages and event posts
+   * can't be bought there (Apple and Google rules), only on the website.
+   */
+  APP_PURCHASES_OFF: 'APP_PURCHASES_OFF',
   /** The Razorpay payment signature didn't match: the payment can't be trusted. */
   PAYMENT_INVALID: 'PAYMENT_INVALID',
   /** The shop already has this plan or the Delivery add-on. details: { kind } */

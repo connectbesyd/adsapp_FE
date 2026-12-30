@@ -6,7 +6,9 @@ import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { RequireUser } from '@/components/require-user';
 import { EventForm } from '@/features/events/event-form';
+import { NoPostingInApp } from '@/features/events/no-posting-in-app';
 import { usePayEvent } from '@/features/events/use-pay-event';
+import { useCanBuy } from '@/lib/native';
 import { useUserSession } from '@/lib/session';
 import { useEventActions, useEventPricing, useMyEvent } from '@/queries/community';
 
@@ -27,6 +29,7 @@ function EditEvent() {
   const pricing = useEventPricing();
   const actions = useEventActions();
   const { pay } = usePayEvent();
+  const canBuy = useCanBuy();
   if (event.isPending) return <Skeleton className="h-96" />;
   // A malformed id is answered 400 BAD_REQUEST (ParseUUIDPipe): not found as well.
   const missing = isApiError(event.error, 'NOT_FOUND') || isApiError(event.error, 'BAD_REQUEST');
@@ -40,6 +43,7 @@ function EditEvent() {
         />
       </Card>
     );
+  if (event.data.state === 'draft' && !canBuy) return <NoPostingInApp />;
   return (
     <EventForm
       key={event.data.updatedAt}

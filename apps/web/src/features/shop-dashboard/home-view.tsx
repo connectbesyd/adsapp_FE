@@ -9,6 +9,7 @@ import { type ReactNode, useState } from 'react';
 import { OrderStatusChip } from '@/components/orders';
 import { PageHeader } from '@/components/page-header';
 import { plural, rupees, time } from '@/lib/format';
+import { useCanBuy } from '@/lib/native';
 import { When } from '@/components/when';
 import { ShopQrSheet } from '@/features/shop-page/shop-qr-sheet';
 import { StatusCard } from './status-card';
@@ -39,6 +40,7 @@ export function ShopHomeView({
   const canPost = !suspended && shopRoleCan(role, ShopPermission.MANAGE_CATALOG);
   const canRedeem = !suspended && shopRoleCan(role, ShopPermission.REDEEM_COUPONS);
   const [qrOpen, setQrOpen] = useState(false);
+  const canBuy = useCanBuy();
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
 
   return (
@@ -66,7 +68,7 @@ export function ShopHomeView({
         </div>
       )}
 
-      {!takesOrders && !suspended && role === 'owner' && (
+      {!takesOrders && !suspended && role === 'owner' && (shop.deliveryAddonActive || canBuy) && (
         <Notice
           tone="info"
           action={
@@ -124,11 +126,11 @@ export function ShopHomeView({
             <Card className="flex flex-col gap-2 p-4 sm:p-5">
               <CardHeader title="Your plan" action={<Badge tone="primary">{shop.planCode[0]!.toUpperCase() + shop.planCode.slice(1)}</Badge>} />
               <p className="text-sm text-muted">
-                {shop.planCode === 'free' ? 'Offers and coupons need a paid plan.' : 'See your limits and invoices.'}
+                {shop.planCode === 'free' && canBuy ? 'Offers and coupons need a paid plan.' : 'See your limits and invoices.'}
                 {shop.deliveryAddonActive && ' Delivery is on.'}
               </p>
               <Link href="/shop/billing" className="text-sm font-semibold text-primary-ink hover:underline">
-                {shop.planCode === 'free' ? 'Upgrade' : 'Plan & billing'} →
+                {shop.planCode === 'free' && canBuy ? 'Upgrade' : 'Plan & billing'} →
               </Link>
             </Card>
           )}

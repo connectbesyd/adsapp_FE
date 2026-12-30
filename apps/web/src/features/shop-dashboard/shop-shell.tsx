@@ -207,9 +207,11 @@ export function ShopShell({
             {navList}
             <div className="mt-auto flex flex-col gap-1 border-t border-line pt-3 text-sm">
               <div className="pb-2">{appearance}</div>
-              <Link href="/" className="rounded-control px-3 py-2 font-medium hover:bg-subtle">
-                Open Adsapp as a customer
-              </Link>
+              {role === 'owner' && (
+                <Link href="/" className="rounded-control px-3 py-2 font-medium hover:bg-subtle">
+                  Open Adsapp as a customer
+                </Link>
+              )}
               <button type="button" onClick={onLogout} className="rounded-control px-3 py-2 text-left font-medium text-danger hover:bg-danger-soft">
                 Log out
               </button>
@@ -236,9 +238,11 @@ export function ShopShell({
             {navList}
             {appearance}
             <div className="mt-auto flex flex-col gap-1 border-t border-line pt-3">
-              <Link href="/" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center rounded-control px-3 font-medium hover:bg-subtle">
-                Open Adsapp as a customer
-              </Link>
+              {role === 'owner' && (
+                <Link href="/" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center rounded-control px-3 font-medium hover:bg-subtle">
+                  Open Adsapp as a customer
+                </Link>
+              )}
               <button type="button" onClick={onLogout} className="min-h-11 rounded-control px-3 text-left font-medium text-danger hover:bg-danger-soft">
                 Log out
               </button>

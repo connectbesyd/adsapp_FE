@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Mascot, MascotHead } from '@/components/mascot';
 import { useBrowseLocation } from '@/lib/location';
 import { MD, useMediaQuery, XL } from '@/lib/media-query';
+import { useCanBuy } from '@/lib/native';
 import { useUserSession } from '@/lib/session';
 import { useEventFeed } from '@/queries/community';
 import { GuideEvents } from './guide-events';
@@ -135,6 +136,7 @@ function Tour({ onDone }: { onDone: () => void }) {
   /** The right column, with its own "Events near you" (app-shell.tsx). */
   const threeColumns = useMediaQuery(XL);
   const { user } = useUserSession();
+  const postsEvents = useCanBuy();
   // Asked for as the tour starts, so they are here by the events step. The same list as that column.
   const { location, radiusKm } = useBrowseLocation();
   const feed = useEventFeed(location, radiusKm, 'distance', '');
@@ -144,6 +146,7 @@ function Tour({ onDone }: { onDone: () => void }) {
     signedIn: !!user,
     owner: user?.role === 'owner',
     events: events.length > 0,
+    postsEvents,
   });
   const [index, setIndex] = useState(0);
   // Turning the phone sideways can take the + step away.

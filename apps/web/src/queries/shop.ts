@@ -21,6 +21,7 @@ import {
   type PlanList,
   type RecentRedemptions,
   type RedeemPreview,
+  type RedemptionList,
   type ShopDeliveryInput,
   type ShopInsights,
   type ShopOrder,
@@ -189,6 +190,17 @@ export function useMoveOrder() {
 export function useRecentRedemptions(enabled = true) {
   const { client, shop } = useShopCtx();
   return useQuery({ queryKey: ['redemptions', shop.id], queryFn: () => client.get<RecentRedemptions>('/shop/redeem/recent', { schema: 'recentRedemptionsSchema' }), enabled });
+}
+
+/** Every redemption, one numbered page at a time; the last page stays on screen while the next loads. */
+export function useRedemptionHistory({ q, page }: { q?: string; page: number }) {
+  const { client, shop } = useShopCtx();
+  const text = q?.trim() || undefined;
+  return useQuery({
+    queryKey: ['redemptions', shop.id, 'history', { q: text, page }],
+    queryFn: () => client.get<RedemptionList>('/shop/redeem/history', { query: { q: text, page }, schema: 'redemptionListSchema' }),
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useRedeem() {

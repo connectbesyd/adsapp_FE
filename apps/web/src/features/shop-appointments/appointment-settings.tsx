@@ -11,7 +11,8 @@ import {
   type UpdateAppointmentSettingsInput,
 } from '@adsapp/shared';
 import { Card, CardHeader, Input, Notice, Segmented, Switch } from '@adsapp/ui';
-import Link from 'next/link';
+import { PackagesLink } from '@/components/web-only';
+import { useCanBuy } from '@/lib/native';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/page-header';
@@ -51,6 +52,7 @@ export function AppointmentSettingsView({
 }) {
   const [daysAhead, setDaysAhead] = useState(String(settings.daysAhead));
   const [picked, setPicked] = useState<string | null>(null);
+  const canBuy = useCanBuy();
   // The queue picked, or the first one (also after the picked one was deleted).
   const queue = settings.queues.find((q) => q.id === picked) ?? settings.queues[0] ?? null;
 
@@ -67,13 +69,15 @@ export function AppointmentSettingsView({
       {settings.reason ? (
         <Notice
           tone="warning"
-          title={REASON_TEXT[settings.reason]}
+          title={
+            settings.reason === 'package' && !canBuy
+              ? "Your package doesn't include token booking."
+              : REASON_TEXT[settings.reason]
+          }
           action={
             settings.reason === 'package' ? (
               isOwner ? (
-                <Link href="/shop/billing" className="font-semibold underline">
-                  See packages
-                </Link>
+                <PackagesLink className="font-semibold underline">See packages</PackagesLink>
               ) : (
                 <span className="text-sm">Ask the owner.</span>
               )

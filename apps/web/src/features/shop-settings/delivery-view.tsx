@@ -4,7 +4,8 @@ import { type DeliverySettings, shopDeliverySchema, type ShopDeliveryInput } fro
 import { Badge, Button, Card, Divider, Field, FieldError, FieldHint, FieldLabel, PrefixInput, Presets, StickyActionBar, SuffixInput, Switch, TimeSelect, cn } from '@adsapp/ui';
 import { Banknote, IndianRupee, Receipt, Timer } from 'lucide-react';
 import { Bike, Clock, MapPin } from '@/components/solid-icons';
-import Link from 'next/link';
+import { PackagesLink } from '@/components/web-only';
+import { useCanBuy } from '@/lib/native';
 import type { ReactNode } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
@@ -61,6 +62,7 @@ function Section({ icon, tint, title, subtitle, children }: { icon: ReactNode; t
  */
 export function DeliveryView({ settings, onSave }: { settings: DeliverySettings; onSave: (v: ShopDeliveryInput) => Promise<void> }) {
   const { addon } = settings;
+  const canBuy = useCanBuy();
   const rupee = (p: number | null) => (p == null ? '' : String(p / 100));
   const form = useForm<FormValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: {
@@ -138,7 +140,7 @@ export function DeliveryView({ settings, onSave }: { settings: DeliverySettings;
             tone="success"
             icon={<Bike />}
             label={addon.active ? (field.value ? 'Taking delivery orders' : 'Delivery orders paused') : 'Home delivery'}
-            description={addon.active ? (field.value ? 'Customers near you can order from home right now.' : "Customers can't order. Your settings are kept.") : 'Comes with packages that include Delivery.'}
+            description={addon.active ? (field.value ? 'Customers near you can order from home right now.' : "Customers can't order. Your settings are kept.") : canBuy ? 'Comes with packages that include Delivery.' : 'Not in your package.'}
             checked={addon.active && field.value}
             onChange={field.onChange}
             disabled={!addon.active}
@@ -156,12 +158,16 @@ export function DeliveryView({ settings, onSave }: { settings: DeliverySettings;
           <>
             <Badge tone="neutral">Not active</Badge>
             <span className="text-muted min-w-0 flex-1">
-              {addon.availableOnPlan ? 'Take home-delivery orders with a package that includes Delivery.' : 'Home-delivery orders come with packages that include Delivery.'}
+              {!canBuy
+                ? "Your package doesn't include home delivery."
+                : addon.availableOnPlan
+                  ? 'Take home-delivery orders with a package that includes Delivery.'
+                  : 'Home-delivery orders come with packages that include Delivery.'}
               {settings.radiusM !== null && ' Your saved settings come back when it does.'}
             </span>
-            <Link href="/shop/billing" className="bg-primary hover:bg-primary-hover rounded-control inline-flex h-11 items-center justify-center px-4 font-semibold text-white">
+            <PackagesLink className="bg-primary hover:bg-primary-hover rounded-control inline-flex h-11 items-center justify-center px-4 font-semibold text-white">
               See packages
-            </Link>
+            </PackagesLink>
           </>
         )}
       </div>

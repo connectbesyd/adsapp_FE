@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { cn } from './cn';
 
@@ -193,6 +194,66 @@ export function Chip({
       {icon}
       {children}
     </button>
+  );
+}
+
+/**
+ * The page numbers to show, never more than 7 places so the row keeps its width:
+ * 1 2 3 4 5 … 12, then 1 … 5 6 7 … 12, then 1 … 8 9 10 11 12. `null` is a gap.
+ */
+export function pageNumbers(page: number, pages: number): (number | null)[] {
+  const run = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+  if (pages <= 7) return run(1, pages);
+  if (page <= 4) return [...run(1, 5), null, pages];
+  if (page >= pages - 3) return [1, null, ...run(pages - 4, pages)];
+  return [1, null, page - 1, page, page + 1, null, pages];
+}
+
+/** Numbered pages under a list: 1 2 3 4, with arrows on wider screens. Nothing for a single page. */
+export function Pagination({
+  page,
+  pages,
+  onPage,
+  label,
+  className,
+}: {
+  page: number;
+  pages: number;
+  onPage: (page: number) => void;
+  /** What the pages are of, e.g. "Redemption pages". */
+  label: string;
+  className?: string;
+}) {
+  if (pages <= 1) return null;
+  const box = 'flex h-11 w-11 min-w-0 items-center justify-center rounded-control text-sm font-semibold tabular-nums';
+  const arrow = cn(box, 'text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40 max-sm:hidden');
+  return (
+    <nav aria-label={label} className={cn('flex min-w-0 justify-center gap-1', className)}>
+      <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)} className={arrow}>
+        <ChevronLeft className="size-5" aria-hidden />
+      </button>
+      {pageNumbers(page, pages).map((n, i) =>
+        n === null ? (
+          <span key={`gap-${i}`} aria-hidden className={cn(box, 'text-muted')}>
+            …
+          </span>
+        ) : (
+          <button
+            key={n}
+            type="button"
+            aria-label={`Page ${n}`}
+            aria-current={n === page ? 'page' : undefined}
+            onClick={() => onPage(n)}
+            className={cn(box, n === page ? 'bg-primary text-white' : 'text-ink hover:bg-subtle')}
+          >
+            {n}
+          </button>
+        ),
+      )}
+      <button type="button" aria-label="Next page" disabled={page >= pages} onClick={() => onPage(page + 1)} className={arrow}>
+        <ChevronRight className="size-5" aria-hidden />
+      </button>
+    </nav>
   );
 }
 

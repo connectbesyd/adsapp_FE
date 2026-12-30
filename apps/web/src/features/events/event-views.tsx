@@ -33,6 +33,7 @@ import { When } from '@/components/when';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { HEADER_ADD, PageHeader } from '@/components/page-header';
 import { dateTime, distance, haversine, plural, rupees } from '@/lib/format';
+import { useCanBuy } from '@/lib/native';
 import { type ListSort } from '@/queries/community';
 import { useLike } from '@/queries/actions';
 import { EventFilterBar } from './event-filter-bar';
@@ -154,6 +155,7 @@ export function EventsFeedView({
   /** The spelling searched for, when nothing matched `q` itself. */
   correctedTo?: string;
 }) {
+  const canBuy = useCanBuy();
   if (!origin && status !== 'loading') return <LocationPrompt />;
   return (
     // The owner's inner-page design (21 Dec 2026): header with search and chips in one white
@@ -170,12 +172,14 @@ export function EventsFeedView({
             >
               My events
             </Link>
-            <Link
-              href="/events/new"
-              className="rounded-control bg-primary hover:bg-primary-hover hidden h-11 items-center justify-center gap-2 px-4 text-sm font-semibold whitespace-nowrap text-white sm:inline-flex"
-            >
-              <CalendarPlus className="size-4" aria-hidden /> Post an event
-            </Link>
+            {canBuy && (
+              <Link
+                href="/events/new"
+                className="rounded-control bg-primary hover:bg-primary-hover hidden h-11 items-center justify-center gap-2 px-4 text-sm font-semibold whitespace-nowrap text-white sm:inline-flex"
+              >
+                <CalendarPlus className="size-4" aria-hidden /> Post an event
+              </Link>
+            )}
           </>
         }
         below={
@@ -207,11 +211,13 @@ export function EventsFeedView({
           <EmptyState
             icon={<CalendarDays className="size-6" aria-hidden />}
             title={q.trim().length >= 2 ? 'No events match your search' : 'No events nearby yet'}
-            body="Try a bigger radius from the location menu on the Home page, or post your own event."
+            body={`Try a bigger radius from the location menu on the Home page${canBuy ? ', or post your own event' : ''}.`}
             action={
-              <Link href="/events/new" className="text-primary-ink font-semibold hover:underline">
-                Post an event
-              </Link>
+              canBuy && (
+                <Link href="/events/new" className="text-primary-ink font-semibold hover:underline">
+                  Post an event
+                </Link>
+              )
             }
           />
         </Card>
@@ -242,7 +248,10 @@ const STATE: Record<MyEvent['state'], { label: string; tone: BadgeTone }> = {
   removed: { label: 'Removed by Adsapp', tone: 'danger' },
 };
 
-/** My events (U-32): drafts to pay, live ones, and the receipts. */
+/**
+ * My events (U-32): drafts to pay, live ones, and the receipts. The phone apps can't take the
+ * payment (`useCanBuy`), so a draft can only be deleted there.
+ */
 export function MyEventsView({
   events,
   state,
@@ -263,17 +272,20 @@ export function MyEventsView({
   onDelete: (e: MyEvent) => void;
   onInvoice: (paymentId: string) => void;
 }) {
+  const canBuy = useCanBuy();
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title="My events"
         back={{ href: '/events', label: 'Back' }}
         actions={
-          <Link href="/events/new" className={HEADER_ADD}>
-            <CalendarPlus className="size-4" aria-hidden />
-            <span className="sm:hidden">Add post</span>
-            <span className="max-sm:hidden">Post an event</span>
-          </Link>
+          canBuy && (
+            <Link href="/events/new" className={HEADER_ADD}>
+              <CalendarPlus className="size-4" aria-hidden />
+              <span className="sm:hidden">Add post</span>
+              <span className="max-sm:hidden">Post an event</span>
+            </Link>
+          )
         }
       />
       {state === 'loading' ? (
@@ -287,7 +299,11 @@ export function MyEventsView({
           <EmptyState
             icon={<CalendarDays className="size-6" aria-hidden />}
             title="No events yet"
-            body="Post a fair, a concert or a sale and people nearby will see it."
+            body={
+              canBuy
+                ? 'Post a fair, a concert or a sale and people nearby will see it.'
+                : 'Events you post show here.'
+            }
           />
         </Card>
       ) : (
@@ -306,7 +322,9 @@ export function MyEventsView({
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={s.tone}>{s.label}</Badge>
+                      <Badge tone={s.tone}>
+                        {e.state === 'draft' && !canBuy ? 'Draft' : s.label}
+                      </Badge>
                       {e.likeCount > 0 && (
                         <span className="text-muted text-sm">{plural(e.likeCount, 'like')}</span>
                       )}
@@ -322,7 +340,11 @@ export function MyEventsView({
                     </p>
                     <p className="text-muted text-sm">
                       {e.state === 'draft' ? (
-                        `Shows for ${plural(e.showDays, 'day')} once paid`
+                        canBuy ? (
+                          `Shows for ${plural(e.showDays, 'day')} once paid`
+                        ) : (
+                          'Not posted yet'
+                        )
                       ) : e.state === 'removed' ? null : (
                         <When>
                           {`${e.state === 'ended' ? 'Showed' : 'Shows'} until ${dateTime(e.endsAt)}`}
@@ -350,7 +372,7 @@ export function MyEventsView({
                       </p>
                     )}
                     <div className="mt-1 flex flex-wrap gap-2">
-                      {e.state === 'draft' && (
+                      {canBuy && e.state === 'draft' && (
                         <Button
                           size="sm"
                           loading={payingId === e.id}
@@ -378,7 +400,7 @@ export function MyEventsView({
                           <ChartNoAxesColumn className="size-4" aria-hidden /> Insights
                         </Link>
                       )}
-                      {(e.state === 'draft' || e.state === 'live') && (
+                      {((canBuy && e.state === 'draft') || e.state === 'live') && (
                         <Link
                           href={`/events/mine/${e.id}`}
                           className="border-line hover:bg-subtle inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-sm font-semibold pointer-coarse:h-11"

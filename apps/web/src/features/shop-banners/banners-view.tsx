@@ -6,6 +6,8 @@ import { Button, Card, cn, ConfirmDialog, EmptyState, ErrorState, DateField, Fie
 import { ChevronRight, MousePointerClick, Pencil, Plus } from 'lucide-react';
 import { GalleryHorizontal, Store, Ticket } from '@/components/solid-icons';
 import Link from 'next/link';
+import { PackagesLink } from '@/components/web-only';
+import { useCanBuy } from '@/lib/native';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -65,6 +67,7 @@ export function BannersView() {
   const [editing, setEditing] = useState<OwnerBanner | 'new' | null>(null);
   const [ending, setEnding] = useState<OwnerBanner | null>(null);
   const [busy, setBusy] = useState(false);
+  const canBuy = useCanBuy();
 
   const usage = q.data?.usage;
   const free = usage ? Math.max(0, usage.limit - usage.used) : 0;
@@ -98,8 +101,8 @@ export function BannersView() {
       ) : (
         <>
           {q.data.usage.limit === 0 ? (
-            <Notice tone="info" title="Area banners come with Premium packages" action={<Link href="/shop/billing" className="font-semibold underline">See packages</Link>}>
-              Your package has no banner slots. Banners you made before stay here; they show again when you are on Premium.
+            <Notice tone="info" title={canBuy ? 'Area banners come with Premium packages' : 'Area banners are not in your package'} action={<PackagesLink className="font-semibold underline">See packages</PackagesLink>}>
+              Your package has no banner slots. Banners you made before stay here{canBuy ? '; they show again when you are on Premium.' : '.'}
             </Notice>
           ) : (
             <Slots banners={q.data.banners.filter(takesSlot)} used={q.data.usage.used} limit={q.data.usage.limit} onAdd={() => setEditing('new')} />
@@ -334,6 +337,7 @@ interface Values {
 function BannerForm({ banner, onDone }: { banner: OwnerBanner | null; onDone: () => void }) {
   const { upload, create, update } = useBannerActions();
   const offers = useOwnerOffers();
+  const canBuy = useCanBuy();
   const [image, setImage] = useState<UploadedImage | null>(banner ? { key: banner.image.key, url: banner.image.sizes.md } : null);
   const form = useForm<Values>({ mode: 'onBlur', reValidateMode: 'onBlur',
     defaultValues: {
@@ -369,7 +373,7 @@ function BannerForm({ banner, onDone }: { banner: OwnerBanner | null; onDone: ()
           toast.success(new Date(body.startsAt) > new Date() ? 'Banner saved. It starts showing on its start date.' : 'Banner saved. It’s showing now.');
           onDone();
         } catch (e) {
-          if (isApiError(e, 'PLAN_LIMIT_REACHED')) form.setError('root.server', { message: 'All your banner slots are in use. End a banner first, or choose a package with more banners.' });
+          if (isApiError(e, 'PLAN_LIMIT_REACHED')) form.setError('root.server', { message: `All your banner slots are in use. End a banner first${canBuy ? ', or choose a package with more banners' : ''}.` });
           else applyServerError(form, e, { BANNER_STATE_INVALID: 'This banner can’t be edited any more.' });
         }
       })}

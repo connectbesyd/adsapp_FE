@@ -111,3 +111,32 @@ export const recentRedemptionsSchema = z.object({
   todayCount: z.number().int().min(0),
 });
 export type RecentRedemptions = z.infer<typeof recentRedemptionsSchema>;
+
+/** `GET /shop/redeem/history`: numbered pages (1 2 3 4), so it counts them all. */
+export const REDEMPTION_LIST = {
+  PAGE_SIZE: 10,
+  MAX_PAGES: 1000,
+} as const;
+
+export const redemptionListQuerySchema = z.object({
+  /**
+   * The customer's first name or the coupon code starts with this, or the
+   * offer's title or the name of who redeemed it contains it. Empty = all.
+   */
+  q: z.string().trim().max(100).optional(),
+  page: z.coerce.number().int().min(1).max(REDEMPTION_LIST.MAX_PAGES).default(1),
+});
+export type RedemptionListQuery = z.infer<typeof redemptionListQuerySchema>;
+
+export const redemptionListSchema = z.object({
+  /** This page (REDEMPTION_LIST.PAGE_SIZE), newest first; only those matching `q`. */
+  redemptions: z.array(redemptionSchema),
+  page: z.number().int(),
+  /** How many pages `q` has; 0 when nothing matches. */
+  pages: z.number().int().min(0),
+  /** How many redemptions match `q`, on all pages. */
+  total: z.number().int().min(0),
+  /** Every redemption at this shop since India midnight, whatever `q`. */
+  todayCount: z.number().int().min(0),
+});
+export type RedemptionList = z.infer<typeof redemptionListSchema>;

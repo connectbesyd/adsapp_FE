@@ -7,7 +7,9 @@ import { toast } from 'sonner';
 import { RequireUser } from '@/components/require-user';
 import { useLoginGate } from '@/features/auth/login-gate';
 import { EventForm } from '@/features/events/event-form';
+import { NoPostingInApp } from '@/features/events/no-posting-in-app';
 import { usePayEvent } from '@/features/events/use-pay-event';
+import { useCanBuy } from '@/lib/native';
 import { useUserSession } from '@/lib/session';
 import { useProfile } from '@/queries/account';
 import { useEventActions, useEventPricing } from '@/queries/community';
@@ -19,6 +21,8 @@ import { useEventActions, useEventPricing } from '@/queries/community';
  * for before the form, not after the photos are chosen.
  */
 export default function NewEventPage() {
+  const canBuy = useCanBuy();
+  if (!canBuy) return <NoPostingInApp />;
   return (
     <RequireUser what="your events" title="Post an event">
       <NewEvent />

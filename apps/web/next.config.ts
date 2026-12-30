@@ -62,6 +62,13 @@ const securityHeaders = [
   ...(isDev ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }]),
 ];
 
+/**
+ * pay.adsapp.in (and staging-pay): this same site under a second address, for the payment link
+ * that shop owners get by email and WhatsApp (backend docs/PAYMENT-LINKS.md). Links to the main
+ * address open in the Android app, where nothing may be sold; this one opens in the browser.
+ */
+const onPayHost = [{ type: 'host' as const, value: '(?:staging-)?pay\\..+' }];
+
 const nextConfig: NextConfig = {
   transpilePackages: ['@adsapp/ui', '@adsapp/api'],
   turbopack: { root: workspaceRoot },
@@ -81,7 +88,13 @@ const nextConfig: NextConfig = {
     return [{ source: `${path}/:path*`, destination: `${media.origin}${path}/:path*` }];
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      { source: '/:path*', has: onPayHost, headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
+    ];
+  },
+  async redirects() {
+    return [{ source: '/', has: onPayHost, destination: '/shop/billing', permanent: false }];
   },
 };
 

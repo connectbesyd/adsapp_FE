@@ -1,5 +1,6 @@
 'use client';
 
+import { inPhoneApp } from '@adsapp/api';
 import { Capacitor } from '@capacitor/core';
 import { useSyncExternalStore } from 'react';
 
@@ -17,6 +18,21 @@ const noSubscribe = () => () => {};
 /** For rendering: false during SSR and hydration, so there is no mismatch. */
 export function useIsNativeApp(): boolean {
   return useSyncExternalStore(noSubscribe, isNativeApp, () => false);
+}
+
+/**
+ * Whether this screen may show prices, packages and paying for them or for an event post. Never
+ * in the phone apps (decided 29 Dec 2026): Apple and Google don't allow selling these with
+ * Razorpay there, nor a button or link to the website for it (Apple: not even words). The API
+ * refuses such payments from the app too (APP_PURCHASES_OFF). Shop owners get the link by email
+ * and WhatsApp instead (backend docs/PAYMENT-LINKS.md).
+ */
+export function useCanBuy(): boolean {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => !isNativeApp() && !inPhoneApp(),
+    () => true,
+  );
 }
 
 /** A plugin is in this build of the app (e.g. push only once Firebase is set up). */

@@ -5,6 +5,8 @@ import { Card, cn } from '@adsapp/ui';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import { Lock } from '@/components/solid-icons';
 import Link from 'next/link';
+import { PackagesLink } from '@/components/web-only';
+import { useCanBuy } from '@/lib/native';
 import dynamic from 'next/dynamic';
 import { shortDate } from './chart-date';
 
@@ -69,15 +71,21 @@ export function MetricTile({ title, metric, onOpen }: { title: string; metric: I
 
 /** A locked metric as a tile (Free plan). */
 export function LockedTile({ title }: { title: string }) {
-  return (
+  const canBuy = useCanBuy();
+  const tile = (
+    <Card className={cn('flex h-full flex-col gap-1 p-4', canBuy && 'transition-colors hover:bg-subtle')}>
+      <span className="text-sm text-muted">{title}</span>
+      <span className={cn('inline-flex items-center gap-1.5 text-sm font-semibold', canBuy ? 'text-primary-ink' : 'text-muted')}>
+        <Lock className="size-4" aria-hidden /> {canBuy ? 'Basic and Premium' : 'Not in your package'}
+      </span>
+    </Card>
+  );
+  return canBuy ? (
     <Link href="/shop/billing" className="block">
-      <Card className="flex h-full flex-col gap-1 p-4 transition-colors hover:bg-subtle">
-        <span className="text-sm text-muted">{title}</span>
-        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-ink">
-          <Lock className="size-4" aria-hidden /> Basic and Premium
-        </span>
-      </Card>
+      {tile}
     </Link>
+  ) : (
+    tile
   );
 }
 
@@ -124,14 +132,13 @@ export function MetricChart({ title, metric, range, showTable }: { title: string
 
 /** Free plan: this chart needs a paid plan (S-14). */
 export function LockedMetric({ title }: { title: string }) {
+  const canBuy = useCanBuy();
   return (
     <Card className="flex min-h-56 flex-col items-center justify-center gap-2 p-5 text-center">
       <Lock className="size-6 text-muted" aria-hidden />
       <p className="font-semibold">{title}</p>
-      <p className="text-sm text-muted">Available on Basic and Premium.</p>
-      <Link href="/shop/billing" className="text-sm font-semibold text-primary-ink hover:underline">
-        Upgrade
-      </Link>
+      <p className="text-sm text-muted">{canBuy ? 'Available on Basic and Premium.' : 'Not in your package.'}</p>
+      <PackagesLink className="text-sm font-semibold text-primary-ink hover:underline">Upgrade</PackagesLink>
     </Card>
   );
 }

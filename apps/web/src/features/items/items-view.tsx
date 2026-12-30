@@ -10,7 +10,7 @@ import {
 import { Button, Card, cn, EmptyState, Notice, SearchInput, Sheet } from '@adsapp/ui';
 import { Info, Plus, Upload } from 'lucide-react';
 import { Package } from '@/components/solid-icons';
-import Link from 'next/link';
+import { PackagesLink } from '@/components/web-only';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/page-header';
@@ -143,9 +143,9 @@ export function ItemsView({
           title="Items are for shops that take home-delivery orders"
           action={
             isOwner && (
-              <Link href="/shop/billing" className="font-semibold underline">
+              <PackagesLink className="font-semibold underline">
                 See packages with Delivery
-              </Link>
+              </PackagesLink>
             )
           }
         >

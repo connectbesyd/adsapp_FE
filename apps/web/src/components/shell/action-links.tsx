@@ -5,6 +5,7 @@ import { CalendarHeart, ClipboardList, type AppIcon } from '@/components/solid-i
 import Link from 'next/link';
 import { type ComponentProps } from 'react';
 import { useQuickLinks } from '@/features/feed/quick-links';
+import { useCanBuy } from '@/lib/native';
 import { useUserSession } from '@/lib/session';
 
 export interface ActionLink {
@@ -24,6 +25,14 @@ export function useActionLinks(): ActionLink[] {
   const session = useUserSession();
   const owner = session.user?.role === 'owner';
   const quickLinks = useQuickLinks();
+  const canBuy = useCanBuy();
+  // An event post is paid for, so the phone apps don't offer it.
+  const postEvent: ActionLink = {
+    href: '/events/new',
+    title: 'List your events',
+    subtitle: 'Build Your Audience',
+    icon: CalendarHeart,
+  };
   return [
     owner
       ? {
@@ -38,12 +47,7 @@ export function useActionLinks(): ActionLink[] {
           subtitle: 'Grow your business',
           icon: ClipboardList,
         },
-    {
-      href: '/events/new',
-      title: 'List your events',
-      subtitle: 'Build Your Audience',
-      icon: CalendarHeart,
-    },
+    ...(canBuy ? [postEvent] : []),
     ...quickLinks.map((q) => ({
       href: q.href,
       title: q.label,

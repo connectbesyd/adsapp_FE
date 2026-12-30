@@ -1,3 +1,4 @@
+import { phoneAppScript } from '@adsapp/api';
 import { ThemeScript } from '@adsapp/ui';
 import { type Metadata, type Viewport } from 'next';
 import { Noto_Sans_Malayalam, Roboto } from 'next/font/google';
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en-IN" className={`${roboto.variable} ${malayalam.variable}`} suppressHydrationWarning>
       <head>
         <ThemeScript />
+        <script dangerouslySetInnerHTML={{ __html: phoneAppScript }} />
         {/* Connect while the app's JavaScript is still loading: a new connection takes ~3 round trips. */}
         {!env.isDev && <link rel="preconnect" href={new URL(env.apiUrl).origin} />}
         {env.mediaOrigin && <link rel="preconnect" href={env.mediaOrigin} />}

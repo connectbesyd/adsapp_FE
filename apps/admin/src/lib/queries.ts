@@ -231,16 +231,22 @@ export function usePayments(status: string, q: string) {
 }
 
 /** Not for support (28 Dec 2026): the API refuses them. */
-export function useRevenue(q: { groupBy: string; from: string; to: string }) {
+/** `shopId` empty = every shop. */
+export type RevenueAsk = { groupBy: string; from: string; to: string; shopId: string };
+
+export function useRevenue(q: RevenueAsk) {
   const on = useOn();
   return useQuery({ queryKey: ['revenue', q], enabled: on, queryFn: () => adminApi.get<RevenueReport>('/admin/revenue', { query: clean(q), schema: revenueReportSchema }), placeholderData: keepPreviousData });
 }
 
+/** "Ravi's Café" → "ravi-s-café": safe in a file name. */
+const fileName = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'shop';
+
 /** CSV export needs the bearer token, so it's fetched and saved as a file. */
-export async function downloadRevenueCsv(q: { groupBy: string; from: string; to: string }) {
+export async function downloadRevenueCsv(q: RevenueAsk, shopName?: string) {
   const csv = await adminApi.get<string>('/admin/revenue', { query: clean({ ...q, format: 'csv' }) });
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: `adsapp-revenue-${q.groupBy}-${q.from}-${q.to}.csv` });
+  const a = Object.assign(document.createElement('a'), { href: url, download: `adsapp-revenue-${shopName ? `${fileName(shopName)}-` : ''}${q.groupBy}-${q.from}-${q.to}.csv` });
   a.click();
   // Revoking at once can cancel the download in some browsers.
   setTimeout(() => URL.revokeObjectURL(url), 10_000);

@@ -28,10 +28,12 @@ const config: CapacitorConfig = {
     cleartext: isHttp,
     errorPath: 'offline.html',
     // Hosts that stay inside the app. Any other link (wa.me, maps, tel:)
-    // opens in the system browser or the app that handles it.
-    allowNavigation: [hostname, '*.razorpay.com'],
+    // opens in the system browser or the app that handles it. Not Razorpay:
+    // nothing is sold in the apps (`useCanBuy` in apps/web/src/lib/native.ts).
+    allowNavigation: [hostname],
   },
-  // Lets the web app and the API tell app traffic from browser traffic.
+  // Tells the web app and the API that this is the app, so neither sells packages
+  // or event posts here (backend: NoAppPurchaseGuard). Keep the `AdsappApp/` part.
   appendUserAgent: 'AdsappApp/0.1.0',
   android: {
     allowMixedContent: isHttp,
