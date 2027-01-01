@@ -83,9 +83,9 @@ Add `@capacitor/core` and the plugin packages to `apps/web`. Add a small file, `
 
 ### Backend work
 
-- [ ] A device token table, plus `POST /me/devices` and `DELETE /me/devices/:token`.
-- [ ] The worker sends FCM messages for order and appointment notifications.
-- [ ] Each push carries the in-app path in its data, so tapping a notification opens the right screen.
+- [x] Device tokens: `push_subscriptions`, with `POST /notifications/push-tokens` and `POST /notifications/push-tokens/remove`.
+- [x] The worker sends FCM messages (`PushService`) for every bell notification.
+- [x] Each push carries the in-app path in `data.link`, so tapping a notification opens the right screen.
 - [ ] Host `/.well-known/assetlinks.json` (Android) and `/.well-known/apple-app-site-association` (iOS) on the web domain, so links can open the app.
 
 ## Phase 3: Payments and store policy

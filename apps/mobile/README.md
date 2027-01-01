@@ -13,7 +13,7 @@ The plan, store policy and timeline are in [docs/MOBILE-APP-PLAN.md](../../docs/
 | QR scan        | `@capacitor-mlkit/barcode-scanning` (Google code scanner, no camera permission) | `QrScanner` in `src/features/redeem`                             |
 | Photo upload   | WebView file chooser + `CAMERA` permission                                      | `<input type=file capture>` unchanged                            |
 | App Links      | intent filter for the server host                                               | `NativeAppBridge` opens the path; `/.well-known/assetlinks.json` |
-| Push           | not in the build yet: see [Push notifications](#push-notifications)             | `NativeAppBridge` (waits for the plugin)                         |
+| Push           | `@capacitor/push-notifications`: [needs Firebase config](#push-notifications)   | `NativeAppBridge`                                                |
 | Offline        | `server.errorPath` → `src/offline.html`                                         | —                                                                |
 | Google sign-in | not yet (Google blocks it in WebViews)                                          | button hidden in the app                                         |
 | Buying         | never: no packages, prices or event payments (store rules)                      | `useCanBuy()`; the API refuses it too                            |
@@ -46,7 +46,7 @@ CAP_SERVER_URL=http://192.168.1.20:3100 pnpm run:android      # PowerShell: $env
 
 ## GitHub build
 
-`.github/workflows/android.yml` runs on every push to `feat/android-app` and every pull request to `main`: typecheck, lint, tests, and a signed APK for testers (open the run, then **Artifacts → adsapp-android**). It loads the `CAP_SERVER_URL` set at the top of that file: staging for now, `https://adsapp.in` before the store submission.
+`.github/workflows/android.yml` runs on every push to `feat/android-app` and every pull request to `main`: typecheck, lint, tests, and a signed APK for testers (open the run, then **Artifacts → adsapp-0.1.<run>-staging**: the app version, which goes up by one each run, and the site it loads). It loads the `CAP_SERVER_URL` set at the top of that file: staging for now, `https://adsapp.in` before the store submission.
 
 Signing needs these repository secrets (Settings → Secrets and variables → Actions). Without them the build only checks that the app compiles, and there is no APK to download:
 
@@ -100,16 +100,22 @@ The intent filter's host is taken from `CAP_SERVER_URL` at sync time.
 
 ## Push notifications
 
-The web side is ready (`NativeAppBridge`). The native plugin is left out until Firebase exists, because the app crashes when it registers for push without Firebase config. To turn it on:
+Built, and switched on by one file: `android/app/google-services.json` (gitignored). Without it, `capacitor.config.ts` leaves `@capacitor/push-notifications` out of the build, because registering for push without Firebase config crashes the app. The app then works as before, with the bell polling.
 
-1. Create the Firebase project. Add an Android app with ID `in.adsapp.app`, and put `google-services.json` in `android/app/` (it is gitignored, so add it in CI from a secret).
-2. `pnpm add --save-exact @capacitor/push-notifications@9.0.2` here, then `pnpm sync`.
-3. **Backend:**
-   - `POST /me/devices { token, platform: 'android' }` for the logged-in user or staff member.
-   - Drop the token on logout.
-   - Send FCM messages with `data.path` (a path in the web app) so a tap opens the right screen.
+How it works:
 
-   Until the endpoint exists, the registration call fails quietly and the bell keeps polling.
+- After login, the app asks for notification permission (Android 13+) and creates the **Updates** channel. It saves the FCM token with `POST /notifications/push-tokens`, for the customer or owner session and the staff session.
+- Before a logout, it removes the token with `POST /notifications/push-tokens/remove` (`session.beforeLogout`).
+- The backend's `PushService` sends every bell notification to all of a user's tokens, with `data.link`, a path in the web app. A tap opens that screen. In the foreground the app shows a toast instead.
+- The status bar icon is `res/drawable/ic_stat_adsapp.xml` (the lettering from `apps/web/public/icon.svg`), tinted `#3862FD`.
+
+To turn it on:
+
+1. **Firebase:** use the project that the API's `FCM_*` service account belongs to (or create one and set `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL` and `FCM_PRIVATE_KEY` from a new service-account key). Add an Android app with package name `in.adsapp.app`, and download `google-services.json`.
+2. **Locally:** put it in `android/app/`, then `pnpm sync`. Never commit it.
+3. **GitHub build:** add the file's contents as the repository secret `GOOGLE_SERVICES_JSON`.
+4. **API:** set the three `FCM_*` variables on the API and the worker. Without them, pushes are skipped.
+5. Check it on a phone: log in, allow notifications, then make something that rings the bell (a new order for a shop). Check that it arrives with the app in the background and that tapping it opens the screen.
 
 ## Icons and splash
 

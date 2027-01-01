@@ -1,4 +1,5 @@
 import { type CapacitorConfig } from '@capacitor/cli';
+import { existsSync, readFileSync } from 'node:fs';
 
 /**
  * The Android app is a native shell around the hosted web app (apps/web).
@@ -16,6 +17,23 @@ import { type CapacitorConfig } from '@capacitor/cli';
 const serverUrl = process.env.CAP_SERVER_URL ?? 'http://10.0.2.2:3100';
 const { hostname, protocol } = new URL(serverUrl);
 const isHttp = protocol === 'http:';
+
+/**
+ * Every Capacitor plugin in package.json, but push only when this build has
+ * Firebase config (android/app/google-services.json, gitignored; CI writes it
+ * from a secret). Registering for push without it crashes the app, and with the
+ * plugin left out the web app never tries (`hasNativePlugin`). Paths are from the
+ * working directory: the Capacitor CLI runs here (`pnpm sync`).
+ */
+const hasFirebase = existsSync('android/app/google-services.json');
+const { dependencies } = JSON.parse(readFileSync('package.json', 'utf8')) as {
+  dependencies: Record<string, string>;
+};
+const plugins = Object.keys(dependencies).filter(
+  (name) =>
+    !['@capacitor/core', '@capacitor/android', '@capacitor/ios'].includes(name) &&
+    (hasFirebase || name !== '@capacitor/push-notifications'),
+);
 
 const config: CapacitorConfig = {
   appId: 'in.adsapp.app',
@@ -35,6 +53,7 @@ const config: CapacitorConfig = {
   // Tells the web app and the API that this is the app, so neither sells packages
   // or event posts here (backend: NoAppPurchaseGuard). Keep the `AdsappApp/` part.
   appendUserAgent: 'AdsappApp/0.1.0',
+  includePlugins: plugins,
   android: {
     allowMixedContent: isHttp,
     webContentsDebuggingEnabled: isHttp,
@@ -50,6 +69,11 @@ const config: CapacitorConfig = {
       backgroundColor: '#3862FD',
       style: 'DARK',
       overlaysWebView: false,
+    },
+    // No system banner while the app is open (iPhone; Android never shows one):
+    // the web app shows a toast instead (NativeAppBridge).
+    PushNotifications: {
+      presentationOptions: [],
     },
   },
 };

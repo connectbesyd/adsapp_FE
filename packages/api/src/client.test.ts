@@ -68,6 +68,27 @@ describe('createApiClient', () => {
     expect(api.session.get()).toEqual({ status: 'anonymous', user: null });
   });
 
+  it('runs beforeLogout hooks with the session still valid, and logs out even if one fails', async () => {
+    const api = createApiClient({ baseUrl: 'http://api.test', kind: 'user' });
+    api.session.set(auth('tok'));
+    const calls: string[] = [];
+    fetchMock.mockImplementation((input, init) => {
+      calls.push(`${String(input)} ${(init?.headers as Record<string, string>).Authorization}`);
+      return Promise.resolve(json(200, {}));
+    });
+    api.session.beforeLogout(() => api.post('/notifications/push-tokens/remove', { token: 'x' }));
+    api.session.beforeLogout(() => Promise.reject(new Error('offline')));
+    const stop = api.session.beforeLogout(() => api.post('/never', {}));
+    stop();
+
+    await api.session.logout();
+    expect(calls).toEqual([
+      'http://api.test/notifications/push-tokens/remove Bearer tok',
+      'http://api.test/auth/logout Bearer tok',
+    ]);
+    expect(api.session.get()).toEqual({ status: 'anonymous', user: null });
+  });
+
   it('exposes the server validation issues for the form', async () => {
     const api = createApiClient({ baseUrl: 'http://api.test', kind: 'user' });
     fetchMock.mockResolvedValue(

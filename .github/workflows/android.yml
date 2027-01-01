@@ -1,5 +1,5 @@
 # Every push to feat/android-app and pull request to main: checks, plus a signed Android APK for testers
-# (the run's page → Artifacts → adsapp-android). Also runs by hand: Actions → Android → Run workflow.
+# (the run's page → Artifacts → adsapp-0.1.<run>-staging). Also runs by hand: Actions → Android → Run workflow.
 name: Android
 
 on:
@@ -43,6 +43,9 @@ jobs:
     name: Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # The app's version: goes up by one with every run of this workflow.
+      VERSION_NAME: 0.1.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -68,19 +71,43 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
 
+      # Push needs the Firebase app config. Without it the app builds without push
+      # (capacitor.config.ts leaves the plugin out), so it can't crash on register.
+      - name: Load the Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::warning::No GOOGLE_SERVICES_JSON secret, so this APK has no push notifications. See apps/mobile/README.md, Push notifications."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > apps/mobile/android/app/google-services.json
+
       - name: Build the APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_VERSION_CODE: ${{ github.run_number }}
-          ANDROID_VERSION_NAME: 0.1.${{ github.run_number }}
+          ANDROID_VERSION_NAME: ${{ env.VERSION_NAME }}
         run: pnpm --filter mobile build:apk
+
+      # adsapp-0.1.<run>-staging.apk: the app's version (Settings → Apps → Adsapp)
+      # and the site it loads, so testers can tell builds apart.
+      - name: Name the APK
+        if: env.ANDROID_KEYSTORE_PATH != ''
+        run: |
+          case "$CAP_SERVER_URL" in *staging*) site=staging ;; *) site=production ;; esac
+          name="adsapp-$VERSION_NAME-$site"
+          mkdir -p "$RUNNER_TEMP/apk"
+          mv apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/$name.apk"
+          echo "APK_NAME=$name" >> "$GITHUB_ENV"
+          echo "**$name.apk**: version $VERSION_NAME (code ${{ github.run_number }}), loads $CAP_SERVER_URL, commit ${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
         if: env.ANDROID_KEYSTORE_PATH != ''
         with:
-          name: adsapp-android
-          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          name: ${{ env.APK_NAME }}
+          path: ${{ runner.temp }}/apk/${{ env.APK_NAME }}.apk
           if-no-files-found: error
           retention-days: 30

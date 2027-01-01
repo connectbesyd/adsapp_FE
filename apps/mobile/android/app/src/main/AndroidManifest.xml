@@ -36,6 +36,13 @@
         <!-- Download Google's QR scanner module at install, not on first scan. -->
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
 
+        <!-- Push (FCM) shown while the app is in the background: the "ads app"
+             lettering in brand blue, in the channel NativeAppBridge creates
+             (apps/web/src/components/native-app-bridge.tsx). -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_adsapp" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notification_accent" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="updates" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -56,6 +63,8 @@
     <!-- Taking a photo for an upload (shop, offer and item images). The QR
          scanner is Google's code scanner and needs no permission. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Push notifications (Android 13+ asks for it after login). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Optional, so the app still installs on devices without them. -->
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />

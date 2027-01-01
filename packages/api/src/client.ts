@@ -114,6 +114,7 @@ export function createApiClient(config: ApiClientConfig) {
   let state: SessionState = { status: 'unknown', user: null };
   let refreshing: Promise<boolean> | null = null;
   const listeners = new Set<() => void>();
+  const beforeLogoutHooks = new Set<() => Promise<unknown>>();
 
   const storage = typeof window !== 'undefined' ? window.localStorage : null;
 
@@ -294,7 +295,16 @@ export function createApiClient(config: ApiClientConfig) {
         const ok = await refresh();
         if (!ok && state.status === 'unknown') emit({ status: 'anonymous', user: null });
       },
+      /**
+       * Runs just before an explicit logout, while the session can still call
+       * the API (the phone app drops its push token). Failures don't stop it.
+       */
+      beforeLogout(hook: () => Promise<unknown>) {
+        beforeLogoutHooks.add(hook);
+        return () => beforeLogoutHooks.delete(hook);
+      },
       async logout(): Promise<void> {
+        await Promise.allSettled([...beforeLogoutHooks].map(async (hook) => hook()));
         try {
           await rawFetch('POST', REFRESH_PATHS[kind].logout, { auth: true, body: {} });
         } finally {
