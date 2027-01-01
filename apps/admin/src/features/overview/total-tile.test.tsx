@@ -1,10 +1,19 @@
 import { type InsightMetric } from '@adsapp/shared';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Store } from '@/components/icons';
 import { runningTotal, TotalTile } from './total-tile';
 
-afterEach(cleanup);
+// The series below ends on 27 Dec 2026: that day is "today", and its dates
+// carry no year. Only Date is faked, so pointer events keep real timers.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-27T12:00:00+05:30'));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const added = (values: number[]): InsightMetric => ({
   total: values.reduce((a, b) => a + b, 0),
