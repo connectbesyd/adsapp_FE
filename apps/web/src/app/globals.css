@@ -199,6 +199,38 @@ html[data-phone-app] .web-only {
   }
 }
 
+/*
+ * The photo of a booking page or an event (photo-page.tsx) stays pinned while the white part
+ * slides up over it: the photo drifts up and grows a little, and the name on it fades (owner,
+ * 30 Dec 2026). Tied to the scroll by the browser itself; one that can't do that only slides the
+ * white part.
+ */
+@supports (animation-timeline: scroll(root)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-photo {
+      animation: hero-photo linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 18rem;
+    }
+    .hero-text {
+      animation: hero-text linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 9rem;
+    }
+  }
+}
+@keyframes hero-photo {
+  to {
+    transform: translateY(-5%) scale(1.12);
+  }
+}
+@keyframes hero-text {
+  to {
+    opacity: 0;
+    transform: translateY(-1.5rem);
+  }
+}
+
 /* The "page is loading" line (nav-pending.tsx). */
 .nav-pending {
   animation: nav-pending-show 0s linear 120ms both;

@@ -75,6 +75,7 @@ export function useClaimCoupon() {
           void qc.invalidateQueries({ queryKey: ['shop'] });
           void qc.invalidateQueries({ queryKey: ['offer'] });
           void qc.invalidateQueries({ queryKey: ['wallet'] });
+          void qc.invalidateQueries({ queryKey: ['nearby-coupons'] });
           // Not refetched now: that would reload every loaded feed page, one after another.
           markStale(qc, ['feed']);
         }

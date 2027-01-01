@@ -1,4 +1,5 @@
 export { cn } from './cn';
+export { filterChip } from './filter-chip';
 export { Logo } from './logo';
 export {
   Button,

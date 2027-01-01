@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type CheckOrderCouponInput,
   type ClaimStatus,
   type CreateReportInput,
   type CreateTicketInput,
@@ -10,6 +11,7 @@ import {
   type SavedOfferPage,
   type SavedShopPage,
   type NotificationPage,
+  type OrderCoupon,
   type OtpSent,
   type PlaceOrderInput,
   type Profile,
@@ -26,8 +28,8 @@ import {
 } from '@adsapp/shared';
 import { uploadImage } from '@adsapp/api';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { userApi } from '@/lib/api';
-import { useUserSession } from '@/lib/session';
+import { staffApi, userApi } from '@/lib/api';
+import { useStaffSession, useUserSession } from '@/lib/session';
 
 /** Logged-in customer data. Every hook waits for the session. */
 function useAuthed() {
@@ -40,7 +42,8 @@ export function useWallet(status: ClaimStatus) {
   return useQuery({
     queryKey: ['wallet', uid, status],
     enabled,
-    queryFn: () => userApi.get<Wallet>('/me/coupons', { query: { status }, schema: 'walletSchema' }),
+    queryFn: () =>
+      userApi.get<Wallet>('/me/coupons', { query: { status }, schema: 'walletSchema' }),
   });
 }
 
@@ -71,7 +74,8 @@ export async function sendContactCode(
   target: string,
 ): Promise<number> {
   const body = channel === 'whatsapp' ? { channel, phone: target } : { channel, email: target };
-  return (await userApi.post<OtpSent>('/me/contact/otp', body, { schema: 'otpSentSchema' })).resendIn;
+  return (await userApi.post<OtpSent>('/me/contact/otp', body, { schema: 'otpSentSchema' }))
+    .resendIn;
 }
 
 export async function verifyContact(
@@ -176,7 +180,8 @@ export function useMyOrder(id: string) {
   return useQuery({
     queryKey: ['my-order', uid, id],
     enabled,
-    queryFn: () => userApi.get<CustomerOrder>(`/me/orders/${id}`, { schema: 'customerOrderSchema' }),
+    queryFn: () =>
+      userApi.get<CustomerOrder>(`/me/orders/${id}`, { schema: 'customerOrderSchema' }),
     // The shop moves the order along; keep the timeline fresh while it's open.
     refetchInterval: (q) =>
       q.state.data && ['delivered', 'rejected', 'cancelled'].includes(q.state.data.status)
@@ -190,7 +195,19 @@ export function usePlaceOrder() {
   return useMutation({
     mutationFn: (body: PlaceOrderInput) =>
       userApi.post<CustomerOrder>('/orders', body, { schema: 'customerOrderSchema' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['my-orders'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['my-orders'] });
+      // A coupon used on the order is no longer active.
+      void qc.invalidateQueries({ queryKey: ['wallet'] });
+    },
+  });
+}
+
+/** Checks a coupon code for the cart; only placing the order uses it up. */
+export function useCheckOrderCoupon() {
+  return useMutation({
+    mutationFn: (body: CheckOrderCouponInput) =>
+      userApi.post<OrderCoupon>('/orders/coupon', body, { schema: 'orderCouponSchema' }),
   });
 }
 
@@ -206,18 +223,32 @@ export function useCancelOrder(id: string) {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ['my-order'] });
       void qc.invalidateQueries({ queryKey: ['my-orders'] });
+      // Its coupon goes back to the wallet.
+      void qc.invalidateQueries({ queryKey: ['wallet'] });
     },
   });
 }
 
+/** Whose bell: the customer or owner login, or (`staff`) the shop dashboard's staff login. */
+function useBellLogin(staff: boolean) {
+  const user = useUserSession();
+  const staffUser = useStaffSession();
+  const s = staff ? staffUser : user;
+  return {
+    client: staff ? staffApi : userApi,
+    enabled: s.status === 'authenticated',
+    uid: s.user?.id ?? null,
+  };
+}
+
 /** The bell badge (U-13). Polls until browser push (FCM) is configured (PRD §10). */
-export function useUnreadCount() {
-  const { enabled, uid } = useAuthed();
+export function useUnreadCount(staff = false) {
+  const { client, enabled, uid } = useBellLogin(staff);
   return useQuery({
     queryKey: ['unread', uid],
     enabled,
     queryFn: () =>
-      userApi.get<UnreadCount>('/notifications/unread-count', { schema: 'unreadCountSchema' }),
+      client.get<UnreadCount>('/notifications/unread-count', { schema: 'unreadCountSchema' }),
     refetchInterval: 60_000,
   });
 }
@@ -228,16 +259,16 @@ export function useUnreadCount() {
  */
 export function useNotifications(
   unreadOnly: boolean,
-  opts: { limit?: number; active?: boolean } = {},
+  opts: { limit?: number; active?: boolean; staff?: boolean } = {},
 ) {
-  const { enabled, uid } = useAuthed();
-  const { limit, active = true } = opts;
+  const { limit, active = true, staff = false } = opts;
+  const { client, enabled, uid } = useBellLogin(staff);
   return useInfiniteQuery({
     queryKey: ['notifications', uid, unreadOnly, limit ?? 'page'],
     enabled: enabled && active,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      userApi.get<NotificationPage>('/notifications', {
+      client.get<NotificationPage>('/notifications', {
         query: { unreadOnly, cursor: pageParam, limit },
         schema: 'notificationPageSchema',
       }),
@@ -245,11 +276,12 @@ export function useNotifications(
   });
 }
 
-export function useMarkRead() {
+export function useMarkRead(staff = false) {
   const qc = useQueryClient();
+  const { client } = useBellLogin(staff);
   return useMutation({
     mutationFn: (body: { ids: string[] } | { all: true }) =>
-      userApi.post('/notifications/read', body),
+      client.post('/notifications/read', body),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ['notifications'] });
       void qc.invalidateQueries({ queryKey: ['unread'] });

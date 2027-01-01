@@ -81,6 +81,8 @@ interface FormValues {
   validTo: string;
   itemIds: string[];
   couponOn: boolean;
+  /** Rupees; empty = no minimum. */
+  minBill: string;
   totalLimit: string;
   couponExpiresAt: string;
   couponDesign: CouponDesign;
@@ -157,6 +159,7 @@ export function OfferForm({
       validTo: toLocal(offer?.validTo),
       itemIds: offer?.items.map((i) => i.id) ?? [],
       couponOn: isCoupon || !!offer?.coupon?.isActive,
+      minBill: offer?.minBill ? String(offer.minBill / 100) : '',
       totalLimit: String(offer?.coupon?.totalLimit ?? ''),
       couponExpiresAt: toLocal(offer?.coupon?.expiresAt),
       couponDesign: offer?.couponDesign ?? 'classic',
@@ -226,6 +229,12 @@ export function OfferForm({
             : null,
       buyQty: v.discountType === 'buy_x_get_y' ? num(v.buyQty) : null,
       getQty: v.discountType === 'buy_x_get_y' ? num(v.getQty) : null,
+      // It is the coupon's: it goes with the coupon, unless a claim locked it.
+      minBill: locked
+        ? offer?.minBill
+        : (isCoupon || v.couponOn) && num(v.minBill) != null
+          ? Math.round(num(v.minBill)! * 100)
+          : null,
       terms: v.terms || null,
       validFrom: toIso(v.validFrom),
       validTo: toIso(v.validTo),
@@ -293,7 +302,7 @@ export function OfferForm({
           return setError('totalLimit', { message: 'Enter how many coupons to give' });
         applyServerError(form, e, {
           OFFER_LOCKED:
-            'Someone claimed this coupon, so the discount, terms and dates are locked. You can still raise the coupon limit.',
+            'Someone claimed this coupon, so the discount, minimum bill, terms and dates are locked. You can still raise the coupon limit.',
         });
       }
     });
@@ -304,11 +313,6 @@ export function OfferForm({
         title={
           isCoupon ? (offer ? 'Edit coupon' : 'New coupon') : offer ? 'Edit offer' : 'New offer'
         }
-        subtitle={
-          isCoupon
-            ? 'A coupon without an offer post. No photos needed: Adsapp designs the coupon card.'
-            : undefined
-        }
         back={{ href: '/shop/offers', label: 'Back to offers' }}
       />
       {locked && (
@@ -318,8 +322,8 @@ export function OfferForm({
           title="Coupon claimed — terms are locked"
         >
           {isCoupon
-            ? "The discount, terms and dates can't change now. You can still edit the title and raise the coupon limit."
-            : "The discount, terms, dates and coupon expiry can't change now. You can still edit the title and photos, and raise the coupon limit."}
+            ? "The discount, minimum bill, terms and dates can't change now. You can still edit the title and raise the coupon limit."
+            : "The discount, minimum bill, terms, dates and coupon expiry can't change now. You can still edit the title and photos, and raise the coupon limit."}
         </Notice>
       )}
       <Card className="grid grid-cols-1 gap-5 p-4 sm:p-6 md:grid-cols-[300px_minmax(0,1fr)]">
@@ -648,6 +652,24 @@ export function OfferForm({
                     }
                   />
                 </div>
+              )}
+            </Field>
+            <Field
+              label="Minimum bill"
+              optional
+              hint="Leave empty for no minimum. An online order under it can't use the coupon."
+              error={formState.errors.minBill?.message}
+            >
+              {(p) => (
+                <PrefixInput
+                  {...p}
+                  prefix="₹"
+                  type="number"
+                  inputMode="decimal"
+                  min={1}
+                  disabled={locked}
+                  {...register('minBill')}
+                />
               )}
             </Field>
             {!isCoupon && (

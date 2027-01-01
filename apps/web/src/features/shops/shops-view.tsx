@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   Chip,
-  cn,
   EmptyState,
   ErrorState,
   SearchInput,
@@ -32,41 +31,29 @@ const FEW = 5;
 const MODES = {
   book: {
     title: 'Book a token, skip the queue',
-    subtitle: 'Arrive when it’s almost your turn.',
     count: (n: string) => `${n} taking tokens`,
     few: (n: number) => `Only ${n} nearby ${n === 1 ? 'takes' : 'take'} tokens`,
     none: (km: number) => `No shops within ${km} km take tokens yet`,
   },
   delivery: {
-    title: 'Home delivery',
-    subtitle: undefined,
+    title: 'Order online',
     count: (n: string) => `${n} delivering to you`,
     few: (n: number) => `Only ${n} nearby ${n === 1 ? 'delivers' : 'deliver'}`,
     none: (km: number) => `No shops within ${km} km deliver yet`,
   },
   all: {
     title: 'Shops near you',
-    subtitle: undefined,
     count: (n: string) => `${n} nearby`,
     few: (n: number) => `Only ${plural(n, 'shop')} nearby`,
     none: (km: number) => `No shops within ${km} km yet`,
   },
 } as const;
 
-/** Grey chips on the white header, light blue when on (owner's design, 27 Dec 2026). */
-const chip = (on: boolean) =>
-  cn(
-    'rounded-[10px] px-3 font-medium pointer-coarse:h-10',
-    on
-      ? 'border-primary bg-primary-soft text-primary-ink'
-      : 'bg-canvas hover:bg-canvas-hover border-transparent',
-  );
-
 /**
  * Shops near you (U-06), to the owner's "Book a token, skip the queue" design (27 Dec 2026): one
- * white card with the title, search and a row of grey chips, then a grey count, the shops, an
+ * white card with the title, search and a row of filter chips, then a grey count, the shops, an
  * offer to look further when there are few or none (`NoShops`), and events near you.
- * The same page is "Book a token" (?appointments=true) and "Home delivery" (?delivery=true).
+ * The same page is "Book a token" (?appointments=true) and "Order online" (?delivery=true, called Home delivery until 30 Dec 2026).
  */
 export function ShopsView({
   origin,
@@ -107,7 +94,7 @@ export function ShopsView({
   const sort = shopSort(filters.sort);
   const further = nextRadius(radiusKm);
   const searching = q.trim().length >= 2;
-  // Home delivery is a filter on Book a token, and the page itself on "Home delivery".
+  // Order online is a filter on Book a token, and the page itself on "Order online".
   const filtered = !!filters.category || filters.openNow || (kind === 'book' && !!filters.delivery);
   const categoryName = categories.find((c) => c.slug === filters.category)?.name;
 
@@ -119,9 +106,7 @@ export function ShopsView({
   return (
     <div className="flex flex-col gap-2 sm:gap-2.5">
       <PageHeader
-        card
         title={m.title}
-        subtitle={m.subtitle}
         below={
           <>
             <SearchInput
@@ -143,7 +128,6 @@ export function ShopsView({
               <SearchSelect
                 aria-label="Category"
                 variant="chip"
-                className={chip(!!filters.category)}
                 value={filters.category ?? ''}
                 onChange={(slug) => onFiltersChange({ category: slug || null })}
                 triggerText={categoryName ?? 'All shops'}
@@ -153,7 +137,6 @@ export function ShopsView({
               <SearchSelect
                 aria-label="Sort shops"
                 variant="chip"
-                className={chip(sort === 'newest')}
                 searchable={false}
                 active={sort === 'newest'}
                 value={sort}
@@ -166,7 +149,6 @@ export function ShopsView({
               />
               <Chip
                 selected={filters.openNow}
-                className={chip(filters.openNow)}
                 onClick={() => onFiltersChange({ openNow: !filters.openNow })}
                 icon={filters.openNow ? <Clock3 className="size-4" aria-hidden /> : undefined}
               >
@@ -175,7 +157,6 @@ export function ShopsView({
               {kind !== 'book' && (
                 <Chip
                   selected={filters.appointments}
-                  className={chip(filters.appointments)}
                   onClick={() => onFiltersChange({ appointments: !filters.appointments })}
                   icon={
                     filters.appointments ? (
@@ -189,11 +170,10 @@ export function ShopsView({
               {kind !== 'delivery' && (
                 <Chip
                   selected={filters.delivery}
-                  className={chip(filters.delivery)}
                   onClick={() => onFiltersChange({ delivery: !filters.delivery })}
                   icon={filters.delivery ? <Bike className="size-4" aria-hidden /> : undefined}
                 >
-                  Home delivery
+                  Order online
                 </Chip>
               )}
             </div>

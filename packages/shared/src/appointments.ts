@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { phoneSchema } from './auth.js';
-import { WEEKDAYS, type Weekday } from './shops.js';
+import { mediaKeySchema, mediaSchema, WEEKDAYS, type Weekday } from './shops.js';
 import { addDaysToDate, indiaClock, indiaDate, indiaDayStart } from './time.js';
 
 /**
@@ -44,6 +44,7 @@ export const APPOINTMENT_LIMITS = {
   VISIT_REASON_MAX: 200,
   QUEUE_NAME_MAX: 60,
   QUEUE_SUBTITLE_MAX: 80,
+  QUEUE_DESCRIPTION_MAX: 500,
   /** Days one close or reopen can cover (a doctor's leave). */
   CLOSE_RANGE_MAX_DAYS: 31,
   /** The window shown to customers: this many minutes either side, rounded to quarter hours. */
@@ -382,6 +383,7 @@ export type UpdateAppointmentScheduleInput = z.input<typeof updateAppointmentSch
 
 const queueName = z.string().trim().min(2).max(APPOINTMENT_LIMITS.QUEUE_NAME_MAX);
 const queueSubtitle = z.string().trim().min(1).max(APPOINTMENT_LIMITS.QUEUE_SUBTITLE_MAX);
+const queueDescription = z.string().trim().min(1).max(APPOINTMENT_LIMITS.QUEUE_DESCRIPTION_MAX);
 
 /**
  * POST /shop/appointments/queues (owner): a doctor, chair or bay. At most the
@@ -392,6 +394,10 @@ export const createAppointmentQueueSchema = z.object({
   name: queueName,
   /** "ENT · MBBS, MS": shown under the name. */
   subtitle: queueSubtitle.optional(),
+  /** About the doctor or service: opens as a card on its booking page. */
+  description: queueDescription.optional(),
+  /** Confirmed key of POST /shop/uploads kind `queue`: the doctor or service's photo. */
+  photo: mediaKeySchema.optional(),
   schedule: appointmentScheduleSchema.optional(),
 });
 export type CreateAppointmentQueueInput = z.input<typeof createAppointmentQueueSchema>;
@@ -401,6 +407,9 @@ export const updateAppointmentQueueSchema = z
   .object({
     name: queueName,
     subtitle: queueSubtitle.nullable(),
+    description: queueDescription.nullable(),
+    /** Confirmed key of POST /shop/uploads kind `queue`; null removes the photo. */
+    photo: mediaKeySchema.nullable(),
     /** Off = hidden from customers and no new bookings; tokens already given stay. */
     active: z.boolean(),
     sortOrder: z.number().int().min(0).max(100),
@@ -414,7 +423,7 @@ export const updateAppointmentQueueSchema = z
   .refine((q) => Object.keys(q).length > 0, { message: 'Nothing to change' });
 export type UpdateAppointmentQueueInput = z.input<typeof updateAppointmentQueueSchema>;
 
-/** GET /browse/shops/:slug/appointments?queueId=&date= (first queue and today when left out). */
+/** GET /browse/shops/:slug/appointments?queueId=&date= (the first queue, and its first day with tokens, when left out). */
 export const appointmentAvailabilityQuerySchema = z.object({
   queueId: z.uuid().optional(),
   date: isoDate.optional(),
@@ -527,6 +536,8 @@ export const appointmentQueueSchema = z.object({
   id: z.string(),
   name: z.string(),
   subtitle: z.string().nullable(),
+  description: z.string().nullable().default(null),
+  photo: mediaSchema.nullable().default(null),
   schedule: appointmentScheduleSchema,
   sortOrder: z.number().int(),
   /** Switched on by the owner. */
@@ -582,7 +593,13 @@ export const publicAppointmentSessionSchema = z.object({
 export type PublicAppointmentSession = z.infer<typeof publicAppointmentSessionSchema>;
 
 export const appointmentAvailabilitySchema = z.object({
-  shop: z.object({ id: z.string(), name: z.string(), slug: z.string() }),
+  shop: z.object({
+    id: z.string(),
+    name: z.string(),
+    slug: z.string(),
+    /** The shop's cover photo: shown for a doctor or service without a photo of its own. */
+    cover: mediaSchema.nullable().default(null),
+  }),
   open: z.boolean(),
   reason: accessReason.nullable(),
   /**
@@ -594,7 +611,11 @@ export const appointmentAvailabilitySchema = z.object({
       id: z.string(),
       name: z.string(),
       subtitle: z.string().nullable(),
+      description: z.string().nullable().default(null),
+      photo: mediaSchema.nullable().default(null),
       openTill: isoDate.nullable(),
+      /** The first day with tokens left ("Next: Tue 30 Dec"); null when nothing is left. */
+      nextDate: isoDate.nullable().default(null),
       /** Some day in the window has a session with tokens left. */
       bookable: z.boolean(),
     }),

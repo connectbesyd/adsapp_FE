@@ -12,7 +12,9 @@ import {
   SearchInput,
   Spinner,
 } from '@adsapp/ui';
+import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { SEE_ALL } from '@/components/see-all';
 import { date, time } from '@/lib/format';
 
 /** How many rows show before "See all" opens the numbered pages. */
@@ -75,7 +77,7 @@ export function RedemptionsList({
     <Card className="flex flex-col gap-4 p-4 sm:p-6">
       <div
         ref={top}
-        className="flex scroll-mt-20 flex-wrap items-center gap-x-4 gap-y-3 lg:scroll-mt-6"
+        className="flex scroll-mt-20 flex-wrap items-center gap-x-4 gap-y-3 lg:scroll-mt-28"
       >
         <h2 className="text-ink text-base font-semibold">
           {paged ? 'All redemptions' : 'Recent redemptions'}
@@ -89,18 +91,6 @@ export function RedemptionsList({
           maxLength={100}
           className="order-last sm:order-none sm:ml-auto sm:max-w-sm"
         />
-        {!searching && data && data.total > SHORT && (
-          <button
-            type="button"
-            onClick={() => {
-              if (all) onPage(1);
-              setAll(!all);
-            }}
-            className="text-primary-ink -my-2 h-11 shrink-0 text-sm font-semibold underline-offset-2 hover:underline max-sm:ml-auto"
-          >
-            {all ? 'Show less' : 'See all'}
-          </button>
-        )}
       </div>
 
       {!data || (fetching && rows.length === 0) ? (
@@ -158,6 +148,21 @@ export function RedemptionsList({
               />
             </div>
           )}
+          {!searching && data.total > SHORT && (
+            <button
+              type="button"
+              onClick={() => {
+                if (all) {
+                  onPage(1);
+                  top.current?.scrollIntoView({ block: 'start' });
+                }
+                setAll(!all);
+              }}
+              className={cn(SEE_ALL, '-mt-2')}
+            >
+              {all ? 'Show less' : 'See all'}
+            </button>
+          )}
         </div>
       )}
     </Card>
@@ -177,8 +182,24 @@ function Row({ r }: { r: Redemption }) {
           <span className="text-muted ml-auto shrink-0 text-sm">{time(r.redeemedAt)}</span>
         </div>
         <p className="text-ink truncate text-sm">{r.offerTitle}</p>
-        {/* No "by —" when the server has no name for who confirmed it (test report T-11, UX P1-8). */}
-        {r.redeemedBy && <p className="text-muted truncate text-xs">Redeemed by {r.redeemedBy}</p>}
+        <p className="text-muted text-xs">
+          Code <span className="text-ink font-mono font-semibold">{r.code}</span>
+          {r.order ? (
+            // Used by the customer at checkout, not at the counter (30 Dec 2026).
+            <>
+              {' · Used on '}
+              <Link
+                href={`/shop/orders/${r.order.id}`}
+                className="text-primary-ink font-semibold hover:underline"
+              >
+                online order #{r.order.number}
+              </Link>
+            </>
+          ) : (
+            // No "by —" when the server has no name for who confirmed it (test report T-11, UX P1-8).
+            r.redeemedBy && ` · Redeemed by ${r.redeemedBy}`
+          )}
+        </p>
       </div>
     </li>
   );

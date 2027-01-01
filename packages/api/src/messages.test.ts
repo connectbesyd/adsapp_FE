@@ -28,3 +28,10 @@ describe('errorMessage in the phone app', () => {
     expect(say('APP_PURCHASES_OFF')).toBe("This isn't available in the app.");
   });
 });
+
+describe('errorMessage at checkout', () => {
+  it('tells a payment still being taken apart from a checkout left open', () => {
+    expect(say('CHECKOUT_IN_PROGRESS', { processing: true })).toMatch(/still being taken/);
+    expect(say('CHECKOUT_IN_PROGRESS')).toMatch(/already open/);
+  });
+});

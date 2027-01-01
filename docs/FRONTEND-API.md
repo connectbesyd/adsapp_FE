@@ -335,7 +335,7 @@ async function uploadPhoto(file: File, ticketPath: string, confirmPath: string, 
 
 | What | Ticket | Confirm | `kind` / notes |
 |---|---|---|---|
-| Shop logo, shop-front, banner, gallery, area banner | `POST /shop/uploads` | `POST /shop/uploads/confirm` | `logo` (square, ≥128 px), `signboard`, `banner`, `photo`, `area_banner` (cropped to 8:3, at least 1200×450) |
+| Shop logo, shop-front, banner, gallery, area banner | `POST /shop/uploads` | `POST /shop/uploads/confirm` | `logo` (square, ≥128 px), `signboard`, `banner`, `photo`, `queue` (a doctor, chair or service customers book, short side ≥320 px), `area_banner` (cropped to 8:3, at least 1200×450) |
 | Item photo, offer photo | `POST /shop/catalog/uploads` | `POST /shop/catalog/uploads/confirm` | `item`, `poster` (offer photos) |
 | Event photo | `POST /events/uploads` | `POST /events/uploads/confirm` | — |
 | Reel request photo | `POST /shop/reel-requests/uploads` | `POST /shop/reel-requests/uploads/confirm` | — |
@@ -448,6 +448,7 @@ The server enforces all of these. Reflecting them in the UI avoids dead ends.
 
 ### 12.6 Appointments, token system (U-35 – U-37, S-21 – S-23)
 - **Queues (11 Dec 2026).** A shop runs one or more queues: a clinic's doctors, a salon's chairs, a car wash's bays. Each queue has its own weekly sessions and its own token numbers (Dr. Meera's #12 and Dr. Anil's #12 are different people). Shops that had appointments before got one queue called "Main" with their old sessions. **Breaking changes:** `POST /appointments` and `POST /shop/appointments` need `queueId`; the settings response has `queues[]` (each with its own `schedule` and `frozenDates`) instead of `schedule` and `frozenDates`; the board response has `queues[].sessions` instead of `sessions`; `PUT /shop/appointments/schedule` is gone (use `PUT /shop/appointments/queues/{id}/schedule`).
+- **Photos (30 Dec 2026).** A queue has a `photo` (upload kind `queue`; `POST`/`PATCH …/queues` take the key, `null` removes it; `{ key, url, sizes }` or `null` in the settings and in availability). Availability also gives each queue's `nextDate` (its first day with tokens left) and the shop's `cover` photo, and with no `date` it opens on `nextDate` instead of today. The web app shows the queues as photo tiles at `/s/<slug>/book` and one queue at `/s/<slug>/book/<queueId>`. A queue also has a `description` (up to 500 characters, optional; `null` clears it), in the settings and in availability: the web app opens it as a card on that page.
 - Public: `GET /browse/shops/{slug}/appointments?queueId=&date=`: `queues` (the bookable ones, in order) and, for `queueId` (the first bookable one when left out), its bookable days, "open till" and sessions with tokens left. With one queue, skip the picker. The shop page's `takesAppointments` says whether to show "Book appointment". A booking shows `queue.name` / `queue.subtitle` ("Dr. Meera · ENT").
 - Customers see a **time window** (`window.from`–`window.to`), never an exact time. At most 2 active tokens per shop per day and 3 upcoming per shop, counted over all its queues (`APPOINTMENT_LIMIT { limit, scope }`). Also `SESSION_FULL`, `SESSION_UNAVAILABLE { reason }` (`queue_unavailable` = that queue stopped taking bookings: reload), `APPOINTMENTS_UNAVAILABLE { reason }`, `OWN_SHOP_APPOINTMENT`.
 - Queue settings (owner): add (`POST /shop/appointments/queues`, at most `queueLimit` = the package's `maxAppointmentQueues`, else `PLAN_LIMIT_REACHED { resource: 'appointment_queue' }`: show the upgrade prompt), rename / reorder / switch off / pick staff (`PATCH …/queues/{id}`), delete (`DELETE …/queues/{id}`; `QUEUE_HAS_BOOKINGS { upcoming }` = close its days first). A queue with `overLimit: true` is over the package limit after a downgrade: show it greyed out with an upgrade prompt. Owner and the staff who handle a queue set its sessions (`PUT …/queues/{id}/schedule`). Every queue call answers with the whole settings view.
@@ -5473,7 +5474,7 @@ PUT the file to uploadUrl with the given headers (exactly `size` bytes), then se
 
 ```ts
 {
-  kind: "logo" | "signboard" | "banner" | "photo" | "item" | "poster" | "area_banner";
+  kind: "logo" | "signboard" | "banner" | "photo" | "item" | "poster" | "area_banner" | "queue";
   contentType: "image/jpeg" | "image/png" | "image/webp";
   size: number;  // int; 0–10485760
 }

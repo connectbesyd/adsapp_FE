@@ -7,7 +7,7 @@ import { CheckCircle2, Keyboard, ScanLine, XCircle } from 'lucide-react';
 import { Ticket } from '@/components/solid-icons';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
-import { date, dateTime } from '@/lib/format';
+import { date, dateTime, rupees } from '@/lib/format';
 import { QrScanner } from './qr-scanner';
 
 type Stage =
@@ -85,7 +85,6 @@ export function RedeemView({
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title="Redeem a coupon"
-        subtitle="Scan the customer's QR or type their code."
         actions={
           todayCount !== undefined && (
             <p className="flex flex-col items-end leading-tight" aria-live="polite">
@@ -214,6 +213,13 @@ export function RedeemView({
                 </div>
               )}
             </dl>
+            {/* Only the counter knows the bill, so the shop checks it (30 Dec 2026). */}
+            {!!stage.preview.offer.minBill && stage.preview.status === 'active' && (
+              <Notice tone="warning" title={`Minimum bill ${rupees(stage.preview.offer.minBill)}`}>
+                Check that the bill is {rupees(stage.preview.offer.minBill)} or more before you
+                confirm.
+              </Notice>
+            )}
             {stage.preview.offer.terms && (
               <p className="text-muted text-sm">Terms: {stage.preview.offer.terms}</p>
             )}

@@ -87,7 +87,7 @@ export function AccountMenu() {
         )}
       >
         <Avatar name={user.name ?? 'You'} size="sm" />
-        <span className="hidden max-w-36 truncate font-semibold xl:inline">{name}</span>
+        <span className="hidden max-w-28 truncate font-semibold xl:inline">{name}</span>
         <ChevronDown
           className={cn(
             'text-muted hidden size-4 transition-transform xl:block',

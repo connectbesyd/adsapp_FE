@@ -1,4 +1,4 @@
-import { formatRupees } from '@adsapp/shared';
+import { formatRupees, type OrderCouponProblem } from '@adsapp/shared';
 import { type ApiError, isApiError } from './errors';
 import { inPhoneApp } from './phone-app';
 
@@ -158,6 +158,30 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   },
   ITEM_UNAVAILABLE: () => 'Some items are no longer available. We removed them from your cart.',
   PRICE_CHANGED: () => 'Prices changed since you opened the cart. Check the new total.',
+  ORDER_COUPON_INVALID: (e) => {
+    switch (e.detail<OrderCouponProblem>('reason')) {
+      case 'used':
+        return 'This coupon was already used.';
+      case 'expired':
+        return 'This coupon has expired.';
+      case 'in_store':
+        return 'This coupon only works at the shop. Show it at the counter.';
+      case 'items': {
+        const items = e.detail<string[]>('items') ?? [];
+        return items.length
+          ? `This coupon is only for ${items.join(', ')}.`
+          : "This coupon isn't for the items in your cart.";
+      }
+      case 'min_bill': {
+        const minBill = e.detail<number>('minBill');
+        return minBill
+          ? `This coupon works on bills of ₹${formatRupees(minBill)} or more. Add more items to use it.`
+          : 'Your cart is under the minimum bill of this coupon.';
+      }
+      default:
+        return "This code isn't one of your coupons for this shop. Check it in your wallet.";
+    }
+  },
   ADDRESS_INCOMPLETE: () => 'Add the address line and area to this location first.',
   OWN_SHOP_ORDER: () => "You can't order from your own shop.",
   ORDER_STATE_INVALID: () => 'This order has already moved on. Refreshing it.',
@@ -189,8 +213,11 @@ const MESSAGES: Partial<Record<ApiError['code'], Formatter>> = {
   OFFER_IMAGE_REQUIRED: () => 'Add at least one photo to the offer.',
   COUPON_REQUIRED: () => 'Set how many coupons to give before publishing.',
   BANNER_STATE_INVALID: () => "That can't be done to this banner in its current state.",
-  CHECKOUT_IN_PROGRESS: () => 'A payment is already open for your shop. Finish or close it first.',
-  CHECKOUT_ALREADY_PAID: () => 'This is already paid.',
+  CHECKOUT_IN_PROGRESS: (e) =>
+    e.detail<boolean>('processing')
+      ? 'Your payment is still being taken. It can take up to a day; you don’t need to do anything.'
+      : 'A payment is already open for your shop. Finish or close it first.',
+  CHECKOUT_ALREADY_PAID: () => 'Your earlier payment went through, so this is already paid.',
 
   EVENT_IMAGE_REQUIRED: () => 'Add 1 to 3 photos of the event.',
   EVENT_LOCKED: () => "This event is paid for, so its date, time and place can't change.",

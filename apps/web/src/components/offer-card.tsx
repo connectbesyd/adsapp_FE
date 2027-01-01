@@ -8,9 +8,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { CouponArt } from '@/features/coupons/coupon-art';
+import { minBillNote } from '@/features/coupons/min-bill';
 import { orderItemsLink } from '@/features/shop-page/item-link';
 import { useLike, useSave } from '@/queries/actions';
-import { PLAIN_ON_PHONE, POST_ACTIONS, POST_CARD, POST_PHOTO, POST_ROW } from './feed-post';
+import { PLAIN_ACTION, POST_ACTIONS, POST_CARD, POST_PHOTO, POST_ROW } from './feed-post';
 import { FollowChip } from './follow-chip';
 import { LikeButton } from './like-button';
 import { SaveButton } from './save-button';
@@ -78,6 +79,8 @@ export function OfferCard<T extends OfferPost>({
   // Linked to items: the photo with "Order item" (22 Dec 2026). Otherwise with a coupon a tap
   // opens the offer page; a plain poster just opens the photo (21 Dec 2026).
   const opensPage = !!coupon && !order;
+  // The condition of its coupon, unless the title already says it (30 Dec 2026).
+  const minBill = coupon && minBillNote(offer.minBill, offer.title);
   const open = (i: number) => {
     if (opensPage || photos.length === 0) startOpening(() => router.push(href));
     else setViewing(i);
@@ -159,6 +162,7 @@ export function OfferCard<T extends OfferPost>({
             <span className="text-muted inline-flex items-center gap-1 text-xs">
               <Clock className="size-3.5" aria-hidden />
               <When>{endsIn(offer.validTo)}</When>
+              {minBill && <span>· {minBill}</span>}
             </span>
           </div>
         </Link>
@@ -195,13 +199,13 @@ export function OfferCard<T extends OfferPost>({
 
         {/* All the card's buttons sit here: like, save, share, then a coupon's "Get coupon". */}
         <footer className={POST_ACTIONS}>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1">
             <LikeButton
               liked={like.liked}
               likeCount={like.likeCount}
               onToggle={like.toggle}
               variant="round"
-              className={PLAIN_ON_PHONE}
+              className={PLAIN_ACTION}
             />
             {offer.kind === 'offer' && (
               <SaveButton
@@ -209,14 +213,14 @@ export function OfferCard<T extends OfferPost>({
                 saved={save.saved}
                 onToggle={save.toggle}
                 variant="round"
-                className={PLAIN_ON_PHONE}
+                className={PLAIN_ACTION}
               />
             )}
             <ShareButton
               title={offer.title}
               text={`${offer.discountLabel} at ${shop.name} on Adsapp`}
               path={href}
-              className={PLAIN_ON_PHONE}
+              className={PLAIN_ACTION}
             />
           </div>
           {coupon && (

@@ -234,7 +234,7 @@ export function DeliveryView({ settings, onSave }: { settings: DeliverySettings;
   );
 
   const previewCard = (
-    <aside aria-label="What customers see" className="lg:sticky lg:top-6">
+    <aside aria-label="What customers see" className="lg:sticky lg:top-[calc(var(--shop-bar,0px)+1.5rem)]">
       <Card className="flex flex-col gap-3 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-ink text-[17px] font-extrabold">What customers see</h2>
@@ -260,7 +260,7 @@ export function DeliveryView({ settings, onSave }: { settings: DeliverySettings;
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title="Home delivery" subtitle="Sell to people who can't come to your shop. Cash on delivery." />
+      <PageHeader title="Home delivery" />
       <form noValidate onSubmit={submit} className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
         <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
           {statusCard}

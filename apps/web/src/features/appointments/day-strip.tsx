@@ -1,4 +1,7 @@
+'use client';
+
 import { cn, todayIso } from '@adsapp/ui';
+import { useEffect, useRef } from 'react';
 import { dayLabel } from './customer-views';
 
 const weekday = (d: string) =>
@@ -15,17 +18,36 @@ export function DayStrip({
   days,
   value,
   onChange,
+  className,
 }: {
   /** India calendar dates; `muted` = nothing to book that day. */
   days: { date: string; muted?: boolean }[];
   value: string | null;
   onChange: (date: string) => void;
+  /** On phones the row runs to the edges of the page; inside a card, pass the card's padding. */
+  className?: string;
 }) {
+  const strip = useRef<HTMLDivElement>(null);
+  // Phones: the tiles scroll sideways, so bring the picked one into view.
+  useEffect(() => {
+    const row = strip.current;
+    const tile = row?.querySelector<HTMLElement>('[aria-checked=true]');
+    if (!row || !tile) return;
+    const s = row.getBoundingClientRect();
+    const t = tile.getBoundingClientRect();
+    if (t.left < s.left + 12) row.scrollLeft -= s.left + 12 - t.left;
+    else if (t.right > s.right - 12) row.scrollLeft += t.right - (s.right - 12);
+  }, [value]);
   return (
     <div
+      ref={strip}
       role="radiogroup"
       aria-label="Day"
-      className="-mx-3 flex scrollbar-none gap-2 overflow-x-auto px-3 sm:mx-0 sm:grid sm:grid-cols-7 sm:overflow-visible sm:px-0"
+      className={cn(
+        '-mx-3 flex scrollbar-none gap-2 overflow-x-auto px-3',
+        className,
+        'sm:mx-0 sm:grid sm:grid-cols-7 sm:overflow-visible sm:px-0',
+      )}
     >
       {days.map((d) => {
         const on = d.date === value;

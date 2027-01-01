@@ -56,7 +56,7 @@ export function PageHeader({
       {below && (
         <>
           {/* Phones: a small grey strip, so title and filters read as two white blocks. */}
-          <div aria-hidden className="bg-canvas -mx-4 hidden h-2 max-sm:block" />
+          <div aria-hidden className="bg-page -mx-4 hidden h-2 max-sm:block" />
           <div className="flex flex-col gap-3">{below}</div>
         </>
       )}

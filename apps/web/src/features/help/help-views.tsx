@@ -40,7 +40,7 @@ export function TicketsView({
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title="Help and support" subtitle="Ask the Adsapp team. We usually reply within a day." actions={<Button leftIcon={<Plus className="size-4" />} onClick={() => setOpen(true)}>New ticket</Button>} />
+      <PageHeader title="Help and support" actions={<Button leftIcon={<Plus className="size-4" />} onClick={() => setOpen(true)}>New ticket</Button>} />
       {tickets.length === 0 ? (
         <Card>
           <EmptyState icon={<LifeBuoy className="size-6" />} title="No tickets yet" body="Stuck with a coupon, an order or your account? Raise a ticket." />

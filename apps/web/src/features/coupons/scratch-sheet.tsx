@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { date } from '@/lib/format';
 import { burstConfetti } from './confetti';
 import { CouponPrize } from './coupon-prize';
+import { minBillNote } from './min-bill';
 import { COVERS } from './scratch-cover';
 import { type ScratchHandle } from './scratch-panel';
 import { closeScratch, markScratched, useScratchCurrent } from './scratch-store';
@@ -82,7 +83,13 @@ export function ScratchSheet() {
 
           <p className="text-muted flex items-center gap-2 text-sm">
             <CalendarDays className="size-4 shrink-0" aria-hidden />
-            Use by {date(coupon.expiresAt)} · One per customer
+            {[
+              `Use by ${date(coupon.expiresAt)}`,
+              minBillNote(coupon.offer.minBill, coupon.offer.title),
+              'One per customer',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
 
           {revealed ? (

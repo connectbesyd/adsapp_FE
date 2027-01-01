@@ -6,12 +6,13 @@ import {
   type AppointmentQueue,
   type AppointmentSettings,
   type CreateAppointmentQueueInput,
+  imageSrcSet,
   scheduleHasSessions,
   type StaffMember,
   type UpdateAppointmentQueueInput,
 } from '@adsapp/shared';
-import { Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, EmptyState, Field, IconButton, Input, Notice, Sheet, Switch, UsageMeter, cn } from '@adsapp/ui';
-import { ArrowDown, ArrowUp, InfoIcon, Pencil, Plus, Stethoscope } from 'lucide-react';
+import { Avatar, Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, EmptyState, Field, IconButton, Input, Notice, Sheet, Switch, Textarea, UsageMeter, cn } from '@adsapp/ui';
+import { AlignLeft, ArrowDown, ArrowUp, InfoIcon, Pencil, Plus, Stethoscope } from 'lucide-react';
 import { UserRound } from '@/components/solid-icons';
 import { PackagesLink } from '@/components/web-only';
 import { useCanBuy } from '@/lib/native';
@@ -19,6 +20,7 @@ import { type BaseSyntheticEvent, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FormError } from '@/components/form-error';
+import { ImageField, type UploadedImage } from '@/components/image-field';
 import { applyServerError } from '@/lib/forms';
 
 /** What a queue's row says about it: off, over the package limit, taking bookings, no sessions. */
@@ -43,6 +45,7 @@ export function QueueList({
   onCreate,
   onUpdate,
   onDelete,
+  uploadPhoto,
 }: {
   settings: AppointmentSettings;
   isOwner: boolean;
@@ -53,6 +56,8 @@ export function QueueList({
   onCreate: (v: CreateAppointmentQueueInput) => Promise<void>;
   onUpdate: (id: string, v: UpdateAppointmentQueueInput) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  /** Uploads a photo and resolves with its key. */
+  uploadPhoto: (file: File, onProgress: (f: number) => void) => Promise<string>;
 }) {
   const [editing, setEditing] = useState<AppointmentQueue | 'new' | null>(null);
   const [moving, setMoving] = useState(false);
@@ -118,12 +123,15 @@ export function QueueList({
         <ul className="flex flex-col gap-2">
           {queues.map((q, i) => (
             <li key={q.id} className={cn('rounded-control flex items-center gap-2 border p-2', q.id === selectedId ? 'border-primary bg-primary-soft' : 'border-line')}>
-              <button type="button" aria-pressed={q.id === selectedId} onClick={() => onSelect(q.id)} className="flex min-h-11 min-w-0 flex-1 flex-col items-start px-2 text-left">
-                <span className="font-semibold break-words">{q.name}</span>
-                {q.subtitle && <span className="text-muted text-sm">{q.subtitle}</span>}
-                {/* Under the name, so a long name and the buttons still fit on a phone. */}
-                <span className="mt-1">
-                  <QueueBadge q={q} />
+              <button type="button" aria-pressed={q.id === selectedId} onClick={() => onSelect(q.id)} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-2 text-left">
+                <Avatar src={q.photo?.sizes.sm} srcSet={imageSrcSet(q.photo)} name={q.name} className="rounded-xl" />
+                <span className="flex min-w-0 flex-1 flex-col items-start">
+                  <span className="font-semibold break-words">{q.name}</span>
+                  {q.subtitle && <span className="text-muted text-sm">{q.subtitle}</span>}
+                  {/* Under the name, so a long name and the buttons still fit on a phone. */}
+                  <span className="mt-1">
+                    <QueueBadge q={q} />
+                  </span>
                 </span>
               </button>
               {isOwner && (
@@ -155,6 +163,7 @@ export function QueueList({
           onCreate={onCreate}
           onUpdate={onUpdate}
           onDelete={onDelete}
+          uploadPhoto={uploadPhoto}
         />
       )}
     </Card>
@@ -164,11 +173,13 @@ export function QueueList({
 interface QueueValues {
   name: string;
   subtitle: string;
+  description: string;
+  photo: UploadedImage | null;
   active: boolean;
   staffIds: string[];
 }
 
-/** Add or edit a queue: name, a line under it, on/off, the staff who handle it, delete. */
+/** Add or edit a queue: photo, name, a line under it, a description, on/off, the staff who handle it, delete. */
 function QueueSheet({
   queue,
   staff,
@@ -176,6 +187,7 @@ function QueueSheet({
   onCreate,
   onUpdate,
   onDelete,
+  uploadPhoto,
 }: {
   queue: AppointmentQueue | null;
   staff: StaffMember[];
@@ -183,16 +195,17 @@ function QueueSheet({
   onCreate: (v: CreateAppointmentQueueInput) => Promise<void>;
   onUpdate: (id: string, v: UpdateAppointmentQueueInput) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  uploadPhoto: (file: File, onProgress: (f: number) => void) => Promise<string>;
 }) {
   const form = useForm<QueueValues>({ mode: 'onBlur', reValidateMode: 'onBlur',
-    defaultValues: { name: queue?.name ?? '', subtitle: queue?.subtitle ?? '', active: queue?.active ?? true, staffIds: queue?.staffIds ?? [] },
+    defaultValues: { name: queue?.name ?? '', subtitle: queue?.subtitle ?? '', description: queue?.description ?? '', photo: queue?.photo ? { key: queue.photo.key, url: queue.photo.url } : null, active: queue?.active ?? true, staffIds: queue?.staffIds ?? [] },
   });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const { register, handleSubmit, formState, setError, setValue, control } = form;
-  const [active, staffIds] = useWatch({ control, name: ['active', 'staffIds'] });
+  const [active, staffIds, photo] = useWatch({ control, name: ['active', 'staffIds', 'photo'] });
 
-  // `active` and `staffIds` aren't registered inputs, so a server error put on them
+  // `active`, `staffIds` and `photo` aren't registered inputs, so a server error put on them
   // would block handleSubmit until cleared: clear every old error first.
   const submit = (e?: BaseSyntheticEvent) => {
     form.clearErrors();
@@ -201,16 +214,17 @@ function QueueSheet({
   const validSubmit = handleSubmit(async (v) => {
     const name = v.name.trim();
     const subtitle = v.subtitle.trim();
+    const description = v.description.trim();
     if (name.length < 2) {
       setError('name', { message: 'Enter a name, like "Dr. Meera" or "Chair 2"' });
       return;
     }
     try {
       if (queue) {
-        await onUpdate(queue.id, { name, subtitle: subtitle || null, active: v.active, staffIds: v.staffIds });
+        await onUpdate(queue.id, { name, subtitle: subtitle || null, description: description || null, photo: v.photo?.key ?? null, active: v.active, staffIds: v.staffIds });
         toast.success(`${name} saved`);
       } else {
-        await onCreate({ name, subtitle: subtitle || undefined });
+        await onCreate({ name, subtitle: subtitle || undefined, description: description || undefined, photo: v.photo?.key });
         toast.success(`${name} added. Now set the weekly sessions.`);
       }
       onClose();
@@ -223,11 +237,30 @@ function QueueSheet({
     <>
       <Sheet open={!confirmDelete} onClose={onClose} title={queue ? `Edit ${queue.name}` : 'Add a doctor, chair or counter'} size="sm" dismissible={!formState.isSubmitting}>
         <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+          <div className="flex items-end gap-4">
+            <ImageField
+              label="Photo"
+              optional
+              aspect="portrait"
+              placeholder="Add photo"
+              value={photo}
+              onChange={(v) => setValue('photo', v)}
+              upload={uploadPhoto}
+              error={formState.errors.photo?.message}
+              className="w-32 shrink-0"
+            />
+            <p className="text-muted pb-1 text-sm">
+              Customers pick by this photo, and it fills the top of the booking page. An upright photo of the doctor or the service works best.
+            </p>
+          </div>
           <Field label="Name" required hint='Customers see this, e.g. "Dr. Meera", "Chair 2", "Bay 1".' error={formState.errors.name?.message}>
             {(p) => <Input icon={<UserRound />} {...p} maxLength={APPOINTMENT_LIMITS.QUEUE_NAME_MAX} {...register('name')} />}
           </Field>
           <Field label="Line under the name" optional hint='e.g. "ENT · MBBS, MS" or "Ladies only".' error={formState.errors.subtitle?.message}>
             {(p) => <Input icon={<InfoIcon />} {...p} maxLength={APPOINTMENT_LIMITS.QUEUE_SUBTITLE_MAX} {...register('subtitle')} />}
+          </Field>
+          <Field label="Description" optional hint="Opens as a card on the booking page." error={formState.errors.description?.message}>
+            {(p) => <Textarea {...p} icon={<AlignLeft />} rows={3} maxLength={APPOINTMENT_LIMITS.QUEUE_DESCRIPTION_MAX} placeholder="What they treat or what's included, and what to bring." {...register('description')} />}
           </Field>
           {queue && (
             <Switch

@@ -1,7 +1,7 @@
 'use client';
 
 import { type VideoCard } from '@adsapp/shared';
-import { Spinner } from '@adsapp/ui';
+import { cn, Skeleton, Spinner } from '@adsapp/ui';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Slide } from './shorts-slide';
@@ -13,6 +13,29 @@ function autoplayAllowed(): boolean {
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
     ?.saveData;
   return !saveData && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * The page around the viewer, from `md` up: exactly the screen under the app's header (96 px + 10),
+ * so the video takes all the height the page's own header leaves and the page doesn't scroll.
+ * `-mb-8` takes back the padding under every page.
+ */
+export const SHORTS_PAGE = 'md:-mb-8 md:h-[calc(100dvh-106px)] md:min-h-[540px] md:gap-2 md:pb-2';
+
+/**
+ * The size of one video from `md` up: as tall as the viewer (less 8 px above and below), but never
+ * so wide that the buttons beside it (60 px a side, plus air) fall off a narrow screen.
+ */
+const SHORT_WIDTH =
+  'md:[container-type:size] md:[--short-w:min(calc((100cqh-1rem)*9/16),calc(100cqw-9rem))]';
+
+/** The same box while the first videos load. */
+export function ShortsLoading({ className }: { className?: string }) {
+  return (
+    <div className={cn('min-h-0 flex-1 items-center justify-center', SHORT_WIDTH, className)}>
+      <Skeleton className="aspect-[9/16] w-(--short-w) rounded-[16px]" />
+    </div>
+  );
 }
 
 /**
@@ -80,7 +103,12 @@ export function ShortsViewer({
   }
 
   return (
-    <div className="fixed inset-0 z-20 bg-black md:relative md:inset-auto md:top-auto md:bottom-auto md:z-auto md:h-[calc(100dvh-290px)] md:min-h-[480px] md:bg-transparent">
+    <div
+      className={cn(
+        'fixed inset-0 z-20 bg-black md:relative md:inset-auto md:top-auto md:bottom-auto md:z-auto md:min-h-0 md:flex-1 md:bg-transparent',
+        SHORT_WIDTH,
+      )}
+    >
       {phoneTop && (
         <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:hidden">
           {phoneTop}
@@ -117,7 +145,8 @@ export function ShortsViewer({
         )}
       </div>
       {items.length > 1 && (
-        <div className="absolute top-1/2 right-4 hidden -translate-y-1/2 flex-col gap-3 md:flex">
+        // At the top of the column of buttons beside the video, whatever size the video is.
+        <div className="absolute top-[calc(50%-var(--short-w)*8/9+0.5rem)] left-[calc(50%+var(--short-w)/2+0.75rem)] hidden flex-col gap-3 md:flex">
           <NavArrow label="Previous video" disabled={active === 0} onClick={() => go(-1)}>
             <ChevronUp className="size-6" />
           </NavArrow>

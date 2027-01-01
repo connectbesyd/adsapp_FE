@@ -13,7 +13,7 @@ import { PhotoViewer } from '@/components/photo-viewer';
 import { useState } from 'react';
 import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
-import { date, distance, endsIn, haversine } from '@/lib/format';
+import { date, distance, endsIn, haversine, rupees } from '@/lib/format';
 import { useBrowseLocation } from '@/lib/location';
 import { orderItemsHref, orderItemsLink } from '@/features/shop-page/item-link';
 import { CouponOfferView } from './coupon-offer-view';
@@ -58,8 +58,8 @@ export function OfferView({
     <div className="flex flex-col gap-4 sm:gap-8">
       <Card className="flex flex-col gap-4 p-4 sm:p-[18px]">
         <div className="flex items-center gap-2">
-          {/* The shop's row stays plain under the mouse: no grey box on hover (27 Dec 2026). */}
-          <BackButton fallback={`/s/${shop.slug}`} className="hover:bg-surface" />
+          <BackButton fallback={`/s/${shop.slug}`} />
+          {/* Plain under the mouse: no grey box on hover (27 Dec 2026). */}
           <Link
             href={`/s/${shop.slug}`}
             className="rounded-control flex min-w-0 flex-1 items-center gap-3"
@@ -141,7 +141,8 @@ export function OfferView({
                   </Button>
                 )}
                 <p className="text-primary-ink/90 text-sm">
-                  One per person. Show the code or QR at the counter.
+                  {offer.minBill ? `Minimum bill ${rupees(offer.minBill)}. ` : ''}One per person.
+                  Show the code or QR at the counter.
                 </p>
               </div>
             )}

@@ -3,10 +3,10 @@
 import { cn } from '@adsapp/ui';
 import { ChevronLeft } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
-import { canGoBackInApp } from '@/lib/nav-history';
+import { canGoBackInApp, replacesPage } from '@/lib/nav-history';
 
-/** Main tabs: no back button there. Events has one (22 Dec 2026), like the Book a token page. */
-const ROOTS = new Set(['/', '/profile', '/shop', '/shop/orders', '/shop/redeem', '/shop/offers']);
+/** Main tabs: no back button there. Events (22 Dec 2026) and Profile (31 Dec 2026) have one. */
+const ROOTS = new Set(['/', '/shop', '/shop/orders', '/shop/redeem', '/shop/offers']);
 
 /** Pages a back step can land on when there is no earlier page in this tab. */
 const PARENTS = new Set([
@@ -27,39 +27,54 @@ export function parentPath(pathname: string): string {
 }
 
 /**
- * Back arrow for every inner page. Goes to the previous Adsapp page; opened
- * from a link (no earlier page in this tab), it goes to `fallback` or the page above.
+ * Back arrow for every inner page: a round grey button, for a white header or card (owner,
+ * 30 Dec 2026; until then white, or a plain arrow on phones). Goes to the previous Adsapp page; opened
+ * from a link (no earlier page in this tab), it goes to `fallback` or the page above, in place of
+ * this one: added after it, the next Back would only return here, round and round (30 Dec 2026).
  */
 export function BackButton({
   fallback,
   label = 'Back',
   overlay,
+  onCanvas,
   className,
 }: {
   fallback?: string;
   label?: string;
   /** Over a photo: a frosted round button. */
   overlay?: boolean;
+  /** Straight on the grey page (the shop dashboard's headers): white. */
+  onCanvas?: boolean;
   className?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   if (ROOTS.has(pathname)) return null;
 
+  const goBack = () => {
+    if (canGoBackInApp()) return router.back();
+    replacesPage();
+    router.replace(fallback ?? parentPath(pathname));
+  };
+
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
-      onClick={() => (canGoBackInApp() ? router.back() : router.push(fallback ?? parentPath(pathname)))}
+      onClick={goBack}
       className={cn(
-        'flex size-11 shrink-0 items-center justify-center rounded-full',
-        overlay ? 'bg-surface/85 hover:bg-surface backdrop-blur-sm' : 'bg-surface hover:bg-subtle',
+        'flex shrink-0 items-center justify-center rounded-full',
+        overlay
+          ? 'bg-surface/85 hover:bg-surface size-11 backdrop-blur-sm'
+          : onCanvas
+            ? 'bg-surface hover:bg-subtle size-11'
+            : 'bg-canvas hover:bg-canvas-hover size-9 pointer-coarse:size-11',
         className,
       )}
     >
       {/* "<" chevron (22 Dec 2026, was an arrow). */}
-      <ChevronLeft className="size-6" aria-hidden />
+      <ChevronLeft className={overlay || onCanvas ? 'size-6' : 'size-5'} aria-hidden />
     </button>
   );
 }

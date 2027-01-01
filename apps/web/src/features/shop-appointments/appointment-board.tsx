@@ -86,7 +86,7 @@ export function AppointmentBoard({
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title="Appointments"
-        subtitle={day?.pending ? `${day.pending} waiting for approval` : 'Tokens for the day'}
+        subtitle={day?.pending ? `${day.pending} waiting for approval` : undefined}
         actions={
           <Link href="/shop/appointments/settings" className="rounded-control border-line hover:bg-subtle inline-flex h-11 items-center gap-2 border px-3 font-semibold">
             <Settings className="size-4" aria-hidden /> Sessions & settings

@@ -258,9 +258,9 @@ export function BottomNav() {
             data-guide="plus"
             onClick={() => setOpen((o) => !o)}
             className={cn(
-              'ring-surface flex size-14 -translate-y-3 items-center justify-center rounded-full text-white shadow-lg ring-4',
+              'ring-surface flex size-14 -translate-y-3 items-center justify-center rounded-full shadow-lg ring-4',
               'transition duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-95 motion-reduce:transition-none',
-              open ? 'bg-ink' : 'bg-primary',
+              open ? 'bg-ink text-surface' : 'bg-primary text-white',
             )}
           >
             <Plus

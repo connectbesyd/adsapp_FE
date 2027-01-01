@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DiscountType } from './catalog.js';
 import { mediaSchema } from './shops.js';
 
 /**
@@ -66,6 +67,76 @@ export const ORDER_LIMITS = {
   MAX_TOTAL: 50_000_000,
 } as const;
 
+/** A typed coupon code; spaces, dashes and small letters are fine (normalizeCouponCode). */
+const couponCode = z.string().trim().min(1, 'Enter a code').max(20, 'Check the code');
+
+/**
+ * Why a coupon can't be used on an order (ORDER_COUPON_INVALID):
+ * unknown = not one of the customer's own coupons for this shop; in_store =
+ * "buy X get Y" or a free item, which the shop gives at the counter; items =
+ * it is for other items than the ones in the cart; min_bill = the cart is
+ * under the coupon's minimum bill (`minBill`, paise, in the details).
+ */
+export const ORDER_COUPON_PROBLEMS = [
+  'unknown',
+  'used',
+  'expired',
+  'in_store',
+  'items',
+  'min_bill',
+] as const;
+export type OrderCouponProblem = (typeof ORDER_COUPON_PROBLEMS)[number];
+
+/** POST /orders/coupon: check a code before placing the order. It isn't used up yet. */
+export const checkOrderCouponSchema = z.object({ shopId: z.uuid(), code: couponCode });
+export type CheckOrderCouponInput = z.input<typeof checkOrderCouponSchema>;
+
+/**
+ * A coupon the customer can use at this shop. The cart shows its estimate with
+ * `couponAmount` and `couponDiscount`; the server works it out again when the
+ * order is placed.
+ */
+export const orderCouponSchema = z.object({
+  code: z.string(),
+  title: z.string(),
+  discountLabel: z.string(),
+  discountType: z.enum(DiscountType),
+  discountValue: z.number().int().nullable(),
+  /** The smallest cart it works on, in paise (`minBillShort`); null = none. */
+  minBill: z.number().int().nullable(),
+  expiresAt: z.iso.datetime(),
+  /** The only items it takes money off; empty = everything in the cart. */
+  items: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export type OrderCoupon = z.infer<typeof orderCouponSchema>;
+
+/**
+ * The part of the cart a coupon takes money off, in paise: the items it is
+ * for, or everything when it isn't limited to items. 0 = none of them is in
+ * the cart. The delivery fee is never discounted.
+ */
+export function couponAmount(
+  couponItemIds: readonly string[],
+  lines: readonly { itemId: string; lineTotal: number }[],
+): number {
+  const only = new Set(couponItemIds);
+  return lines
+    .filter((l) => only.size === 0 || only.has(l.itemId))
+    .reduce((sum, l) => sum + l.lineTotal, 0);
+}
+
+/**
+ * How much more the cart needs before a coupon with this minimum bill works, in
+ * paise; 0 = enough. The whole cart counts, also when the coupon is for some
+ * items only: before the coupon, without the delivery fee.
+ */
+export function minBillShort(
+  minBill: number | null,
+  lines: readonly { lineTotal: number }[],
+): number {
+  return Math.max(0, (minBill ?? 0) - lines.reduce((sum, l) => sum + l.lineTotal, 0));
+}
+
 /** POST /orders. The cart is kept on the device; the server re-prices it. */
 export const placeOrderSchema = z.object({
   shopId: z.uuid(),
@@ -89,6 +160,8 @@ export const placeOrderSchema = z.object({
     ),
   /** Note to the shop, e.g. "Ring the bell twice". */
   note: z.string().trim().max(ORDER_LIMITS.NOTE_MAX).nullish(),
+  /** One of the customer's coupons for this shop. Placing the order uses it up. */
+  couponCode: couponCode.nullish(),
   /** The total the cart showed; if the server's total differs the answer is PRICE_CHANGED. */
   expectedTotal: z.number().int().nonnegative().nullish(),
 });
@@ -132,7 +205,11 @@ export type OrderAddress = z.infer<typeof orderAddressSchema>;
 const money = {
   subtotal: z.number().int(),
   deliveryFee: z.number().int(),
+  /** What the coupon took off; 0 without one. total = subtotal + deliveryFee - discount. */
+  discount: z.number().int(),
   total: z.number().int(),
+  /** The coupon used at checkout, as it was then. */
+  coupon: z.object({ code: z.string(), title: z.string(), discountLabel: z.string() }).nullable(),
 };
 
 const orderBase = {

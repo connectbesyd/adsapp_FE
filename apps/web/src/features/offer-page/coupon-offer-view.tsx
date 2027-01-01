@@ -11,7 +11,7 @@ import { LikeButton } from '@/components/like-button';
 import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
 import { CouponArt } from '@/features/coupons/coupon-art';
-import { date, distance, endsIn } from '@/lib/format';
+import { date, distance, endsIn, rupees } from '@/lib/format';
 import { useFollow } from '@/queries/actions';
 
 type Like = { liked: boolean; likeCount: number; toggle: () => void };
@@ -25,14 +25,21 @@ function dateRange(from: string, to: string): string {
 }
 
 /**
- * The terms as a ticked list: the owner's lines (one per line or sentence),
- * then "One coupon per customer" unless they already say so, then the use-by date.
+ * The terms as a ticked list: the minimum bill and the owner's lines (one per line or
+ * sentence), then "One coupon per customer", then the use-by date. What the owner's lines
+ * already say isn't said twice.
  */
-function termList(terms: string | null, useBy: string | null): string[] {
+export function termList(
+  terms: string | null,
+  useBy: string | null,
+  minBill: number | null | undefined,
+): string[] {
   const lines = (terms ?? '')
     .split(/\n|(?<=\.)\s+/)
     .map((t) => t.trim().replace(/\.$/, ''))
     .filter(Boolean);
+  const least = minBill ? `Minimum bill ${rupees(minBill)}` : null;
+  if (least && !lines.some((l) => l.toLowerCase() === least.toLowerCase())) lines.unshift(least);
   if (!lines.some((l) => /per (customer|person)/i.test(l))) lines.push('One coupon per customer');
   if (useBy) lines.push(`Use by ${date(useBy)}`);
   return lines;
@@ -67,8 +74,8 @@ export function CouponOfferView({
   return (
     <Card className="flex flex-col gap-6 p-4 max-sm:-mx-3 max-sm:-mt-3 max-sm:rounded-none max-sm:border-0 max-sm:shadow-none sm:p-6">
       <div className="flex items-center gap-2">
-        {/* The shop's row stays plain under the mouse: no grey box on hover (27 Dec 2026). */}
-        <BackButton fallback={`/s/${shop.slug}`} className="hover:bg-surface max-sm:-ml-2" />
+        <BackButton fallback={`/s/${shop.slug}`} />
+        {/* Plain under the mouse: no grey box on hover (27 Dec 2026). */}
         <Link
           href={`/s/${shop.slug}`}
           className="rounded-control flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3"
@@ -181,7 +188,7 @@ export function CouponOfferView({
 
         <Box title="Terms">
           <ul className="flex flex-col gap-2 text-sm">
-            {termList(offer.terms, coupon?.expiresAt ?? null).map((t, i) => (
+            {termList(offer.terms, coupon?.expiresAt ?? null, offer.minBill).map((t, i) => (
               <li key={i} className="flex items-start gap-2.5">
                 <Check className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
                 <span className="break-words">{t}</span>

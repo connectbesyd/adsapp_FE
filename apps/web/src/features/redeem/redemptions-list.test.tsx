@@ -19,6 +19,7 @@ const rows = (n: number): Redemption[] =>
     discountLabel: '20% off',
     redeemedAt: '2026-12-10T10:00:00.000Z',
     redeemedBy: 'Dom',
+    order: null,
   }));
 const list = (over: Partial<RedemptionList> = {}): RedemptionList => ({
   redemptions: rows(10),
@@ -59,6 +60,21 @@ describe('RedemptionsList', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show less' }));
     expect(props.onPage).toHaveBeenLastCalledWith(1);
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
+  });
+
+  it('shows the code, and the online order it was used on instead of who redeemed it', () => {
+    const [counter, online] = rows(2) as [Redemption, Redemption];
+    show({
+      data: list({
+        redemptions: [counter, { ...online, redeemedBy: null, order: { id: 'o1', number: 10234 } }],
+        total: 2,
+        pages: 1,
+      }),
+    });
+    const [first, second] = screen.getAllByRole('listitem') as [HTMLElement, HTMLElement];
+    expect(first.textContent).toContain('Code CODE0 · Redeemed by Dom');
+    expect(second.textContent).toContain('Code CODE1 · Used on online order #10234');
+    expect(within(second).getByRole('link').getAttribute('href')).toBe('/shop/orders/o1');
   });
 
   it('shows search results in pages without "See all"', () => {

@@ -52,16 +52,10 @@ function waitsFor(a: Approval, role: AdminRole): string {
 export type Decide = (a: Approval, approve: boolean, note: string) => Promise<void>;
 
 /** Said again in the dialog, so nobody approves the wrong card. */
-function decisionEffect(a: Approval, approve: boolean): string | undefined {
-  if (approve) {
-    const change = approvalChange(a);
-    const who = a.target?.account?.name ?? a.target?.shop?.name ?? a.target?.poster?.name;
-    return change ? `${who ? `${who}: ` : ''}${change}. It happens now.` : 'It happens now (a refund goes to Razorpay).';
-  }
-  // An owner's own refund request comes from cancel-and-refund, which already ended the package.
-  return a.type === 'refund' && a.requestedBy.role === 'owner'
-    ? 'The owner cancelled within 48 hours and was promised this refund. Rejecting gives the package back until the end of the paid month and tells the owner.'
-    : undefined;
+function approveEffect(a: Approval): string {
+  const change = approvalChange(a);
+  const who = a.target?.account?.name ?? a.target?.shop?.name ?? a.target?.poster?.name;
+  return change ? `${who ? `${who}: ` : ''}${change}. It happens now.` : 'It happens now (a refund goes to Razorpay).';
 }
 
 function ApprovalCard({ a, role, linked, onDecide }: { a: Approval; role: AdminRole; /** In the list the title opens the request's own page. */ linked?: boolean; onDecide: (approve: boolean) => void }) {
@@ -127,7 +121,7 @@ function DecideDialog({ deciding, onClose, onDecide }: { deciding: { a: Approval
       open={deciding !== null}
       onClose={onClose}
       title={deciding?.approve ? 'Approve this request?' : 'Reject this request?'}
-      body={deciding ? decisionEffect(deciding.a, deciding.approve) : undefined}
+      body={deciding?.approve ? approveEffect(deciding.a) : undefined}
       confirmLabel={deciding?.approve ? 'Approve' : 'Reject'}
       tone={deciding?.approve ? 'primary' : 'danger'}
       required={false}

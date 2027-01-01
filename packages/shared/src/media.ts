@@ -68,6 +68,8 @@ export const IMAGE_PROFILES: Record<MediaProfile, ImageProfile> = {
   signboard: photo(82, 240),
   photo: photo(82, 240),
   item: photo(82, 240),
+  /** A doctor, chair or service: a tile in the list, then across the top of its booking page. */
+  queue: photo(82, 320),
   poster: photo(88, 320),
   banner: {
     fit: 'inside',

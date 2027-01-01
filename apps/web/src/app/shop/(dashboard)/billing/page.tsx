@@ -4,7 +4,7 @@ import { isApiError } from '@adsapp/api';
 import { Card, ErrorState, Spinner } from '@adsapp/ui';
 import { toast } from 'sonner';
 import { BillingView } from '@/features/shop-settings/billing-view';
-import { rupees } from '@/lib/format';
+import { date } from '@/lib/format';
 import { payWithRazorpay } from '@/lib/razorpay';
 import { useUserSession } from '@/lib/session';
 import { useBilling, useBillingActions, usePayments, usePlans } from '@/queries/shop';
@@ -21,8 +21,13 @@ export default function BillingPage() {
     const checkout = await actions.checkout(packageCode, queuePacks);
     try {
       const proof = await payWithRazorpay(checkout, { name: owner?.name, email: owner?.email, contact: owner?.phone });
-      await actions.verify(proof);
-      toast.success('Payment confirmed');
+      const { scheduled } = await actions.verify(proof);
+      // A resume or a lower package: autopay is set up, and the money is taken on its first day.
+      toast.success(
+        scheduled?.id === checkout.subscriptionId && scheduled.startsAt
+          ? `Autopay is set up. The first payment is on ${date(scheduled.startsAt)}`
+          : 'Payment confirmed',
+      );
     } catch (e) {
       if ((e as Error).name === 'AbortError') return; // closed Checkout
       if (isApiError(e)) throw e;
@@ -43,9 +48,13 @@ export default function BillingPage() {
       onOpenInvoice={(id) => void actions.openInvoice(id).catch(() => toast.error("The invoice couldn't open"))}
       onSubscribe={pay}
       onCancelPlan={async (reason) => {
-        const refund = billing.data.cancelRefund;
+        const running = billing.data.subscription;
         await actions.cancelPlan(reason);
-        toast.success(refund ? `Plan cancelled. Your ${rupees(refund.amount)} refund is on its way` : 'Plan cancelled. It stays on until the paid month ends');
+        toast.success(
+          running && running.status !== 'past_due'
+            ? 'Plan cancelled. It stays on until the paid month ends'
+            : 'Plan cancelled. No more payments are taken',
+        );
       }}
     />
   );

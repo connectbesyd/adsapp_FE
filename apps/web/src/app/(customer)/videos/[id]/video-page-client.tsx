@@ -2,14 +2,14 @@
 
 import { isApiError } from '@adsapp/api';
 import { type VideoCard } from '@adsapp/shared';
-import { Card, ErrorState, Skeleton } from '@adsapp/ui';
+import { Card, cn, ErrorState, Skeleton } from '@adsapp/ui';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { useLoginGate } from '@/features/auth/login-gate';
 import { ReportSheet } from '@/features/report/report-sheet';
-import { ShortsViewer } from '@/features/videos/shorts-viewer';
+import { SHORTS_PAGE, ShortsLoading, ShortsViewer } from '@/features/videos/shorts-viewer';
 import { useBrowseLocation } from '@/lib/location';
 import { sendReport, uploadReportPhoto } from '@/queries/account';
 import { useVideo } from '@/queries/community';
@@ -21,13 +21,16 @@ export function VideoPageClient({ id, initial }: { id: string; initial: VideoCar
   const { requireLogin } = useLoginGate();
   const [reporting, setReporting] = useState(false);
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className={cn('flex w-full flex-col gap-4', !video.isError && SHORTS_PAGE)}>
       {/* On phones the player fills the screen and has its own back button. */}
       <div className={video.isSuccess ? 'hidden md:block' : undefined}>
-        <PageHeader title="Video" back={{ href: '/videos', label: 'All videos' }} />
+        <PageHeader title="Video" className="sm:py-3" back={{ href: '/videos', label: 'All videos' }} />
       </div>
       {video.isPending ? (
-        <Skeleton className="mx-auto aspect-[9/16] h-[calc(100dvh-14rem)] max-w-full" />
+        <>
+          <Skeleton className="mx-auto aspect-[9/16] h-[calc(100dvh-14rem)] max-w-full md:hidden" />
+          <ShortsLoading className="hidden md:flex" />
+        </>
       ) : video.isError ? (
         <Card>
           {isApiError(video.error, 'NOT_FOUND') || isApiError(video.error, 'VALIDATION_FAILED') || isApiError(video.error, 'BAD_REQUEST') ? (

@@ -47,7 +47,6 @@ export function MyAppointmentsView({
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title="Appointments"
-        subtitle="Your tokens at clinics, salons and more."
         actions={
           <Link
             href="/shops?appointments=true"

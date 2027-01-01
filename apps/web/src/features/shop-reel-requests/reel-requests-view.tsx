@@ -40,7 +40,6 @@ export function ReelRequestsView() {
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title="Reel requests"
-        subtitle="Ask local YouTube creators to make a reel about your shop. Interested creators call or WhatsApp you; you agree the deal with them directly."
         actions={
           <Button leftIcon={<Plus className="size-4" />} disabled={!q.data || full} onClick={() => setEditing('new')}>
             New request

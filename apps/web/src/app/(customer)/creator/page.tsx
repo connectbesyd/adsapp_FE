@@ -35,7 +35,7 @@ export default function CreatorPage() {
   // Guests see what the programme is and log in to apply, on this same page.
   if (session.status === 'anonymous')
     return (
-      <Shell subtitle="For local YouTube creators">
+      <Shell>
         <CreatorIntro />
         <Card>
           <EmptyState
@@ -140,7 +140,7 @@ function CreatorScreen() {
       </Shell>
     );
   return (
-    <Shell subtitle="For local YouTube creators">
+    <Shell>
       <LastRejection me={m} />
       <CreatorIntro minSubscribers={m.minSubscribers} />
       <CreatorApplyForm
@@ -158,18 +158,15 @@ function CreatorScreen() {
 
 function Shell({
   title = 'Creator programme',
-  subtitle,
   children,
 }: {
   title?: string;
-  subtitle?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title={title}
-        subtitle={subtitle}
         back={{ href: '/profile', label: 'Back to profile' }}
       />
       {children}

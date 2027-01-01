@@ -1,4 +1,4 @@
-import { type OrderEvent, type OrderLine, type OrderStatus } from '@adsapp/shared';
+import { type CustomerOrder, type OrderEvent, type OrderLine, type OrderStatus } from '@adsapp/shared';
 import { Badge, type BadgeTone, cn } from '@adsapp/ui';
 import { Check, X } from 'lucide-react';
 import { dateTime, rupees } from '@/lib/format';
@@ -29,18 +29,20 @@ export function OrderStatusChip({ status, shopSide }: { status: OrderStatus; sho
   return <Badge tone={s.tone}>{shopSide ? SHOP_ORDER_STATUS_TEXT[status] : s.label}</Badge>;
 }
 
-const PATH: OrderStatus[] = ['placed', 'accepted', 'preparing', 'out_for_delivery', 'delivered'];
+const PATH: OrderStatus[] = ['placed', 'accepted', 'preparing', 'out_for_delivery'];
 
 /**
  * Status timeline (U-17, S-12). Shows what happened (from the server's
  * events) and, for an order still moving, the steps still to come.
+ * Three steps (owner, 31 Dec 2026): "Preparing" only when the shop used it, and never "Delivered";
+ * the status label at the top of the page says that.
  */
 export function OrderTimeline({ timeline, status }: { timeline: OrderEvent[]; status: OrderStatus }) {
   const done = new Map(timeline.map((e) => [e.status, e]));
   const ended = status === 'rejected' || status === 'cancelled';
   const steps: OrderStatus[] = ended
     ? timeline.map((e) => e.status)
-    : PATH.filter((s) => s !== 'preparing' || done.has('preparing') || !done.has('out_for_delivery'));
+    : PATH.filter((s) => s !== 'preparing' || done.has('preparing'));
 
   return (
     <ol className="flex flex-col">
@@ -82,13 +84,12 @@ export function OrderLines({
   items,
   subtotal,
   deliveryFee,
+  discount,
+  coupon,
   total,
 }: {
   items: OrderLine[];
-  subtotal: number;
-  deliveryFee: number;
-  total: number;
-}) {
+} & Pick<CustomerOrder, 'subtotal' | 'deliveryFee' | 'discount' | 'coupon' | 'total'>) {
   return (
     <div className="flex flex-col gap-3">
       <ul className="flex flex-col gap-2">
@@ -111,6 +112,16 @@ export function OrderLines({
           <dt className="text-muted">Delivery</dt>
           <dd>{deliveryFee ? rupees(deliveryFee) : 'Free'}</dd>
         </div>
+        {coupon && (
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted min-w-0">
+              Coupon <span className="text-ink font-mono font-semibold">{coupon.code}</span> · {coupon.discountLabel}
+              {/* The title often holds the shop's condition ("on bills above ₹999"). */}
+              {coupon.title && <span className="block text-xs break-words">{coupon.title}</span>}
+            </dt>
+            <dd className="shrink-0 font-medium text-success">−{rupees(discount)}</dd>
+          </div>
+        )}
         <div className="flex justify-between text-base font-semibold">
           <dt>Total · cash on delivery</dt>
           <dd>{rupees(total)}</dd>

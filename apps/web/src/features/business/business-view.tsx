@@ -4,18 +4,18 @@ import { ChartLine, Timer } from 'lucide-react';
 import { BadgeCheck, Bell, QrCode, Store } from '@/components/solid-icons';
 import Link from 'next/link';
 import { PackagePicker } from './package-picker';
-import { BackButton } from '@/components/back-button';
+import { PageHeader } from '@/components/page-header';
 import { WebOnly } from '@/components/web-only';
 
 /** "List your business" landing (S-01): why, how, packages, then sign-up. */
 export function BusinessView({ plans }: { plans: PlanList | null }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
-      <BackButton fallback="/" className="mt-4 sm:mt-0" />
+      <PageHeader title="List your business" />
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-5 bg-primary px-6 py-10 text-white sm:px-10">
           <Badge className="self-start bg-white/15 text-white">For shop owners</Badge>
-          <h1 className="max-w-xl text-2xl leading-tight font-semibold sm:text-3xl">Put your shop in front of people nearby</h1>
+          <h2 className="max-w-xl text-2xl leading-tight font-semibold sm:text-3xl">Put your shop in front of people nearby</h2>
           <p className="max-w-xl text-base text-white/90">
             Post offers and coupons, get followers who hear about every new deal, take home-delivery orders and see who is interested in your shop.
           </p>

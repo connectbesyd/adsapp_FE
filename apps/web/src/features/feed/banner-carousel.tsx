@@ -10,6 +10,8 @@ type Banner = BannerList['banners'][number];
 
 /** How long a banner stays before the next one slides in. */
 const STAY_MS = 5000;
+/** The first one moves on sooner, so the strip is seen moving when Home opens (owner, 31 Dec 2026). */
+const FIRST_STAY_MS = 2500;
 /** No scroll event for this long means the strip has come to rest. */
 const REST_MS = 150;
 
@@ -30,6 +32,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let rest: number | undefined;
     let stay: number | undefined;
+    let moved = false;
 
     // One card.
     const step = () => {
@@ -56,16 +59,19 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
     };
     const wait = () => {
       window.clearTimeout(stay);
-      if (!reduce) stay = window.setTimeout(advance, STAY_MS);
+      if (!reduce) stay = window.setTimeout(advance, moved ? STAY_MS : FIRST_STAY_MS);
     };
     // A swipe also starts the wait again, so a banner never moves on right after it.
     const onScroll = () => {
+      // The unseen jump below also scrolls; it is not a move.
+      if (el.scrollLeft !== start) moved = true;
       window.clearTimeout(rest);
       rest = window.setTimeout(loop, REST_MS);
       wait();
     };
 
     loop();
+    const start = el.scrollLeft;
     wait();
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => {

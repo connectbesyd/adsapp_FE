@@ -23,11 +23,7 @@ export function FollowingView({
 }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader
-        title="Shops I follow"
-        subtitle="You hear about their new offers first."
-        back={{ href: '/profile', label: 'Back to profile' }}
-      />
+      <PageHeader title="Shops I follow" back={{ href: '/profile', label: 'Back to profile' }} />
       {shops.length === 0 ? (
         <Card>
           <EmptyState

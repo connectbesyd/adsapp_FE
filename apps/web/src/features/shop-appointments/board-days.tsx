@@ -2,7 +2,6 @@
 
 import { addDays, IconButton, todayIso } from '@adsapp/ui';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useRef } from 'react';
 import { DayStrip } from '@/features/appointments/day-strip';
 
 const DAY_MS = 86_400_000;
@@ -31,21 +30,9 @@ export function BoardDays({
 }) {
   const today = todayIso();
   const at = date ?? today;
-  const root = useRef<HTMLElement>(null);
-
-  // Phones: the tiles scroll sideways, so bring the picked one into view (a day opened by a link).
-  useEffect(() => {
-    const strip = root.current?.querySelector<HTMLElement>('[role=radiogroup]');
-    const tile = strip?.querySelector<HTMLElement>('[aria-checked=true]');
-    if (!strip || !tile) return;
-    const s = strip.getBoundingClientRect();
-    const t = tile.getBoundingClientRect();
-    if (t.left < s.left + 12) strip.scrollLeft -= s.left + 12 - t.left;
-    else if (t.right > s.right - 12) strip.scrollLeft += t.right - (s.right - 12);
-  }, [date]);
 
   return (
-    <section ref={root} aria-label="Day" className="flex flex-col gap-2">
+    <section aria-label="Day" className="flex flex-col gap-2">
       <div className="flex min-h-11 items-center gap-1">
         <h2 className="flex-1 text-[17px] font-extrabold">
           {new Date(`${at}T00:00:00+05:30`).toLocaleDateString('en-IN', {

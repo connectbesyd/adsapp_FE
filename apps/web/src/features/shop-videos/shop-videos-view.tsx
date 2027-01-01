@@ -48,7 +48,6 @@ export function ShopVideosView() {
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title="Videos"
-        subtitle="Add YouTube Shorts about your shop. They show on your shop page and in the videos feed near you."
         actions={
           q.data && q.data.limit > 0 && (
             <Button leftIcon={<Plus className="size-4" />} disabled={full} onClick={() => setAdding(true)}>

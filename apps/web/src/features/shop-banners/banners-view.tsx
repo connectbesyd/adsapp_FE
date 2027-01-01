@@ -82,7 +82,6 @@ export function BannersView() {
     <div className="flex flex-col gap-4 sm:gap-5">
       <PageHeader
         title="Area banners"
-        subtitle="Be the first thing people near your shop see when they open Adsapp."
         actions={
           usage &&
           usage.limit > 0 && (

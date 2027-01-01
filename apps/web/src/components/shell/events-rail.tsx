@@ -1,6 +1,8 @@
 'use client';
 
 import { Card } from '@adsapp/ui';
+import { EventPhoto } from '@/components/event-photo';
+import { SeeAll } from '@/components/see-all';
 import { CalendarDays, MapPin } from '@/components/solid-icons';
 import Link from 'next/link';
 import { When } from '@/components/when';
@@ -27,17 +29,7 @@ export function EventsRail() {
           return (
             <li key={event.id}>
               <Link href={`/events/${event.id}`} className="group rounded-control flex gap-3">
-                <span className="bg-subtle aspect-[3/4] w-[72px] shrink-0 overflow-hidden rounded-[8px]">
-                  {cover && (
-                    // eslint-disable-next-line @next/next/no-img-element -- CDN thumbnail
-                    <img
-                      src={cover.sizes.sm}
-                      alt=""
-                      className="size-full object-cover"
-                      loading="lazy"
-                    />
-                  )}
-                </span>
+                <EventPhoto photo={cover} shape={event.photoShape} size="thumb" />
                 <span className="flex min-w-0 flex-1 flex-col gap-1 py-0.5">
                   <span className="line-clamp-2 leading-snug font-semibold break-words group-hover:underline">
                     {event.title}
@@ -56,12 +48,7 @@ export function EventsRail() {
           );
         })}
       </ul>
-      <Link
-        href="/events"
-        className="bg-primary-soft text-primary-ink hover:bg-primary-soft-hover rounded-control mt-4 flex min-h-12 items-center justify-center font-semibold"
-      >
-        Discover more
-      </Link>
+      <SeeAll href="/events" what="events near you" className="mt-1" />
     </Card>
   );
 }

@@ -1,13 +1,14 @@
 'use client';
 
-import { Button, cn, Segmented, Sheet } from '@adsapp/ui';
-import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { Button, Chip, Segmented, Sheet } from '@adsapp/ui';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { Clock3 } from '@/components/solid-icons';
+import { SortChip, type SortOption } from '@/components/sort-chip';
 import { type DiscountType } from '@adsapp/shared';
 import { type ReactNode, useState } from 'react';
 import { type FeedFilters, type FeedSort, type FeedType } from './feed-filters';
 
-const SORTS: { value: FeedSort; label: string; hint: string }[] = [
+const SORTS: SortOption<FeedSort>[] = [
   { value: 'popular', label: 'Popular', hint: 'Most liked nearby posts first' },
   { value: 'distance', label: 'Nearest', hint: 'Closest shops first' },
   { value: 'newest', label: 'Newest', hint: 'Latest posts first' },
@@ -30,19 +31,17 @@ const OFFER_TYPES: { value: DiscountType; label: string }[] = [
 type Patch = (patch: Partial<FeedFilters>) => void;
 
 /**
- * One scrollable row of white pill chips over the feed, like a food app's filter row (16 Dec
+ * One scrollable row of white chips over the feed, like a food app's filter row (16 Dec
  * 2026, owner's screenshot): "Filters" (sliders icon, every option in a sheet, ▾), "Sort by ▾",
  * then plain one-tap Offers / Coupons / Open now.
  */
 export function FeedFilterBar({ filters, onChange }: { filters: FeedFilters; onChange: Patch }) {
-  const [open, setOpen] = useState<'filter' | 'sort' | null>(null);
+  const [open, setOpen] = useState(false);
   const active =
     Number(filters.type !== 'all') +
     Number(filters.openNow) +
     Number(filters.sort !== 'popular') +
     Number(filters.discountType !== null);
-  const sortLabel =
-    filters.sort === 'popular' ? 'Sort by' : SORTS.find((s) => s.value === filters.sort)!.label;
   const toggleType = (type: FeedType) => onChange({ type: filters.type === type ? 'all' : type });
 
   return (
@@ -52,7 +51,7 @@ export function FeedFilterBar({ filters, onChange }: { filters: FeedFilters; onC
         aria-label="Filter offers"
         className="-mx-1 flex scrollbar-none gap-2 overflow-x-auto px-1 py-0.5"
       >
-        <BarChip selected={active > 0} onClick={() => setOpen('filter')} aria-haspopup="dialog">
+        <Chip selected={active > 0} onClick={() => setOpen(true)} aria-haspopup="dialog">
           <SlidersHorizontal className="size-4" aria-hidden />
           Filters
           {active > 0 && (
@@ -61,71 +60,27 @@ export function FeedFilterBar({ filters, onChange }: { filters: FeedFilters; onC
             </span>
           )}
           <ChevronDown className="size-4" aria-hidden />
-        </BarChip>
-        <BarChip
-          selected={filters.sort !== 'popular'}
-          onClick={() => setOpen('sort')}
-          aria-haspopup="dialog"
-        >
-          {sortLabel}
-          <ChevronDown className="size-4" aria-hidden />
-        </BarChip>
-        <BarChip selected={filters.type === 'offers'} pressed onClick={() => toggleType('offers')}>
+        </Chip>
+        <SortChip
+          options={SORTS}
+          usual="popular"
+          value={filters.sort}
+          onChange={(sort) => onChange({ sort })}
+        />
+        <Chip selected={filters.type === 'offers'} onClick={() => toggleType('offers')}>
           Offers
-        </BarChip>
-        <BarChip
-          selected={filters.type === 'coupons'}
-          pressed
-          onClick={() => toggleType('coupons')}
-        >
+        </Chip>
+        <Chip selected={filters.type === 'coupons'} onClick={() => toggleType('coupons')}>
           Coupons
-        </BarChip>
-        <BarChip
-          selected={filters.openNow}
-          pressed
-          onClick={() => onChange({ openNow: !filters.openNow })}
-        >
+        </Chip>
+        <Chip selected={filters.openNow} onClick={() => onChange({ openNow: !filters.openNow })}>
           Open now
-        </BarChip>
+        </Chip>
       </div>
 
-      <Sheet open={open === 'sort'} onClose={() => setOpen(null)} title="Sort by" size="sm">
-        <div role="radiogroup" aria-label="Sort by" className="-mx-2 flex flex-col">
-          {SORTS.map((s) => {
-            const on = filters.sort === s.value;
-            return (
-              <button
-                key={s.value}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => {
-                  onChange({ sort: s.value });
-                  setOpen(null);
-                }}
-                className="rounded-control hover:bg-subtle flex min-h-14 items-center gap-3 px-2 text-left"
-              >
-                <span className="flex flex-1 flex-col">
-                  <span
-                    className={cn(
-                      'text-sm',
-                      on ? 'text-primary-ink font-semibold' : 'text-ink font-medium',
-                    )}
-                  >
-                    {s.label}
-                  </span>
-                  <span className="text-muted text-sm">{s.hint}</span>
-                </span>
-                {on && <Check className="text-primary size-5" aria-hidden />}
-              </button>
-            );
-          })}
-        </div>
-      </Sheet>
-
       <Sheet
-        open={open === 'filter'}
-        onClose={() => setOpen(null)}
+        open={open}
+        onClose={() => setOpen(false)}
         title="Filters"
         size="sm"
         footer={
@@ -140,7 +95,7 @@ export function FeedFilterBar({ filters, onChange }: { filters: FeedFilters; onC
             >
               Clear all
             </Button>
-            <Button className="flex-1" onClick={() => setOpen(null)}>
+            <Button className="flex-1" onClick={() => setOpen(false)}>
               Done
             </Button>
           </div>
@@ -158,16 +113,15 @@ export function FeedFilterBar({ filters, onChange }: { filters: FeedFilters; onC
           <Group title="Offer type">
             <div className="flex flex-wrap gap-2">
               {OFFER_TYPES.map((t) => (
-                <BarChip
+                <Chip
                   key={t.value}
                   selected={filters.discountType === t.value}
-                  pressed
                   onClick={() =>
                     onChange({ discountType: filters.discountType === t.value ? null : t.value })
                   }
                 >
                   {t.label}
-                </BarChip>
+                </Chip>
               ))}
             </div>
           </Group>
@@ -180,14 +134,13 @@ export function FeedFilterBar({ filters, onChange }: { filters: FeedFilters; onC
             />
           </Group>
           <Group title="Shop timing">
-            <BarChip
+            <Chip
               selected={filters.openNow}
-              pressed
               onClick={() => onChange({ openNow: !filters.openNow })}
             >
               <Clock3 className="text-success size-4" aria-hidden />
               Open now
-            </BarChip>
+            </Chip>
           </Group>
         </div>
       </Sheet>
@@ -201,35 +154,5 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
       <h3 className="text-muted text-sm font-semibold">{title}</h3>
       {children}
     </section>
-  );
-}
-
-function BarChip({
-  selected,
-  pressed,
-  className,
-  children,
-  ...rest
-}: {
-  selected: boolean;
-  /** A toggle (aria-pressed); without it the chip opens a sheet. */
-  pressed?: boolean;
-  children: ReactNode;
-} & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'>) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed ? selected : undefined}
-      className={cn(
-        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[8px] border px-3.5 text-sm font-medium whitespace-nowrap transition-colors pointer-coarse:h-11',
-        selected
-          ? 'border-primary bg-primary-soft text-primary-ink'
-          : 'border-line bg-surface text-ink hover:bg-subtle',
-        className,
-      )}
-      {...rest}
-    >
-      {children}
-    </button>
   );
 }

@@ -31,6 +31,8 @@
   --color-accent-soft-hover: #ffd6f1;
 
   --color-canvas: #eef0f3;
+  /* Always the page's own grey, also inside a card: for cut-outs (ticket notches) and page strips. */
+  --color-page: #eef0f3;
   --color-surface: #ffffff;
   --color-ink: #111827;
   --color-muted: #5b6170;
@@ -132,40 +134,88 @@
 
     --color-primary-hover: #4b72ff;
     --color-accent-hover: #e0009a;
-    --color-primary-soft: #16204a;
+    --color-primary-soft: #1c2753;
     --color-primary-ink: #9db2ff;
-    --color-primary-soft-hover: #1d2a5c;
+    --color-primary-soft-hover: #25336b;
 
-    --color-accent-soft: #33102a;
+    --color-accent-soft: #3a1530;
     --color-accent-ink: #ff8ade;
-    --color-accent-soft-hover: #431637;
+    --color-accent-soft-hover: #4a1c3e;
     --color-premium: #3a3110;
 
     /*
-     * Instagram-style true black (16 Dec 2026): the page is pure black, cards are near-black
-     * (#121212) so they still stand apart, greys are neutral (no navy tint).
+     * Spotify's dark (owner's picture, 31 Dec 2026, replaces Facebook's greys of 30 Dec): black
+     * page, near-black cards, then #1f1f1f, #2a2a2a and #333 for what lies on them. Greys are
+     * neutral, text is white. The brand colours stay ours.
      */
     --color-canvas: #000000;
+    --color-page: #000000;
     --color-surface: #121212;
-    --color-ink: #f5f5f5;
-    --color-muted: #a8a8a8;
-    --color-line: #262626;
-    --color-line-strong: #737373;
-    --color-field: #3a3a3a;
+    --color-ink: #ffffff;
+    --color-muted: #b3b3b3;
+    --color-line: #2e2e2e;
+    --color-line-strong: #7c7c7c;
+    --color-field: #4d4d4d;
     --color-subtle: #1f1f1f;
     --color-canvas-hover: #1a1a1a;
-    --color-skeleton: #222222;
+    --color-skeleton: #2a2a2a;
 
     --color-success: #4ccf7f;
-    --color-success-soft: #0f2a1a;
-    --color-success-soft-hover: #153624;
+    --color-success-soft: #12301e;
+    --color-success-soft-hover: #183e27;
     --color-warning: #f5b544;
-    --color-warning-soft: #2e2209;
-    --color-danger: #ff7b7b;
-    --color-danger-soft: #331416;
-    --color-danger-soft-hover: #431a1d;
+    --color-warning-soft: #33270d;
+    --color-danger: #ff8a8a;
+    --color-danger-soft: #3b181b;
+    --color-danger-soft-hover: #4b2024;
 
     --shadow-strength: 0.5;
+  }
+
+  /*
+   * In light, `canvas` is both the page and the grey of chips, round buttons and boxes on a white
+   * card. In dark those two part ways: on a card the grey is lighter than the card, not darker.
+   */
+  [data-theme='dark'] .bg-surface {
+    --color-canvas: #2a2a2a;
+    --color-canvas-hover: #383838;
+  }
+  /* The same for headers that are a card on phones only, or from `sm` only. */
+  @media (width < 40rem) {
+    [data-theme='dark'] .max-sm\:bg-surface {
+      --color-canvas: #2a2a2a;
+      --color-canvas-hover: #383838;
+    }
+  }
+  @media (width >= 40rem) {
+    [data-theme='dark'] .sm\:bg-surface {
+      --color-canvas: #2a2a2a;
+      --color-canvas-hover: #383838;
+    }
+  }
+  /* What floats (sheets, dialogs, menus, drop-downs) is a step lighter than a card: a shadow
+     doesn't show on black. */
+  [data-theme='dark'] :is(dialog, [role='dialog'], .shadow-pop, .shadow-sheet) {
+    --color-surface: #1f1f1f;
+    --color-subtle: #2a2a2a;
+    --color-line: #3a3a3a;
+    --color-field: #5a5a5a;
+    --color-skeleton: #333333;
+  }
+  [data-theme='dark'] :is(dialog, [role='dialog'], .shadow-pop, .shadow-sheet),
+  [data-theme='dark'] :is(dialog, [role='dialog'], .shadow-pop, .shadow-sheet) .bg-surface {
+    --color-canvas: #333333;
+    --color-canvas-hover: #404040;
+  }
+}
+
+/* Brand blue and deep pink are too dark as text or icons on the dark card; on a white pill they stay. */
+@layer utilities {
+  [data-theme='dark'] .text-primary:not(.bg-white) {
+    color: var(--color-primary-ink);
+  }
+  [data-theme='dark'] .text-accent-strong:not(.bg-white) {
+    color: var(--color-accent-ink);
   }
 }
 
@@ -210,12 +260,15 @@
   }
 }
 
-/* The arrow on `<Select>` (it uses appearance-none). Grey #6b6b6b works on light and dark fills. */
+/* The arrow on `<Select>` (it uses appearance-none): a lighter grey in dark. */
 @utility select-chevron {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6b6b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   background-size: 1rem;
+  [data-theme='dark'] & {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3b3b3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
 }
 
 /* A right-edge fade on sideways-scrolling rows (tabs, chips, categories) so they read as scrollable. */

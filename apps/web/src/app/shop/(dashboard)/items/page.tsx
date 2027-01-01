@@ -5,7 +5,13 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useDebounced } from '@/components/place-search';
 import { ItemsView } from '@/features/items/items-view';
-import { uploadCatalogMedia, useItemActions, useItems, useShopCtx } from '@/queries/shop';
+import {
+  searchShopItems,
+  uploadCatalogMedia,
+  useItemActions,
+  useItems,
+  useShopCtx,
+} from '@/queries/shop';
 
 /** Store items (S-06, S-07). `itemsEnabled` comes from the server; search and chips filter there too. */
 export default function ItemsPage() {
@@ -42,6 +48,7 @@ export default function ItemsPage() {
       more={{ hasMore: items.hasMore, loading: items.loadingMore, onLoad: items.loadMore }}
       isOwner={role === 'owner'}
       upload={(f, p) => uploadCatalogMedia(client, 'item', f, p)}
+      searchItems={(text) => searchShopItems(client, text)}
       onSave={async (v, id) => {
         await save(v, id);
         toast.success('Item saved');

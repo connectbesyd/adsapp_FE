@@ -1,5 +1,5 @@
-import { type AppointmentStatus } from '@adsapp/shared';
-import { type BadgeTone } from '@adsapp/ui';
+import { type AppointmentAvailability, type AppointmentStatus } from '@adsapp/shared';
+import { addDays, type BadgeTone, todayIso } from '@adsapp/ui';
 import { time } from '@/lib/format';
 
 /** "Fri 19 Dec" for an India calendar date (YYYY-MM-DD). */
@@ -27,6 +27,18 @@ export function windowLabel(w: { from: string; to: string }): string {
  */
 export function queueLabel(q: { name: string }, shopName: string): string | null {
   return q.name === 'Main' || q.name === shopName ? null : q.name;
+}
+
+/** "Available today", "Next: Fri, 2 Jan", "No tokens left": a doctor's or service's next free day. */
+export function nextFree(q: AppointmentAvailability['queues'][number]): string {
+  if (!q.bookable) return 'No tokens left';
+  // An API from before 30 Dec 2026 doesn't say which day.
+  if (!q.nextDate) return 'Tokens available';
+  const today = todayIso();
+  if (q.nextDate === today) return 'Available today';
+  if (q.nextDate === addDays(today, 1)) return 'Available tomorrow';
+  // Short, so it fits a tile on a small phone.
+  return `Next: ${dayLabel(q.nextDate)}`;
 }
 
 export const STATUS: Record<AppointmentStatus, { label: string; tone: BadgeTone }> = {

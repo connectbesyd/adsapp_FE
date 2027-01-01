@@ -1,8 +1,9 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { cn } from './cn';
+import { filterChip } from './filter-chip';
 
 export interface TabItem<T extends string> {
   value: T;
@@ -10,7 +11,12 @@ export interface TabItem<T extends string> {
   count?: number;
 }
 
-/** Underlined tabs (feed type, wallet status, order lists). */
+/** The white pill on a grey track: `Segmented`, and `Tabs fill`. */
+const PILL = 'rounded-[11px] font-bold transition-colors';
+const PILL_ON = 'bg-surface text-ink shadow-sm';
+const PILL_OFF = 'text-muted hover:text-ink';
+
+/** Underlined tabs (feed type, wallet status, order lists); with `fill`, a white pill on grey. */
 export function Tabs<T extends string>({
   items,
   value,
@@ -24,7 +30,7 @@ export function Tabs<T extends string>({
   onChange: (value: T) => void;
   className?: string;
   label: string;
-  /** 2 or 3 short tabs share the whole width, with a pink bar under the open one (shop page). */
+  /** 2 or 3 short tabs share the whole width and look like "Scan QR / Type code" (shop page, 30 Dec 2026). */
   fill?: boolean;
 }) {
   // A right-edge fade while more tabs are off-screen, so the row reads as scrollable (UX P2-7).
@@ -49,8 +55,8 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       className={cn(
-        'flex border-b border-line',
-        !fill && 'scrollbar-none gap-1 overflow-x-auto',
+        'flex gap-1',
+        fill ? 'rounded-field bg-canvas p-1' : 'scrollbar-none overflow-x-auto border-b border-line',
         !fill && more && 'scroll-fade',
         className,
       )}
@@ -65,10 +71,14 @@ export function Tabs<T extends string>({
             aria-selected={selected}
             onClick={() => onChange(item.value)}
             className={cn(
-              'relative inline-flex items-center gap-2 text-sm font-semibold transition-colors',
-              fill ? 'h-12 min-w-0 flex-1 justify-center px-1' : 'h-11 shrink-0 px-3',
-              // primary-ink, not primary: #3862fd on the dark surface is only 3.5:1.
-              selected ? (fill ? 'text-ink' : 'text-primary-ink') : 'text-muted hover:text-ink',
+              'relative inline-flex h-11 items-center gap-2 text-sm',
+              fill
+                ? cn('min-w-0 flex-1 justify-center px-1', PILL, selected ? PILL_ON : PILL_OFF)
+                : cn(
+                    'shrink-0 px-3 font-semibold transition-colors',
+                    // primary-ink, not primary: #3862fd on the dark surface is only 3.5:1.
+                    selected ? 'text-primary-ink' : 'text-muted hover:text-ink',
+                  ),
             )}
           >
             {item.label}
@@ -82,13 +92,8 @@ export function Tabs<T extends string>({
                 {item.count}
               </span>
             )}
-            {selected && (
-              <span
-                className={cn(
-                  'absolute -bottom-px',
-                  fill ? 'inset-x-0 h-[3px] bg-accent-strong' : 'inset-x-2 h-0.5 rounded-full bg-primary',
-                )}
-              />
+            {selected && !fill && (
+              <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" />
             )}
           </button>
         );
@@ -129,13 +134,14 @@ export function Segmented<T extends string | number>({
           <label
             key={String(o.value)}
             className={cn(
-              'inline-flex flex-1 cursor-pointer items-center justify-center rounded-[11px] font-bold whitespace-nowrap transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary/40',
+              PILL,
+              'inline-flex flex-1 cursor-pointer items-center justify-center whitespace-nowrap has-focus-visible:ring-2 has-focus-visible:ring-primary/40',
               size === 'md' ? 'h-10 pointer-coarse:h-11 min-w-11 px-4 text-sm' : 'h-8 pointer-coarse:h-10 min-w-9 px-2.5 text-xs',
               checked
                 ? tone === 'dark'
                   ? 'bg-ink text-surface shadow-sm'
-                  : 'bg-surface text-ink shadow-sm'
-                : 'text-muted hover:text-ink',
+                  : PILL_ON
+                : PILL_OFF,
             )}
           >
             <input
@@ -154,42 +160,38 @@ export function Segmented<T extends string | number>({
 }
 
 /**
- * Chip, 36 tall and fully round (form kit).
- *   tone="filter" (default): filters on a list, dark when on ("Open now", categories).
- *   tone="choice": choices inside a form, blue when picked ("Food", "Travel").
+ * Chip.
+ *   tone="filter" (default): filters on a list ("Open now", categories), see `filterChip`.
+ *     With `aria-haspopup` it opens a sheet instead of switching on and off.
+ *   tone="choice": choices inside a form, fully round, blue when picked ("Food", "Travel").
  */
 export function Chip({
   selected,
-  onClick,
   children,
   icon,
   className,
   tone = 'filter',
-  disabled,
+  ...rest
 }: {
   selected?: boolean;
-  onClick?: () => void;
   children: ReactNode;
   icon?: ReactNode;
-  className?: string;
   tone?: 'filter' | 'choice';
-  disabled?: boolean;
-}) {
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type'>) {
   return (
     <button
       type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      disabled={disabled}
+      aria-pressed={rest['aria-haspopup'] ? undefined : selected}
       className={cn(
-        'inline-flex h-9 pointer-coarse:h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-        selected
-          ? tone === 'choice'
-            ? 'border-primary bg-primary-soft text-primary-ink'
-            : 'border-ink bg-ink text-surface'
-          : 'border-field bg-surface text-ink hover:bg-subtle',
+        tone === 'filter'
+          ? filterChip(selected)
+          : [
+              'inline-flex h-9 pointer-coarse:h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+              selected ? 'border-primary bg-primary-soft text-primary-ink' : 'border-field bg-surface text-ink hover:bg-subtle',
+            ],
         className,
       )}
+      {...rest}
     >
       {icon}
       {children}

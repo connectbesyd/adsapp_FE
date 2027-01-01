@@ -1,30 +1,33 @@
 'use client';
 
 import {
-  imageSrcSet,
   isOpenAt,
+  type ItemExtra,
   type ItemVariant,
+  ORDER_LIMITS,
   type PublicItem,
   type PublicOffer,
   type PublicShop,
 } from '@adsapp/shared';
-import { Card, cn, ConfirmDialog, EmptyState, Img, Tabs } from '@adsapp/ui';
+import { Button, Card, cn, ConfirmDialog, EmptyState, Tabs } from '@adsapp/ui';
 import { Bike, ShoppingBag, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { OfferCard } from '@/components/offer-card';
-import { cartCount, cartStore, cartSubtotal, lineKey, useCart } from '@/lib/cart';
+import { type CartLine, cartCount, cartStore, cartSubtotal, lineKey, useCart } from '@/lib/cart';
 import { haversine, plural, rupees } from '@/lib/format';
-import { columnImageSizes } from '@/lib/image-sizes';
 import { useBrowseLocation } from '@/lib/location';
 import { useNowMinute } from '@/lib/use-now';
 import { FULL_WIDTH_ON_PHONE, POST_LIST } from '@/components/feed-post';
 import { AddressCard } from './address-card';
 import { HoursCard } from './hours-card';
+import { priceNow } from './item-sheet';
 import { ItemsSection, shopItemDomId } from './items-section';
 import { ShopExtras } from './shop-extras';
 import { NearbyShops } from './nearby-shops';
 import { ShopHero } from './shop-hero';
+import { ShopPhotos } from './shop-photos';
 
 export type Tab = 'offers' | 'items' | 'about';
 
@@ -61,9 +64,8 @@ export function ShopView(p: ShopViewProps) {
     p.initialTab ??
       (shop.offers.length ? 'offers' : p.items.length > 0 || canOrder ? 'items' : 'about'),
   );
-  const [pending, setPending] = useState<{ item: PublicItem; size: ItemVariant | null } | null>(
-    null,
-  );
+  /** Waiting for "Start a new cart?". */
+  const [pending, setPending] = useState<CartLine[] | null>(null);
   const listsOffers = tab === 'offers' && shop.offers.length > 0;
   const sectionsRef = useRef<HTMLDivElement>(null);
   // "Order online" in the shop list opens on the items: go straight to them, not the shop's
@@ -97,24 +99,15 @@ export function ShopView(p: ShopViewProps) {
   const distanceM = location && shop.location ? haversine(location, shop.location) : null;
   const ref = { shopId: shop.id, shopSlug: shop.slug, shopName: shop.name };
 
-  function addToCart(item: PublicItem, size: ItemVariant | null, replace = false) {
-    if (!replace && !cartStore.canAdd(shop.id)) {
-      setPending({ item, size });
-      return;
-    }
-    const price = size ?? item;
-    cartStore.add(
-      ref,
-      {
-        itemId: item.id,
-        variantId: size?.id ?? null,
-        variantLabel: size?.label ?? null,
-        name: item.name,
-        price: price.offerPrice ?? price.price,
-        photoUrl: item.photo?.sizes.sm ?? null,
-      },
-      replace,
-    );
+  function addToCart(lines: CartLine[], replace = false) {
+    if (!replace && !cartStore.canAdd(shop.id)) return setPending(lines);
+    if (!cartStore.add(ref, lines, replace))
+      toast.error(`A cart holds ${ORDER_LIMITS.MAX_LINES} different items at most.`);
+  }
+
+  function openItems() {
+    setTab('items');
+    sectionsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   const inThisCart = cart?.shopId === shop.id ? cart : null;
@@ -131,43 +124,51 @@ export function ShopView(p: ShopViewProps) {
         followBusy={p.followBusy}
         onFollow={p.onFollow}
         onReport={p.onReport}
-        onOrder={
-          canOrder
-            ? () => {
-                setTab('items');
-                sectionsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }
-            : undefined
-        }
+        onOrder={canOrder ? openItems : undefined}
       />
 
       {shop.delivery && (
-        <Card className={cn('flex items-start gap-3 p-4 sm:p-[18px]', FULL_WIDTH_ON_PHONE)}>
-          <span className="bg-primary-soft text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full">
-            <Bike className="size-5" aria-hidden />
-          </span>
-          <div className="flex flex-col gap-0.5 text-sm">
-            <p className="font-semibold">
-              Home delivery{' '}
-              <span className={shop.delivery.deliversNow ? 'text-success' : 'text-danger'}>
-                · {shop.delivery.deliversNow ? 'Delivering now' : 'Not delivering now'}
-              </span>
-            </p>
-            <p className="text-muted">
-              {[
-                shop.delivery.timeMinMinutes &&
-                  `${shop.delivery.timeMinMinutes}–${shop.delivery.timeMaxMinutes} min`,
-                shop.delivery.fee ? `${rupees(shop.delivery.fee)} delivery` : 'Free delivery',
-                shop.delivery.freeDeliveryAbove &&
-                  `free above ${rupees(shop.delivery.freeDeliveryAbove)}`,
-                shop.delivery.minOrderValue && `minimum ${rupees(shop.delivery.minOrderValue)}`,
-                `up to ${(shop.delivery.radiusM / 1000).toFixed(0)} km`,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-            <p className="text-muted text-sm">Cash on delivery</p>
+        <Card
+          className={cn(
+            'flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-[18px]',
+            FULL_WIDTH_ON_PHONE,
+          )}
+        >
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <span className="bg-primary-soft text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full">
+              <Bike className="size-5" aria-hidden />
+            </span>
+            <div className="flex flex-col gap-0.5 text-sm">
+              <p className="font-semibold">
+                Order online{' '}
+                <span className={shop.delivery.deliversNow ? 'text-success' : 'text-danger'}>
+                  · {shop.delivery.deliversNow ? 'Delivering now' : 'Not delivering now'}
+                </span>
+              </p>
+              <p className="text-muted">
+                {[
+                  shop.delivery.timeMinMinutes &&
+                    `${shop.delivery.timeMinMinutes}–${shop.delivery.timeMaxMinutes} min`,
+                  shop.delivery.fee ? `${rupees(shop.delivery.fee)} delivery` : 'Free delivery',
+                  shop.delivery.freeDeliveryAbove &&
+                    `free above ${rupees(shop.delivery.freeDeliveryAbove)}`,
+                  shop.delivery.minOrderValue && `minimum ${rupees(shop.delivery.minOrderValue)}`,
+                  `up to ${(shop.delivery.radiusM / 1000).toFixed(0)} km`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              <p className="text-muted text-sm">Cash on delivery</p>
+            </div>
           </div>
+          {/* Also while it isn't delivering: people can look and fill the cart (owner, 30 Dec 2026). */}
+          <Button
+            className="shrink-0"
+            leftIcon={<ShoppingBag className="size-4" aria-hidden />}
+            onClick={openItems}
+          >
+            Order
+          </Button>
         </Card>
       )}
 
@@ -175,25 +176,27 @@ export function ShopView(p: ShopViewProps) {
 
       <div ref={sectionsRef} className={cn('scroll-mt-2 md:scroll-mt-20', POST_LIST)}>
         <Card className={FULL_WIDTH_ON_PHONE}>
-          <Tabs<Tab>
-            fill
-            label="Shop sections"
-            value={tab}
-            onChange={setTab}
-            items={[
-              {
-                value: 'offers',
-                label: shop.offers.length > 0 ? plural(shop.offers.length, 'offer') : 'Offers',
-              },
-              // No empty "Items 0" tab for shops that neither list items nor take orders (UX P1-13).
-              ...(p.items.length > 0 || canOrder
-                ? [{ value: 'items' as const, label: itemsLabel(p.items.length, p.itemsHasMore) }]
-                : []),
-              { value: 'about', label: 'About' },
-            ]}
-          />
+          <div className="px-4 py-3 sm:px-[18px]">
+            <Tabs<Tab>
+              fill
+              label="Shop sections"
+              value={tab}
+              onChange={setTab}
+              items={[
+                {
+                  value: 'offers',
+                  label: shop.offers.length > 0 ? plural(shop.offers.length, 'offer') : 'Offers',
+                },
+                // No empty "Items 0" tab for shops that neither list items nor take orders (UX P1-13).
+                ...(p.items.length > 0 || canOrder
+                  ? [{ value: 'items' as const, label: itemsLabel(p.items.length, p.itemsHasMore) }]
+                  : []),
+                { value: 'about', label: 'About' },
+              ]}
+            />
+          </div>
           {!listsOffers && (
-            <div className="p-4 sm:p-[18px]">
+            <div className="px-4 pt-1 pb-4 sm:px-[18px] sm:pb-[18px]">
               {tab === 'offers' && (
                 <EmptyState
                   icon={<TicketPercent className="size-6" />}
@@ -205,7 +208,8 @@ export function ShopView(p: ShopViewProps) {
                 <ItemsSection
                   items={p.items}
                   canOrder={canOrder}
-                  onAdd={(i, size) => addToCart(i, size)}
+                  onAdd={(i, size, n, extras) => addToCart(cartLines(i, size, n, extras))}
+                  freeDeliveryAbove={shop.delivery?.fee ? shop.delivery.freeDeliveryAbove : null}
                   quantities={quantities}
                   onSetQuantity={(i, size, q) =>
                     cartStore.setQuantity(lineKey({ itemId: i.id, variantId: size?.id ?? null }), q)
@@ -260,12 +264,41 @@ export function ShopView(p: ShopViewProps) {
         body={`Your cart has items from ${cart?.shopName ?? 'another shop'}. An order can only be from one shop.`}
         confirmLabel="Start new cart"
         onConfirm={() => {
-          if (pending) addToCart(pending.item, pending.size, true);
+          if (pending) addToCart(pending, true);
           setPending(null);
         }}
       />
     </div>
   );
+}
+
+/** The item, then its extras: lines of their own, as many of each as of the item. */
+function cartLines(
+  item: PublicItem,
+  size: ItemVariant | null,
+  quantity: number,
+  extras: ItemExtra[],
+): CartLine[] {
+  return [
+    {
+      itemId: item.id,
+      variantId: size?.id ?? null,
+      variantLabel: size?.label ?? null,
+      name: item.name,
+      price: priceNow(size ?? item),
+      photoUrl: item.photo?.sizes.sm ?? null,
+      quantity,
+    },
+    ...extras.map((e) => ({
+      itemId: e.itemId,
+      variantId: e.variantId,
+      variantLabel: e.variantLabel,
+      name: e.name,
+      price: e.price,
+      photoUrl: e.photoUrl,
+      quantity,
+    })),
+  ];
 }
 
 /** "12 items", "50+ items" while there are more pages to load, "Items" before any is listed. */
@@ -274,27 +307,12 @@ function itemsLabel(count: number, hasMore: boolean): string {
   return hasMore ? `${count}+ items` : plural(count, 'item');
 }
 
-/** The shop's photos: two across on phones, three from `sm` (8 px gaps). */
-const GALLERY_SIZES = columnImageSizes({ base: [2, 8], sm: [3, 8] });
-
 function AboutSection({ shop }: { shop: PublicShop }) {
   return (
     <div className="flex flex-col gap-6">
       {/* One photo is already the cover at the top. */}
       {shop.photos.length > 1 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {shop.photos.map((ph) => (
-            <Img
-              key={ph.key}
-              src={ph.url}
-              srcSet={imageSrcSet(ph)}
-              sizes={GALLERY_SIZES}
-              alt=""
-              className="aspect-[4/3] w-full rounded-[8px] object-cover"
-              loading="lazy"
-            />
-          ))}
-        </div>
+        <ShopPhotos photos={shop.photos} shopName={shop.name} />
       )}
       {shop.timings && (
         // On laptops the hours sit in the side column (ShopRail).

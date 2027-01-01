@@ -64,7 +64,7 @@ export function StaffView({
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       {/* Phones: Add staff sits in the bar at the bottom instead (owner's design, 21 Dec 2026). */}
-      <PageHeader title="Staff" subtitle="Let your team run the counter while you run the shop." actions={addButton('max-sm:hidden')} />
+      <PageHeader title="Staff" actions={addButton('max-sm:hidden')} />
       <StaffPlanHero list={list} planName={planName} onAdd={() => setAdding(true)} />
       <StaffPermissions appointments={appointments} />
       {error && <Notice tone="danger">{error}</Notice>}

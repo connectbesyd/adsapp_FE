@@ -417,14 +417,15 @@ export function useCreatorVideos(id: string) {
 
 // ─── Appointments (U-35 – U-37) ─────────────────────────────────────
 
-/** The shop's queues (doctors, chairs, bays) and, for `queueId` (the first bookable one when null), its days and sessions. */
 /**
  * A shop's booking days and sessions for one queue (doctor, chair, counter).
  * A picked queue that was switched off or removed meanwhile (NOT_FOUND) falls
- * back to the shop's first one; `data.queueId` says which is shown.
+ * back to the shop's first one; `data.queueId` says which is shown. Going from the tiles to
+ * one doctor shows the tiles' answer (photos, names) until that doctor's days are here.
  */
 export function useAvailability(slug: string, date: string | null, queueId: string | null = null) {
   const s = useUserSession();
+  const qc = useQueryClient();
   return useQuery({
     queryKey: ['availability', slug, queueId, date, s.user?.id ?? 'guest'],
     queryFn: async () => {
@@ -441,7 +442,11 @@ export function useAvailability(slug: string, date: string | null, queueId: stri
         throw e;
       }
     },
-    placeholderData: keepPreviousData,
+    placeholderData: (before) =>
+      before ??
+      qc
+        .getQueriesData<AppointmentAvailability>({ queryKey: ['availability', slug] })
+        .findLast(([, data]) => data)?.[1],
   });
 }
 

@@ -122,7 +122,7 @@ export function ShopPreviewPanel({
   return (
     <aside
       aria-label="What customers see"
-      className={cn('sticky top-6 hidden flex-col gap-3 lg:flex', className)}
+      className={cn('sticky top-[calc(var(--shop-bar,0px)+1.5rem)] hidden flex-col gap-3 lg:flex', className)}
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">What customers see</h2>

@@ -19,6 +19,7 @@ import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/components/form-error';
 import { ImageField, type UploadedImage } from '@/components/image-field';
 import { applyServerError } from '@/lib/forms';
+import { type ExtraGroupValues, ExtrasEditor } from './extras-editor';
 import { plural } from '@/lib/format';
 import { useUnsavedChangesWarning } from '@/lib/use-unsaved-changes';
 
@@ -43,6 +44,7 @@ interface ItemFormValues {
   /** 0 to 2 option names, e.g. ["Size", "Flavour"]. */
   optionNames: string[];
   variants: VariantValues[];
+  extraGroups: ExtraGroupValues[];
 }
 
 const rupeesText = (paise: number | null) => (paise == null ? '' : String(paise / 100));
@@ -55,6 +57,17 @@ const splitValues = (text: string) => {
     .map((v) => v.trim())
     .filter((v) => v && !seen.has(v.toLowerCase()) && seen.add(v.toLowerCase()));
 };
+/** The first message in an error or a list of errors (react-hook-form nests them). */
+function firstMessage(error: unknown): string | undefined {
+  if (!error || typeof error !== 'object') return undefined;
+  if ('message' in error && typeof error.message === 'string' && error.message)
+    return error.message;
+  for (const [key, value] of Object.entries(error)) {
+    const message = key === 'ref' ? undefined : firstMessage(value);
+    if (message) return message;
+  }
+  return undefined;
+}
 const comboKey = (options: readonly string[]) =>
   options.map((o) => o.trim().toLowerCase()).join('\u0000');
 /** Every combination of the value lists, first list slowest. */
@@ -77,16 +90,20 @@ const blankVariant = (options: string[]): VariantValues => ({
  * or removed one by one. With variants the item has no price of its own (the
  * server shows the cheapest as "from ₹X"). The shared schema checks the form
  * for quick feedback; the server checks again and its errors land on the fields.
+ * "Extras" are other items offered with this one (30 Dec 2026, ExtrasEditor).
  */
 export function ItemForm({
   item,
   upload,
   onSubmit,
+  searchItems,
   onDirtyChange,
 }: {
   item: Item | null;
   upload: (f: File, p: (n: number) => void) => Promise<string>;
   onSubmit: (v: ItemInput) => Promise<void>;
+  /** The shop's items by name, to pick extras from; empty = the first ones. */
+  searchItems: (q: string) => Promise<Item[]>;
   /** Unsaved edits or not, so the sheet can ask before closing. */
   onDirtyChange?: (dirty: boolean) => void;
 }) {
@@ -113,6 +130,11 @@ export function ItemForm({
         offerPrice: rupeesText(v.offerPrice),
         inStock: v.inStock,
       })),
+      extraGroups: (item?.extraGroups ?? []).map(({ name, max, choices }) => ({
+        name,
+        max,
+        choices,
+      })),
     },
   });
   const { register, handleSubmit, formState, setError, control, setValue, getValues } = form;
@@ -121,6 +143,7 @@ export function ItemForm({
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
   const rows = useFieldArray({ control, name: 'variants' });
   const optionNames = useWatch({ control, name: 'optionNames' });
+  const extraGroups = useWatch({ control, name: 'extraGroups' });
   const hasOptions = optionNames.length > 0;
   /** What the owner typed in each option's "values" box, e.g. "500 g, 1 kg". */
   const [valueText, setValueText] = useState<string[]>(() =>
@@ -219,6 +242,11 @@ export function ItemForm({
                   inStock: s.inStock,
                 }))
               : [],
+            extraGroups: v.extraGroups.map((g) => ({
+              name: g.name,
+              max: g.max,
+              choices: g.choices.map((c) => ({ itemId: c.itemId, variantId: c.variantId })),
+            })),
           };
           if (v.optionNames.length > 0 && v.variants.length === 0) {
             setError('variants', {
@@ -235,6 +263,7 @@ export function ItemForm({
                 path === 'offerPrice' ||
                 path === 'name' ||
                 path.startsWith('variants') ||
+                path.startsWith('extraGroups') ||
                 path.startsWith('optionNames');
               setError((known ? path : 'root.server') as keyof ItemFormValues, {
                 message: path === 'price' ? 'Enter a price, or add options' : i.message,
@@ -310,7 +339,7 @@ export function ItemForm({
         </div>
       )}
 
-      <fieldset className="border-line flex flex-col gap-3 rounded-[16px] border p-4">
+      <fieldset className="border-line flex min-w-0 flex-col gap-3 rounded-[16px] border p-4">
         <legend className="flex items-center gap-2 px-1 text-sm font-bold">
           Options{' '}
           <span className="bg-canvas text-muted rounded-md px-1.5 py-px text-[11px] font-semibold">
@@ -481,6 +510,15 @@ export function ItemForm({
           </Button>
         )}
       </fieldset>
+
+      <ExtrasEditor
+        groups={extraGroups}
+        onChange={(next) => setValue('extraGroups', next, { shouldDirty: true })}
+        itemId={item?.id ?? null}
+        searchItems={searchItems}
+        errorOf={(n, f) => firstMessage(errors.extraGroups?.[n]?.[f])}
+        error={errors.extraGroups?.message ?? errors.extraGroups?.root?.message}
+      />
 
       <Field
         label="Category"

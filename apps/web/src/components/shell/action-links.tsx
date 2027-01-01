@@ -58,12 +58,34 @@ export function useActionLinks(): ActionLink[] {
   ];
 }
 
+/**
+ * The link whose page is open, so the laptop card can move its blue row there (owner, 30 Dec
+ * 2026). A shop's booking pages belong to Book a token. Undefined on every other page.
+ */
+export function currentAction(
+  links: ActionLink[],
+  pathname: string,
+  query: URLSearchParams,
+): ActionLink | undefined {
+  if (/^\/s\/[^/]+\/book(\/|$)/.test(pathname))
+    return links.find((l) => l.href.includes('appointments='));
+  return links.find((l) => {
+    const [path, filters] = l.href.split('?');
+    if (pathname !== path && !pathname.startsWith(`${path}/`)) return false;
+    return [...new URLSearchParams(filters)].every(([k, v]) => query.get(k) === v);
+  });
+}
+
 export function ActionRow({
   link,
   featured,
   className,
   ...rest
-}: { link: ActionLink; featured: boolean } & Omit<ComponentProps<typeof Link>, 'href'>) {
+}: {
+  link: ActionLink;
+  /** The blue row. */
+  featured: boolean;
+} & Omit<ComponentProps<typeof Link>, 'href'>) {
   const Icon = link.icon;
   return (
     <Link

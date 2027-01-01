@@ -12,6 +12,7 @@ import { BarChart3, TicketPercent } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { CouponArt } from '@/features/coupons/coupon-art';
+import { minBillNote } from '@/features/coupons/min-bill';
 import { date, plural } from '@/lib/format';
 
 export type OfferAction = 'publish' | 'pause' | 'end';
@@ -157,7 +158,8 @@ function OfferRow({
               <TicketPercent className="text-primary-ink mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
                 {o.kind === 'coupon' ? 'Coupon only' : `Coupon ${o.coupon.isActive ? 'on' : 'off'}`}{' '}
-                · {o.coupon.claimedCount}/{o.coupon.totalLimit} claimed · {o.coupon.redeemedCount}{' '}
+                {minBillNote(o.minBill, o.title) && `· ${minBillNote(o.minBill, o.title)} `}·{' '}
+                {o.coupon.claimedCount}/{o.coupon.totalLimit} claimed · {o.coupon.redeemedCount}{' '}
                 redeemed
               </span>
             </p>

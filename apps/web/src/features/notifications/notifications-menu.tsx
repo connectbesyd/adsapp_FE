@@ -1,14 +1,15 @@
 'use client';
 
-import { type AppNotification, type NotificationType } from '@adsapp/shared';
+import { type AppNotification, type NotificationType, type ShopRole } from '@adsapp/shared';
 import { cn, CountBadge, Skeleton } from '@adsapp/ui';
+import { SeeAll } from '@/components/see-all';
 import { Bell } from '@/components/solid-icons';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { ago } from '@/lib/format';
 import { useMarkRead, useNotifications } from '@/queries/account';
-import { NOTIFICATION_ICONS } from './notifications-view';
+import { NOTHING_YET, NOTIFICATION_ICONS } from './notifications-view';
 
 /** How many of the latest notifications the drop-down shows. */
 const LATEST = 5;
@@ -17,16 +18,18 @@ const LATEST = 5;
  * The header bell (U-13, 16 Dec 2026): a tap opens a
  * drop-down with the latest notifications, and "See all notifications" opens
  * the full page. The list loads only while the drop-down is open.
- * Used in the desktop header and the phone top bar.
+ * Used in the desktop header, the phone top bar and the shop dashboard's bar (`shop`: who is
+ * logged in there; "See all" then stays in the dashboard).
  */
-export function NotificationsMenu({ unread }: { unread: number }) {
+export function NotificationsMenu({ unread, shop }: { unread: number; shop?: ShopRole }) {
+  const staff = shop === 'staff';
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const pathname = usePathname();
-  const list = useNotifications(false, { limit: LATEST, active: open });
-  const mark = useMarkRead();
+  const list = useNotifications(false, { limit: LATEST, active: open, staff });
+  const mark = useMarkRead(staff);
   const items = list.data?.pages[0]?.notifications ?? [];
 
   // Close on a click outside, on Esc (focus back to the bell), and when the page changes.
@@ -87,16 +90,7 @@ export function NotificationsMenu({ unread }: { unread: number }) {
           aria-label="Notifications"
           className="border-line bg-surface text-ink animate-fade-in absolute top-[calc(100%+10px)] right-0 z-50 flex w-[min(340px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[22px] border p-2 shadow-[0_20px_48px_-16px_rgba(15,23,42,0.28),0_2px_8px_rgba(15,23,42,0.06)]"
         >
-          <div className="flex items-center justify-between gap-3 px-2.5 pt-1.5 pb-2">
-            <h2 className="font-bold">Notifications</h2>
-            <Link
-              href="/notifications"
-              onClick={() => setOpen(false)}
-              className="text-primary-ink hover:bg-primary-soft -mr-1 flex min-h-8 items-center rounded-full px-2.5 text-sm font-semibold"
-            >
-              See all
-            </Link>
-          </div>
+          <h2 className="px-2.5 pt-1.5 pb-2 font-bold">Notifications</h2>
 
           <div className="scrollbar-none max-h-[min(60dvh,400px)] overflow-y-auto overscroll-contain">
             {list.isPending ? (
@@ -130,7 +124,7 @@ export function NotificationsMenu({ unread }: { unread: number }) {
                 </span>
                 <p className="font-semibold">Nothing here yet</p>
                 <p className="text-muted text-sm">
-                  Follow shops to hear about their new offers and coupons.
+                  {shop ? NOTHING_YET.shop : NOTHING_YET.customer}
                 </p>
               </div>
             ) : (
@@ -143,6 +137,12 @@ export function NotificationsMenu({ unread }: { unread: number }) {
               </ul>
             )}
           </div>
+          <SeeAll
+            href={shop ? '/shop/notifications' : '/notifications'}
+            what="notifications"
+            onClick={() => setOpen(false)}
+            className="mb-0"
+          />
         </div>
       )}
     </div>

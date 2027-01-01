@@ -1,13 +1,15 @@
 'use client';
 
 import { ShopPermission, shopRoleCan, type ShopRole, type ShopStatus } from '@adsapp/shared';
-import { Badge, type BadgeTone, cn, CountBadge, ThemeSetting } from '@adsapp/ui';
+import { Badge, type BadgeTone, Card, cn, CountBadge, ThemeSetting } from '@adsapp/ui';
 import { Ellipsis, Menu, X } from 'lucide-react';
 import { BarChart3, Bike, CalendarClock, Clapperboard, CreditCard, GalleryHorizontal, House, LifeBuoy, Megaphone, Package, QrCode, ShoppingBag, Store, TicketPercent, Users, type AppIcon } from '@/components/solid-icons';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Brand } from '@/components/shell/brand';
+import { NotificationsMenu } from '@/features/notifications/notifications-menu';
+import { useUnreadCount } from '@/queries/account';
 
 interface ShopNavItem {
   href: string;
@@ -97,6 +99,7 @@ export function ShopShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const unread = useUnreadCount(role === 'staff');
   const [menuOpen, setMenuOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -187,35 +190,45 @@ export function ShopShell({
 
   return (
     // The bottom nav is 4rem plus the home-indicator inset (viewport-fit=cover), so the page clears both.
-    <div className="min-h-dvh pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
-      <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b border-line bg-surface px-4 pt-[env(safe-area-inset-top)] lg:hidden">
-        {/* The menu (every dashboard area) opens from here on phones and tablets, and from the "More" tab. */}
-        <button ref={menuButtonRef} type="button" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-subtle">
-          <Menu className="size-5" />
-        </button>
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{shopName}</p>
+    // `--shop-bar`: the laptop bar's height, for what sticks below it (the live previews).
+    <div className="min-h-dvh pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:[--shop-bar:6rem]">
+      {/* One bar on every screen, with the bell (owner, 31 Dec 2026). Laptops: the logo, as in the
+          customer app. Phones and tablets: the menu button, the shop's name and its status. */}
+      <header className="sticky top-0 z-30 border-b border-line bg-surface lg:border-b-0">
+        <div className="mx-auto flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 px-4 pt-[env(safe-area-inset-top)] lg:h-24 lg:max-w-[1364px] lg:px-6">
+          <Brand href="/shop" className="hidden shrink-0 lg:flex" />
+          {/* The menu (every dashboard area) opens from here, and from the "More" tab. */}
+          <button ref={menuButtonRef} type="button" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-subtle lg:hidden">
+            <Menu className="size-5" />
+          </button>
+          <p className="min-w-0 flex-1 truncate font-semibold lg:hidden">{shopName}</p>
+          <Badge tone={s.tone} className="lg:hidden">{s.label}</Badge>
+          <div className="shrink-0 lg:ml-auto">
+            <NotificationsMenu unread={unread.data?.unreadCount ?? 0} shop={role} />
+          </div>
         </div>
-        <Badge tone={s.tone}>{s.label}</Badge>
       </header>
 
       <div className="mx-auto grid max-w-[1364px] lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8 lg:px-6">
         <aside className="hidden lg:block">
-          <div className="sticky top-0 flex h-dvh flex-col gap-5 overflow-y-auto py-6">
-            <Brand href="/shop" />
-            {shopCard}
-            {navList}
-            <div className="mt-auto flex flex-col gap-1 border-t border-line pt-3 text-sm">
-              <div className="pb-2">{appearance}</div>
-              {role === 'owner' && (
-                <Link href="/" className="rounded-control px-3 py-2 font-medium hover:bg-subtle">
-                  Open Adsapp as a customer
-                </Link>
-              )}
-              <button type="button" onClick={onLogout} className="rounded-control px-3 py-2 text-left font-medium text-danger hover:bg-danger-soft">
-                Log out
-              </button>
-            </div>
+          <div className="sticky top-24 flex h-[calc(100dvh-6rem)] flex-col py-6">
+            {/* One white card like the customer app's menu (31 Dec 2026). Taller than the screen, it
+                scrolls inside. */}
+            <Card className="flex min-h-0 scrollbar-none flex-col gap-3 overflow-y-auto p-3">
+              {shopCard}
+              {navList}
+              <div className="flex flex-col gap-1 border-t border-line pt-3 text-sm">
+                <div className="pb-2">{appearance}</div>
+                {role === 'owner' && (
+                  <Link href="/" className="rounded-control px-3 py-2 font-medium hover:bg-subtle">
+                    Open Adsapp as a customer
+                  </Link>
+                )}
+                <button type="button" onClick={onLogout} className="rounded-control px-3 py-2 text-left font-medium text-danger hover:bg-danger-soft">
+                  Log out
+                </button>
+              </div>
+            </Card>
           </div>
         </aside>
         {/* A 12 px gutter on phones, so cards keep their rounded corners off the screen edge (UX P2-4). */}

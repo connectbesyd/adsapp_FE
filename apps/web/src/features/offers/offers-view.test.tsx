@@ -43,6 +43,7 @@ const offer = (over: Partial<OwnerOffer>): OwnerOffer => ({
   discountValue: null,
   buyQty: null,
   getQty: null,
+  minBill: null,
   discountLabel: 'Free item',
   terms: null,
   validFrom: '2026-12-27T00:00:00.000Z',

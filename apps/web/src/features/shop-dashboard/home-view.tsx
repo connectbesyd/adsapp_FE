@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { OrderStatusChip } from '@/components/orders';
 import { PageHeader } from '@/components/page-header';
+import { SeeAll } from '@/components/see-all';
 import { plural, rupees, time } from '@/lib/format';
 import { useCanBuy } from '@/lib/native';
 import { When } from '@/components/when';
@@ -95,7 +96,7 @@ export function ShopHomeView({
       <div className={cn('grid gap-4 sm:gap-6', takesOrders && 'xl:grid-cols-[minmax(0,1fr)_340px]')}>
         {takesOrders && (
           <Card className="flex flex-col gap-3 p-4 sm:p-5">
-            <CardHeader title="Orders in progress" action={<Link href="/shop/orders" className="text-sm font-semibold text-primary-ink hover:underline">All orders</Link>} />
+            <CardHeader title="Orders in progress" />
             {activeOrders && activeOrders.length > 0 ? (
               <ul className="flex flex-col divide-y divide-line">
                 {activeOrders.map((o) => (
@@ -118,6 +119,7 @@ export function ShopHomeView({
             ) : (
               <p className="py-6 text-center text-muted">No orders in progress.</p>
             )}
+            <SeeAll href="/shop/orders" what="orders" className="-mt-2" />
           </Card>
         )}
 

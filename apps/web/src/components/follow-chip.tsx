@@ -10,7 +10,7 @@ import { useFollow } from '@/queries/actions';
 
 /**
  * "Follow" at the top of a feed post (owner, 18 Dec 2026, like a social feed), an outlined pill
- * (21 Dec 2026) with the shop-and-plus icon every shop follow button has (27 Dec 2026). Turns into
+ * (21 Dec 2026) with the shop-and-plus icon of the labelled follow buttons (27 Dec 2026). Turns into
  * "Following" after a tap; tapping that unfollows. Guests log in first (useFollow). Every
  * loaded post from the same shop follows along, so the feed never shows both states at once.
  */

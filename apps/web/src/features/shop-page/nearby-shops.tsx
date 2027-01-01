@@ -3,6 +3,7 @@
 import { imageSrcSet } from '@adsapp/shared';
 import { Avatar } from '@adsapp/ui';
 import Link from 'next/link';
+import { SeeAll } from '@/components/see-all';
 import { distance } from '@/lib/format';
 import { useBrowseLocation } from '@/lib/location';
 import { useShopList } from '@/queries/browse';
@@ -19,18 +20,11 @@ export function NearbyShops({ excludeId }: { excludeId: string }) {
 
   return (
     <section aria-labelledby="nearby-shops" className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <h2 id="nearby-shops" className="text-base font-semibold">
-          Find what you love
-        </h2>
-        <Link
-          href="/shops"
-          className="text-primary-ink flex min-h-11 items-center px-1 text-sm font-semibold hover:underline"
-        >
-          View all
-        </Link>
-      </div>
-      <ul className="-mx-3 flex snap-x [scrollbar-width:none] gap-3 overflow-x-auto px-3 pb-1 sm:-mx-4 sm:px-4">
+      <h2 id="nearby-shops" className="text-base font-semibold">
+        Find what you love
+      </h2>
+      {/* Phones: swipes to the screen's edges. From `sm` up: exactly as wide as the posts above. */}
+      <ul className="-mx-3 flex snap-x scroll-px-3 scrollbar-none gap-3 overflow-x-auto px-3 pb-1 sm:mx-0 sm:scroll-px-0 sm:px-0">
         {shops.map((shop) => (
           <li key={shop.id} className="w-36 shrink-0 snap-start">
             <Link
@@ -53,6 +47,7 @@ export function NearbyShops({ excludeId }: { excludeId: string }) {
           </li>
         ))}
       </ul>
+      <SeeAll href="/shops" what="shops near you" className="-mt-2" />
     </section>
   );
 }

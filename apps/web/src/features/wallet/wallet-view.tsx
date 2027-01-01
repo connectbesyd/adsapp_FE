@@ -20,6 +20,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { StampQr } from '@/components/stamp-qr';
+import { minBillNote } from '@/features/coupons/min-bill';
 import { ScratchPanel } from '@/features/coupons/scratch-panel';
 import { markScratched, useScratched } from '@/features/coupons/scratch-store';
 import { todaysHours } from '@/features/shop-page/hours';
@@ -49,7 +50,7 @@ export function WalletView({
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title="Coupon wallet" subtitle="Show a coupon at the shop counter to use it." />
+      <PageHeader title="Coupon wallet" />
       <Card className="px-4 pt-1 sm:px-[18px]">
         <Tabs<ClaimStatus>
           label="Coupons"
@@ -180,6 +181,9 @@ function CouponCard({
         </div>
         <div className="flex flex-col gap-1">
           <p className="leading-snug font-semibold break-words">{offer.title}</p>
+          {minBillNote(offer.minBill, offer.title) && (
+            <p className="text-sm font-medium">{minBillNote(offer.minBill, offer.title)}</p>
+          )}
           {offer.terms && <p className="text-muted line-clamp-2 text-sm">{offer.terms}</p>}
         </div>
       </div>
@@ -187,8 +191,8 @@ function CouponCard({
       {/* The tear line: a dashed rule with a cut-out at each end, in the page colour. */}
       <div className="relative h-0" aria-hidden>
         <div className="border-line mx-4 border-t-2 border-dashed" />
-        <span className="bg-canvas absolute top-1/2 -left-3 size-6 -translate-y-1/2 rounded-full" />
-        <span className="bg-canvas absolute top-1/2 -right-3 size-6 -translate-y-1/2 rounded-full" />
+        <span className="bg-page absolute top-1/2 -left-3 size-6 -translate-y-1/2 rounded-full" />
+        <span className="bg-page absolute top-1/2 -right-3 size-6 -translate-y-1/2 rounded-full" />
       </div>
 
       <div className="flex flex-col gap-3 p-4 sm:p-[18px]">

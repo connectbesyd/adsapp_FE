@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   COUPON_DESIGNS,
   DiscountType,
+  itemExtraGroupSchema,
   itemVariantSchema,
   OfferKind,
   PHOTO_SHAPES,
@@ -113,6 +114,11 @@ const offerCard = z.object({
   likeCount: z.number().int(),
   discountType: z.enum(DiscountType),
   discountLabel: z.string(),
+  /**
+   * The smallest bill its coupon works on, in paise; null = none. Optional:
+   * cached feed pages from before it (30 Dec 2026) may lack it.
+   */
+  minBill: z.number().int().nullable().optional(),
   validTo: z.iso.datetime(),
   publishedAt: z.iso.datetime().nullable(),
   /**
@@ -169,6 +175,11 @@ export const shopCardSchema = shopSummarySchema.extend({
   liveOffers: z.number().int(),
   liveCoupons: z.number().int(),
   followerCount: z.number().int(),
+  /**
+   * When it next closes (`isOpenNow`) or next opens (closed): "Open · Closes 10 PM" (30 Dec 2026).
+   * Null = open 24 hours or no open days. Optional: older cached lists don't carry it.
+   */
+  hoursChangeAt: z.iso.datetime().nullable().optional(),
   /** Customers can book a token (optional: older cached lists don't carry it). */
   takesAppointments: z.boolean().optional(),
   /** Customers can order for home delivery. */
@@ -230,6 +241,12 @@ export const publicItemSchema = z.object({
    * variants, `price` / `offerPrice` are the cheapest one's ("from ₹X").
    */
   variants: z.array(itemVariantSchema),
+  /**
+   * "Choose your sides", up to `max` (30 Dec 2026): other items of the shop to
+   * add with this one, only those that can be ordered now. Each picked one is
+   * its own cart line. Optional: pages cached before it lack it.
+   */
+  extraGroups: z.array(itemExtraGroupSchema).optional(),
 });
 export type PublicItem = z.infer<typeof publicItemSchema>;
 

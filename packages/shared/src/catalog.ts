@@ -113,6 +113,64 @@ export const itemVariantInputSchema = z
 export type ItemVariantInput = z.input<typeof itemVariantInputSchema>;
 
 /**
+ * Extras offered with an item (30 Dec 2026), e.g. "Choose your sides", up to 4
+ * of them. Every extra is another item of the shop (and one of its sizes, when
+ * it has any) at that item's own price; the ones a customer picks go into the
+ * cart as ordinary lines.
+ */
+export const ITEM_EXTRA_LIMITS = {
+  /** Groups per item. */
+  GROUPS: 4,
+  /** Extras per group. */
+  CHOICES: 15,
+  /** A group's name, e.g. "Choose your sides". */
+  NAME_MAX: 40,
+} as const;
+
+export const itemExtraGroupInputSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Name this group')
+    .max(ITEM_EXTRA_LIMITS.NAME_MAX, `At most ${ITEM_EXTRA_LIMITS.NAME_MAX} letters`),
+  /** How many of them a customer can pick; more than there are = all of them. */
+  max: z
+    .number()
+    .int()
+    .min(1, 'Let customers pick at least 1')
+    .max(ITEM_EXTRA_LIMITS.CHOICES, `At most ${ITEM_EXTRA_LIMITS.CHOICES}`),
+  choices: z
+    .array(z.object({ itemId: z.uuid(), variantId: z.uuid().nullish() }))
+    .min(1, 'Add at least one item')
+    .max(ITEM_EXTRA_LIMITS.CHOICES, `At most ${ITEM_EXTRA_LIMITS.CHOICES} items in a group`),
+});
+export type ItemExtraGroupInput = z.input<typeof itemExtraGroupInputSchema>;
+
+/** One extra, ready to go into the cart. */
+export const itemExtraSchema = z.object({
+  itemId: z.string(),
+  variantId: z.string().nullable(),
+  name: z.string(),
+  /** The size, e.g. "Large"; null when the item has none. */
+  variantLabel: z.string().nullable(),
+  /** What it costs now (its offer price when it has one), paise. */
+  price: z.number().int(),
+  /** Small photo. */
+  photoUrl: z.string().nullable(),
+  /** False while it is hidden or out of stock; customers don't get those. */
+  available: z.boolean(),
+});
+export type ItemExtra = z.infer<typeof itemExtraSchema>;
+
+export const itemExtraGroupSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  max: z.number().int(),
+  choices: z.array(itemExtraSchema),
+});
+export type ItemExtraGroup = z.infer<typeof itemExtraGroupSchema>;
+
+/**
  * Body of POST /shop/items and PUT /shop/items/:id (the whole item). With
  * `variants`, `optionNames` names their 1 or 2 attributes (e.g. ["Size"] or
  * ["Size", "Flavour"]), every variant has one value per attribute, the
@@ -131,8 +189,27 @@ export const itemInputSchema = itemFields
       .default([]),
     /** Up to ITEM_VARIANT_LIMITS.MAX variants, in display order; none = one price. */
     variants: z.array(itemVariantInputSchema).max(ITEM_VARIANT_LIMITS.MAX).default([]),
+    /** Extras offered with it, in display order. Not sent (an older app): unchanged on an edit. */
+    extraGroups: z
+      .array(itemExtraGroupInputSchema)
+      .max(ITEM_EXTRA_LIMITS.GROUPS, `At most ${ITEM_EXTRA_LIMITS.GROUPS} groups`)
+      .optional(),
   })
   .superRefine((i, ctx) => {
+    const extras = new Set<string>();
+    i.extraGroups?.forEach((g, n) =>
+      g.choices.forEach((c, k) => {
+        const key = `${c.itemId}/${c.variantId ?? ''}`;
+        if (extras.has(key)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['extraGroups', n, 'choices', k],
+            message: 'This item is listed twice',
+          });
+        }
+        extras.add(key);
+      }),
+    );
     if (i.variants.length === 0) {
       if (i.price == null) {
         ctx.addIssue({ code: 'custom', path: ['price'], message: 'Enter the price' });
@@ -242,6 +319,8 @@ export const itemSchema = z.object({
   optionNames: z.array(z.string()),
   /** Variants in display order; empty = one price. */
   variants: z.array(itemVariantSchema),
+  /** Extras offered with it (ITEM_EXTRA_LIMITS), also ones that can't be ordered now. */
+  extraGroups: z.array(itemExtraGroupSchema),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -308,7 +387,11 @@ export type CouponDesign = (typeof COUPON_DESIGNS)[number];
  * a year. `offerPurgeDays` (default 7) after a post ends, its photos, terms,
  * linked items, likes and saves are deleted; Insights keeps its numbers.
  */
-export const OFFER_LIMITS = { MAX_DAYS_CEILING: 366 } as const;
+export const OFFER_LIMITS = {
+  MAX_DAYS_CEILING: 366,
+  /** Largest minimum bill of a coupon, in paise: the largest order (₹5,00,000). */
+  MAX_MIN_BILL: 50_000_000,
+} as const;
 
 /** Photos per offer post (S-08): at least one, at most three; the first is the cover. */
 export const OFFER_PHOTOS = { MIN: 1, MAX: 3 } as const;
@@ -357,6 +440,18 @@ export const offerInputSchema = z
     discountValue: z.number().int().positive().nullish(),
     buyQty: z.number().int().min(1).max(99).nullish(),
     getQty: z.number().int().min(1).max(99).nullish(),
+    /**
+     * The smallest bill the coupon works on, in paise (30 Dec 2026); null = no
+     * minimum. Checkout compares it with the cart's items, before the coupon
+     * and without delivery; at the counter the shop checks it. Locked once
+     * someone claims the coupon. Not sent (an older app): unchanged on an edit.
+     */
+    minBill: z
+      .number()
+      .int()
+      .positive('Enter an amount above ₹0')
+      .max(OFFER_LIMITS.MAX_MIN_BILL, 'The minimum bill can be at most ₹5,00,000')
+      .nullish(),
     terms: z.string().trim().max(1000).nullish(),
     validFrom: dateTime,
     validTo: dateTime,
@@ -443,6 +538,8 @@ export const ownerOfferSchema = z.object({
   getQty: z.number().int().nullable(),
   /** Short text, e.g. "20% off", "₹50 off", "Buy 2 get 1 free". */
   discountLabel: z.string(),
+  /** The smallest bill its coupon works on, in paise; null = none. */
+  minBill: z.number().int().nullable(),
   terms: z.string().nullable(),
   validFrom: z.iso.datetime(),
   validTo: z.iso.datetime(),
@@ -456,7 +553,7 @@ export const ownerOfferSchema = z.object({
   statusReason: z.string().nullable(),
   items: z.array(z.object({ id: z.string(), name: z.string() })),
   coupon: couponSummarySchema.nullable(),
-  /** True once someone claimed the coupon: discount, terms, dates and coupon limits can't change. */
+  /** True once someone claimed the coupon: discount, minimum bill, terms, dates and coupon limits can't change. */
   locked: z.boolean(),
   /**
    * When an ended post's photos and details are deleted (the `offerPurgeDays`
@@ -498,6 +595,26 @@ export function discountLabel(o: {
       return `Buy ${o.buyQty ?? 1} get ${o.getQty ?? 1} free`;
     case 'free_item':
       return 'Free item';
+  }
+}
+
+/**
+ * What a coupon takes off `amount` (paise) of items on an online order, never
+ * more than the amount. Null for "buy X get Y" and free items: the shop gives
+ * those at the counter, there is no amount to take off.
+ */
+export function couponDiscount(
+  o: { discountType: DiscountType; discountValue: number | null },
+  amount: number,
+): number | null {
+  switch (o.discountType) {
+    case 'percent':
+      return Math.min(amount, Math.round((amount * (o.discountValue ?? 0)) / 100));
+    case 'flat':
+      return Math.min(amount, o.discountValue ?? 0);
+    case 'buy_x_get_y':
+    case 'free_item':
+      return null;
   }
 }
 

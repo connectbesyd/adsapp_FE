@@ -211,7 +211,11 @@ export const ErrorCode = {
   ADDON_NEEDS_PLAN: 'ADDON_NEEDS_PLAN',
   /** Nothing to cancel, extend or refund. */
   NO_SUBSCRIPTION: 'NO_SUBSCRIPTION',
-  /** A checkout for this shop is being opened right now (double click); try again in a moment. */
+  /**
+   * A checkout for this shop is being opened right now (double click); try again in a
+   * moment. details: { processing: true } when Razorpay is still taking the autopay
+   * payment of that package: nothing to do but wait.
+   */
   CHECKOUT_IN_PROGRESS: 'CHECKOUT_IN_PROGRESS',
   /**
    * The shop's earlier checkout was paid after all, so that package is now
@@ -238,6 +242,11 @@ export const ErrorCode = {
   OUTSIDE_DELIVERY_AREA: 'OUTSIDE_DELIVERY_AREA',
   /** details: { minOrderValue, subtotal } (paise) */
   BELOW_MIN_ORDER: 'BELOW_MIN_ORDER',
+  /**
+   * The coupon can't be used on this order (30 Dec 2026).
+   * details: { reason: OrderCouponProblem, items?, minBill? } — `items` are the names the coupon is for, `minBill` is in paise.
+   */
+  ORDER_COUPON_INVALID: 'ORDER_COUPON_INVALID',
   /** The total is above ORDER_LIMITS.MAX_TOTAL. details: { maxTotal, total } (paise) */
   ORDER_TOO_LARGE: 'ORDER_TOO_LARGE',
   /**
@@ -251,7 +260,7 @@ export const ErrorCode = {
    * details: { itemIds, lines: [{ itemId, variantId }] }
    */
   ITEM_UNAVAILABLE: 'ITEM_UNAVAILABLE',
-  /** Prices changed since the cart was shown. details: { subtotal, deliveryFee, total } */
+  /** Prices changed since the cart was shown. details: { subtotal, deliveryFee, discount, total } */
   PRICE_CHANGED: 'PRICE_CHANGED',
   /** The saved location needs an address line and area before delivery. details: { missing } */
   ADDRESS_INCOMPLETE: 'ADDRESS_INCOMPLETE',

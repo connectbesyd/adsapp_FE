@@ -453,6 +453,13 @@ export function LookupView({
                 )
                 .join(', ')}{' '}
               · total <strong className="tabular-nums">{rupees(o.total)}</strong>
+              {o.couponCode && (
+                <span className="text-muted">
+                  {' '}
+                  after {rupees(o.discount)} off with coupon{' '}
+                  <span className="font-mono">{o.couponCode}</span>
+                </span>
+              )}
             </p>
           </div>
           <ol className="flex flex-wrap gap-2 text-xs font-medium">
@@ -479,7 +486,11 @@ export function LookupView({
           <p className="text-muted">
             Claimed {dateTime(c.claimedAt)} by {c.customer.name ?? '—'} · expires{' '}
             {date(c.expiresAt)}
-            {c.redeemedAt ? ` · redeemed ${dateTime(c.redeemedAt)} by ${c.redeemedBy ?? '—'}` : ''}
+            {c.redeemedAt
+              ? c.orderNumber
+                ? ` · used ${dateTime(c.redeemedAt)} on online order #${c.orderNumber}`
+                : ` · redeemed ${dateTime(c.redeemedAt)} by ${c.redeemedBy ?? '—'}`
+              : ''}
           </p>
         </Card>
       ))}

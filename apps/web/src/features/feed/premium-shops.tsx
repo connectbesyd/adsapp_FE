@@ -116,8 +116,8 @@ function TopOfferTicket({
         </span>
         {/* The tear line; its notches are the page's grey, so they look cut out. */}
         <span aria-hidden className="border-line relative mx-3 block border-t-2 border-dashed">
-          <span className="bg-canvas absolute -top-[9px] -left-5 size-4 rounded-full" />
-          <span className="bg-canvas absolute -top-[9px] -right-5 size-4 rounded-full" />
+          <span className="bg-page absolute -top-[9px] -left-5 size-4 rounded-full" />
+          <span className="bg-page absolute -top-[9px] -right-5 size-4 rounded-full" />
         </span>
         <span className="flex min-w-0 flex-col px-3 pt-2.5 pb-3">
           <span className="text-ink truncate text-sm font-semibold">{shop.name}</span>

@@ -188,7 +188,7 @@ const SUGGEST_KM: Radius = 10;
 
 /**
  * Premium shops that take tokens, or that deliver, nearest first: the laptop side column of Book
- * a token and Home delivery (29 Dec 2026). The page's own category and "open now" don't change
+ * a token and Order online (29 Dec 2026). The page's own category and "open now" don't change
  * it. The same for everybody, so it is asked for without the session.
  */
 export function usePremiumSuggestions(
@@ -211,6 +211,46 @@ export function usePremiumSuggestions(
           delivery: kind === 'delivery' ? true : undefined,
         },
         schema: 'shopPageSchema',
+      }),
+    select: (page) => page.items,
+    staleTime: 60_000,
+  });
+}
+
+/** Shops taking tokens, nearest first, with any package: beside one shop's booking page (30 Dec 2026). */
+export function useNearbyBookings(loc: BrowseLocation | null, radiusKm: Radius) {
+  const reach = radiusKm > SUGGEST_KM ? radiusKm : SUGGEST_KM;
+  return useQuery({
+    queryKey: ['nearby-bookings', loc?.lat, loc?.lng, reach],
+    enabled: !!loc,
+    queryFn: ({ signal }) =>
+      userApi.get<ShopPage>('/browse/shops', {
+        auth: false,
+        signal,
+        query: { ...where(loc!, reach), appointments: true },
+        schema: 'shopPageSchema',
+      }),
+    select: (page) => page.items,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * The nearest coupons that can still be claimed: beside the coupon wallet on laptops
+ * (30 Dec 2026). Sent with the session (once known), so each card says whether it is from the
+ * caller's own shop.
+ */
+export function useNearbyCoupons(loc: BrowseLocation | null, radiusKm: Radius) {
+  const session = useUserSession();
+  const reach = radiusKm > SUGGEST_KM ? radiusKm : SUGGEST_KM;
+  return useQuery({
+    queryKey: ['nearby-coupons', loc?.lat, loc?.lng, reach, sessionKey(session)],
+    enabled: !!loc && session.status !== 'unknown',
+    queryFn: ({ signal }) =>
+      userApi.get<FeedPage>('/browse/feed', {
+        signal,
+        query: { ...where(loc!, reach), type: 'coupons', sort: 'distance' },
+        schema: 'feedPageSchema',
       }),
     select: (page) => page.items,
     staleTime: 60_000,

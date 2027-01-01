@@ -46,3 +46,29 @@ export function isOpenAt(timings: ShopTimings | null, at: Date = new Date()): bo
   if (timings.holidays.includes(day)) return false;
   return timings[day].some((r) => minutes >= toMinutes(r.open) && minutes < toMinutes(r.close));
 }
+
+/**
+ * When the shop next closes (open at `at`) or next opens (closed at `at`): "Open · Closes 10 PM"
+ * in the shops list (30 Dec 2026). Runs on past midnight when the next day opens at 00:00; the
+ * hours form saves "until the end of the day" as 23:59. Null = it never changes: open 24 hours,
+ * no open day, or no timings.
+ */
+export function hoursChangeAt(timings: ShopTimings | null, at: Date = new Date()): Date | null {
+  if (!timings) return null;
+  const open = isOpenAt(timings, at);
+  const today = indiaDate(at);
+  // Up to the same weekday next week: a shop may open on one day only.
+  for (let d = 0; d <= 7; d++) {
+    const dayStart = indiaDayStart(addDaysToDate(today, d));
+    const { day } = indiaClock(dayStart);
+    if (timings.holidays.includes(day)) continue;
+    const edges = timings[day]
+      .flatMap((r) => [toMinutes(r.open), r.close === '23:59' ? 1440 : toMinutes(r.close)])
+      .sort((a, b) => a - b);
+    for (const minutes of edges) {
+      const edge = new Date(dayStart.getTime() + minutes * 60_000);
+      if (edge > at && isOpenAt(timings, edge) !== open) return edge;
+    }
+  }
+  return null;
+}

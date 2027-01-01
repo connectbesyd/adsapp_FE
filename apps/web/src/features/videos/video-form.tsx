@@ -120,7 +120,6 @@ export function VideoForm({
     <form noValidate onSubmit={submit} className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title="Post a video"
-        subtitle="Share a YouTube Short made around here."
         back={{ href: '/videos', label: 'Back to videos' }}
       />
       <Card className="flex flex-col gap-5 p-4 sm:p-6">

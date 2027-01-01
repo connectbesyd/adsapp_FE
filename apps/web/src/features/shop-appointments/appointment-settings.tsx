@@ -40,6 +40,7 @@ export function AppointmentSettingsView({
   onCreateQueue,
   onUpdateQueue,
   onDeleteQueue,
+  uploadPhoto,
 }: {
   settings: AppointmentSettings;
   isOwner: boolean;
@@ -49,6 +50,8 @@ export function AppointmentSettingsView({
   onCreateQueue: (v: CreateAppointmentQueueInput) => Promise<AppointmentSettings>;
   onUpdateQueue: (queueId: string, v: UpdateAppointmentQueueInput) => Promise<void>;
   onDeleteQueue: (queueId: string) => Promise<void>;
+  /** Uploads a doctor's or service's photo and resolves with its key. */
+  uploadPhoto: (file: File, onProgress: (f: number) => void) => Promise<string>;
 }) {
   const [daysAhead, setDaysAhead] = useState(String(settings.daysAhead));
   const [picked, setPicked] = useState<string | null>(null);
@@ -159,6 +162,7 @@ export function AppointmentSettingsView({
         }}
         onUpdate={onUpdateQueue}
         onDelete={onDeleteQueue}
+        uploadPhoto={uploadPhoto}
       />
 
       {queue && (

@@ -7,7 +7,7 @@ import {
   type ItemInput,
   type ItemQuickUpdate,
 } from '@adsapp/shared';
-import { Button, Card, cn, EmptyState, Notice, SearchInput, Sheet } from '@adsapp/ui';
+import { Button, Card, Chip, cn, EmptyState, Notice, SearchInput, Sheet } from '@adsapp/ui';
 import { Info, Plus, Upload } from 'lucide-react';
 import { Package } from '@/components/solid-icons';
 import { PackagesLink } from '@/components/web-only';
@@ -30,6 +30,7 @@ export function ItemsView({
   itemsEnabled,
   isOwner,
   upload,
+  searchItems,
   onSave,
   onQuick,
   onImport,
@@ -60,6 +61,8 @@ export function ItemsView({
   more: { hasMore: boolean; loading: boolean; onLoad: () => void };
   isOwner: boolean;
   upload: (file: File, onProgress: (f: number) => void) => Promise<string>;
+  /** The shop's items by name, for picking an item's extras. */
+  searchItems: (q: string) => Promise<Item[]>;
   onSave: (v: ItemInput, id: string | null) => Promise<void>;
   onQuick: (id: string, v: ItemQuickUpdate) => Promise<void>;
   onImport: (v: ImportItemsInput) => Promise<number>;
@@ -112,12 +115,7 @@ export function ItemsView({
     <div className="flex flex-col gap-4 sm:gap-5">
       <PageHeader
         title="Items"
-        subtitle={
-          <>
-            {count}
-            <span className="max-sm:hidden"> · for home delivery</span>
-          </>
-        }
+        subtitle={count}
         actions={
           itemsEnabled && (
             <>
@@ -258,6 +256,7 @@ export function ItemsView({
           <ItemForm
             item={editing === 'new' ? null : editing}
             upload={upload}
+            searchItems={searchItems}
             onDirtyChange={(d) => {
               itemDirty.current = d;
             }}
@@ -287,27 +286,20 @@ function CategoryChip({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      aria-pressed={selected}
+    <Chip
+      selected={selected}
       aria-label={`${label}, ${count === 1 ? '1 item' : `${count} items`}`}
       onClick={onClick}
-      className={cn(
-        'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors',
-        selected
-          ? 'border-ink bg-ink text-surface'
-          : 'border-line bg-surface text-ink hover:bg-subtle',
-      )}
     >
       {label}
       <span
         className={cn(
           'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold',
-          selected ? 'bg-surface/20' : 'bg-canvas',
+          selected ? 'bg-primary text-white' : 'bg-canvas',
         )}
       >
         {count}
       </span>
-    </button>
+    </Chip>
   );
 }

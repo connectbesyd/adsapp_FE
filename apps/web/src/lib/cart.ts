@@ -69,20 +69,26 @@ export const cartStore = {
     const cart = read();
     return !cart || cart.shopId === shopId;
   },
-  add(shop: ShopRef, line: Omit<CartLine, 'quantity'>, replace = false) {
+  /**
+   * Adds lines, on top of what is there for the same item and size. Answers
+   * false when something was left out because the cart has no room for another line.
+   */
+  add(shop: ShopRef, added: CartLine[], replace = false): boolean {
     const cart = read();
     const base: Cart =
       cart && cart.shopId === shop.shopId && !replace ? cart : { ...shop, lines: [] };
-    const key = lineKey(line);
-    const existing = base.lines.find((l) => lineKey(l) === key);
-    const lines = existing
-      ? base.lines.map((l) =>
-          lineKey(l) === key
-            ? { ...l, quantity: Math.min(ORDER_LIMITS.MAX_QUANTITY, l.quantity + 1) }
-            : l,
-        )
-      : [...base.lines, { ...line, quantity: 1 }].slice(0, ORDER_LIMITS.MAX_LINES);
+    const lines = [...base.lines];
+    let fits = true;
+    for (const line of added) {
+      const n = lines.findIndex((l) => lineKey(l) === lineKey(line));
+      const had = lines[n]?.quantity ?? 0;
+      const quantity = Math.min(ORDER_LIMITS.MAX_QUANTITY, had + line.quantity);
+      if (n >= 0) lines[n] = { ...line, quantity };
+      else if (lines.length < ORDER_LIMITS.MAX_LINES) lines.push({ ...line, quantity });
+      else fits = false;
+    }
     write({ ...base, lines });
+    return fits;
   },
   /** `key` is `lineKey(line)`. */
   setQuantity(key: string, quantity: number) {

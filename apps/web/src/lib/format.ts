@@ -78,6 +78,14 @@ export function clock(hhmm: string): string {
   return m ? `${hour}:${String(m).padStart(2, '0')} ${suffix}` : `${hour} ${suffix}`;
 }
 
+/** When a shop next opens or closes: "10 PM", "9:30 AM"; with its day when over a day away: "9 AM Mon". */
+export function hoursChange(iso: string, now = Date.now()): string {
+  const at = time(iso).replace(':00', '');
+  if (Date.parse(iso) - now <= 86_400_000) return at;
+  const day = new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', timeZone: IST });
+  return `${at} ${day}`;
+}
+
 /** Days since 1970 on India's calendar (IST is UTC+5:30, no daylight saving). */
 const istDay = (ms: number) => Math.floor((ms + 330 * 60_000) / 86_400_000);
 

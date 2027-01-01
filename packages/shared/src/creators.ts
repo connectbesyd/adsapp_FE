@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { adminSearchSchema, closestFlag } from './admin-search.js';
-import { CANCEL_REFUND } from './billing.js';
 import { creatorPayoutSchema } from './creator-payouts.js';
 import { pincodeSchema, placeRefSchema } from './places.js';
 import { IMAGE_CONTENT_TYPES, SHOP_LIMITS } from './shops.js';
@@ -176,15 +175,14 @@ export const creatorDashboardQuerySchema = z.object({
  * A shop that typed a creator's code as its referral code pays its first
  * package: the creator gets the `shopReferralCommissionPercent` setting of that
  * payment excl. GST (renewals, upgrades and later payments never count). The
- * share is `pending` for `HOLD_HOURS` (the owner's cancel-and-refund window,
- * CANCEL_REFUND) and while a refund of the payment waits for the super admin,
- * then `earned`; a refund lowers it in proportion, and a full refund makes it
+ * share is `pending` for `HOLD_HOURS` and while a refund of the payment waits
+ * for approval, then `earned`; a refund lowers it in proportion, and a full refund makes it
  * `cancelled`. Adsapp pays creators by bank transfer once a month and records
  * it in the admin panel (`creator-payouts.ts`).
  */
 export const CREATOR_EARNINGS = {
-  /** The owner's cancel-and-refund window. */
-  HOLD_HOURS: CANCEL_REFUND.WINDOW_HOURS,
+  /** Time to notice a wrong or disputed payment before the share counts as earned. */
+  HOLD_HOURS: 48,
   /** Shares listed on the creator dashboard, newest first. */
   RECENT: 20,
   /** Shares on one page of the admin list. */

@@ -106,6 +106,8 @@ export const ShopMediaKind = {
   POSTER: 'poster',
   /** Area banner for the home feed (U-04), Premium only; 1600 × 600. */
   AREA_BANNER: 'area_banner',
+  /** Photo of a doctor, chair or service customers book (S-21, 30 Dec 2026). */
+  QUEUE: 'queue',
 } as const;
 export type ShopMediaKind = (typeof ShopMediaKind)[keyof typeof ShopMediaKind];
 

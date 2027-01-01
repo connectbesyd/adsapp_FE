@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from './cn';
+import { filterChip } from './filter-chip';
 import { useVoiceSearch, VoiceButton } from './voice';
 
 /*
@@ -313,12 +314,7 @@ export function SearchSelect(props: SearchSelectProps) {
                 open && 'border-primary ring-primary/15 ring-4',
                 invalid && 'border-danger ring-danger/10 ring-4',
               )
-            : cn(
-                'h-9 shrink-0 gap-1.5 rounded-full border px-4 text-sm font-semibold pointer-coarse:h-11',
-                (props.active ?? chosen.some((v) => v !== ''))
-                  ? 'border-ink bg-ink text-surface'
-                  : 'border-field bg-surface text-ink hover:bg-subtle',
-              ),
+            : filterChip(props.active ?? chosen.some((v) => v !== '')),
           className,
         )}
       >

@@ -1,16 +1,16 @@
 'use client';
 
 import { type Profile, type SavedLocation, type SavedLocationInput } from '@adsapp/shared';
-import { Button, Card, cn, Field, Input, Progress, Sheet, Switch, ThemeSetting } from '@adsapp/ui';
+import { Badge, Button, Card, cn, Field, Input, Progress, Sheet, Switch, ThemeSetting } from '@adsapp/ui';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { Check, ChevronDown, ChevronRight, Circle, LogOut, Trash2 } from 'lucide-react';
-import { BadgeCheck, Bookmark, CalendarClock, CalendarDays, Clapperboard, Coins, Compass, FileText, Heart, LifeBuoy, MapPin, Package, Shield, Store, TicketPercent, User } from '@/components/solid-icons';
+import { Check, ChevronDown, Circle, LogOut, Trash2 } from 'lucide-react';
+import { BadgeCheck, Bookmark, CalendarClock, CalendarDays, Clapperboard, Coins, Compass, Heart, LifeBuoy, MapPin, Package, Store, TicketPercent, User } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { FormError } from '@/components/form-error';
-import { PageHeader, SectionBand } from '@/components/page-header';
+import { HEADER_ADD, PageHeader, SectionBand } from '@/components/page-header';
 import {
   CodeStep,
   ContactStep,
@@ -51,7 +51,23 @@ export function ProfileView({
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title="Profile" />
+      <PageHeader
+        title="Profile"
+        actions={
+          // Phones: the row in "Your activity" is more than a screen down (30 Dec 2026). Wider
+          // screens have that list in view, on the left.
+          <Link
+            href="/events/mine"
+            className={cn(
+              HEADER_ADD,
+              'bg-primary-soft text-primary-ink hover:bg-primary-soft-hover sm:hidden',
+            )}
+          >
+            <CalendarDays className="size-4" aria-hidden />
+            My events
+          </Link>
+        }
+      />
       {/* Phones: settings, then the menu, then log out. Wider: the menu is a left sidebar. */}
       <div className="grid items-start gap-2 sm:grid-cols-[210px_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-6 sm:gap-y-6 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-2 sm:col-start-2 sm:row-start-1 sm:gap-6 md:max-w-[655px]">
@@ -112,78 +128,80 @@ export function ProfileView({
             <ThemeSetting className="self-start sm:self-auto" />
           </Card>
         </div>
-        <div className="flex min-w-0 flex-col gap-2 sm:sticky sm:top-4 sm:col-start-1 sm:row-span-2 sm:row-start-1 sm:max-h-[calc(100dvh-2rem)] sm:gap-6 sm:self-start sm:overflow-y-auto md:top-[106px] md:max-h-[calc(100dvh-106px)]">
+        <div className="flex min-w-0 flex-col gap-2 sm:sticky sm:top-4 sm:col-start-1 sm:row-span-2 sm:row-start-1 sm:max-h-[calc(100dvh-2rem)] sm:gap-2.5 sm:self-start sm:overflow-y-auto md:top-[106px] md:max-h-[calc(100dvh-106px)]">
           <SectionBand className="pt-2 sm:hidden">Your activity</SectionBand>
-          <Card
-            className={cn(
-              'divide-line flex flex-col divide-y overflow-hidden',
-              FULL_WIDTH_ON_PHONE,
-            )}
-          >
+          <MenuGroup>
             {profile.role === 'owner' ? (
-              <LinkRow href="/shop" icon={<Store className="size-5" />}>
+              <LinkRow href="/shop" icon={<Store />}>
                 My shop dashboard
               </LinkRow>
             ) : (
-              <LinkRow href="/business" icon={<Store className="size-5" />}>
-                List your business — free
+              <LinkRow href="/business" icon={<Store />} badge="Free">
+                List your business
               </LinkRow>
             )}
-            {/* Phones' bottom bar has no Orders, Wallet or Shops: they live here. */}
-            <LinkRow href="/orders" icon={<Package className="size-5" />}>
+          </MenuGroup>
+
+          {/* Phones' bottom bar has no Orders, Wallet or Shops: they live here. */}
+          <MenuGroup>
+            <LinkRow href="/orders" icon={<Package />}>
               My orders
             </LinkRow>
-            <LinkRow href="/wallet" icon={<TicketPercent className="size-5" />}>
-              Coupon wallet
-            </LinkRow>
-            <LinkRow href="/shops" icon={<Compass className="size-5" />}>
-              Explore shops
-            </LinkRow>
-            <LinkRow href="/appointments" icon={<CalendarClock className="size-5" />}>
+            <LinkRow href="/appointments" icon={<CalendarClock />}>
               My appointments
             </LinkRow>
-            <LinkRow href="/events/mine" icon={<CalendarDays className="size-5" />}>
+            <LinkRow href="/wallet" icon={<TicketPercent />}>
+              Coupon wallet
+            </LinkRow>
+            <LinkRow href="/events/mine" icon={<CalendarDays />}>
               My events
             </LinkRow>
-            <LinkRow href="/videos/mine" icon={<Clapperboard className="size-5" />}>
+            <LinkRow href="/videos/mine" icon={<Clapperboard />}>
               My videos
             </LinkRow>
-            <LinkRow href="/creator" icon={<BadgeCheck className="size-5" />}>
-              Creator programme — apply with your YouTube channel
+          </MenuGroup>
+
+          <MenuGroup>
+            <LinkRow href="/shops" icon={<Compass />}>
+              Explore shops
+            </LinkRow>
+            <LinkRow href="/profile/following" icon={<Heart />}>
+              Shops I follow
+            </LinkRow>
+            <LinkRow href="/profile/saved" icon={<Bookmark />}>
+              Saved offers and shops
+            </LinkRow>
+            <LinkRow href="/profile/locations" icon={<MapPin />}>
+              Saved locations
+            </LinkRow>
+          </MenuGroup>
+
+          <MenuGroup>
+            <LinkRow href="/creator" icon={<BadgeCheck />}>
+              Creator programme
             </LinkRow>
             {profile.role === 'user' && (
-              <LinkRow href="/profile/coins" icon={<Coins className="size-5" />}>
+              <LinkRow href="/profile/coins" icon={<Coins />}>
                 Coins and creator code
               </LinkRow>
             )}
-          </Card>
+          </MenuGroup>
 
-          <SectionBand className="pt-2 sm:hidden">More</SectionBand>
-          <Card
-            className={cn(
-              'divide-line flex flex-col divide-y overflow-hidden',
-              FULL_WIDTH_ON_PHONE,
-            )}
-          >
-            <LinkRow href="/profile/locations" icon={<MapPin className="size-5" />}>
-              Saved locations
-            </LinkRow>
-            <LinkRow href="/profile/saved" icon={<Bookmark className="size-5" />}>
-              Saved offers and shops
-            </LinkRow>
-            <LinkRow href="/profile/following" icon={<Heart className="size-5" />}>
-              Shops I follow
-            </LinkRow>
-            <LinkRow href="/help" icon={<LifeBuoy className="size-5" />}>
+          <MenuGroup>
+            <LinkRow href="/help" icon={<LifeBuoy />}>
               Help and support
             </LinkRow>
-            <LinkRow href="/privacy" icon={<Shield className="size-5" />}>
+          </MenuGroup>
+
+          <div className="text-muted flex shrink-0 flex-wrap items-center justify-center gap-x-1 text-sm">
+            <Link href="/privacy" className={SMALL_LINK}>
               Privacy policy
-            </LinkRow>
-            <LinkRow href="/terms" icon={<FileText className="size-5" />}>
+            </Link>
+            <span aria-hidden>•</span>
+            <Link href="/terms" className={SMALL_LINK}>
               Terms of use
-            </LinkRow>
-          </Card>
+            </Link>
+          </div>
         </div>
         <div className="flex min-w-0 flex-col items-stretch gap-2 sm:col-start-2 sm:row-start-2 sm:items-start">
           <Button variant="outline" leftIcon={<LogOut className="size-4" />} onClick={onLogout}>
@@ -323,21 +341,49 @@ function ContactRow({
   );
 }
 
-function LinkRow({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
+const SMALL_LINK =
+  'hover:text-ink inline-flex min-h-11 items-center rounded-[8px] px-2 -outline-offset-2 transition-colors';
+
+/**
+ * Rows that belong together, on one rounded card (owner's Google Maps picture, 30 Dec 2026).
+ * `shrink-0`: the column has a greatest height, and a card that hides its overflow would be
+ * squeezed to fit, cutting off its last rows, instead of letting the column scroll.
+ */
+function MenuGroup({ children }: { children: ReactNode }) {
+  return (
+    <Card
+      className={cn(
+        'divide-page flex shrink-0 flex-col divide-y-2 overflow-hidden sm:rounded-[22px]',
+        FULL_WIDTH_ON_PHONE,
+      )}
+    >
+      {children}
+    </Card>
+  );
+}
+
+function LinkRow({
+  href,
+  icon,
+  badge,
+  children,
+}: {
+  href: string;
+  icon: ReactNode;
+  /** A short word at the end of the row: "Free". */
+  badge?: string;
+  children: ReactNode;
+}) {
   return (
     <Link
       href={href}
-      className="hover:bg-subtle flex min-h-14 items-center gap-3 px-4 text-[15px] md:px-[18px] md:text-base"
+      className="hover:bg-subtle flex min-h-12 items-center gap-3.5 px-4 py-2 text-[15px] font-medium -outline-offset-2 transition-colors sm:first:rounded-t-[22px] sm:last:rounded-b-[22px] md:px-[18px]"
     >
-      {/* A round tile like the design's "Only 1 nearby" row (21 Dec 2026). */}
-      <span
-        className="bg-canvas text-ink flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-[18px]"
-        aria-hidden
-      >
+      <span className="shrink-0 [&>svg]:size-5" aria-hidden>
         {icon}
       </span>
-      <span className="flex-1 font-medium">{children}</span>
-      <ChevronRight className="text-muted size-5 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1">{children}</span>
+      {badge && <Badge tone="primary">{badge}</Badge>}
     </Link>
   );
 }

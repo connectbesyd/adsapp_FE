@@ -18,7 +18,7 @@ import { CalendarDays, CalendarPlus, MapPin } from '@/components/solid-icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  PLAIN_ON_PHONE,
+  PLAIN_ACTION,
   POST_ACTIONS,
   POST_CARD,
   POST_LIST,
@@ -106,19 +106,19 @@ export function EventCard({
           />
         )}
         <footer className={POST_ACTIONS}>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1">
             <LikeButton
               liked={like.liked}
               likeCount={like.likeCount}
               onToggle={like.toggle}
               variant="round"
-              className={PLAIN_ON_PHONE}
+              className={PLAIN_ACTION}
             />
             <ShareButton
               title={event.title}
               text={`${event.title} · ${event.placeName} on Adsapp`}
               path={href}
-              className={PLAIN_ON_PHONE}
+              className={PLAIN_ACTION}
             />
           </div>
         </footer>
@@ -164,23 +164,15 @@ export function EventsFeedView({
       <PageHeader
         title="Events near you"
         actions={
-          <>
-            {/* Wider screens only; on phones these sit next to Sort by (event-filter-bar.tsx). */}
+          // Wider screens only; on phones it sits next to Sort by (event-filter-bar.tsx).
+          canBuy && (
             <Link
-              href="/events/mine"
-              className="rounded-control border-line hover:bg-subtle hidden h-11 items-center justify-center border px-4 text-sm font-semibold sm:inline-flex"
+              href="/events/new"
+              className="rounded-control bg-primary hover:bg-primary-hover hidden h-11 items-center justify-center gap-2 px-4 text-sm font-semibold whitespace-nowrap text-white sm:inline-flex"
             >
-              My events
+              <CalendarPlus className="size-4" aria-hidden /> Post an event
             </Link>
-            {canBuy && (
-              <Link
-                href="/events/new"
-                className="rounded-control bg-primary hover:bg-primary-hover hidden h-11 items-center justify-center gap-2 px-4 text-sm font-semibold whitespace-nowrap text-white sm:inline-flex"
-              >
-                <CalendarPlus className="size-4" aria-hidden /> Post an event
-              </Link>
-            )}
-          </>
+          )
         }
         below={
           <>

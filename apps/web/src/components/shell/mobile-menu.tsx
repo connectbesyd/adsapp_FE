@@ -10,7 +10,6 @@ import { useLoginGate } from '@/features/auth/login-gate';
 import { ShowMeAround } from '@/features/guide/show-me-around';
 import { phone as formatPhone } from '@/lib/format';
 import { useUserSession } from '@/lib/session';
-import { ActionRow, useActionLinks } from './action-links';
 import { Brand } from './brand';
 import { MENU_BUTTON, MenuIcon } from './menu-icon';
 import { type ShellCounts, SideNavLinks } from './side-nav';
@@ -25,9 +24,11 @@ const FOOTER_LINKS = [
 ];
 
 /**
- * Phone sidebar: the laptop's left column as a drawer from the left, opened
- * by the menu button in the phone top bar. Native <dialog>, so the focus
- * trap, Esc and the blocked page behind come from the browser.
+ * Phone sidebar: the laptop's main navigation as a drawer from the left,
+ * opened by the menu button in the phone top bar. The laptop's top card (shop
+ * dashboard, events, shortcuts) is not here: phones have it in the bottom
+ * bar's + menu (owner, 31 Dec 2026). Native <dialog>, so the focus trap, Esc
+ * and the blocked page behind come from the browser.
  *
  * Its menu button sits exactly where the top bar's one is and holds still
  * while the drawer slides in under it, turning from three lines into a ←
@@ -48,7 +49,6 @@ export function MobileMenu({
   const pathname = usePathname();
   const session = useUserSession();
   const { openLogin } = useLoginGate();
-  const [business] = useActionLinks();
   const user = session.user;
   /** The drawer is on screen: open, or still sliding out after closing. */
   const [shown, setShown] = useState(open);
@@ -175,8 +175,6 @@ export function MobileMenu({
                 <ChevronRight className="text-muted size-5 shrink-0" aria-hidden />
               </button>
             )}
-
-            {business && <ActionRow link={business} featured onClick={onClose} />}
 
             <nav aria-label="Menu" className="flex flex-col gap-0.5">
               <SideNavLinks counts={counts} onNavigate={onClose} />

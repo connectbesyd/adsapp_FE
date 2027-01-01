@@ -1,6 +1,6 @@
 'use client';
 
-import { type ApiClient, uploadImage } from '@adsapp/api';
+import { type ApiClient, isApiError, uploadImage } from '@adsapp/api';
 import {
   type BillingOverview,
   type CancelReason,
@@ -67,7 +67,7 @@ export function useRefreshShop() {
 }
 
 /** Shop photos: pre-signed PUT, confirm (checked and resized on the server), then the key is saved on the shop. */
-export async function uploadShopMedia(client: ApiClient, kind: 'logo' | 'photo', file: File, onProgress: (f: number) => void) {
+export async function uploadShopMedia(client: ApiClient, kind: 'logo' | 'photo' | 'queue', file: File, onProgress: (f: number) => void) {
   const t = await client.post<UploadTicket>('/shop/uploads', { kind, contentType: file.type, size: file.size }, { schema: 'uploadTicketSchema' });
   return uploadImage(t, file, (key) => client.post<Media>('/shop/uploads/confirm', { key }, { schema: 'mediaSchema' }), onProgress);
 }
@@ -310,6 +310,12 @@ export function useItems(filter: { q?: string; category?: string } = {}) {
   };
 }
 
+/** The shop's items with a name like `q` (the first page), outside the list on screen. */
+export async function searchShopItems(client: ApiClient, q: string): Promise<Item[]> {
+  const list = await client.get<ItemList>('/shop/items', { query: { page: 1, q: q || undefined }, schema: 'itemListSchema' });
+  return list.items;
+}
+
 export function useItemActions() {
   const { client } = useShopCtx();
   const qc = useQueryClient();
@@ -393,13 +399,20 @@ export function useBillingActions() {
   return {
     /** One package per shop; the server decides upgrade (now) or downgrade (at the month end). */
     checkout: (packageCode: string, queuePacks = 0) =>
-      client.post<Checkout>('/shop/billing/subscribe', { package: packageCode, queuePacks }, { schema: 'checkoutSchema' }),
+      client
+        .post<Checkout>('/shop/billing/subscribe', { package: packageCode, queuePacks }, { schema: 'checkoutSchema' })
+        .catch((e: unknown) => {
+          // An earlier payment went through after all: the package is on now, so show that.
+          if (isApiError(e, 'CHECKOUT_ALREADY_PAID')) done();
+          throw e;
+        }),
     /** The server checks the signature and reads the subscription back from Razorpay. */
     verify: async (v: VerifyPaymentInput) => {
-      await client.post<BillingOverview>('/shop/billing/verify', v, { schema: 'billingOverviewSchema' });
+      const billing = await client.post<BillingOverview>('/shop/billing/verify', v, { schema: 'billingOverviewSchema' });
       done();
+      return billing;
     },
-    /** Within 48 h of the first paid package the server ends it now and sends the refund for approval. */
+    /** Stops the renewal; the package runs to the end of the paid month. */
     cancelPlan: async (reason?: CancelReason) => {
       await client.post('/shop/billing/cancel', reason ? { reason } : {});
       done();

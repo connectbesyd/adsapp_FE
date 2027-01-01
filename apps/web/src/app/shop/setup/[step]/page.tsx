@@ -200,7 +200,6 @@ export default function SetupStepPage() {
           Step {step} of {STEPS.length}
         </p>
         <h1 className="text-xl font-bold sm:text-2xl">{STEPS[step - 1]}</h1>
-        <p className="text-muted text-sm">This is how customers find you and get in touch.</p>
         {!current && (
           <p className="text-sm">
             {answer?.code && <span className="text-muted">Referral code {answer.code} · </span>}

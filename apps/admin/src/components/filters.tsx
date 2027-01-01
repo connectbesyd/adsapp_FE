@@ -1,13 +1,8 @@
 'use client';
 
-import { Chip, cn, SearchSelect, type SearchSelectOption, type TabItem, Tabs } from '@adsapp/ui';
+import { Chip, SearchSelect, type SearchSelectOption, type TabItem, Tabs } from '@adsapp/ui';
 import { Check } from 'lucide-react';
 import { type ReactNode } from 'react';
-
-/** The user app's filter chip (Explore shops, Events): 40 px tall, small corners, light blue when on. */
-const CHIP = 'h-10 rounded-[8px] px-3.5 font-medium pointer-coarse:h-10';
-const ON = 'border-primary bg-primary-soft text-primary-ink hover:bg-primary-soft';
-const OFF = 'border-line';
 
 /**
  * Search boxes, then a row of filter chips; goes in PageHeader's `below`. On phones the chips
@@ -29,7 +24,7 @@ export function FilterBar({ search, children }: { search?: ReactNode; children?:
 /** A filter that is on or off ("Pin looks wrong"). */
 export function FilterChip({ selected, onChange, children }: { selected: boolean; onChange: (on: boolean) => void; children: ReactNode }) {
   return (
-    <Chip selected={selected} onClick={() => onChange(!selected)} className={cn(CHIP, selected ? ON : OFF)} icon={selected ? <Check className="size-4" aria-hidden /> : undefined}>
+    <Chip selected={selected} onClick={() => onChange(!selected)} icon={selected ? <Check className="size-4" aria-hidden /> : undefined}>
       {children}
     </Chip>
   );
@@ -60,7 +55,6 @@ export function FilterSelect<T extends string>({
     <SearchSelect
       aria-label={label}
       variant="chip"
-      className={cn(CHIP, on ? ON : 'border-line bg-surface text-ink')}
       triggerText={chosen?.label ?? any ?? label}
       active={on}
       value={value}

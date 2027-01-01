@@ -56,11 +56,7 @@ export function SavedView({
 }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader
-        title="Saved"
-        subtitle="Only you can see what you save."
-        back={{ href: '/profile', label: 'Back to profile' }}
-      />
+      <PageHeader title="Saved" back={{ href: '/profile', label: 'Back to profile' }} />
       <Tabs
         label="Saved lists"
         value={tab}

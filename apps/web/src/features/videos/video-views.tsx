@@ -9,7 +9,7 @@ import {
   cn,
   EmptyState,
   ErrorState,
-  Segmented,
+  filterChip,
   Skeleton,
   Spinner,
 } from '@adsapp/ui';
@@ -18,12 +18,12 @@ import { BadgeCheck, Clapperboard, Flag, MapPin, Store } from '@/components/soli
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { ShareButton } from '@/components/share-button';
+import { SortChip, type SortOption } from '@/components/sort-chip';
 import { When } from '@/components/when';
 import { LocationPrompt } from '@/features/location/location-prompt';
 import { ago, distance, haversine } from '@/lib/format';
 import { type ListSort } from '@/queries/community';
-import { ShortsViewer } from './shorts-viewer';
-import { BackButton } from '@/components/back-button';
+import { SHORTS_PAGE, ShortsLoading, ShortsViewer } from './shorts-viewer';
 import { HEADER_ADD, PageHeader } from '@/components/page-header';
 
 /**
@@ -147,10 +147,10 @@ export function VideoCard({
   );
 }
 
-const SORTS: { value: ListSort; label: string }[] = [
-  { value: 'popular', label: 'Popular' },
-  { value: 'distance', label: 'Nearest' },
-  { value: 'newest', label: 'Newest' },
+const SORTS: SortOption<ListSort>[] = [
+  { value: 'popular', label: 'Popular', hint: 'Top videos near you first' },
+  { value: 'distance', label: 'Nearest', hint: 'Closest videos first' },
+  { value: 'newest', label: 'Newest', hint: 'Latest videos first' },
 ];
 
 /**
@@ -257,53 +257,39 @@ export function VideosFeedView({
     </div>
   );
   return (
-    <div className="flex flex-col gap-4">
-      {/* On phones the viewer fills the screen and carries these controls itself. */}
-      <div
-        className={cn(
-          'flex-wrap items-center gap-3 pt-4 sm:pt-0',
-          phoneFull ? 'hidden md:flex' : 'flex',
-        )}
-      >
-        <BackButton fallback="/" />
-        <div className="flex min-w-48 flex-1 flex-col">
-          <h1 className="text-xl font-semibold sm:text-2xl">Videos near you</h1>
-          <p className="text-muted text-sm">Shorts from local creators and shops.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/creator"
-            className="rounded-control hover:bg-subtle inline-flex h-11 items-center px-3 text-sm font-semibold"
-          >
-            Creator programme
-          </Link>
-          <Link
-            href="/videos/mine"
-            className="rounded-control hover:bg-subtle inline-flex h-11 items-center px-3 text-sm font-semibold"
-          >
-            My videos
-          </Link>
-          <Link
-            href="/videos/new"
-            className="rounded-control bg-primary hover:bg-primary-hover inline-flex h-11 items-center gap-2 px-4 text-sm font-semibold text-white"
-          >
-            <Plus className="size-4" aria-hidden /> Post a video
-          </Link>
-        </div>
-      </div>
-      <div className={phoneFull ? 'hidden md:block' : undefined}>
-        <Segmented<ListSort>
-          label="Sort by"
-          size="sm"
-          value={sort}
-          onChange={onSort}
-          options={SORTS}
-        />
-      </div>
+    // Wide, so all the header's buttons sit in one row on laptops and the video gets the height.
+    <div data-wide="" className={cn('flex flex-col gap-4', phoneFull && SHORTS_PAGE)}>
+      <PageHeader
+        title="Videos near you"
+        // On phones the viewer fills the screen and carries these controls itself.
+        // Slim, to leave the height to the video.
+        className={cn('sm:py-3', phoneFull && 'max-md:hidden')}
+        // One row of same-size buttons (31 Dec 2026).
+        actions={
+          <>
+            <SortChip options={SORTS} value={sort} onChange={onSort} />
+            <Link href="/videos/mine" className={filterChip()}>
+              My videos
+            </Link>
+            <Link href="/creator" className={filterChip()}>
+              Creator programme
+            </Link>
+            <Link
+              href="/videos/new"
+              className={cn(
+                filterChip(),
+                'border-primary bg-primary hover:bg-primary-hover text-white',
+              )}
+            >
+              <Plus className="size-4" aria-hidden /> Post a video
+            </Link>
+          </>
+        }
+      />
       {status === 'loading' ? (
         <>
           <PhoneVideoLoading top={phoneTop} />
-          <Skeleton className="mx-auto hidden aspect-[9/16] h-[calc(100dvh-14rem)] max-w-full md:block" />
+          <ShortsLoading className="hidden md:flex" />
         </>
       ) : status === 'error' ? (
         <Card>

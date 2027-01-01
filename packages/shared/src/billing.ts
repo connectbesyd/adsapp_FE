@@ -235,16 +235,6 @@ export type SubscriptionSummary = z.infer<typeof subscriptionSummarySchema>;
 
 const usage = z.object({ used: z.number().int(), limit: z.number().int() });
 
-/**
- * Cancel-and-refund (decided 21 Dec 2026): an owner who cancels within
- * `WINDOW_HOURS` of the shop's first ever paid package gets that payment back.
- * The plan ends at once and the refund goes to the super admin's approval
- * queue; the owner is told it reaches them within `WORKING_DAYS` working days.
- * Renewals, upgrades and later purchases are never refunded this way, so it
- * happens at most once per shop.
- */
-export const CANCEL_REFUND = { WINDOW_HOURS: 48, WORKING_DAYS: 5 } as const;
-
 /** Why the owner cancelled (optional; kept on the subscription for the team). */
 export const CANCEL_REASONS = [
   'too_expensive',
@@ -290,15 +280,6 @@ export const billingOverviewSchema = z.object({
     orders: usage,
   }),
   paymentsEnabled: z.boolean(),
-  /**
-   * Cancelling now refunds this payment (CANCEL_REFUND): the shop's first paid
-   * package, paid less than 48 hours ago. `until` = when the offer ends. Null otherwise.
-   */
-  cancelRefund: z.object({ amount: z.number().int(), until: z.iso.datetime() }).nullable(),
-  /** A cancel-and-refund in the last 14 days: what was asked for, and whether it is paid back yet. */
-  refundRequest: z
-    .object({ amount: z.number().int(), requestedAt: z.iso.datetime(), refunded: z.boolean() })
-    .nullable(),
 });
 export type BillingOverview = z.infer<typeof billingOverviewSchema>;
 

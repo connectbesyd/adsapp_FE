@@ -29,6 +29,12 @@ export const NOTIFICATION_ICONS: Record<NotificationType, typeof Bell> = {
   system: Bell,
 };
 
+/** What the bell is for, while it is empty. */
+export const NOTHING_YET = {
+  customer: 'Follow shops to hear about their new offers and coupons.',
+  shop: 'New orders, bookings and news about your shop show here.',
+};
+
 /** The bell (U-13): newest first, unread marked, tap opens the link. */
 export function NotificationsView({
   notifications,
@@ -41,6 +47,7 @@ export function NotificationsView({
   onOpen,
   onMarkAllRead,
   onRetry,
+  shop,
 }: {
   notifications: AppNotification[];
   unreadCount: number;
@@ -52,6 +59,8 @@ export function NotificationsView({
   onOpen: (n: AppNotification) => void;
   onMarkAllRead: () => void;
   onRetry: () => void;
+  /** In the shop dashboard. */
+  shop?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
@@ -89,7 +98,7 @@ export function NotificationsView({
           <EmptyState
             icon={<Bell className="size-6" />}
             title="Nothing here yet"
-            body="Follow shops to hear about their new offers and coupons."
+            body={shop ? NOTHING_YET.shop : NOTHING_YET.customer}
           />
         </Card>
       ) : (

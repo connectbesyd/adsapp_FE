@@ -7,7 +7,7 @@ import { Suspense } from 'react';
 import { useLoginGate } from '@/features/auth/login-gate';
 import { ShowMeAround } from '@/features/guide/show-me-around';
 import { useUserSession } from '@/lib/session';
-import { ActionRow, useActionLinks } from './action-links';
+import { ActionRow, currentAction, useActionLinks } from './action-links';
 import { isActiveWithType, type NavItem, SIDE_NAV } from './nav-items';
 import { scrollTopIfHere } from './scroll-top';
 
@@ -20,10 +20,15 @@ export interface ShellCounts {
 export function SideNav({ counts, compact }: { counts: ShellCounts; compact?: boolean }) {
   return (
     <div className="flex flex-col gap-4">
-      {!compact && <ActionCard />}
+      {!compact && (
+        // Prerendered pages don't know the address's filters yet (see SideNavLinks).
+        <Suspense fallback={<ActionCard query={NO_QUERY} />}>
+          <ActionCardByQuery />
+        </Suspense>
+      )}
       <Card className={cn('flex flex-col gap-1', compact ? 'p-2' : 'p-[18px]')}>
         <nav aria-label="Main" className="flex flex-col gap-1">
-          <SideNavLinks counts={counts} compact={compact} />
+          <SideNavLinks counts={counts} compact={compact} underActions={!compact} />
           <ShowMeAround compact={compact} />
         </nav>
       </Card>
@@ -31,9 +36,13 @@ export function SideNav({ counts, compact }: { counts: ShellCounts; compact?: bo
   );
 }
 
+const NO_QUERY = new URLSearchParams();
+
 interface LinksProps {
   counts: ShellCounts;
   compact?: boolean;
+  /** Below the action card: while one of its rows is the open page, none is selected here too. */
+  underActions?: boolean;
   /** Called on every tap, before the login check (the phone menu closes itself). */
   onNavigate?: () => void;
 }
@@ -45,34 +54,40 @@ interface LinksProps {
  */
 export function SideNavLinks(props: LinksProps) {
   return (
-    <Suspense fallback={<Links {...props} type={null} />}>
-      <LinksByType {...props} />
+    <Suspense fallback={<Links {...props} query={NO_QUERY} />}>
+      <LinksByQuery {...props} />
     </Suspense>
   );
 }
 
-function LinksByType(props: LinksProps) {
-  return <Links {...props} type={useSearchParams().get('type')} />;
+function LinksByQuery(props: LinksProps) {
+  return <Links {...props} query={useSearchParams()} />;
 }
 
-function Links({ type, ...props }: LinksProps & { type: string | null }) {
+function Links({ query, underActions, ...props }: LinksProps & { query: URLSearchParams }) {
+  const pathname = usePathname();
+  const actions = useActionLinks();
+  const above = underActions && !!currentAction(actions, pathname, query);
   return SIDE_NAV.map((item) => (
-    <SideNavLink key={item.href} item={item} type={type} {...props} />
+    <SideNavLink
+      key={item.href}
+      item={item}
+      active={!above && isActiveWithType(pathname, query.get('type'), item.href)}
+      {...props}
+    />
   ));
 }
 
 function SideNavLink({
   item,
-  type,
+  active,
   counts,
   compact,
   onNavigate,
-}: LinksProps & { item: NavItem; type: string | null }) {
-  const pathname = usePathname();
+}: Omit<LinksProps, 'underActions'> & { item: NavItem; active: boolean }) {
   const router = useRouter();
   const session = useUserSession();
   const { requireLogin } = useLoginGate();
-  const active = isActiveWithType(pathname, type, item.href);
   const Icon = item.icon;
   const count = item.badge ? counts[item.badge] : 0;
 
@@ -109,13 +124,27 @@ function SideNavLink({
   );
 }
 
-/** Top card on laptops: list a business or event, then the home shortcuts. */
-function ActionCard() {
+function ActionCardByQuery() {
+  return <ActionCard query={useSearchParams()} />;
+}
+
+/**
+ * Top card on laptops: list a business or event, then the home shortcuts. The one whose page is
+ * open is blue (owner, 30 Dec 2026); on any other page that is the first, List your business.
+ */
+function ActionCard({ query }: { query: URLSearchParams }) {
   const links = useActionLinks();
+  const current = currentAction(links, usePathname(), query);
   return (
     <Card className="flex flex-col gap-1 p-3">
-      {links.map((link, i) => (
-        <ActionRow key={link.href} link={link} featured={i === 0} />
+      {links.map((link) => (
+        <ActionRow
+          key={link.href}
+          link={link}
+          featured={link === (current ?? links[0])}
+          aria-current={link === current ? 'page' : undefined}
+          onClick={(e) => scrollTopIfHere(e, link.href)}
+        />
       ))}
     </Card>
   );

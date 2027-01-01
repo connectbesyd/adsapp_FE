@@ -62,7 +62,7 @@ export function ProfileEditView({
   return (
     <StepNoteContext value="Changes show on your shop page as soon as you save.">
       <div className="flex flex-col gap-4 sm:gap-6">
-        <PageHeader title="Shop profile" subtitle="This is how customers find you and get in touch." />
+        <PageHeader title="Shop profile" />
         {suspended && <Notice tone="danger">Your shop is suspended, so its profile can't be changed. Contact support.</Notice>}
         <Card className="px-4 pt-1 sm:px-5">
           <Tabs<Section>

@@ -24,8 +24,8 @@ const QUICK_LINKS: QuickLink[] = [
   },
   {
     href: '/shops?delivery=true',
-    label: 'Home delivery',
-    hint: 'Order from shops nearby',
+    label: 'Order online',
+    hint: 'Delivered from shops nearby',
     icon: Bike,
     tone: 'bg-success-soft text-success',
   },

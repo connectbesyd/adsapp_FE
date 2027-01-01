@@ -136,7 +136,7 @@ export function Slide({
       aria-label={video.caption || video.title}
       className="flex h-full snap-start snap-always items-center justify-center md:py-2"
     >
-      <div className="relative size-full md:aspect-[9/16] md:w-auto">
+      <div className="relative size-full md:aspect-[9/16] md:h-auto md:w-(--short-w)">
         <div className="absolute inset-0 overflow-hidden bg-black md:rounded-[16px]">
           {video.thumbnailUrl && (near || active) && (
             // eslint-disable-next-line @next/next/no-img-element -- YouTube thumbnail
@@ -220,13 +220,13 @@ export function Slide({
             label={muted ? 'Sound' : 'Mute'}
             pressed={!muted}
             onClick={onToggleMute}
-            className="md:bg-subtle md:text-ink md:backdrop-blur-none"
+            className="md:bg-surface md:text-ink md:backdrop-blur-none"
           >
             {muted ? <VolumeX className="size-6" /> : <Volume2 className="size-6" />}
           </OverlayAction>
           <ShareButton
             variant="overlay"
-            overlayClassName="md:bg-subtle md:text-ink md:backdrop-blur-none"
+            overlayClassName="md:bg-surface md:text-ink md:backdrop-blur-none"
             title={video.title}
             text={`${video.caption || video.title} · on Adsapp`}
             path={`/videos/${video.id}`}
@@ -234,7 +234,7 @@ export function Slide({
           <OverlayAction
             label="Report"
             onClick={onReport}
-            className="md:bg-subtle md:text-ink md:backdrop-blur-none"
+            className="md:bg-surface md:text-ink md:backdrop-blur-none"
           >
             <Flag className="size-6" />
           </OverlayAction>

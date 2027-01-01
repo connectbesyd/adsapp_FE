@@ -3,8 +3,8 @@
 import { type ShopCard, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Card, IconButton } from '@adsapp/ui';
 import { Check, Plus } from 'lucide-react';
-import { StorePlus } from '@/components/solid-icons';
 import Link from 'next/link';
+import { SeeAll } from '@/components/see-all';
 import { distance } from '@/lib/format';
 import { useUserSession } from '@/lib/session';
 import { useFollowing } from '@/queries/account';
@@ -40,7 +40,7 @@ export function RightRail({
   following: Set<string>;
   onFollow: (shop: ShopCard) => void;
 }) {
-  // Nothing to suggest: no card, rather than a lone "Discover more" button (UX P2-11).
+  // Nothing to suggest: no card, rather than a lone "See all" (UX P2-11).
   if (shops.length === 0) return null;
   return (
     <Card className="p-[18px]">
@@ -51,13 +51,13 @@ export function RightRail({
           return (
             <li key={shop.id} className="flex items-center gap-3 py-2.5">
               <Link href={`/s/${shop.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
-                {/* A thin light blue ring right on the logo, no gap (owner, 27 Dec 2026). */}
+                {/* No border on initials; a very faint grey edge on a logo, so a white one still reads as a circle (owner, 30 Dec 2026). */}
                 <Avatar
                   src={shop.logo?.sizes.sm}
                   srcSet={imageSrcSet(shop.logo)}
                   name={shop.name}
                   size="md"
-                  className="ring-primary/45 ring-1"
+                  className={shop.logo ? 'ring-line/60' : 'ring-0'}
                 />
                 <span className="flex min-w-0 flex-col">
                   <span className="line-clamp-2 font-semibold break-words">{shop.name}</span>
@@ -75,20 +75,14 @@ export function RightRail({
                 {isFollowing ? (
                   <Check className="size-5" strokeWidth={2.5} />
                 ) : (
-                  <StorePlus className="size-6" />
+                  <Plus className="size-5" strokeWidth={2.5} />
                 )}
               </IconButton>
             </li>
           );
         })}
       </ul>
-      <Link
-        href="/shops"
-        className="bg-primary-soft text-primary-ink hover:bg-primary-soft-hover rounded-control mt-3 flex min-h-12 items-center justify-center gap-2 font-semibold"
-      >
-        <Plus className="size-5" strokeWidth={2.5} aria-hidden />
-        See all shops nearby
-      </Link>
+      <SeeAll href="/shops" what="shops near you" />
     </Card>
   );
 }

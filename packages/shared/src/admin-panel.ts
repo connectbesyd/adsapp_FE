@@ -413,6 +413,9 @@ export const adminOrderSchema = z.object({
   items: z.array(orderLineSchema),
   subtotal: z.number().int(),
   deliveryFee: z.number().int(),
+  /** What the coupon took off, and its code (30 Dec 2026); 0 and null without one. */
+  discount: z.number().int(),
+  couponCode: z.string().nullable(),
   total: z.number().int(),
   area: z.string().nullable(),
   timeline: z.array(orderEventSchema),
@@ -431,6 +434,8 @@ export const adminCouponClaimSchema = z.object({
   expiresAt: z.iso.datetime(),
   redeemedAt: z.iso.datetime().nullable(),
   redeemedBy: z.string().nullable(),
+  /** The online order it was used on, if it wasn't redeemed at the counter. */
+  orderNumber: z.number().int().nullable(),
 });
 export type AdminCouponClaim = z.infer<typeof adminCouponClaimSchema>;
 

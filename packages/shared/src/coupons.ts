@@ -5,7 +5,8 @@ import { mediaSchema, shopTimingsSchema } from './shops.js';
 /**
  * Coupons from the customer's side (U-14, U-15) and the shop's Redeem space
  * (S-13). A claim has a short code typed at the counter and a longer token in
- * its QR; either redeems it, once, at the shop that issued it.
+ * its QR; either redeems it, once, at the shop that issued it. The customer
+ * can also use the code on an online order from that shop (orders.ts).
  */
 
 /** Letters and digits that can't be confused when read aloud (no 0/O, 1/I/L). */
@@ -44,6 +45,8 @@ export const walletCouponSchema = z.object({
     couponDesign: z.enum(COUPON_DESIGNS),
     title: z.string(),
     discountLabel: z.string(),
+    /** The smallest bill it works on, in paise; null = none. */
+    minBill: z.number().int().nullable(),
     terms: z.string().nullable(),
     poster: mediaSchema.nullable(),
   }),
@@ -86,6 +89,8 @@ export const redeemPreviewSchema = z.object({
     id: z.string(),
     title: z.string(),
     discountLabel: z.string(),
+    /** The smallest bill it works on, in paise; null = none. */
+    minBill: z.number().int().nullable(),
     terms: z.string().nullable(),
   }),
   expiresAt: z.iso.datetime(),
@@ -100,8 +105,10 @@ export const redemptionSchema = z.object({
   offerTitle: z.string(),
   discountLabel: z.string(),
   redeemedAt: z.iso.datetime(),
-  /** Owner or staff member who confirmed it. */
+  /** Owner or staff member who confirmed it; null when it was used on an online order. */
   redeemedBy: z.string().nullable(),
+  /** The online order it was used on (30 Dec 2026); null for one redeemed at the counter. */
+  order: z.object({ id: z.string(), number: z.number().int() }).nullable(),
 });
 export type Redemption = z.infer<typeof redemptionSchema>;
 

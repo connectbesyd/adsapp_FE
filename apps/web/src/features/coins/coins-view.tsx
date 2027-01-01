@@ -48,7 +48,7 @@ export function CoinsView({
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title="Coins" subtitle="Coins come from creator codes. They can’t be bought, sold or cashed out." back={{ href: '/profile', label: 'Profile' }} />
+      <PageHeader title="Coins" back={{ href: '/profile', label: 'Profile' }} />
       {state === 'loading' ? (
         <Skeleton className="h-32" />
       ) : state === 'error' || !first ? (

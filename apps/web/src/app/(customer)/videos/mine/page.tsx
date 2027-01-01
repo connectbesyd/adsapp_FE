@@ -12,7 +12,7 @@ import { useMyVideos, useVideoActions } from '@/queries/community';
 /** My videos (U-26): GET /videos/mine, DELETE /videos/:id. */
 export default function MyVideosPage() {
   return (
-    <RequireUser what="your videos">
+    <RequireUser what="your videos" title="My videos">
       <MyVideos />
     </RequireUser>
   );

@@ -39,6 +39,7 @@ import { FormError } from '@/components/form-error';
 import { PageHeader } from '@/components/page-header';
 import { CouponArt } from '@/features/coupons/coupon-art';
 import { CouponDesignPicker } from '@/features/coupons/design-picker';
+import { onBillsAbove } from '@/features/coupons/min-bill';
 import { applyServerError } from '@/lib/forms';
 import { useUnsavedChangesWarning } from '@/lib/use-unsaved-changes';
 import { endAfter, type OfferSave, toIso, toLocal } from './offer-form';
@@ -86,7 +87,7 @@ interface FormValues {
   discountValue: string;
   buyQty: string;
   getQty: string;
-  /** Rupees; '0' = no minimum. Only builds the automatic title (there is no minimum-bill field on the server). */
+  /** Rupees; '0' = no minimum. Saved with the coupon, and part of the automatic title. */
   minBill: string;
   terms: string;
   validFrom: string;
@@ -94,6 +95,29 @@ interface FormValues {
   itemIds: string[];
   totalLimit: string;
   couponDesign: CouponDesign;
+}
+
+/** The title a coupon gets when the owner leaves it empty: "₹100 off on bills above ₹999". */
+function autoTitleOf(v: {
+  discountType: DiscountType;
+  /** Percent, or rupees off. */
+  value: number | null;
+  buyQty: number | null;
+  getQty: number | null;
+  /** Rupees. */
+  bill: number;
+}): string {
+  const base =
+    v.discountType === 'percent' && v.value != null
+      ? `${v.value}% off`
+      : v.discountType === 'flat' && v.value != null
+        ? `${rupees(v.value)} off`
+        : v.discountType === 'buy_x_get_y' && v.buyQty != null && v.getQty != null
+          ? `Buy ${v.buyQty} get ${v.getQty} free`
+          : v.discountType === 'free_item'
+            ? 'A free gift'
+            : '';
+  return base && v.bill ? `${base} ${onBillsAbove(Math.round(v.bill * 100))}` : base;
 }
 
 /**
@@ -133,17 +157,32 @@ export function CouponForm({
   const [otherValue, setOtherValue] = useState(
     shownValue !== '' && !presets.includes(Number(shownValue)),
   );
+  const startBill = (offer?.minBill ?? 0) / 100;
+  const [otherBill, setOtherBill] = useState(!MIN_BILLS.includes(startBill));
+  // A title the form wrote itself shows as empty, so it follows a new discount or minimum bill.
+  const ownTitle =
+    offer &&
+    offer.title !==
+      autoTitleOf({
+        discountType: offer.discountType,
+        value: shownValue === '' ? null : Number(shownValue),
+        buyQty: offer.buyQty,
+        getQty: offer.getQty,
+        bill: startBill,
+      })
+      ? offer.title
+      : '';
 
   const form = useForm<FormValues>({
     mode: 'onBlur',
     reValidateMode: 'onBlur',
     defaultValues: {
-      title: offer?.title ?? '',
+      title: ownTitle,
       discountType: offer?.discountType ?? 'percent',
       discountValue: offer ? shownValue : '15',
       buyQty: String(offer?.buyQty ?? ''),
       getQty: String(offer?.getQty ?? ''),
-      minBill: '0',
+      minBill: String(startBill),
       terms: offer?.terms ?? '',
       validFrom: startValidFrom,
       validTo: startValidTo,
@@ -197,17 +236,13 @@ export function CouponForm({
           getQty: num(getQty),
         });
   const bill = Number(minBill) || 0;
-  const base =
-    type === 'percent' && num(discountValue) != null
-      ? `${discountValue}% off`
-      : type === 'flat' && num(discountValue) != null
-        ? `${rupees(Number(discountValue))} off`
-        : type === 'buy_x_get_y' && num(buyQty) != null && num(getQty) != null
-          ? `Buy ${buyQty} get ${getQty} free`
-          : type === 'free_item'
-            ? 'A free gift'
-            : '';
-  const autoTitle = base ? `${base}${bill ? ` on bills above ${rupees(bill)}` : ''}` : '';
+  const autoTitle = autoTitleOf({
+    discountType: type,
+    value: num(discountValue),
+    buyQty: num(buyQty),
+    getQty: num(getQty),
+    bill,
+  });
 
   // The dates as they will be sent: "Right away" = now, a run length = that many days, until 11:59 PM.
   const from = startNow ? nowLocal() : validFrom;
@@ -232,6 +267,7 @@ export function CouponForm({
             : null,
       buyQty: v.discountType === 'buy_x_get_y' ? num(v.buyQty) : null,
       getQty: v.discountType === 'buy_x_get_y' ? num(v.getQty) : null,
+      minBill: num(v.minBill) ? Math.round(num(v.minBill)! * 100) : null,
       terms: v.terms || null,
       // An edit that didn't touch the dates sends them unchanged (locked coupons can't move them).
       validFrom: toIso(locked ? startValidFrom : from),
@@ -251,6 +287,10 @@ export function CouponForm({
           message: path === 'title' ? 'Pick a discount, or type a title' : i.message,
         });
       }
+    }
+    if (otherBill && !num(v.minBill)) {
+      ok = false;
+      setError('minBill', { message: 'Enter the minimum bill, or pick “No minimum”' });
     }
     const coupon: CouponInput = { totalLimit: Number(v.totalLimit) };
     if (!couponInputSchema.safeParse(coupon).success) {
@@ -274,7 +314,7 @@ export function CouponForm({
           return setError('totalLimit', { message: 'Enter how many coupons to give' });
         applyServerError(form, err, {
           OFFER_LOCKED:
-            'Someone claimed this coupon, so the discount, terms and dates are locked. You can still raise the coupon limit.',
+            'Someone claimed this coupon, so the discount, minimum bill, terms and dates are locked. You can still raise the coupon limit.',
         });
       }
     })(e);
@@ -290,7 +330,6 @@ export function CouponForm({
     <form noValidate onSubmit={submit(false)} className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title={offer ? 'Edit coupon' : 'New coupon'}
-        subtitle="Customers scratch to get a code. No photos needed: Adsapp designs the card."
         back={{ href: '/shop/offers', label: 'Back to offers' }}
       />
       {locked && (
@@ -299,8 +338,8 @@ export function CouponForm({
           icon={<Lock className="size-5" />}
           title="Coupon claimed — terms are locked"
         >
-          The discount, terms and dates can't change now. You can still edit the title and raise the
-          coupon limit.
+          The discount, minimum bill, terms and dates can't change now. You can still edit the title
+          and raise the coupon limit.
         </Notice>
       )}
 
@@ -449,19 +488,54 @@ export function CouponForm({
             </p>
           )}
 
-          <Group label="Minimum bill" required>
+          <Group label="Minimum bill" required error={formState.errors.minBill?.message}>
             <div className="flex flex-wrap gap-2">
               {MIN_BILLS.map((b) => (
                 <Pill
                   key={b}
-                  on={bill === b}
+                  on={!otherBill && bill === b}
                   disabled={locked}
-                  onClick={() => set('minBill', String(b))}
+                  onClick={() => {
+                    setOtherBill(false);
+                    set('minBill', String(b));
+                    form.clearErrors('minBill');
+                  }}
                 >
                   {b ? rupees(b) : 'No minimum'}
                 </Pill>
               ))}
+              <Pill
+                on={otherBill}
+                disabled={locked}
+                onClick={() => {
+                  if (otherBill) return;
+                  setOtherBill(true);
+                  if (!bill) set('minBill', '');
+                }}
+              >
+                Other…
+              </Pill>
             </div>
+            {otherBill && (
+              <PrefixInput
+                prefix="₹"
+                type="number"
+                inputMode="decimal"
+                min={1}
+                aria-label="Minimum bill"
+                aria-invalid={!!formState.errors.minBill}
+                className="max-w-40"
+                disabled={locked}
+                autoFocus={!startBill}
+                {...register('minBill')}
+              />
+            )}
+            {bill > 0 && (
+              <p className="text-muted text-xs font-medium">
+                An online order under {rupees(bill)} can't use this coupon. At your counter, Redeem
+                reminds you to check the bill.
+              </p>
+            )}
           </Group>
 
           <Field
@@ -470,7 +544,7 @@ export function CouponForm({
             hint={
               title.trim()
                 ? bill
-                  ? `Your title replaces the automatic one: mention the ${rupees(bill)} minimum in it.`
+                  ? `Customers also see “Minimum bill ${rupees(bill)}”.`
                   : undefined
                 : autoTitle
                   ? `Leave empty and we'll use “${autoTitle}”.`

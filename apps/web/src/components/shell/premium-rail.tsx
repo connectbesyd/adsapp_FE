@@ -3,25 +3,28 @@
 import { type ShopCard, imageSrcSet } from '@adsapp/shared';
 import { Avatar, Card, cn } from '@adsapp/ui';
 import Link from 'next/link';
-import { PremiumBadge } from '@/components/premium-badge';
 import { useFeedFilters } from '@/features/feed/feed-filters';
 import { distance, haversine } from '@/lib/format';
 import { useBrowseLocation } from '@/lib/location';
 import { usePremiumSuggestions } from '@/queries/browse';
+import { CouponsRail } from './coupons-rail';
 import { RailColumn } from './rail-column';
 
 const SHOWN = 6;
 
-/** What the section is for: its line under the title, and each shop's button. */
-const SECTIONS = {
+/**
+ * What the section is for: its title (the owner's words, with no crown or line of text by it,
+ * 30 Dec 2026), and each shop's button.
+ */
+export const SECTIONS = {
   book: {
-    subtitle: 'Book a token and skip the queue',
+    title: 'Booking near you',
     action: 'Book',
     label: (name: string) => `Book a token at ${name}`,
     href: (slug: string) => `/s/${slug}/book`,
   },
   delivery: {
-    subtitle: 'Delivering to homes',
+    title: 'Shops with online orders',
     action: 'Order',
     label: (name: string) => `Order from ${name}`,
     href: (slug: string) => `/s/${slug}?tab=items`,
@@ -29,10 +32,19 @@ const SECTIONS = {
 } as const;
 
 /**
- * Right column on laptops for Book a token and Home delivery only (owner, 29 Dec 2026): the
- * nearest Premium shops that take tokens, or that deliver. Plain "Shops near you" has none.
- * No column at all when there is nothing to suggest, so the page stays centred. Reads the
- * filters in the address, so it needs a Suspense boundary.
+ * Right column on laptops for /shops: Premium shops on Book a token and Order online, and the
+ * nearest coupons on plain "Shops near you" (owner, 30 Dec 2026). Reads the filters in the
+ * address, so it needs a Suspense boundary.
+ */
+export function ShopsRail() {
+  const [filters] = useFeedFilters();
+  return filters.appointments || filters.delivery ? <PremiumRail /> : <CouponsRail />;
+}
+
+/**
+ * Beside Book a token and Order online only (owner, 29 Dec 2026): the nearest Premium shops that
+ * take tokens, or that deliver. No column at all when there is nothing to suggest, so the page
+ * stays centred.
  */
 export function PremiumRail() {
   const [filters] = useFeedFilters();
@@ -54,11 +66,7 @@ export function PremiumRail() {
   return (
     <RailColumn>
       <Card className="p-[18px]">
-        <h2 className="flex items-center gap-1.5 text-base font-semibold">
-          Premium shops near you
-          <PremiumBadge iconOnly />
-        </h2>
-        <p className="text-muted mb-2 text-xs">{section.subtitle}</p>
+        <h2 className="mb-2 text-base font-semibold">{section.title}</h2>
         <ul className="flex flex-col">
           {shops.data.slice(0, SHOWN).map((shop) => (
             <SuggestedShop
@@ -74,7 +82,7 @@ export function PremiumRail() {
   );
 }
 
-function SuggestedShop({
+export function SuggestedShop({
   shop,
   distanceM,
   section,
@@ -91,7 +99,7 @@ function SuggestedShop({
           srcSet={imageSrcSet(shop.logo)}
           name={shop.name}
           size="md"
-          className="ring-primary/45 ring-1"
+          className={shop.logo ? 'ring-line/60' : 'ring-0'}
         />
         <span className="flex min-w-0 flex-col">
           <span className="line-clamp-2 font-semibold break-words">{shop.name}</span>

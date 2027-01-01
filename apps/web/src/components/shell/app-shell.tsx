@@ -4,6 +4,7 @@ import { cn } from '@adsapp/ui';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, Suspense, useState } from 'react';
 import { PageBarContext } from '@/components/page-header';
+import { BookingRail } from '@/features/appointments/booking-rail';
 import { GuideHost } from '@/features/guide/guide-host';
 import { ShopRail } from '@/features/shop-page/shop-rail';
 import { useBrowseLocation } from '@/lib/location';
@@ -11,11 +12,12 @@ import { LG, useMediaQuery, XL } from '@/lib/media-query';
 import { useUserSession } from '@/lib/session';
 import { useUnreadCount } from '@/queries/account';
 import { useShopList } from '@/queries/browse';
+import { CouponsRail } from './coupons-rail';
 import { Header } from './header';
 import { EventsRail } from './events-rail';
 import { BottomNav, MobileTopBar } from './mobile-bars';
 import { PullToRefresh } from './pull-to-refresh';
-import { PremiumRail } from './premium-rail';
+import { ShopsRail } from './premium-rail';
 import { RailColumn } from './rail-column';
 import { NearbyRail } from './right-rail';
 import { SideNav } from './side-nav';
@@ -37,9 +39,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const shops = nearby.data?.pages[0]?.items ?? [];
   const pathname = usePathname();
   // The right column is for the feed (Home) only (27 Dec 2026): nearby shops and events. The shop
-  // page (/s/<slug>) has its own, about that shop only. Book a token and Home delivery (both
-  // /shops) suggest Premium shops (29 Dec 2026), when there are any. Every other page has none.
+  // page (/s/<slug>) has its own, about that shop only. Book a token and Order online (both
+  // /shops) suggest Premium shops (29 Dec 2026), when there are any. A shop's booking pages show
+  // its other doctors, or other shops to book at; the coupon wallet and plain "Shops near you" the
+  // nearest coupons (all 30 Dec 2026). Every other page has none.
   const shopSlug = pathname.match(/^\/s\/([^/]+)\/?$/)?.[1];
+  const booking = pathname.match(/^\/s\/([^/]+)\/book(?:\/([^/]+))?\/?$/);
   const hasRail = pathname === '/' || !!shopSlug;
   // My account (/profile/…) uses the whole width (16 Dec 2026), and so does an offer or coupon page
   // (/s/<slug>/offers/<id>). Other pages keep the feed's width, centred, instead of stretching.
@@ -92,15 +97,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
         {/* Never wider than the laptop's middle column (655 px), like the big feeds (Facebook ~680,
             LinkedIn 555): on tablets and small laptops the page sits centred instead of
-            stretching posters across the screen. My account and offer pages use it all. */}
+            stretching posters across the screen. My account and offer pages use it all, and so does
+            a view that marks itself `data-wide` (the cart, with its summary on the right). */}
         <main
           id="main"
-          className={cn('min-w-0 pb-8', !wide && 'w-full max-w-[655px] justify-self-center')}
+          className={cn(
+            'min-w-0 pb-8',
+            !wide && 'w-full max-w-[655px] justify-self-center has-[[data-wide]]:max-w-none',
+          )}
         >
-          {/* The video players (/videos, /videos/<id>) have no top bar. My videos and Post a video use the page header like other pages. */}
-          <PageBarContext.Provider value={!videoPlayer}>
-            {children}
-          </PageBarContext.Provider>
+          <PageBarContext.Provider value>{children}</PageBarContext.Provider>
         </main>
         {hasRail && (
           <RailColumn>
@@ -114,9 +120,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </RailColumn>
         )}
+        {booking && threeColumns && (
+          <BookingRail slug={decodeURIComponent(booking[1]!)} queueId={booking[2] ?? null} />
+        )}
+        {pathname === '/wallet' && threeColumns && <CouponsRail />}
         {pathname === '/shops' && threeColumns && (
           <Suspense>
-            <PremiumRail />
+            <ShopsRail />
           </Suspense>
         )}
       </div>

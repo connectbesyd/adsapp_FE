@@ -45,7 +45,7 @@ export function OrdersListView({
 }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title="Your orders" subtitle="Home delivery, cash on delivery." />
+      <PageHeader title="Your orders" />
       <Card className="px-4 pt-1 sm:px-[18px]">
         <Tabs<OrderListFilter>
           label="Orders"
@@ -70,7 +70,7 @@ export function OrdersListView({
           <EmptyState
             icon={<Package className="size-6" />}
             title={filter === 'active' ? 'No orders in progress' : 'No orders yet'}
-            body="Order from shops that show “Home delivery” on their page."
+            body="Order from shops that show “Order online” on their page."
           />
         </Card>
       ) : (
@@ -181,6 +181,8 @@ export function OrderDetailView({
             items={order.items}
             subtotal={order.subtotal}
             deliveryFee={order.deliveryFee}
+            discount={order.discount}
+            coupon={order.coupon}
             total={order.total}
           />
           <dl className="border-line grid gap-3 border-t pt-3">
@@ -209,7 +211,7 @@ export function OrderDetailView({
         open={cancelling}
         onClose={() => setCancelling(false)}
         title="Cancel this order?"
-        body="You can cancel until the shop accepts it."
+        body={`You can cancel until the shop accepts it.${order.coupon ? ' Your coupon goes back to your wallet.' : ''}`}
         confirmLabel="Cancel order"
         cancelLabel="Keep order"
         tone="danger"

@@ -51,7 +51,6 @@ export function LocationsView({
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title="Saved locations"
-        subtitle="Browse near them, and use them as delivery addresses."
         back={{ href: '/profile', label: 'Back to profile' }}
         actions={
           !full && (

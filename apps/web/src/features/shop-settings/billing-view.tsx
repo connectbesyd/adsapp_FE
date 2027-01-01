@@ -6,7 +6,6 @@ import {
   withGst,
   type BillingOverview,
   type CancelReason,
-  CANCEL_REFUND,
   type PackageFeature,
   type PlanList,
   type PublicPackage,
@@ -21,6 +20,7 @@ import { PageHeader } from '@/components/page-header';
 import { PackagePicker } from '@/features/business/package-picker';
 import { date, rupees } from '@/lib/format';
 import { useCanBuy } from '@/lib/native';
+import { useNowMinute } from '@/lib/use-now';
 import { CancelPlanSheet } from './cancel-plan-sheet';
 
 /**
@@ -28,8 +28,10 @@ import { CancelPlanSheet } from './cancel-plan-sheet';
  * Appointments and/or Delivery). Paying opens Razorpay Checkout; the package
  * starts only after the server verifies the payment (POST /shop/billing/verify).
  * Upgrade or downgrade is the server's call: a downgrade starts when the paid
- * month ends and comes back as `scheduled`. In the phone apps nothing is sold or
- * priced here (`useCanBuy`): only the current package, its use and the invoices.
+ * month ends and comes back as `scheduled`. A package that is ending (cancelled
+ * here or in the UPI app) offers "Resume", one whose renewal failed "Pay now".
+ * In the phone apps nothing is sold or priced here (`useCanBuy`): only the
+ * current package, its use and the invoices.
  */
 export function BillingView({
   billing,
@@ -51,8 +53,13 @@ export function BillingView({
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const canBuy = useCanBuy();
+  const now = useNowMinute();
   const sub = billing.subscription;
   const scheduled = billing.scheduled;
+  /** Its first payment hasn't come on the start day: it can be paid by hand. */
+  const overdue = !!scheduled?.startsAt && !!now && new Date(scheduled.startsAt).getTime() <= now;
+  const failed = sub?.status === 'past_due';
+  const ending = !!sub?.cancelAtPeriodEnd && !sub.manual;
 
   async function run(key: string, fn: () => Promise<void>) {
     setBusy(key);
@@ -67,13 +74,36 @@ export function BillingView({
     }
   }
 
+  function payButton(p: PublicPackage, queuePacks: number, label: string, block = false) {
+    // Shown only: the server prices the checkout, and Razorpay shows the amount charged.
+    const monthly = withGst(packagePriceWithPacks(p.priceMonthly, queuePacks, plans.queuePack.priceMonthly));
+    return (
+      <Button
+        block={block}
+        className={block ? undefined : 'shrink-0 self-start sm:self-auto'}
+        loading={busy === p.code}
+        disabled={busy !== null}
+        onClick={() => void run(p.code, () => onSubscribe(p.code, queuePacks))}
+      >
+        {label} {rupees(monthly)}/month
+      </Button>
+    );
+  }
+
+  /** "Resume" or "Pay now" beside what it is about; nothing when that package can't be bought here. */
+  function payAgain(s: SubscriptionSummary, label: string) {
+    const p = plans.packages.find((x) => x.code === s.packageCode);
+    return canBuy && billing.paymentsEnabled && p?.buyable ? payButton(p, s.queuePacks, label) : undefined;
+  }
+
   function action(p: PublicPackage, queuePacks: number): React.ReactNode {
     if (p.planCode === 'free') return null;
     const samePackage = p.code === billing.package.code;
     const current = samePackage && queuePacks === billing.queuePacks;
-    // The current package can only be bought again to resume one that is set to end.
-    if (current && !(sub?.cancelAtPeriodEnd && !sub.manual)) return null;
-    if (scheduled?.packageCode === p.code && scheduled.queuePacks === queuePacks)
+    // The current package can only be bought again to resume one that is set to end,
+    // or to pay for one whose renewal failed.
+    if (current && !ending && !failed) return null;
+    if (!overdue && scheduled?.packageCode === p.code && scheduled.queuePacks === queuePacks)
       return (
         <Badge tone="primary">
           Starts {scheduled.startsAt ? date(scheduled.startsAt) : 'soon'}
@@ -90,29 +120,16 @@ export function BillingView({
         </Link>
       );
     }
-    // Shown only: the server prices the checkout, and Razorpay shows the amount charged.
-    const monthly = withGst(packagePriceWithPacks(p.priceMonthly, queuePacks, plans.queuePack.priceMonthly));
-    return (
-      <Button
-        block
-        loading={busy === p.code}
-        disabled={busy !== null}
-        onClick={() => void run(p.code, () => onSubscribe(p.code, queuePacks))}
-      >
-        {current ? 'Resume' : samePackage ? 'Change queues:' : 'Pay'} {rupees(monthly)}/month
-      </Button>
-    );
+    const label = current ? (failed || overdue ? 'Pay now' : 'Resume') : samePackage ? 'Change queues:' : 'Pay';
+    return payButton(p, queuePacks, label, true);
   }
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title="Plan & billing"
-        subtitle={
-          canBuy
-            ? `Prices are per month plus ${plans.gstPercent}% GST.`
-            : 'Your package, what you have used and your invoices.'
-        }
+        // Stays (30 Dec 2026): the buttons below show prices without GST.
+        subtitle={canBuy ? `Prices are per month plus ${plans.gstPercent}% GST.` : undefined}
       />
       {canBuy && !billing.paymentsEnabled && (
         <Notice tone="info">
@@ -120,18 +137,15 @@ export function BillingView({
         </Notice>
       )}
       {error && <Notice tone="danger">{error}</Notice>}
-      {billing.refundRequest && (
-        <Notice tone={billing.refundRequest.refunded ? 'success' : 'info'}>
-          {billing.refundRequest.refunded
-            ? `Your ${rupees(billing.refundRequest.amount)} refund has been sent. Banks can take a few days to show it.`
-            : `Plan cancelled on ${date(billing.refundRequest.requestedAt)}. Your ${rupees(billing.refundRequest.amount)} refund reaches your account within ${CANCEL_REFUND.WORKING_DAYS} working days.`}
-        </Notice>
-      )}
 
       <Card className="flex flex-col gap-4 p-4 sm:p-6">
         <CardHeader title={billing.package.name} action={sub && <SubscriptionBadge sub={sub} />} />
-        {sub ? (
-          <SubscriptionLine sub={sub} />
+        {sub && ending && overdue ? null : sub ? ( // the notice below says it all
+          <SubscriptionLine
+            sub={sub}
+            action={failed ? payAgain(sub, 'Pay now') : ending && !scheduled ? payAgain(sub, 'Resume') : undefined}
+            followed={!!scheduled}
+          />
         ) : billing.package.planCode === 'free' ? (
           <p className="text-muted">
             Free listing.{canBuy && ' Offers and coupons need a paid package.'}
@@ -139,7 +153,14 @@ export function BillingView({
         ) : (
           <p className="text-muted">Set up by Adsapp — no monthly payment on this account.</p>
         )}
-        {scheduled && (
+        {scheduled && overdue && (
+          <Notice tone="warning" action={payAgain(scheduled, 'Pay now')}>
+            The first payment for {scheduled.packageName ?? 'your new package'} was due on{' '}
+            {date(scheduled.startsAt!)} and hasn't arrived yet. It is tried again by itself for a few
+            days.
+          </Notice>
+        )}
+        {scheduled && !overdue && (
           <Notice tone="info">
             {scheduled.packageName ?? 'Your new package'} starts on{' '}
             {scheduled.startsAt ? date(scheduled.startsAt) : 'the end of this paid month'}
@@ -201,7 +222,8 @@ export function BillingView({
             feature={billing.appointments}
           />
         </div>
-        {sub && !sub.cancelAtPeriodEnd && !sub.manual && (
+        {/* A package set to start later charges by itself, so it can always be stopped here. */}
+        {(scheduled || (sub && !sub.cancelAtPeriodEnd && !sub.manual)) && (
           <Button
             variant="ghost"
             className="text-danger self-start"
@@ -315,22 +337,35 @@ function SubscriptionBadge({ sub }: { sub: SubscriptionSummary }) {
   return <Badge tone="success">{sub.manual ? 'Given by Adsapp' : 'Renews monthly'}</Badge>;
 }
 
-function SubscriptionLine({ sub }: { sub: SubscriptionSummary }) {
-  const canBuy = useCanBuy();
+function SubscriptionLine({
+  sub,
+  action,
+  followed,
+}: {
+  sub: SubscriptionSummary;
+  action?: React.ReactNode;
+  /** Another package starts when this one ends, so payments do go on. */
+  followed: boolean;
+}) {
   const end = sub.currentPeriodEnd ? date(sub.currentPeriodEnd) : '—';
   if (sub.status === 'past_due')
     return (
-      <Notice tone="danger">
+      <Notice tone="danger" action={action}>
         The last renewal failed. You keep the package until{' '}
-        {sub.graceUntil ? date(sub.graceUntil) : end}
-        {canBuy ? '; update your payment in Razorpay.' : '.'}
+        {sub.graceUntil ? date(sub.graceUntil) : end}. The payment is tried again by itself for a few
+        days.
+      </Notice>
+    );
+  if (sub.cancelAtPeriodEnd && !sub.manual && !followed)
+    return (
+      <Notice tone="warning" action={action}>
+        Ends on {end}, and no more payments are taken.
+        {action && ` Resume to keep it: the next payment is on ${end}.`}
       </Notice>
     );
   return (
     <p className="text-muted text-sm">
-      {sub.cancelAtPeriodEnd || sub.manual
-        ? `Ends on ${end}.`
-        : `Renews on ${end} · ${rupees(sub.amount)}/month incl. GST.`}
+      {sub.manual || sub.cancelAtPeriodEnd ? `Ends on ${end}.` : `Renews on ${end} · ${rupees(sub.amount)}/month incl. GST.`}
     </p>
   );
 }

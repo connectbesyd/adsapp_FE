@@ -1,10 +1,10 @@
 'use client';
 
-import { CANCEL_REASONS, CANCEL_REFUND, type BillingOverview, type CancelReason } from '@adsapp/shared';
+import { CANCEL_REASONS, type BillingOverview, type CancelReason } from '@adsapp/shared';
 import { Presets, Sheet } from '@adsapp/ui';
 import { CalendarX2 } from '@/components/solid-icons';
 import { useState } from 'react';
-import { date, rupees } from '@/lib/format';
+import { date } from '@/lib/format';
 
 const REASON_LABELS: Record<CancelReason, string> = {
   too_expensive: 'Too expensive',
@@ -26,9 +26,9 @@ function losses(billing: BillingOverview): string {
 
 /**
  * "Cancel your plan?" (owner's design, 21 Dec 2026): bottom sheet on phones,
- * dialog on laptops, with an optional reason. Within 48 hours of the shop's
- * first paid package the server ends it now and refunds it (`cancelRefund`);
- * otherwise it runs to the end of the paid month.
+ * dialog on laptops, with an optional reason. The package runs to the end of
+ * the paid month (after a failed renewal that is over: it ends now); nothing is
+ * refunded.
  */
 export function CancelPlanSheet({
   open,
@@ -50,14 +50,15 @@ export function CancelPlanSheet({
   };
 
   const name = billing.plan.name;
-  const until = billing.subscription?.currentPeriodEnd;
-  const refund = billing.cancelRefund;
+  const sub = billing.subscription;
+  const until = sub?.currentPeriodEnd;
   const lose = losses(billing);
-  const body = refund ? (
+  const body = !sub ? (
+    // Only a package that hasn't started: there is nothing running to end.
+    <>{billing.scheduled?.packageName ?? 'The package'} won't start, and no payment is taken for it.</>
+  ) : sub.status === 'past_due' ? (
     <>
-      You bought {name} less than {CANCEL_REFUND.WINDOW_HOURS / 24} days ago, so you get{' '}
-      <b className="text-ink">{rupees(refund.amount)}</b> back within {CANCEL_REFUND.WORKING_DAYS} working days.{' '}
-      {name} ends now: {lose}.
+      The last payment failed, so {name} ends now: {lose}. No more payments are taken.
     </>
   ) : (
     <>
@@ -86,7 +87,7 @@ export function CancelPlanSheet({
       description={
         <>
           {body}
-          {billing.scheduled && ' The package set to start later is cancelled too.'}
+          {sub && billing.scheduled && ' The package set to start later is cancelled too.'}
         </>
       }
     >
@@ -118,7 +119,7 @@ export function CancelPlanSheet({
             aria-busy={busy || undefined}
             className="border-danger/25 text-danger hover:bg-danger-soft rounded-control h-12 flex-1 border bg-surface font-bold disabled:opacity-60"
           >
-            {busy ? 'Please wait…' : refund ? 'Yes, cancel and refund' : 'Yes, cancel plan'}
+            {busy ? 'Please wait…' : 'Yes, cancel plan'}
           </button>
         </div>
       </div>

@@ -84,8 +84,9 @@ export function Sheet({
           {variant === 'sheet' && (
             <span aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" />
           )}
-          <header className={cn('flex items-start justify-between gap-4 px-5 pb-3', variant === 'sheet' ? 'pt-3 sm:pt-5' : 'pt-5')}>
-            <div className="flex items-start gap-3">
+          {/* A title on its own sits level with the icon and the close button; with a description, all start at the top. */}
+          <header className={cn('flex justify-between gap-4 px-5 pb-3', description ? 'items-start' : 'items-center', variant === 'sheet' ? 'pt-3 sm:pt-5' : 'pt-5')}>
+            <div className={cn('flex min-w-0 gap-3', description ? 'items-start' : 'items-center')}>
               {icon && (
                 <span aria-hidden className={cn('flex size-11 shrink-0 items-center justify-center rounded-[12px] [&_svg]:size-5', iconClassName ?? 'bg-primary-soft text-primary-ink')}>
                   {icon}

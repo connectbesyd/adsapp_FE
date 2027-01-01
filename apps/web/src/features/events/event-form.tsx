@@ -218,9 +218,6 @@ export function EventForm({
     <form noValidate onSubmit={submit(false)} className="flex flex-col gap-4 sm:gap-5">
       <PageHeader
         title={event ? 'Edit event' : 'Post an event'}
-        subtitle={
-          event ? undefined : 'Fairs, sales, concerts, classes: show people nearby what is on.'
-        }
         back={{ href: event ? '/events/mine' : '/events', label: 'Back' }}
       />
       {locked && (

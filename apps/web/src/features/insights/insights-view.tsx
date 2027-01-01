@@ -171,7 +171,7 @@ function Results({ insights, onOpen }: { insights: ShopInsights; onOpen: (m: Met
                   <span className="text-2xl font-extrabold tabular-nums sm:text-[32px] sm:leading-9">
                     {r.metric.total.toLocaleString('en-IN')}
                   </span>
-                  <span className="[&>span]:bg-white">
+                  <span className="[&>span]:bg-white dark:[&>span]:bg-surface">
                     <ChangeChip pct={r.metric.changePercent} />
                   </span>
                 </button>
@@ -207,7 +207,7 @@ function OfferRanking({ stats, range }: { stats: OfferStatsList | null; range: n
 
   const tag = (o: OfferRow) =>
     o.offerId === top ? (
-      <Tag className="bg-premium text-[#7a5a00]">Top offer</Tag>
+      <Tag className="bg-premium text-[#7a5a00] dark:text-amber-300">Top offer</Tag>
     ) : o.deleted ? (
       <Tag className="bg-canvas text-muted">Post deleted</Tag>
     ) : o.hasCoupon ? (

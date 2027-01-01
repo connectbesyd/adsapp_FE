@@ -32,6 +32,7 @@ export function PhotoFrame({
   onTap,
   onDoubleTap,
   priority = false,
+  underSheet = false,
   sizes = feedPhotoSizes(shape),
 }: {
   photos: Media[];
@@ -44,6 +45,8 @@ export function PhotoFrame({
   onDoubleTap?: () => void;
   /** Load the first photo at once at high priority (the page's largest paint). */
   priority?: boolean;
+  /** At the top of a PhotoPage: the dots and the count keep clear of its buttons and white part. */
+  underSheet?: boolean;
   /** How wide one photo is on screen (lib/image-sizes.ts); defaults to a feed card's frame. */
   sizes?: string;
 }) {
@@ -173,13 +176,19 @@ export function PhotoFrame({
       {!single && (
         <>
           <span
-            className="pointer-events-none absolute top-3 right-3 rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold text-white tabular-nums"
+            className={cn(
+              'pointer-events-none absolute right-3 rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold text-white tabular-nums',
+              underSheet ? 'bottom-8' : 'top-3',
+            )}
             aria-hidden
           >
             {index + 1}/{photos.length}
           </span>
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5"
+            className={cn(
+              'pointer-events-none absolute inset-x-0 flex justify-center gap-1.5',
+              underSheet ? 'bottom-9' : 'bottom-3',
+            )}
             aria-hidden
           >
             {photos.map((p, i) => (

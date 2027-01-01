@@ -1,9 +1,10 @@
 'use client';
 
-import { imageSrcSet, type PublicShop } from '@adsapp/shared';
+import { type PublicShop } from '@adsapp/shared';
 import { Card, CardHeader, cn } from '@adsapp/ui';
 import { ChevronRight } from 'lucide-react';
-import { CalendarClock, CalendarDays } from '@/components/solid-icons';
+import { EventPhoto } from '@/components/event-photo';
+import { CalendarClock } from '@/components/solid-icons';
 import Link from 'next/link';
 import { dateTime } from '@/lib/format';
 import { When } from '@/components/when';
@@ -48,25 +49,10 @@ export function ShopExtras({ shop }: { shop: PublicShop }) {
           <CardHeader title="Events here" />
           <ul className="-mx-1 flex scrollbar-none gap-3 overflow-x-auto px-1">
             {shop.events.map((e) => (
-              <li key={e.id} className="w-56 shrink-0">
+              <li key={e.id} className="w-min shrink-0">
                 <Link href={`/events/${e.id}`} className="flex flex-col gap-2">
-                  <div className="bg-subtle aspect-[4/5] overflow-hidden rounded-[10px]">
-                    {e.poster ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- CDN image
-                      <img
-                        src={e.poster.sizes.sm}
-                        srcSet={imageSrcSet(e.poster)}
-                        sizes="224px"
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="size-full object-cover"
-                      />
-                    ) : (
-                      <CalendarDays className="text-muted m-auto mt-16 size-10" aria-hidden />
-                    )}
-                  </div>
-                  <span className="line-clamp-2 font-semibold">{e.title}</span>
+                  <EventPhoto photo={e.poster} size="row" />
+                  <span className="line-clamp-2 font-semibold wrap-anywhere">{e.title}</span>
                   <span className="text-muted text-sm">
                     <When>{dateTime(e.startsAt)}</When>
                   </span>

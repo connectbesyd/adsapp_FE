@@ -22,15 +22,18 @@ export function Header({ unread }: { unread: number }) {
 
   return (
     <header className="bg-surface sticky top-0 z-30 hidden h-24 md:block">
-      <div className="mx-auto flex h-full max-w-[1364px] items-center gap-6 px-6">
-        <Brand className="shrink-0" />
-        {pathname === '/' && <LocationPill className="hidden max-w-60 lg:flex" />}
+      {/* Two equal sides, so the search sits in the middle of the page at a modest width, with the
+          location beside the logo (owner, 31 Dec 2026). A side grows if what is in it needs more. */}
+      <div className="mx-auto grid h-full max-w-[1364px] grid-cols-[1fr_minmax(0,400px)_1fr] items-center gap-6 px-6 lg:grid-cols-[1fr_minmax(0,320px)_1fr] xl:grid-cols-[1fr_minmax(0,400px)_1fr]">
+        <div className="flex items-center gap-5">
+          <Brand className="shrink-0" />
+          {pathname === '/' && <LocationPill className="hidden max-w-48 lg:flex xl:max-w-60" />}
+        </div>
         <LiveSearch
           key={pathname === '/search' ? params.get('q') : 'search'}
-          className="mx-auto w-full max-w-[440px]"
           defaultValue={pathname === '/search' ? (params.get('q') ?? '') : ''}
         />
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex items-center justify-end gap-3">
           {user ? (
             <Link
               href="/wallet"

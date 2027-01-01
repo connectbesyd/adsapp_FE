@@ -1,14 +1,19 @@
 'use client';
 
-import { EVENT_CATEGORY_LABELS, type EventPage, imageSrcSet } from '@adsapp/shared';
-import { Avatar, Badge, Button, Card, StickyActionBar } from '@adsapp/ui';
+import {
+  EVENT_CATEGORY_LABELS,
+  type EventPage,
+  imageSrcSet,
+  type PhotoShape,
+} from '@adsapp/shared';
+import { Avatar, Badge, Button, cn, StickyActionBar } from '@adsapp/ui';
 import { Check } from 'lucide-react';
 import { CalendarDays, Flag, MapPin } from '@/components/solid-icons';
 import Link from 'next/link';
 import { type ReactNode } from 'react';
-import { BackButton } from '@/components/back-button';
 import { LikeButton } from '@/components/like-button';
 import { PhotoFrame } from '@/components/photo-frame';
+import { PhotoPage } from '@/components/photo-page';
 import { PostMenu } from '@/components/post-menu';
 import { ShareButton } from '@/components/share-button';
 import { When } from '@/components/when';
@@ -35,12 +40,18 @@ function calendarLink(e: EventPage, url: string): string {
 const directionsLink = (e: EventPage) =>
   `https://www.google.com/maps/dir/?api=1&destination=${e.location.lat},${e.location.lng}`;
 
+/** How tall the photo is across a phone's screen, by the shape its poster picked. */
+const PHOTO_HEIGHT: Record<PhotoShape, string> = {
+  tall: '125vw',
+  square: '100vw',
+  wide: '56.25vw',
+};
+
 /**
- * A shared event link (U-19, U-30; design of 19 Dec 2026). Phones: the photo
- * across the screen with round buttons on it, the details on a white sheet
- * over its bottom edge, and like + "I'm going" in a bar above the tab bar.
- * From `md`: a card; when the card is wide enough (container query), the
- * photo on the left and the details on the right, else one column.
+ * A shared event link (U-19, U-30; design of 19 Dec 2026). The photo across the top with round
+ * buttons on it, and the details on a white part that slides up over it as the page scrolls,
+ * like a doctor's booking page (owner, 30 Dec 2026; PhotoPage). Like and "I'm going" stay in the
+ * bar at the bottom.
  */
 export function EventView({ event, onReport }: { event: EventPage; onReport: () => void }) {
   const like = useLike('events', event.id, { liked: event.liked, likeCount: event.likeCount });
@@ -57,160 +68,147 @@ export function EventView({ event, onReport }: { event: EventPage; onReport: () 
   const away = location ? haversine(location, event.location) : null;
   const by = event.postedBy;
   const posterName = by.shop?.name ?? by.name;
-  const menu = <PostMenu target={{ type: 'event', id: event.id }} what="event" />;
-
-  const actions = (
-    <>
-      <LikeButton
-        liked={like.liked}
-        likeCount={like.likeCount}
-        onToggle={like.toggle}
-        className="border-line rounded-control h-12 border px-4"
-      />
-      <Button
-        size="lg"
-        variant={going.going ? 'soft' : 'primary'}
-        aria-pressed={going.going}
-        leftIcon={going.going ? <Check className="size-5" aria-hidden /> : undefined}
-        onClick={going.toggle}
-        className="flex-1"
-      >
-        {going.going ? 'You’re going' : 'I’m going'}
-      </Button>
-    </>
-  );
+  // No photo: a low band, so the details come first.
+  const shape = photos.length > 0 ? (event.photoShape ?? 'tall') : 'wide';
 
   return (
-    <Card className="@container flex flex-col gap-4 max-md:-mx-3 max-md:-mt-3 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none md:p-6">
-      {/* Tablet and laptop: back, where it came from, share and more. */}
-      <div className="hidden items-center gap-3 md:flex">
-        <BackButton fallback="/events" className="bg-canvas hover:bg-canvas-hover" />
-        <Link href="/events" className="text-muted hover:text-ink text-sm">
-          Events near you
-        </Link>
-        <div className="ml-auto flex items-center gap-2">
-          <ShareButton
-            variant="button"
-            {...share}
-            className="bg-canvas hover:bg-canvas-hover rounded-full border-0"
-          />
-          <span className="bg-canvas rounded-full">{menu}</span>
+    <PhotoPage
+      label={event.title}
+      title={event.title}
+      fallback="/events"
+      actions={(round) => (
+        <div className="flex items-center gap-2">
+          <ShareButton {...share} className={round} />
+          <span className={cn('rounded-full', round)}>
+            <PostMenu target={{ type: 'event', id: event.id }} what="event" />
+          </span>
         </div>
-      </div>
-
-      <div className="grid md:gap-6 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @2xl:gap-8">
-        <div className="relative md:self-start">
+      )}
+      photo={
+        <div className="hero-photo">
           {photos.length > 0 ? (
             <PhotoFrame
               photos={photos}
-              shape={event.photoShape}
+              shape={shape}
               alt={event.title}
               onDoubleTap={like.like}
               priority
-              className="max-md:max-w-none max-md:rounded-none md:rounded-[20px]"
+              underSheet
+              className="rounded-none max-sm:max-w-none"
             />
           ) : (
-            <div className="bg-subtle aspect-[4/5] md:rounded-[20px]" />
+            <div className="text-muted flex aspect-video items-center justify-center">
+              <CalendarDays className="size-16" aria-hidden />
+            </div>
           )}
-          {/* Phones: round buttons over the photo. */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 p-3 md:hidden">
-            <BackButton overlay fallback="/events" className="pointer-events-auto" />
-            <div className="pointer-events-auto ml-auto flex items-center gap-2">
-              <ShareButton {...share} className="bg-surface/85 hover:bg-surface backdrop-blur-sm" />
-              <span className="bg-surface/85 rounded-full backdrop-blur-sm">{menu}</span>
-            </div>
-          </div>
         </div>
-
-        <div className="bg-surface relative flex flex-col gap-5 max-md:-mt-6 max-md:rounded-t-[24px] max-md:px-4 max-md:pt-5 max-md:pb-2">
-          <div className="flex items-start gap-3.5">
-            <div
-              aria-hidden
-              className="border-line flex w-14 shrink-0 flex-col overflow-hidden rounded-[12px] border text-center shadow-sm"
-            >
-              <span className="bg-primary py-0.5 text-[11px] font-bold tracking-wider text-white">
-                {month}
-              </span>
-              <span className="py-2 text-2xl leading-none font-bold">{day}</span>
-            </div>
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                {event.category !== 'other' && (
-                  <Badge tone="warning" className="font-semibold">
-                    {EVENT_CATEGORY_LABELS[event.category]}
-                  </Badge>
-                )}
-                <span className="text-warning font-semibold">
-                  <When>{startsIn(event.startsAt)}</When>
-                </span>
-                {/* No "N going" count for people viewing the event (22 Dec 2026); the poster sees it in
+      }
+      // Beside a Tall or Square photo from `sm`.
+      photoClassName="bg-primary-soft"
+      photoHeight={PHOTO_HEIGHT[shape]}
+      footer={
+        <StickyActionBar>
+          <LikeButton
+            liked={like.liked}
+            likeCount={like.likeCount}
+            onToggle={like.toggle}
+            className="border-line rounded-control h-12 border px-4"
+          />
+          <Button
+            size="lg"
+            variant={going.going ? 'soft' : 'primary'}
+            aria-pressed={going.going}
+            leftIcon={going.going ? <Check className="size-5" aria-hidden /> : undefined}
+            onClick={going.toggle}
+            className="flex-1"
+          >
+            {going.going ? 'You’re going' : 'I’m going'}
+          </Button>
+        </StickyActionBar>
+      }
+    >
+      <div className="flex items-start gap-3.5">
+        <div
+          aria-hidden
+          className="border-line flex w-14 shrink-0 flex-col overflow-hidden rounded-[12px] border text-center shadow-sm"
+        >
+          <span className="bg-primary py-0.5 text-[11px] font-bold tracking-wider text-white">
+            {month}
+          </span>
+          <span className="py-2 text-2xl leading-none font-bold">{day}</span>
+        </div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            {event.category !== 'other' && (
+              <Badge tone="warning" className="font-semibold">
+                {EVENT_CATEGORY_LABELS[event.category]}
+              </Badge>
+            )}
+            <span className="text-warning font-semibold">
+              <When>{startsIn(event.startsAt)}</When>
+            </span>
+            {/* No "N going" count for people viewing the event (22 Dec 2026); the poster sees it in
                     My events. */}
-              </p>
-              <h1 className="text-2xl leading-tight font-bold break-words sm:text-3xl">
-                {event.title}
-              </h1>
-            </div>
-          </div>
-
-          <div className="border-line divide-line rounded-card divide-y border px-4">
-            <InfoRow
-              icon={<CalendarDays className="size-5" aria-hidden />}
-              title={fullDate(event.startsAt)}
-              sub={`Starts ${time(event.startsAt)}`}
-              action={
-                <a
-                  href={calendarLink(event, `${env.siteUrl}${path}`)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-primary-soft text-primary-ink hover:bg-primary-soft-hover flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap"
-                >
-                  Add to calendar
-                </a>
-              }
-            />
-            <InfoRow
-              icon={<MapPin className="size-5" aria-hidden />}
-              title={event.placeName}
-              sub={away != null ? `${distance(away)} away` : null}
-              action={
-                <a
-                  href={directionsLink(event)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-canvas text-ink hover:bg-canvas-hover flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap"
-                >
-                  Directions
-                </a>
-              }
-            />
-          </div>
-
-          <section className="flex flex-col gap-1.5">
-            <h2 className="text-base font-semibold">About</h2>
-            <p className="text-ink/80 text-sm leading-relaxed break-words whitespace-pre-line">
-              {event.description}
-            </p>
-          </section>
-
-          <div className="border-line flex items-center justify-between gap-3 border-t pt-4">
-            <PostedBy by={by} name={posterName} />
-            <Button
-              variant="ghost"
-              size="sm"
-              leftIcon={<Flag className="size-4" />}
-              onClick={onReport}
-              className="text-muted"
-            >
-              Report
-            </Button>
-          </div>
-
-          <div className="hidden gap-3 md:flex">{actions}</div>
+          </p>
+          <h1 className="text-2xl leading-tight font-bold break-words sm:text-3xl">
+            {event.title}
+          </h1>
         </div>
       </div>
 
-      <StickyActionBar className="md:hidden">{actions}</StickyActionBar>
-    </Card>
+      <div className="border-line divide-line rounded-card divide-y border px-4">
+        <InfoRow
+          icon={<CalendarDays className="size-5" aria-hidden />}
+          title={fullDate(event.startsAt)}
+          sub={`Starts ${time(event.startsAt)}`}
+          action={
+            <a
+              href={calendarLink(event, `${env.siteUrl}${path}`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-primary-soft text-primary-ink hover:bg-primary-soft-hover flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap"
+            >
+              Add to calendar
+            </a>
+          }
+        />
+        <InfoRow
+          icon={<MapPin className="size-5" aria-hidden />}
+          title={event.placeName}
+          sub={away != null ? `${distance(away)} away` : null}
+          action={
+            <a
+              href={directionsLink(event)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-canvas text-ink hover:bg-canvas-hover flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap"
+            >
+              Directions
+            </a>
+          }
+        />
+      </div>
+
+      <section className="flex flex-col gap-1.5">
+        <h2 className="text-base font-semibold">About</h2>
+        <p className="text-ink/80 text-sm leading-relaxed break-words whitespace-pre-line">
+          {event.description}
+        </p>
+      </section>
+
+      <div className="border-line flex items-center justify-between gap-3 border-t pt-4">
+        <PostedBy by={by} name={posterName} />
+        <Button
+          variant="ghost"
+          size="sm"
+          leftIcon={<Flag className="size-4" />}
+          onClick={onReport}
+          className="text-muted"
+        >
+          Report
+        </Button>
+      </div>
+    </PhotoPage>
   );
 }
 

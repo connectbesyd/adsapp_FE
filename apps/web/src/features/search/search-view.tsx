@@ -59,8 +59,10 @@ export function SearchView({
           from md the top bar has the search. */}
       <PageHeader
         title={tooShort ? 'Search' : `Results for “${q}”`}
+        // Its row goes with it from md, or the card keeps an empty gap at its foot.
+        className="md:[&>:last-child]:hidden"
         below={
-          <LiveSearch key={q} className="md:hidden" defaultValue={q} autoFocus={tooShort} hints />
+          <LiveSearch key={q} defaultValue={q} autoFocus={tooShort} hints />
         }
       />
       {tooShort ? (

@@ -2,7 +2,7 @@
 
 import { Card, ErrorState, Spinner } from '@adsapp/ui';
 import { AppointmentSettingsView } from '@/features/shop-appointments/appointment-settings';
-import { useShopCtx, useStaff } from '@/queries/shop';
+import { uploadShopMedia, useShopCtx, useStaff } from '@/queries/shop';
 import { useAppointmentActions, useAppointmentSettings } from '@/queries/shop-extras';
 
 /**
@@ -11,7 +11,7 @@ import { useAppointmentActions, useAppointmentSettings } from '@/queries/shop-ex
  * /shop/appointments/queues.
  */
 export default function AppointmentSettingsPage() {
-  const { role } = useShopCtx();
+  const { client, role } = useShopCtx();
   const isOwner = role === 'owner';
   const settings = useAppointmentSettings();
   const staff = useStaff({ enabled: isOwner });
@@ -28,6 +28,7 @@ export default function AppointmentSettingsPage() {
       onCreateQueue={actions.createQueue}
       onUpdateQueue={actions.updateQueue}
       onDeleteQueue={actions.deleteQueue}
+      uploadPhoto={(f, p) => uploadShopMedia(client, 'queue', f, p)}
     />
   );
 }

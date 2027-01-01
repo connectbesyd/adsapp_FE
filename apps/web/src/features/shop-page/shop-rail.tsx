@@ -3,7 +3,8 @@
 import { type PublicShop } from '@adsapp/shared';
 import { Card } from '@adsapp/ui';
 import { ChevronRight } from 'lucide-react';
-import { CalendarClock, CalendarDays } from '@/components/solid-icons';
+import { EventPhoto } from '@/components/event-photo';
+import { CalendarClock } from '@/components/solid-icons';
 import Link from 'next/link';
 import { dateTime } from '@/lib/format';
 import { When } from '@/components/when';
@@ -54,14 +55,7 @@ function EventsCard({ shop }: { shop: PublicShop }) {
               href={`/events/${e.id}`}
               className="rounded-control hover:bg-subtle -m-1.5 flex gap-3 p-1.5"
             >
-              <div className="bg-subtle flex aspect-[3/4] w-[64px] shrink-0 items-center justify-center overflow-hidden rounded-[8px]">
-                {e.poster ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- CDN image
-                  <img src={e.poster.sizes.sm} alt="" className="size-full object-cover" />
-                ) : (
-                  <CalendarDays className="text-muted size-6" aria-hidden />
-                )}
-              </div>
+              <EventPhoto photo={e.poster} size="thumb" />
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="line-clamp-2 leading-snug font-semibold">{e.title}</span>
                 <span className="text-muted text-sm">

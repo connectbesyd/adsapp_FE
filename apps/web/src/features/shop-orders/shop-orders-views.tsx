@@ -54,7 +54,7 @@ export function ShopOrdersView({
 }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title="Orders" subtitle="Home delivery · cash on delivery" actions={<div className="w-52"><Switch label="Sound for new orders" checked={soundOn} onChange={onSoundChange} /></div>} />
+      <PageHeader title="Orders" actions={<div className="w-52"><Switch label="Sound for new orders" checked={soundOn} onChange={onSoundChange} /></div>} />
       {!takesOrders && (
         <Notice tone="warning" title="You're not taking new orders" action={<Link href="/shop/delivery" className="font-semibold underline">Delivery settings</Link>}>
           Orders already placed are still here to finish.
@@ -179,7 +179,7 @@ export function ShopOrderDetailView({ order, onMove }: { order: ShopOrder; onMov
             {order.note && <KeyValue label="Note">“{order.note}”</KeyValue>}
             <KeyValue label="Payment">Cash on delivery</KeyValue>
           </dl>
-          <OrderLines items={order.items} subtotal={order.subtotal} deliveryFee={order.deliveryFee} total={order.total} />
+          <OrderLines items={order.items} subtotal={order.subtotal} deliveryFee={order.deliveryFee} discount={order.discount} coupon={order.coupon} total={order.total} />
         </Card>
         <Card className="flex flex-col gap-4 p-4 sm:p-5">
           <h2 className="text-base font-semibold">Timeline</h2>

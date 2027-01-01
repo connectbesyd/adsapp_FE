@@ -22,8 +22,8 @@ const TONE: Record<CreatorEarningStatus, BadgeTone> = {
 
 /**
  * A creator's shares of referred shops' first package payments, newest first
- * (decided 22 Dec 2026). Pending = the owner's 48-hour cancel-and-refund window
- * is open or a refund waits for approval; cancelled = refunded. Payouts: /payouts.
+ * (decided 22 Dec 2026). Pending = paid less than 48 hours ago, or a refund
+ * waits for approval; cancelled = refunded. Payouts: /payouts.
  */
 export function CreatorEarningsSheet({
   creator,
